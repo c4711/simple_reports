@@ -1,0 +1,857 @@
+# SimpleReports – Feature Description
+
+Status: **Draft v0.5** (2026-11-04) · Purpose: specification, ready for the software architecture
+
+Changes from v0.4:
+- Q22–Q29 decided as recommended and folded into the body. The changes cover:
+  - field naming and the escape rule for literal braces (§3.1, §4);
+  - subreports and images (§3.4, §3.7);
+  - processing model and row limit (§3.5, §6, §9);
+  - formula semantics and culture (§3.6, §4);
+  - text measurement and the Page Model contract (§2, §6);
+  - error model and API (§5.1, §15.1);
+  - migration and delivery (§11, §17).
+- No open questions remain; §16 is resolved.
+
+Changes from v0.3:
+- Q20 decided: printing and screen preview through a GDI+ renderer and the standard `PrintPreviewDialog`.
+- Q21 decided: MVP parity is measured on the reports the host applications use.
+- Architecture-readiness review (§16): eight new open questions (Q22–Q29). Q22 and Q23 are decided; the §3.2 sketch now uses the structured `<Data>` model and `{alias.field}` references.
+
+Changes from v0.2:
+- Q19 decided: the PDF backend is PDFsharp 6.
+- Q18 answered by analysing the three host applications (§15). The engine now connects to SQL Server itself, through a `ReportConnection` set once by the host.
+- New open questions Q20 (screen preview and printing) and Q21 (which reports first).
+
+v0.2 folded in Q1–Q17 and based the scope on the corpus inventory (§12).
+
+---
+
+## 1. Vision
+
+SimpleReports is a lean, banded reporting engine written in C#. Its feature set is modeled on Crystal Reports, but it has **no graphical designer**: every report is a plain XML file. The primary author of report definitions is an AI agent (Claude), with humans reviewing the result.
+
+To develop and validate the engine, existing Crystal Reports files (`.rpt`) can be **semi-automatically converted** to the XML format. Both engines then render the same data so that their output can be compared.
+
+SimpleReports is **open source** (Q17). Its main consumers are existing **Visual Basic applications on .NET Framework 4.8** (Q16).
+
+### 1.1 Goals
+
+| # | Goal |
+|---|------|
+| G1 | Reports are defined fully in XML. That includes layout, data binding, grouping, formulas and formatting. Nothing lives in binary or hidden state. |
+| G2 | Claude can author, validate, render and check reports **without a human in the loop**: schema, CLI, machine-readable errors and an inspectable render output. |
+| G3 | The feature set covers what the reference corpus actually uses (§12), and no more. |
+| G4 | The engine is lean: few dependencies, a small code base, no designer and no database drivers in the core. |
+| G5 | Output is deterministic: the same input always gives a byte-identical PDF, so regression testing works. |
+| G6 | A development tool converts `.rpt` to XML and compares the render results. |
+| G7 | Existing VB.NET applications on .NET Framework 4.8 can use the engine directly as a library. |
+
+### 1.2 Non-goals
+
+- No graphical report designer, now or later.
+- No report server, scheduler, user management or web portal.
+- No pixel-perfect Crystal compatibility. The goal is functional equivalence within the defined tolerances (Q14).
+- No interactive viewer features such as drill-down or a parameter prompt UI. The host application or CLI supplies parameters.
+- No database code in the core engine (Q3). SQL Server access lives in the separate `Data.SqlServer` package (§15).
+- No file output formats other than PDF in v1 (Q6). Printing and screen preview are in scope (Q20).
+- No charts (Q8) and no cross-tabs (Q9). Neither appears in the corpus.
+
+---
+
+## 2. Architecture overview
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│ SimpleReports.Core (netstandard2.0 + net8.0, no native deps)        │
+│  ├─ Definition   XML → object model, XSD validation, diagnostics    │
+│  ├─ Expressions  formula parser + evaluator (Crystal-syntax subset) │
+│  ├─ Data         IReportDataSource, materialized rows, sort/filter, │
+│  │               group summaries (data phase, Q25)                  │
+│  ├─ Engine       band processing, running totals, Previous/Next     │
+│  ├─ Fonts        TrueType metrics reader, font resolution (Q27)     │
+│  └─ Layout       line breaking, pagination, CanGrow, KeepTogether   │
+│                  → Page Model                                       │
+├─────────────────────────────────────────────────────────────────────┤
+│ Page Model (versioned contract, Q27): pages with pre-broken text    │
+│  lines, lines, rectangles, images at exact positions (pt)           │
+│  – serializable to JSON (the "layout dump", dev/test artifact)      │
+├─────────────────────────────────────────────────────────────────────┤
+│ SimpleReports.Pdf (netstandard2.0 + net8.0) → PDF                   │
+│  backend: PDFsharp 6 (Q19), pure managed, AnyCPU                    │
+├─────────────────────────────────────────────────────────────────────┤
+│ SimpleReports.WinForms (net48 + net8.0-windows; Q20)                │
+│  → Print(printer), ShowPreview() via PrintDocument (GDI+)           │
+├─────────────────────────────────────────────────────────────────────┤
+│ SimpleReports.Data.SqlServer (net48 + net8.0) – ReportConnection,   │
+│  generates SELECT from <Data>, selection formula → WHERE (§15)      │
+├─────────────────────────────────────────────────────────────────────┤
+│ SimpleReports.Cli (net10.0)                                         │
+│   render | validate | dump-layout | schema | functions | diff       │
+└─────────────────────────────────────────────────────────────────────┘
+
+Separate, dev-only (Windows, .NET Framework 4.8, Crystal runtime):
+┌─────────────────────────────────────────────────────────────────────┐
+│ SimpleReports.CrystalBridge                                         │
+│  ├─ inventory .rpt folder → feature usage statistics                │
+│  ├─ extract   .rpt → report.xml + conversion log                    │
+│  ├─ render    .rpt + data → reference PDF                           │
+│  └─ (data)    optional data snapshot export                         │
+└─────────────────────────────────────────────────────────────────────┘
+SimpleReports.Compare: reference PDF vs. SimpleReports PDF → diff report
+                       (rasterizes PDFs to PNG for visual diff – dev only)
+```
+
+Key design decisions:
+
+1. **The Page Model is the central contract.** Layout produces a renderer-independent list of positioned primitives, and the PDF writer and the GDI+ printer are thin serializers over it. All text is measured and broken into lines **once, in Core**, by its own TrueType metrics reader (Q27), so the PDF, the printout and the preview have identical line breaks. Renderers only draw; they never measure or wrap. The JSON dump of the Page Model is a dev and test artifact, not a product output. It lets Claude and the unit tests check a layout without reading pixels.
+2. **The core does not know about databases.** Data comes in through a small interface. Adapters for DataSet/DataTable, `IEnumerable<T>`, JSON and CSV are thin and optional.
+3. **Crystal-specific code is kept apart.** It lives in a separate dev-only tool on .NET Framework 4.8, so the engine never depends on Crystal runtimes. Because the Core targets netstandard2.0, CrystalBridge can also reference the Core directly where that helps (e.g. to validate converted XML right after extraction).
+4. **.NET Framework 4.8 compatibility is a hard constraint.** Core and Pdf target `netstandard2.0` as well as `net8.0`. Data.SqlServer targets `net48` and `net8.0` (§15.1). The public API is VB-friendly (§5.1).
+
+---
+
+## 3. Report definition (XML)
+
+### 3.1 General principles
+
+- One file per report: `*.report.xml`, with namespace `urn:simplereports:v1`.
+- A shipped **XSD** is the normative definition. The CLI prints it (`sr schema`) so that Claude can always read the current version.
+- Units: lengths accept suffixes (`12mm`, `0.5in`, `72pt`, `1440tw`). Without a suffix the default is **pt** (Q5). The converter emits pt, rounded to 0.01.
+- Coordinates are relative to the containing section, with the origin at the top left.
+- Defaults are explicit and documented. Attributes are omitted when they hold the default, which keeps files short.
+- Styles are named and reusable, much like CSS classes but flat, with no cascading except `basedOn`.
+- The format is XML, attribute-heavy for compactness (Q15).
+- Field references use Crystal's naming `{alias.field}`, with the table aliases declared in `<Data>` (Q22). Converted formulas and selection formulas built by the host stay unchanged.
+- In `Text` elements, `{…}` embeds a field; a literal brace is written `{{` (Q22).
+- **One report = one file**, with subreports embedded (Q24). Images are separate files next to the report, referenced by relative path. There is no include mechanism in v1.
+
+### 3.2 Structure (sketch)
+
+```xml
+<Report xmlns="urn:simplereports:v1" name="InvoiceList" version="1">
+  <Page size="A4" orientation="portrait" margins="15mm 15mm 15mm 20mm"/>
+
+  <Parameters>
+    <Parameter name="FromDate" type="date" required="true"/>
+    <Parameter name="Customer" type="string" default=""/>
+  </Parameters>
+
+  <!-- Structured data model (Q23): the engine generates the SELECT; fields are {alias.field} (Q22) -->
+  <Data>
+    <Table name="invoices"  alias="inv">
+      <Field name="InvoiceNo"  type="string"/>
+      <Field name="CustomerNo" type="number"/>
+      <Field name="Date"       type="date"/>
+      <Field name="Amount"     type="currency"/>
+    </Table>
+    <Table name="customers" alias="cust">
+      <Field name="CustomerNo" type="number"/>
+      <Field name="Name"       type="string"/>
+    </Table>
+    <Link from="inv.CustomerNo" to="cust.CustomerNo" type="inner"/>
+  </Data>
+
+  <RecordSelection>{inv.Date} &gt;= {?FromDate}</RecordSelection>
+
+  <Formulas>
+    <Formula name="AmountNet" type="currency">{inv.Amount} / 1.19</Formula>
+  </Formulas>
+
+  <Styles>
+    <Style name="base"   font="Arial" size="9pt"/>
+    <Style name="header" basedOn="base" bold="true" size="11pt"/>
+    <Style name="money"  basedOn="base" align="right" format="#,##0.00"/>
+  </Styles>
+
+  <Groups>
+    <Group name="ByCustomer" on="{cust.Name}" sort="asc" keepTogether="true"/>
+  </Groups>
+  <Sort>
+    <By field="{inv.Date}" direction="asc"/>
+  </Sort>
+
+  <Summaries>
+    <Summary name="CustTotal"  fn="sum"   of="{inv.Amount}" scope="ByCustomer"/>
+    <Summary name="GrandTotal" fn="sum"   of="{inv.Amount}" scope="report"/>
+  </Summaries>
+
+  <Sections>
+    <PageHeader height="20mm">
+      <Text x="0" y="0" w="100mm" h="8mm" style="header">Invoice list</Text>
+      <Field x="140mm" y="0" w="40mm" h="5mm" style="base" align="right" value="PageNofM"/>
+      <Line x1="0" y1="18mm" x2="180mm" y2="18mm" width="0.5pt"/>
+    </PageHeader>
+
+    <GroupHeader group="ByCustomer" height="7mm">
+      <Field x="0" y="1mm" w="120mm" h="5mm" style="header" value="{cust.Name}"/>
+    </GroupHeader>
+
+    <Details height="5mm">
+      <Field x="0"     y="0" w="30mm" h="5mm" style="base"  value="{inv.InvoiceNo}"/>
+      <Field x="35mm"  y="0" w="25mm" h="5mm" style="base"  value="{inv.Date}" format="dd.MM.yyyy"/>
+      <Field x="150mm" y="0" w="30mm" h="5mm" style="money" value="{inv.Amount}">
+        <Conditional property="suppress">{inv.Amount} = 0</Conditional>
+      </Field>
+    </Details>
+
+    <GroupFooter group="ByCustomer" height="7mm">
+      <Field x="150mm" y="1mm" w="30mm" h="5mm" style="money" bold="true" value="{#CustTotal}"/>
+    </GroupFooter>
+
+    <ReportFooter height="10mm">
+      <Field x="150mm" y="2mm" w="30mm" h="5mm" style="money" bold="true" value="{#GrandTotal}"/>
+    </ReportFooter>
+  </Sections>
+</Report>
+```
+
+### 3.3 Sections (bands)
+
+| Section | Repeats | Notes |
+|---|---|---|
+| ReportHeader | once | optional `newPageAfter` |
+| PageHeader | each page | can be suppressed on the first page |
+| GroupHeader *n* | each group change | `repeatOnNewPage` (Crystal: "Repeat Group Header On Each Page") |
+| Details | each record | multi-column option (Q10, phase 2) |
+| GroupFooter *n* | each group change | |
+| ReportFooter | once | |
+| PageFooter | each page | anchored to the bottom of the page |
+
+- A section type may have **multiple subsections** (Crystal: Details a/b/c), each with its own suppression. This is MVP: 282 of 537 corpus reports have several Details subsections.
+- Section properties: `height`, `canGrow`, `canShrink`, `keepTogether`, `newPageBefore`, `newPageAfter`, `suppress`, `suppressBlank`, `underlay`, `backColor`, `resetPageNumberAfter`.
+- Any of them can be a formula (§3.4 `Conditional`). The corpus uses conditional `suppress` very heavily (1,598 section formulas), plus conditional `newPageAfter` (64) and `resetPageNumberAfter` (15).
+
+### 3.4 Report elements
+
+| Element | Scope | Corpus usage (reports of 537) | Description |
+|---|---|---|---|
+| `Text` | MVP | 532 | static text; may embed fields (`{cust.Name}`) like a Crystal text object |
+| `Field` | MVP | 535 | expression with format; database field, formula, parameter, summary, running total, group name or special field |
+| `Line` | MVP | 525 (75 span sections) | horizontal or vertical; width, color, style (solid, dash, dot); may span sections (Q11) |
+| `Box` | MVP | 69 | border, fill, corner radius; may span sections (Q11) |
+| `Image` | MVP | 86 | static image from a file next to the report (relative path, Q24); fit modes. The converter extracts embedded Crystal images into files. Data-bound (blob) images are not used in the corpus, so they are deferred |
+| `Subreport` | MVP | 112 (230 subreports) | embedded in the parent file, with its own `<Data>`, linked by parameter mapping. In-place only; the corpus has no on-demand subreports. Semantics in §3.7 |
+| `FieldHeading` | MVP | 8 | treated as `Text` by the converter |
+| `Barcode`, `RichText` | not planned | 0 | add only if a new report needs it |
+| `Chart`, `CrossTab` | dropped | 0 | Q8, Q9 |
+
+Common element properties: `x`, `y`, `w`, `h`, `style`, font properties (`font`, `size`, `bold`, `italic`, `underline`, `strike`, `color`), `align` (left, center, right, justify), `vAlign`, `canGrow` (254 reports), `maxLines`, `border*`, `backColor`, `padding`, `suppress`, `suppressIfDuplicated`, `format`, `rotation` (0, 90 or 270), `keepTogether`.
+
+Any property can be made conditional with `<Conditional property="...">expression</Conditional>`. This matches the Crystal "x-2" formula buttons. In the corpus, object-level conditionals are almost all `suppress` (1,373). A handful are font style or color (~30), border (7) and suppress-if-duplicated (4). The MVP implements `suppress`, `color`, `bold`, `italic`, `underline`, `strike` and `backColor`; the XSD enforces this list.
+
+### 3.5 Data features
+
+| Feature | Scope | Corpus usage (reports) |
+|---|---|---|
+| Record selection (boolean expression) | MVP | 260 |
+| Sorting, multiple keys (group sort first, then record sort) | MVP | – |
+| Groups, nested, on a field or an expression, "on any change" | MVP | 467 (max 5 levels, avg 1.9) |
+| Date grouping (by week, month, …), specified-order grouping | dropped | 0 |
+| Group selection, Top N | dropped | 0 |
+| Summaries: `sum` | MVP | 319 |
+| Summaries: `count`, `avg`, `min`, `max` | MVP (cheap) | via running totals |
+| Summaries: `distinctCount`, `stdDev`, `variance`, `median`, `percentOf` | dropped | 0 |
+| Running totals: `sum`, `count`, `max`, `avg`, with evaluate and reset conditions | MVP | 199 |
+| Parameters: string, number, date, single discrete value | MVP | 102 |
+| Parameters: multi-value, ranges | dropped | 0 |
+| Subreport links (`Pm-…` parameters) | MVP | 112 |
+| Special fields: `PrintDate` (301), `PageNumber` (223), `PageNofM` (209), `TotalPageCount` (13), `FileAuthor` (8), `PrintTime` (3), `RecordNumber` (1) | MVP | – |
+
+**Processing model (Q25).** The row set of each (sub)report is **materialized**, as in Crystal. Processing then runs in three phases:
+
+1. **Data phase.** `WHERE` and `ORDER BY` are pushed to SQL where possible; otherwise the engine sorts and filters in memory. All group summaries are computed in this phase, so group headers can show group totals.
+2. **Layout phase.** A forward pass evaluates running totals, `Previous`/`Next` and conditional formatting, and produces the Page Model.
+3. **Page-count phase.** If a layout-affecting formula (suppression, page break) uses `TotalPageCount`, the layout runs a second time with the known total, as Crystal does. Otherwise only the `PageNofM`/`TotalPageCount` placeholders are patched.
+
+Crystal's evaluation-time model (`WhilePrintingRecords`, global and shared variables) is not needed: the corpus has no variables at all, and only 3 formulas use `WhileReadingRecords`, which is a no-op in this model (Q2).
+
+### 3.6 Formatting
+
+- Number format strings in .NET custom format syntax (`#,##0.00`). The converter maps Crystal number options (decimals, thousands separator, negative format, currency symbol) to this syntax.
+- Date and time formats in .NET syntax.
+- **Culture** (Q26): the default is the host process's current culture, which matches Crystal's use of the Windows regional settings. It can be overridden per report (`culture="de-DE"`) and per render call. The CLI and tests always set it explicitly, for determinism.
+- Null handling: `nullText` per field, plus a report-wide option "convert null to default" (as in Crystal).
+- Boolean format options: True/False, Yes/No, Y/N, 1/0, or custom.
+- Default formats (fields without an explicit format, and `ToText` without a format argument) follow **Crystal's defaults**. The conformance suite (§4) pins them down.
+
+### 3.7 Subreport semantics (Q24)
+
+- **Instance.** A subreport object sits in a section of the parent report. Every time that section is printed, the subreport runs once more, using the link values of the current parent row. Each run is an instance.
+- **Data.** One query reads the rows for **all instances**; they are split in memory by link value, and each instance gets its own slice. One query per instance is the fallback for very large subreport tables. The Q25 memory estimate shows that the single query is safe for the host reports.
+- **Isolation.** Each instance is a fresh run, as in Crystal:
+  - `Previous`/`Next` see only the rows of the current instance. On the first row `Previous` is null, on the last row `Next` is null; they never see rows of the previous instance or of the parent.
+  - Running totals and `RecordNumber` restart with each instance.
+- **Layout.**
+  - A subreport prints its report header/footer, group and details sections, never page header/footer.
+  - It can grow and break across pages inside its parent section.
+  - An instance without rows can be suppressed ("suppress blank subreport").
+
+---
+
+## 4. Expression / formula language
+
+Decision (Q1): a **subset of Crystal formula syntax** (not Basic syntax), implemented as a small hand-written parser and interpreter. The corpus has 12,665 formulas, 3,087 conditional formulas and 420 record selection formulas, none of them in Basic syntax.
+
+Scope, derived from the corpus:
+
+- Literals: number, string (`"..."` and `'...'`), date (`#2026-01-31#`, `Date(2026,1,31)`), boolean.
+- References: `{alias.field}` (Crystal naming, Q22), `{@formula}` (286 reports), `{?parameter}` (140), `{#runningTotal}` (169), and special-field keywords (`PageNumber` in 161 reports, `TotalPageCount`).
+- Operators: arithmetic, `&` and `+` for strings, comparison, `And`/`Or`/`Not`, `In`, `Like`, `StartsWith`, `To` ranges.
+- Control flow: `If … Then … Else`, `Select … Case … Default`, `IIf`; statement sequences separated by `;`; comments (`//`).
+- **No variables** (local, global or shared) and **no loops** in the MVP; none appear in the corpus.
+- **`Previous()` / `Next()` / `PreviousIsNull()` / `NextIsNull()`** are needed (72 reports). The data pipeline must therefore keep a one-record look-behind and look-ahead.
+- **Function library**: about 30 functions cover 100 % of the corpus. In order of use: `ToText`, `Sum` (summary access, e.g. `Sum({field}, {group})`), `Round`, `Mid`, `Len`/`Length`, `Trim`, `Abs`, `Right`, `Previous`, `Left`, `IsNull`, `CStr`, `Year`, `IsDate`, `TrimLeft`, `Remainder`, `Truncate`, `Month`, `Date`, `ReplicateString`, `CDbl`, `Day`, `Space`, `TrimRight`, `Val`, `ToNumber`, `Next`. Other functions are added only when a converted report needs them.
+- Strongly typed: `number` (**double**, as in Crystal), `currency` (**decimal**), `string`, `date`, `time`, `datetime`, `boolean` (Q26).
+- Errors come with position information (line and column within the XML file).
+- **Semantics reference (Q26): Crystal's behaviour is normative**. This covers rounding (`Round` rounds half away from zero), null propagation, string comparison, integer division, coercion with `+`, and the `ToText` defaults. A **formula conformance suite** is built in phase 0: CrystalBridge evaluates each test formula in a generated one-line Crystal report, and the engine must produce the same text.
+
+---
+
+## 5. Data access
+
+```csharp
+public interface IReportDataSource
+{
+    IReadOnlyList<FieldInfo> Fields { get; }
+    IEnumerable<IDataRecordView> Rows { get; }   // read once and materialized by the engine (Q25)
+}
+```
+
+Adapters, each a few dozen lines:
+
+- `DataSet` / `DataTable` / `IDataReader` (ADO.NET). This is the most important adapter for the VB.NET host applications.
+- `IEnumerable<T>` (by reflection).
+- JSON (array of objects) and CSV. These are the main formats for Claude, the CLI and the tests.
+
+The **core** engine does not handle joins, SQL generation or connections (Q3). It consumes a flat row set for each report and each subreport.
+
+Corpus facts that matter here: 443 of 537 reports join several tables (up to 9) through Crystal table links, across 130 distinct tables. None use SQL commands or stored procedures. The converter therefore maps tables, links and used fields 1:1 into the **structured data model** (`<Data>` with `<Table>`, `<Field>`, `<Link>`, Q23). The engine generates the SQL from it.
+
+The host applications let Crystal read SQL Server directly (Q18, §15). The normal migration path is therefore the package **`SimpleReports.Data.SqlServer`**: it generates a parameterized `SELECT` from `<Data>` and runs it over the `ReportConnection` the host configures once (server name or connection string, database override for test systems), and pushes simple selection formulas down as a SQL `WHERE`. Connection data never appears in report files.
+
+### 5.1 Host API (VB.NET-friendly)
+
+- One entry class with overloads, no generics required, no async required, and no extension methods needed from VB:
+
+  ```vb
+  Dim engine As New ReportEngine(connection)       ' one instance per application (Q28)
+  Dim report = engine.Load("invoice.report.xml")
+  report.SetParameter("FromDate", #2026-01-01#)    ' or by position: SetParameter(0, …)
+  report.SetData("main", myDataTable)              ' only when the host supplies rows itself;
+  report.SetSubreportData("Positions", positionsTable) ' otherwise ReportConnection (§15.1)
+  report.RenderPdf("C:\out\invoice.pdf")      ' or RenderPdf(stream)
+  ```
+
+- Further members required by the host applications (§15): `RecordSelection` (runtime formula that replaces the report's own), `ReplaceTable(old, new)`, `RowCount`, and (Q20) `Print(printerName)` / `ShowPreview()`.
+
+- **Error model (Q28)**:
+  - The engine **never shows UI**, except the preview dialog itself. It never calls `MsgBox` and never ends the process.
+  - Errors (validation, formula runtime errors such as division by zero or a null, a missing font or image, SQL errors, exceeding the row limit) raise **one `ReportException`** that carries the list of diagnostics.
+  - `TryRenderPdf(…)` returns a result object instead of throwing, for unattended runs such as the nightly job.
+  - A report with untranslated formulas fails validation and does not render.
+- **Diagnostics** are plain objects with a stable code, severity, location and message. Messages are in **English**; hosts translate the codes they show to end users if needed. `PrintPreviewDialog` follows the .NET language pack.
+- **State and threading** (Q28):
+  - No static mutable state. The host creates **one `ReportEngine(connection)` instance** and keeps it, e.g. in a module.
+  - `ReportConnection` is immutable; `WithDatabase(…)` returns a new connection.
+  - The engine instance is thread-safe; a report instance is used by one thread at a time.
+  - The API is synchronous only.
+
+---
+
+## 6. Layout and rendering
+
+- **Layout engine**: runs the layout and page-count phases of the processing model (§3.5, Q25). Placeholders for `PageNofM` and `TotalPageCount` are patched without re-layout, because their width is reserved by their field box. A full second layout pass runs only when `TotalPageCount` affects suppression or page breaks.
+- Supported: `CanGrow` (text wrapping), `CanShrink`, `KeepTogether` (section and group), `newPageBefore/After`, page header and footer repeats, repeating group headers, multiple subsections, underlay sections, suppressed blank sections (337 reports), page number reset, and lines and boxes spanning sections. Spanning lines and boxes are a post-processing step on the Page Model (Q11).
+- **PDF backend: PDFsharp 6** (Q19). It is pure managed and AnyCPU, so it works in the x86 host processes, and it targets netstandard2.0 and .NET Framework.
+- **Text measurement** is the main source of differences from Crystal, which uses GDI. **Core** contains a small TrueType metrics reader (advance widths, kerning off, about 300–400 LOC, Q27). Layout uses it to break text into lines. The Page Model stores **pre-broken lines with exact positions**, and the PDF and GDI+ renderers only draw them. One metrics source therefore gives identical results in the PDF, the printout and the preview.
+- **Page Model contract (Q27)**: specified and **versioned** as an appendix of the architecture document. It covers:
+  - units (pt) and coordinate origin;
+  - primitives (text line, line, rectangle, image);
+  - font references, colours and clipping rules;
+  - page size and orientation per page.
+
+  The three renderers and the golden tests depend on it.
+- **Fonts**: the corpus uses only Arial (27,269 objects), Times New Roman (2,043) and Microsoft Sans Serif (470).
+  - Core resolves the font family and style to a font file from a folder list: the configured font folder first, then the Windows fonts folder, then the Liberation fonts in CI. PDFsharp's font resolver is fed from the same files.
+  - Fonts are subset-embedded in the PDF.
+  - A missing font is a validation warning that names the fallback, never a silent substitution.
+  - Because the project is open source, the repository and CI must not ship Microsoft fonts. Tests use the metric-compatible **Liberation Sans/Serif** (SIL OFL) instead; production on Windows uses the real fonts.
+- **Paper**: A4 portrait (416) and landscape (93) dominate. A few reports use the printer default (21), German fanfold (2) or custom sizes (5). The converter maps "printer default" to A4 and custom sizes to explicit dimensions.
+- **Output**: **PDF** (Q6) is the only file format. The Page Model JSON dump stays as a dev/test artifact. PNG images exist only inside the dev tooling, rasterized from the PDF (§8.3), so they never become a product dependency.
+- **Printing and screen preview** (Q20) come from the package `SimpleReports.WinForms`. It draws the same Page Model through GDI+ onto a `System.Drawing.Printing.PrintDocument`:
+  - `Print(printerName)`: silent printing to a named printer, with copies, collation, duplex (default simplex, as in the hosts today), paper size and orientation from the report, and an `IsValid` check of the printer.
+  - `ShowPreview()`: a modal `PrintPreviewDialog` with zoom, page navigation and a print button, plus a "Save as PDF" button added to its toolbar.
+  - Each text line is drawn at the exact position from the Page Model; GDI+ never wraps or re-flows text. Hard printer margins (`HardMarginX/Y`) are compensated, so objects land at their report positions.
+  - Not supported inside Windows services (a `System.Drawing` printing limitation). The hosts only print interactively.
+
+---
+
+## 7. Claude usability (cross-cutting requirements)
+
+These requirements are the reason the project exists and have the same priority as the functional features.
+
+| # | Requirement |
+|---|---|
+| C1 | **CLI first.** Every capability can be reached from the command line: `sr validate`, `sr render` (PDF), `sr dump-layout` (Page Model JSON), `sr schema`, `sr functions` (lists the formula functions with signatures), `sr diff`. |
+| C2 | **Diagnostics are machine-readable**: `--format json` gives code, severity, file, line, column, message and suggestion. Messages are actionable, e.g. "Unknown field `{inv.Amout}`. Did you mean `{inv.Amount}`?". |
+| C3 | **Validation goes beyond the XSD**: references resolve, expressions type-check, elements fit inside their section, there are no overlaps (a warning), fonts exist, and summary scopes are valid. |
+| C4 | **Output is deterministic**: no timestamps or random IDs in output; `PrintDate` can be overridden with `--now`. |
+| C5 | **Self-documentation**: an XSD with `xs:documentation` on every element and attribute, a single `doc/reference.md` generated from the code, and a set of example reports with sample data. |
+| C6 | **Small vocabulary**: one way to do each thing, and no aliases except unit suffixes. |
+| C7 | **Fast feedback**: rendering a typical report (≤ 50 pages) takes less than 1 s on the CLI. |
+| C8 | **Inline sample data**: `<SampleData>` inside the report or a `*.data.json` next to it, so `sr render report.xml` works without a database. |
+| C9 | **Visual check**: `sr render --png` (dev tooling) rasterizes the PDF for Claude to look at. `--overlay` draws element bounds and names for visual debugging. |
+
+---
+
+## 8. Crystal Reports extraction and comparison (dev tooling)
+
+### 8.1 Environment (Q13, verified on the development PC)
+
+- **SAP Crystal Reports, version for Microsoft Visual Studio 13.0.39 (SP39)**, 64-bit, plus the **32-bit runtime** for .NET Framework.
+- SDK assemblies version 13.0.4000.0 are in the GAC, including the **RAS object model** (`CrystalDecisions.ReportAppServer.*`).
+- All 537 corpus reports load through the SDK without errors, so no re-saving of old file versions is needed. Feasibility was proven with a script prototype of the inventory (§12).
+- The SAP runtime cannot be redistributed. CrystalBridge is a dev-only tool, and anyone who builds or runs it must install the runtime themselves. It is not part of the published packages.
+
+### 8.2 Extraction (`CrystalBridge extract`)
+
+- Uses the **SAP Crystal Reports SDK for .NET**. It reads `ReportDocument.ReportDefinition` for sections, objects and formatting, and `DataDefinition` for formulas, groups, sorts, parameters, summaries, running totals and record selection.
+- Conditional formulas are read through **RAS** (`ReportClientDocument`). The prototype showed that the `ConditionFormulas` collections must be read **by index** (enum slot), not by enumeration.
+- Tables, table links (with join type) and used fields are mapped to `<Data>` (§5, Q23).
+- Output: `report.xml` plus a **conversion log** (`report.conversion.json`) that lists:
+  - unsupported features (each with object name and Crystal property),
+  - formulas that could not be translated, kept verbatim in `<Formula status="untranslated">` so that Claude can rewrite them,
+  - approximations made (e.g. a font replaced, a printer-default paper size).
+- Coordinates: Crystal uses twips; the converter converts to pt exactly.
+- Formulas: Crystal syntax is passed through 1:1 and only validated against the supported subset.
+- Prior art for reference: the open-source **RptToXml** tool, which dumps RPT definitions to XML through the same SDK.
+
+### 8.3 Reference rendering and comparison
+
+- `CrystalBridge render` loads the `.rpt`, feeds it the **same data** that SimpleReports gets (via `SetDataSource(DataSet)`, using the JSON/CSV snapshot converted to a typed DataSet) and the same parameter values, then exports a PDF. If rebinding fails, a fallback runs the report against the original database and exports the data snapshot from there (Q7).
+- `sr diff` compares on three levels:
+  1. **Structural**: page count, and the sequence of pages and sections. Must match exactly.
+  2. **Text with positions**: text runs with bounding boxes extracted with PdfPig (MIT). Must pass within 2 pt horizontally and 1 line vertically, for ≥ 90 % of text runs (Q14). **This is the primary metric.**
+  3. **Pixel**: both PDFs are rasterized (e.g. PDFtoImage/PDFium, MIT, dev-only) and a diff image and score are produced. Informational only.
+- Output: an HTML or JSON diff report per report and page, with a pass or fail summary. It can be batch-run over the whole corpus.
+
+---
+
+## 9. Non-functional requirements
+
+| Topic | Requirement |
+|---|---|
+| Platform | Core and Pdf: `netstandard2.0` + `net8.0`, usable from .NET Framework 4.8 (VB.NET) and modern .NET. Data.SqlServer: `net48` + `net8.0`. WinForms (Q20): `net48` + `net8.0-windows`. CLI: `net10.0`. CrystalBridge: .NET Framework 4.8, Windows. |
+| Bitness | Two of the three host executables are x86 (§15, H9). All shipped packages are pure managed and AnyCPU; no native binaries. |
+| Dependencies | Core: none besides the BCL (plus `System.Memory`-style polyfills for netstandard2.0 if needed). Pdf: one MIT-licensed PDF library. Dev tooling: PdfPig, PDFtoImage (MIT). No copyleft and no commercial licenses in shipped packages. |
+| Size | Core ≤ ~10k LOC as a guideline. |
+| Performance | 1,000 pages in under 10 s. |
+| Memory (Q25) | Row sets are materialized. Only used columns are selected and filters are pushed down to SQL. A configurable **row limit** per report (default 500,000) fails early with a clear diagnostic. The largest realistic host report needs about 100–250 MB, well within the ≈ 1.2–1.5 GB usable in a 32-bit host process. |
+| Security | Report XML is untrusted input: no code execution, no file or network access from formulas, and image paths restricted to a configured base folder. No raw SQL: the engine only generates parameterized `SELECT` statements (Q23), so a report can never write to the database. Read access is governed by the user's SQL Server permissions, as with Crystal. |
+| Testing | Golden tests on the Page Model JSON and PDF hashes; public example reports with synthetic data; corpus comparisons run locally only (§10). |
+| Versioning | The XML schema carries a version number. Breaking changes require a new namespace version and a migration note. |
+| License | Open source; **MIT** recommended (Q17). |
+
+---
+
+## 10. Open-source constraints
+
+The corpus is proprietary customer material, while the engine is public. That leads to these rules:
+
+- **No corpus content in the repository**: no `.rpt` files, no converted XML, no data snapshots, no inventory output, and no table or field names from the corpus. The corpus path is local configuration (e.g. an environment variable or an untracked `local.settings.json`). `.gitignore` excludes the working folders.
+- Aggregated statistics, as in this document, are fine.
+- The public test suite uses **synthetic reports and data** that reproduce the corpus feature patterns. Claude can generate these from the inventory statistics.
+- No Microsoft fonts and no SAP binaries in the repository (§6, §8.1).
+
+---
+
+## 11. Phasing
+
+| Phase | Content |
+|---|---|
+| **0 – Feasibility spike** (1–2 weeks) | CrystalBridge inventory (prototype already done) and extraction of 5 representative reports into XML; a minimal engine that renders text, fields and lines with one group to PDF (PDFsharp) from an x86 .NET 4.8 host and from .NET 8, reading from SQL Server through `ReportConnection`; a text-position diff end to end; the PDFsharp checks from Q19; the first cases of the **formula conformance suite** (Q26); the TrueType metrics reader with identical line breaks in PDF and GDI+ (Q27). **Go/no-go.** |
+| **1 – MVP (host parity)** | All sections and subsections, nested groups, sorting, record selection, summaries, running totals, `Previous`/`Next`, formula subset (§4), conditional suppress and font formatting, styles, CanGrow/KeepTogether/suppressBlank, PageNofM, static images, lines and boxes spanning sections, **subreports**, parameters, PDF, **printing and preview** (Q20), CLI, XSD, diagnostics, the VB-friendly API, **`Data.SqlServer`** with `ReportConnection`, and converter, render and diff. **Acceptance:** the reports used by the three host applications (Q21, about 54) pass the Q14 thresholds. The hosts switch **report by report** (§17). |
+| **2 – Corpus coverage and hardening** | Batch comparison over all 537 corpus reports and the long tail it finds; multi-column Details if the corpus needs it (Q10); performance; documentation; first public release. |
+
+Subreports moved from phase 2 to the MVP because 21 % of the corpus uses them. Charts, cross-tabs, barcodes, rich text and global variables are out of scope (§12).
+
+---
+
+## 12. Corpus inventory (Q12)
+
+The 537 reports in the internal reference corpus define the feature set. All of them were scanned with an SDK-based inventory script, which later becomes `CrystalBridge inventory`. Figures are "number of reports using the feature" unless stated otherwise.
+
+**Size**
+
+| Item | Value |
+|---|---|
+| Reports / subreports | 537 / 230 (in 112 reports) |
+| Objects per report | avg 62, max 187 |
+| Formulas / conditional formulas | 12,665 / 3,087 |
+
+**Used: in MVP scope**
+
+| Area | What the corpus uses |
+|---|---|
+| Groups | 467 reports; ≤ 5 levels; all "on any change" |
+| Multiple subsections | Details 282, PageHeader 168, ReportFooter 128, PageFooter 68 |
+| Conditional suppress | 322 reports with conditional formatting, almost all suppress (section and object) |
+| Suppress blank section | 337 |
+| Running totals | Sum 199, Count 78, Max 70, Avg 4 |
+| Summaries | Sum only (319) |
+| Record selection | 260 |
+| `Previous()` / `Next()` | 72 |
+| CanGrow | 254 |
+| Lines spanning sections | 75 |
+| Static images | 86 |
+| Parameters | 102; single discrete string, number or date values only |
+| Joins via table links | 443 (up to 9 tables) |
+| `PageNofM` / `TotalPageCount` | 209 / 13 |
+
+**Rare: supported cheaply or by converter mapping**
+
+- underlay (1), page number reset (1), newPageBefore (9)
+- conditional newPageAfter (64), conditional font style/color (~30), conditional border (7)
+
+**Not used: out of scope**
+
+- charts, cross-tabs, OLE objects, blob images
+- group selection, Top N, date grouping, specified-order grouping
+- SQL expressions, SQL commands, stored procedures
+- multi-value and range parameters, on-demand subreports
+- variables (local, global or shared), `WhilePrintingRecords`, loops, Basic syntax
+- summaries other than Sum (outside running totals)
+
+**Not yet measured**
+
+- multi-column Details (Q10), number and date format variety, "repeat group header on new page", and text objects with embedded fields.
+
+These are added to the inventory tool in phase 0.
+
+---
+
+## 13. Decision log and open questions
+
+### Resolved
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 | Formula language | Crystal syntax subset with its own parser and interpreter. Corpus: no Basic syntax at all. |
+| Q2 | Evaluation-time model | No variables in the MVP; adding them in phase 2 was planned. **Corpus finding:** no variables and no `WhilePrintingRecords` at all, so the model is dropped entirely. `WhileReadingRecords` (3 uses) is accepted and ignored. |
+| Q3 | DB access in the engine | Not in the core. The `Data.SqlServer` package (which replaces the earlier `Data.AdoNet` idea after Q18) generates and runs a `SELECT` from the structured `<Data>` model (Q23) over a host-configured `ReportConnection`. |
+| Q4 | Rendering library | SkiaSharp at first; **superseded by Q19** (PDFsharp 6). |
+| Q5 | Default unit | pt, with mm/in/tw suffixes. |
+| Q6 | Output formats in v1 | **PDF only** as a file format. The Page Model JSON stays a dev/test artifact; PNG is dev tooling only. Printing and preview were added by Q20. |
+| Q7 | Comparison data | Data snapshot rebound through a DataSet; the live database as fallback. |
+| Q8 | Charts | Skipped for v1. Corpus: no charts. |
+| Q9 | Cross-tabs | Planned for phase 3 if needed. Corpus: no cross-tabs, so **dropped**. |
+| Q10 | Multi-column Details | Phase 2; the column-cursor abstraction is planned into the MVP layout engine. |
+| Q11 | Lines and boxes spanning sections | MVP, with a `toSection` attribute. Corpus: 75 reports. |
+| Q12 | Which corpus drives the scope | The internal corpus of 537 reports (location kept in local configuration). Results in §12. |
+| Q13 | Crystal version and SDK | CR for VS 13.0.39 (SP39), 64-bit, plus the 32-bit runtime; SDK 13.0.4000.0 with RAS in the GAC; all 537 reports load (§8.1). |
+| Q14 | Parity thresholds | Structure must match exactly; text positions within 2 pt / 1 line for ≥ 90 % of runs; pixel diff informational only. |
+| Q15 | XML or JSON/YAML | XML. |
+| Q16 | Target framework | Multi-target as recommended, **plus netstandard2.0** so that VB.NET applications on .NET Framework 4.8 can reference Core and Pdf (Data.SqlServer targets net48 directly). This reverses the earlier "no .NET Standard" advice. The CLI stays on net10.0. |
+| Q17 | License | Open source. MIT recommended (permissive, fits all dependencies). Corpus confidentiality rules in §10. |
+| Q18 | How do the host applications supply data today? | Analysed in the three host applications (names and paths kept in local configuration, §10). Result: **option A**, Crystal connects to SQL Server itself. Additional requirement: the engine connects with the **same SQL Server name** the host application uses, so only one connection is configured. Details and consequences in §15. |
+| Q19 | PDF backend | **PDFsharp 6** (MIT, pure managed, no native binaries), subject to the phase 0 checks: fonts embed and subset correctly, PdfPig extracts text with correct positions, output is deterministic. The host analysis confirms the choice: two of the three host executables run as **x86** (§15). |
+| Q20 | Screen preview and direct printing | **GDI+ renderer over the Page Model** in `SimpleReports.WinForms`, in the MVP: `Print(printerName)` for silent printing, `PrintPreviewDialog` as the viewer (§6). Rejected: opening a PDF reader. It changes the modal behaviour, depends on the reader installed per user, leaves temp files behind, and cannot print silently to a named printer. Hosts can still call `RenderPdf` and open the file themselves. |
+| Q21 | Which reports first | MVP parity is measured on the **reports the three host applications use** (about 54 in the corpus). The rest of the corpus is phase 2 coverage. The inventory is re-run on that subset in phase 0. |
+
+| Q22 | Field naming | Crystal naming `{alias.field}`, one flat row set per (sub)report; `{{` for a literal brace in `Text` (§3.1, §4). |
+| Q23 | Query representation | Structured `<Data>` model (tables, links, typed fields); the engine generates parameterized T-SQL `SELECT`; **no raw `<Sql>`**; views for anything the model cannot express (§5, §9). |
+| Q24 | Subreports | Embedded in the parent file; images as separate files; one query for all instances, split by link value; instance isolation for `Previous`/`Next`, running totals and `RecordNumber` (§3.7). |
+| Q25 | Processing model and memory | Materialized row sets; data phase, layout phase, page-count phase with a second layout only when `TotalPageCount` affects the layout; configurable row limit (§3.5, §6, §9). |
+| Q26 | Formula and formatting semantics | Crystal's behaviour is normative; Number = double, Currency = decimal; default culture = host's current culture; formula conformance suite against Crystal (§3.6, §4). |
+| Q27 | Text measurement and Page Model | TrueType metrics reader in Core; the Page Model holds pre-broken lines and is a versioned contract (appendix of the architecture document); renderers only draw (§2, §6). |
+| Q28 | Error model and API | No UI from the engine; one `ReportException` plus `TryRenderPdf`; English diagnostics with stable codes; no static state, one `ReportEngine(connection)` per application; synchronous API (§5.1). |
+| Q29 | Migration and coexistence | Per-report switch through a small helper in each host; delivery as NuGet packages from a local feed until the first public release; acceptance per report by the Q14 diff plus a human sign-off (§17). |
+
+### Open
+
+None. The architecture-readiness review (§16) is resolved.
+
+---
+
+## 14. Next steps
+
+1. Check production row counts for the tables used by the host reports, to confirm the Q25 memory estimate.
+2. Repository: git initialised (2026-11-04), `.gitignore` excludes `/local/` (inventory output, corpus material) and `*.rpt`. Still to do: `LICENSE` (MIT), first commit, a remote.
+3. Write the software architecture document, including the Page Model contract (Q27) as an appendix.
+4. Phase 0 spike:
+   - turn the inventory prototype (`tools/inventory/`) into `CrystalBridge inventory`, add the unmeasured items from §12, and run it on the subset from Q21;
+   - extract 5 representative reports;
+   - build a minimal engine and PDFsharp output on netstandard2.0, with a smoke test from an x86 VB.NET 4.8 test app that reads from SQL Server through `ReportConnection` (§15);
+   - translate a runtime selection formula to a SQL `WHERE` clause;
+   - run the text-position diff end to end.
+5. Write the XSD v1 draft and `doc/reference.md` skeleton from this document.
+6. Go/no-go review based on the spike results.
+
+---
+
+## 15. How the host applications use Crystal today (Q18 analysis, 2026-11-04)
+
+Three VB.NET applications on .NET Framework 4.8 are to move to SimpleReports. What they do with Crystal today, and what that means for the engine:
+
+| # | Finding | Consequence for SimpleReports |
+|---|---|---|
+| H1 | **No `SetDataSource` anywhere.** Every live report reads directly from SQL Server through a user ODBC DSN stored in the `.rpt`. The database name in the `.rpt` is empty, so it comes from the DSN. Access sources only remain in reports that are no longer called. | Data access by the engine itself is the normal case for migration, not an option. The converter must produce a complete `<Data>` model (tables, links, fields) for every report and subreport (§5, Q23). Access sources are out of scope. |
+| H2 | The applications read the **SQL Server name from a one-line server file**. They build a SqlClient connection string (`Data Source=<server>; Initial Catalog=<db>; Integrated Security=true`) and create the ODBC DSN from it at start-up. | New **`ReportConnection`** in the host API. The application passes its server name, or its ready-made SqlClient connection string, once. The engine connects through **SqlClient with Windows authentication**, so it needs no ODBC DSN. |
+| H3 | On **test systems** every table of a report and its subreports is redirected to another database (e.g. an autotest database) after loading, and the `.rpt` stays unchanged. | `ReportConnection` has a **database override** that applies to the main report and all subreports. One setting replaces the redirect loops. |
+| H4 | The host code builds **record selection formulas at runtime in Crystal syntax**, e.g. `{table.no} >= 100 and {table.no} <= 200` (28 call sites). `"-"` clears the report's own formula. | The API accepts a runtime record-selection formula that replaces the report's own. This confirms Q1 (Crystal syntax). To avoid reading whole tables, the engine **translates simple selection formulas into a SQL `WHERE`** (comparisons, `and`/`or`/`not`, `in`, ranges, against literals and parameters). It filters in memory whatever cannot be translated, as Crystal itself does. |
+| H5 | **Parameters are set by position** (`SetParameterValue(0…4, …)`). The type is guessed from the string value (date, then integer, then text). | `SetParameter(index, value)` in addition to `SetParameter(name, value)`. Parameter order is preserved in the XML. The type guessing stays in the host code. |
+| H6 | A convention `"*+,x,old,new"` swaps a **table for another table** at runtime, e.g. a copy table (13 call sites). | `report.ReplaceTable("old", "new")`, applied to the generated query. |
+| H7 | **Outputs:** PDF export (all three applications, for e-mail, archive and portal upload), a **screen viewer** (11 call sites), **direct printing** to a named printer (6 call sites). | PDF covers only part of it, so a viewer and printing are needed (Q20). |
+| H8 | The nightly run checks **"no rows"** before exporting, so it never uploads an empty PDF. | The API exposes the row count of the main data source, e.g. `report.RowCount` or a `NoData` result. |
+| H9 | **Bitness:** two of the three host executables are x86 (one also has x64 configurations); a shared core library is AnyCPU. | The engine and PDF backend must be pure managed (AnyCPU). This confirms Q19. |
+| H10 | **Scope:** about 60 distinct report files are referenced in code; 54 of them are in the corpus. | See Q21. |
+
+### 15.1 Connection API (sketch)
+
+```vb
+' once at application start, from the same server file the application already uses
+Dim connection = ReportConnection.SqlServer(servername, "maindb")
+' or: ReportConnection.FromConnectionString(appConnectionString)
+
+' test system: redirect all tables of all (sub)reports (WithDatabase returns a new, immutable connection)
+If isTestSystem Then connection = connection.WithDatabase("maindb_autotest")
+
+' one engine instance per application, kept e.g. in a module (Q28)
+Engine = New ReportEngine(connection)
+
+Dim report = Engine.Load(path)
+report.SetParameter(0, CDate(fp1))
+report.RecordSelection = "{tabx.nr} >= 100 and {tabx.nr} <= 200"
+report.ReplaceTable("tabx", "tabx_copy")
+If report.RowCount = 0 Then ...
+report.RenderPdf(target)          ' or report.Print(printerName) / report.ShowPreview() (Q20)
+```
+
+- Package: **`SimpleReports.Data.SqlServer`**, which replaces the generic `Data.AdoNet` idea. It targets **net48**, using the in-box `System.Data.SqlClient`, so it has no dependencies and works for x86. It also targets **net8.0**, using `Microsoft.Data.SqlClient`, for the CLI and tests.
+- The core stays database-agnostic (Q3). `SetData(name, DataTable)` remains for hosts and tests that supply their own rows.
+- Credentials never appear in report files. The `.report.xml` holds only the structured data model (Q23). Server, database and authentication come from the host, or from `--server`/`--database` options or an environment variable on the CLI.
+
+---
+
+## 16. Architecture-readiness review (2026-11-04)
+
+**Status (v0.5): resolved.** All eight questions (Q22–Q29) were decided as recommended and folded into the body. All contradictions R1–R8 are resolved. The specification is ready for the software architecture. One remaining check is not a decision: the production row counts (§14).
+
+Original verdict (v0.4): the functional scope was clear and backed by data: features (§3, §12), formula subset (§4), host integration (§15), outputs (Q6, Q20) and quality targets (Q14). Several cross-cutting **contracts** were still ambiguous or contradictory. They decide the module boundaries and interfaces, so an architecture written at that point would have had to guess them. Q22, Q23, Q25 and Q27 were blocking; Q24, Q26, Q28 and Q29 could have been settled while writing the architecture. The questions below are kept for the record; each carries its decision.
+
+### Contradictions found
+
+| # | Where | Contradiction | Resolved by |
+|---|---|---|---|
+| R1 | §3.2 vs §15 (H4) | Fields are referenced as `{dataSource.field}` (`{main.Amount}`), but host-built selection formulas and all corpus formulas use Crystal's `{table.field}` (`{tabx.nr}`) across several joined tables. | Q22 (decided) |
+| R2 | §3.2 `<Query>` vs §15 (H3, H4, H6) | `<Query>` is free-text SQL, yet the engine must swap tables, redirect the database and add a `WHERE` to it. That needs SQL parsing or a structured query model. | Q23 (decided) |
+| R3 | §9 security vs §15 | Report XML is called untrusted input, but it carries SQL that the engine runs under the user's Windows account. | Q23 (decided) |
+| R4 | §6 / §9 vs §3.5 | "Single forward pass" and "memory grows with page count, not record count" conflict with sorting, group totals shown in group **headers** (Crystal pre-computes them), and `Next()` look-ahead. | Q25 (decided) |
+| R5 | §6 vs §4 | `TotalPageCount` is "resolved without re-layout", but formulas may use page numbers to **suppress sections** (161 corpus reports use `PageNumber` in formulas, 13 use `TotalPageCount`). That changes the layout. | Q25 (decided) |
+| R6 | §6 vs Q20 | Layout measures text "through PDFsharp's font resolver", but Core must not depend on the PDF package, and the GDI+ renderer must reproduce the same line breaks. | Q27 (decided) |
+| R7 | §5.1 vs §15.1 | "No static mutable state" vs `ReportEngine.DefaultConnection` as a static property. | Q28 (decided) |
+| R8 | §4 vs Crystal | Numbers are typed `decimal`; Crystal uses `double` for Number. Rounding, `ToText` defaults and null behaviour are not specified, although they decide whether the parity thresholds (Q14) can be met. | Q26 (decided) |
+
+### Questions raised by the review (all decided)
+
+**Q22 – Field naming and the row model of a report** *(blocking)*
+
+Crystal reports join up to 9 tables and reference fields as `{table.field}`, with aliases for tables used twice (e.g. `{tabx_1.nr}`). The host applications build selection formulas with those names (H4).
+
+- A: Keep Crystal's naming. A report has **one flat row set per (sub)report**; its columns are named `alias.field`; formulas use `{alias.field}` exactly as in Crystal. The name `main` disappears.
+- B: Rename to `{dataSource.field}` (the current §3.2 sketch). Every formula and every host-built selection would need rewriting.
+- Also needed: an escape rule for literal braces in `Text` with embedded fields.
+- **Recommendation: A.** Converted formulas and host code stay unchanged, which is the point of Q1. Embedded fields in `Text` use `{…}`; a literal brace is written `{{`.
+
+**Decision:** as recommended
+
+**Q23 – How queries are represented** *(blocking)*
+
+The engine must swap tables (H6), redirect the database (H3), push selection formulas down as `WHERE` (H4), filter subreports by their link fields, and know the column types.
+
+**Options**
+
+- **A: free-text SQL** in `<Query>`, written by the converter from the Crystal links.
+- **B: a structured data model**, like Crystal's own:
+  - `<Table name alias>` elements, `<Link from to type="inner|leftOuter">` and the used fields with their types;
+  - the engine generates the T-SQL `SELECT … FROM … JOIN … WHERE … ORDER BY`;
+  - identifiers are bracket-quoted and all literals become `SqlParameter`s, so there is no injection risk.
+- **Raw `<Sql>` escape hatch** (considered as an add-on to B): a complete SQL text in the report, passed to SQL Server unchanged. It would cover Command objects, `UNION`, CTEs and stored procedures, which the structured model cannot express. SQL Server runs whatever the text says, including `UPDATE`, `DELETE`, `DROP` or `EXEC`, with the Windows rights of the user. It would therefore only be acceptable from report folders the host declares as trusted in code (e.g. `TrustedReportFolders`), which is a weak protection: anyone who can write to that folder can add SQL.
+
+**Comparison**
+
+| Requirement | A: free-text SQL | B: structured tables/links |
+|---|---|---|
+| SQL generation from Crystal links | in the converter (~300–500 LOC) | in the engine (~400–700 LOC: joins incl. left outer, aliases, quoting, parameters, ORDER BY) |
+| Database redirect for test systems (H3) | free (connection's database) | free |
+| `WHERE` pushdown (H4) and subreport link filter | wrapper `SELECT * FROM (<sql>) q WHERE …`, no parsing needed | appended directly |
+| Swapping a table (H6) | text replacement on identifiers is fragile with aliases, comments and partial matches; reliable only with a T-SQL parser (Microsoft ScriptDom, ~2–3 MB) | rename one `<Table>` element |
+| Offline validation (C3, no database) | needs a separate `<Field>` list kept in sync with the SQL by hand | fields and types are part of the model |
+| No writes to the database | only by parsing the SQL or through database permissions | by construction: only `SELECT` is ever generated |
+| Crystal join semantics (link types, unenforced joins dropping unused tables) | baked into SQL text by the converter | modelled explicitly |
+
+The formula-to-`WHERE` translator (~300–500 LOC) is needed in both. B costs roughly **300–500 LOC more** in the engine than A.
+
+**Corpus facts**
+
+- All data sources in the 537 reports and 230 subreports are plain tables (130 distinct).
+- There are no Command objects, no stored procedures and no SQL expression fields.
+- No report writes to the database. Crystal only issues `SELECT` for table-based reports, and formulas cannot write.
+- Nothing in the corpus needs `<Sql>`.
+
+**Security (R3), precisely**
+
+- With B a report can only **read**: the engine never generates anything but a `SELECT`.
+- It does *not* restrict *which* tables a report reads. A report declares its own tables, so it can read anything the user's Windows account may read.
+- The security boundary for reading stays the SQL Server permissions of that account, exactly as with Crystal today.
+
+**Decision: B, without the `<Sql>` escape hatch.**
+
+- The structured model of tables, links and typed fields is the only way a report gets data. The engine generates parameterized T-SQL `SELECT` statements from it.
+- No raw SQL in report files, and therefore no trusted-folder concept.
+- If a future report needs SQL the model cannot express (aggregation, `UNION`, procedure logic), the answer is a **database view**, which the report reads like a table.
+- SQL → formula type mapping (`datetime` → DateTime, `date` → Date, `bit` → Boolean, `int`/`float`/`decimal` → Number, `money` → Currency, `(n)varchar` → String) is part of the XSD and the architecture.
+- Consequences for the rest of this document: `<Query>` in §3.2, §5 and §15 has been replaced by the structured model, and the field references in the §3.2 sketch follow Q22.
+
+**Q24 – Subreports: packaging, data retrieval and layout**
+
+230 subreports in 112 reports.
+
+- **Packaging.** Recommendation: the subreport is **embedded** in the parent XML as a nested `<Subreport name>` with the full report structure, as in Crystal; one file stays one report. Images are stored as **separate files next to the report** and referenced by relative path, because base64 would bloat the XML Claude has to read. There is no include mechanism in v1.
+- **Instance (definition).** A subreport object sits in a section of the parent report. Every time that section is printed, the subreport runs once more, using the link values of the current parent row. Each run is an **instance**.
+  - Example: a subreport "Positions" in the Details section of an invoice list, linked by invoice number. With 500 invoices it is printed 500 times: 500 instances, each showing the positions of one invoice.
+- **Data.** Crystal runs the subreport query once per instance, filtered by the link fields. Options:
+  - A: **one query per instance**, e.g. `SELECT … FROM positions WHERE invoiceNo = @link`. Simple, but 500 invoices mean 500 round trips to SQL Server (N+1).
+  - B: **one query for all instances.** All rows are read once, then split in memory by link value, and each instance gets only its own slice.
+  - Recommendation: B by default, with A as a fallback for very large subreport tables. The memory estimate in Q25 supports B.
+- **Instance isolation (applies to A and B).** Each instance is a separate, fresh run, as in Crystal:
+  - `Previous({field})` / `Next({field})` inside a subreport see only the rows **of the current instance**. On the first row, `Previous` returns null (`PreviousIsNull` is true); on the last row, `Next` returns null. They never see the rows of the previous instance or the parent's rows.
+  - Running totals and `RecordNumber` restart with each instance.
+  - B must therefore give each instance an isolated row list (a slice), not a window into the shared row set.
+  - Example of what breaks otherwise: a subreport hides repeated article names with `Previous({pos.article}) = {pos.article}`. If invoice 1 ends with article X and invoice 2 starts with X, invoice 2 must still print X on its first line.
+- **Layout semantics to specify:**
+  - a subreport prints only its report header/footer, group and details sections, never page header/footer;
+  - it can grow and break across pages inside its parent section;
+  - a "suppress blank subreport" rule.
+
+**Decision:** as recommended
+
+**Q25 – Processing model and memory** *(blocking)*
+
+- Proposal: **materialize** the row set of each (sub)report. Crystal does the same and the reports are small. Then:
+  1. **Data phase:** push `ORDER BY` and `WHERE` to SQL where possible, otherwise sort and filter in memory. Compute all group summaries in one pass, so group headers can show group totals.
+  2. **Layout phase:** run a forward pass that evaluates running totals, `Previous`/`Next` and conditional formatting, and produces the Page Model.
+  3. **Page-count phase:** if any layout-affecting formula uses `TotalPageCount`, run the layout a **second time** with the known total (Crystal does the same); otherwise only patch the placeholders.
+- NFR replacement for §9: target a row-count limit (e.g. ≤ 1 million rows per report) instead of "memory independent of record count".
+- **Recommendation:** as proposed. Streaming is not worth its complexity for this corpus.
+
+**Memory estimate (order of magnitude, 2026-11-04)**
+
+Basis: table sizes in the local test copy of the host database, and the tables used by the 54 host reports and their 28 subreports (inventory).
+
+| Item | Data | Estimate |
+|---|---|---|
+| Typical host report table | ≤ 3,000 rows (master data, articles, per-day staging tables) | < 5 MB |
+| Largest table used by any host report | ≈ 23,000 rows × 104 columns | all columns: ≈ 23k × 104 × ~40 B ≈ **95 MB**; only the ~30 used columns (Q23 selects only used fields): ≈ **25–30 MB** |
+| Joins (N:1 lookups, e.g. customer, article) | add columns, not rows | + 20–50 % |
+| Subreports, option B | largest subreport table ≈ 3,000 rows; all instances together | < 5 MB |
+| Page Model | ~100 primitives × ~200 B per page | ≈ 20 KB/page → 1,000 pages ≈ 20 MB |
+| PDF being built (PDFsharp keeps the document in memory until saved) | | ≈ 10–50 MB for 1,000 pages |
+| **Peak for the largest realistic host report** | | **≈ 100–250 MB** |
+
+Assumptions: ~40 B per materialized value (boxed value plus reference; strings by length). Typed column storage would roughly halve this.
+
+**The binding limit is the 32-bit address space, not the PC's RAM.** Two hosts run as x86 (§15, H9). A 32-bit .NET Framework process can use about 1.2–1.5 GB in practice (2 GB address space minus fragmentation), and the host's own data and the UI already use part of it. Crystal runs in the same process today and has the same limit.
+
+**Risk assessment**
+
+- **Host reports as they are used today: low.** The peak is a factor of about 6–15 below the usable address space. Typical reports need well under 50 MB.
+- **Speed**: reading 23k rows takes well under a second. Option B (one query for all subreport instances) saves the N+1 round trips of option A: 500 instances × 2–10 ms ≈ 1–5 s with A, versus ≈ 0.05 s with B.
+- **Real risk: unfiltered queries on large history tables.** The largest table in the database has ≈ 3 million rows and is not used by any host report. A report over it without a selective `WHERE` would need ≈ 3–4 GB and fail in an x86 process; Crystal would be impractically slow there as well (tens of thousands of pages).
+- **Mitigations** (part of the architecture):
+  1. selection pushdown to SQL (H4), so only needed rows are read;
+  2. only used columns are selected (Q23);
+  3. a configurable **row limit** per report (default e.g. 500,000), which fails early with a clear diagnostic instead of running out of memory;
+  4. typed column storage instead of boxed values, if measurements show a need.
+- **Caveat:** the figures come from a local test copy. Check production row counts for the tables used by host reports once before the architecture is finalised. Tables that grow over time, such as the transaction tables, could be larger in production.
+
+**Decision:** as recommended
+
+**Q26 – Formula and formatting semantics: what is the reference?**
+
+Parity depends on details that are not specified yet:
+
+- Number type: Crystal uses `double` for Number and a fixed-point type for Currency.
+- Rounding: `Round` in Crystal rounds half away from zero; .NET's default is banker's rounding.
+- Null handling: nulls propagate unless "convert null to default" is on, and reports can fail on nulls.
+- String comparison: case sensitivity.
+- Integer division and type coercion: number ↔ string with `+`.
+- Default formats: `ToText` and default field formatting (decimals, thousands separator, date format).
+- Culture source: Crystal uses the Windows regional settings at runtime; the spec says per-report `culture`.
+
+**Recommendation:**
+- **Crystal's behaviour is the reference.** Number is `double` and Currency is `decimal`, as in Crystal.
+- The default culture is the host's current culture, overridable per report and per call.
+- Build a **formula conformance suite** in phase 0. CrystalBridge evaluates each test formula in a generated one-line Crystal report, and the engine must produce the same text.
+
+**Decision:** as recommended
+
+**Q27 – Text measurement and the Page Model contract** *(blocking)*
+
+Layout, the PDF writer and the GDI+ printer must agree on line breaks and positions (R6).
+
+- A: Core contains a small **TrueType metrics reader** (advance widths and kerning off, about 300–400 LOC). It resolves font family and style to a file through a font folder list (Windows fonts, the configured folder, Liberation fonts in CI). Layout breaks text into lines; the Page Model stores **pre-broken lines with exact positions**; renderers only draw.
+- B: Each renderer supplies a measurer. That is simpler at first, but the PDF and the printout would break lines differently.
+- The **Page Model must be specified as a versioned contract** because three renderers and the golden tests depend on it:
+  - units (pt) and the coordinate origin;
+  - primitives (text line, line, rectangle, image);
+  - font references, colours, clipping rules;
+  - page size and orientation per page.
+- **Recommendation: A**, with the Page Model schema as an appendix of the architecture document.
+
+**Decision:** as recommended 
+
+**Q28 – Error model and API contract**
+
+- **Runtime errors**: what happens on a formula runtime error (division by zero, null, bad conversion), a missing font or image, an untranslated formula, or an SQL error?
+  - Crystal aborts and shows an error dialog; the hosts show `MsgBox`.
+  - Recommendation: the engine never shows UI (except the preview dialog itself). It throws a single `ReportException` with diagnostics; a `TryRender…` variant returns a result object for the nightly run.
+  - Untranslated formulas are a validation error, and a report that has them does not render.
+- **Static state (R7)**: recommendation: no static default. Hosts create **one `ReportEngine(connection)` instance** and keep it in a module, and `WithDatabase` returns a new connection object.
+- **Threading and async**: synchronous API only; one report instance per thread; the engine instance is thread-safe.
+- **Message language**: diagnostics in English with stable codes; hosts translate the codes they show to end users if needed. `PrintPreviewDialog` follows the .NET language pack.
+
+**Decision:** as recommended
+
+**Q29 – Migration and coexistence with Crystal**
+
+The hosts call reports by `.rpt` file name from a report folder (about 60 names). The spec does not say how the switch-over happens.
+
+- A: Big bang: all reports are converted, accepted, and switched in one release.
+- B: **Per report**: a small helper module *in each host* (not in the engine) checks for `<name>.report.xml` next to `<name>.rpt` and uses SimpleReports if it exists, Crystal otherwise. This keeps today's `fpreport…` signatures and allows fallback by deleting one file.
+- Also open: how the engine is delivered to the hosts (NuGet package from a feed, or a project or binary reference), and who accepts a converted report (diff report from §8.3 plus a functional check by a person).
+- **Recommendation: B**, with NuGet packages (a local feed until the first public release) and acceptance per report through the Q14 diff plus a human sign-off.
+
+**Decision:** as recommended
+
+---
+
+## 17. Migration and delivery (Q29)
+
+- **Per-report switch.** Each host application gets a small helper module (in the host, not in the engine). It keeps today's report-call signatures and decides per report:
+  - if `<name>.report.xml` exists next to `<name>.rpt` in the report folder, SimpleReports renders the report;
+  - otherwise Crystal does, as today.
+
+  Fallback for a single report means deleting one file. Crystal stays installed until the last host report is migrated.
+- **Mapping of the host calls** to the API (§15):
+  - selection formula → `RecordSelection` (`"-"` → empty);
+  - positional parameters → `SetParameter(index, …)`;
+  - `"*+,x,old,new"` → `ReplaceTable`;
+  - viewer → `ShowPreview()`, printer → `Print(printerName)`, export → `RenderPdf`;
+  - test-system redirect → `ReportConnection.WithDatabase`.
+- **Delivery.** NuGet packages (`SimpleReports.Core`, `.Pdf`, `.WinForms`, `.Data.SqlServer`), from a **local feed** (a folder or network share) until the first public release on nuget.org. Each host references a fixed version.
+- **Acceptance per report.**
+  1. The converted report passes the Q14 thresholds in the diff report (§8.3), against the same data.
+  2. A person signs it off functionally (content, printout, preview).
+  3. Only then is its `.report.xml` deployed to the report folder.

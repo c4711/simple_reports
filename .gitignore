@@ -1,0 +1,19 @@
+# Local-only material: proprietary report corpus, converted reports, data snapshots,
+# inventory output. Never commit (see doc/feature_description.md §10).
+/local/
+
+# .NET build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Crystal / corpus artifacts anywhere in the tree
+*.rpt
+*.conversion.json
+
+# OS
+Thumbs.db
+.DS_Store
