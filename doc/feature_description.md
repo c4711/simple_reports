@@ -1,6 +1,18 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.0** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.2** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.1:
+- Q30–Q35 decided as recommended:
+  - new layout properties `printAtBottomOfPage`, area `keepTogether` and group `keepTogether` (§3.3);
+  - report options `dateTimeAsDate`, `convertOtherNullsToDefault` and `caseInsensitiveStrings` (§3.6);
+  - Crystal's default formats are pinned by K8 and written explicitly by the converter;
+  - embedded fields in `Text`, `justify` and multi-column Details are dropped (Q10 and Q22 updated);
+  - "Advance" links are settled in K15;
+  - "Arial (W1)" moves to phase 2.
+
+Changes from v1.0:
+- Results of phase 0 check K7 ([checks/K7_inventory.md](checks/K7_inventory.md)), the second inventory pass over the corpus (now 546 reports) and the 55 host reports: the items left open in §12 are measured. Six new open questions **Q30–Q35** (§13); hidden ("drill-down") sections are converted to suppressed sections, and extraction reads Crystal's own XML serialization of the report model (§8.2).
 
 Changes from v0.9:
 - Results of phase 0 checks K5 and K6 ([checks/K5_formulas.md](checks/K5_formulas.md), [checks/K6_rebind.md](checks/K6_rebind.md)):
@@ -155,7 +167,7 @@ Key design decisions:
 - Styles are named and reusable, much like CSS classes but flat, with no cascading except `basedOn`.
 - The format is XML, attribute-heavy for compactness (Q15).
 - Field references use Crystal's naming `{alias.field}`, with the table aliases declared in `<Data>` (Q22). Converted formulas and selection formulas built by the host stay unchanged.
-- In `Text` elements, `{…}` embeds a field; a literal brace is written `{{` (Q22).
+- `Text` elements hold static text only; braces in them are literal. Fields are separate `Field` elements (Q33: the corpus has no text objects with embedded fields).
 - **One report = one file**, with subreports embedded (Q24). Images are separate files next to the report, referenced by relative path. There is no include mechanism in v1.
 
 ### 3.2 Structure (sketch)
@@ -245,13 +257,19 @@ Key design decisions:
 | ReportHeader | once | optional `newPageAfter` |
 | PageHeader | each page | can be suppressed on the first page |
 | GroupHeader *n* | each group change | `repeatOnNewPage` (Crystal: "Repeat Group Header On Each Page") |
-| Details | each record | multi-column option (Q10, phase 2) |
+| Details | each record | single column (multi-column dropped, Q33) |
 | GroupFooter *n* | each group change | |
 | ReportFooter | once | |
 | PageFooter | each page | anchored to the bottom of the page |
 
 - A section type may have **multiple subsections** (Crystal: Details a/b/c), each with its own suppression. This is MVP: 282 of 537 corpus reports have several Details subsections.
-- Section properties: `height`, `canGrow`, `canShrink`, `keepTogether`, `newPageBefore`, `newPageAfter`, `suppress`, `suppressBlank`, `underlay`, `backColor`, `resetPageNumberAfter`.
+- Section properties: `height`, `canGrow`, `canShrink`, `keepTogether`, `newPageBefore`, `newPageAfter`, `suppress`, `suppressBlank`, `underlay`, `backColor`, `resetPageNumberAfter`, `printAtBottomOfPage`.
+- **Area and group properties (Q30):**
+  - `keepTogether` on a section type with subsections (Crystal: the area) keeps all subsections of one instance on the same page, e.g. Details a/b/c of one record;
+  - `keepTogether` on a `<Group>` (Crystal: "Keep Group Together") starts the group on a new page when the whole group does not fit on the rest of the page but fits on an empty one;
+  - `printAtBottomOfPage` (used on group footers) places the section at the bottom of the page body; the following content starts on the next page.
+
+  The exact Crystal behaviour of each is pinned with a Crystal-generated case in WP8, as for K4.
 - **Page splitting (as in Crystal, check K4):** when a section does not fit into the rest of the page, each growing element keeps as many whole lines on the page as fit and continues at the top of the next page; there is no common break line across elements. Fixed elements are cut at the bottom of the page body and keep their offset from the cut on the next page. Section `keepTogether` is checked against the section's **design height**: a section whose design height does not fit moves to the next page, and a section taller than a page starts on a new page and is then split.
 - Any of them can be a formula (§3.4 `Conditional`). The corpus uses conditional `suppress` very heavily (1,598 section formulas), plus conditional `newPageAfter` (64) and `resetPageNumberAfter` (15).
 
@@ -259,7 +277,7 @@ Key design decisions:
 
 | Element | Scope | Corpus usage (reports of 537) | Description |
 |---|---|---|---|
-| `Text` | MVP | 532 | static text; may embed fields (`{cust.Name}`) like a Crystal text object |
+| `Text` | MVP | 532 | static text, one or more paragraphs; no embedded fields (Q33) |
 | `Field` | MVP | 535 | expression with format; database field, formula, parameter, summary, running total, group name or special field |
 | `Line` | MVP | 525 (75 span sections) | horizontal or vertical; width, color, style (solid, dash, dot); may span sections (Q11) |
 | `Box` | MVP | 69 | border, fill, corner radius; may span sections (Q11) |
@@ -269,7 +287,7 @@ Key design decisions:
 | `Barcode`, `RichText` | not planned | 0 | add only if a new report needs it |
 | `Chart`, `CrossTab` | dropped | 0 | Q8, Q9 |
 
-Common element properties: `x`, `y`, `w`, `h`, `style`, font properties (`font`, `size`, `bold`, `italic`, `underline`, `strike`, `color`), `align` (left, center, right, justify), `vAlign`, `canGrow` (254 reports), `maxLines`, `border*`, `backColor`, `padding`, `suppress`, `suppressIfDuplicated`, `format`, `rotation` (0, 90 or 270), `keepTogether`.
+Common element properties: `x`, `y`, `w`, `h`, `style`, font properties (`font`, `size`, `bold`, `italic`, `underline`, `strike`, `color`), `align` (left, center, right; `justify` dropped, Q33), `vAlign`, `canGrow` (254 reports), `maxLines`, `border*`, `backColor`, `padding`, `suppress`, `suppressIfDuplicated`, `format`, `rotation` (0, 90 or 270), `keepTogether`.
 
 Element `keepTogether` corresponds to Crystal's "Keep Object Together": if the element would be split across pages and fits on an empty page, its section moves to the next page. Defaults follow Crystal, and the converter copies the flag from each report. **Growing elements never push other elements:** elements below a growing element keep their design position, as in Crystal.
 
@@ -306,7 +324,14 @@ Crystal's evaluation-time model (`WhilePrintingRecords`, global and shared varia
 - Number format strings in .NET custom format syntax (`#,##0.00`). The converter maps Crystal number options (decimals, thousands separator, negative format, currency symbol) to this syntax.
 - Date and time formats in .NET syntax.
 - **Culture** (Q26): the default is the host process's current culture, which matches Crystal's use of the Windows regional settings. It can be overridden per report (`culture="de-DE"`) and per render call. The CLI and tests always set it explicitly, for determinism.
-- Null handling: `nullText` per field, plus a report-wide option "convert null to default" (as in Crystal).
+- Null handling: `nullText` per field, plus the report-wide options "convert null to default" and "convert other nulls to default" (as in Crystal, Q31).
+- **Report options with semantic effect (Q31)**, written by the converter from each report:
+  - `dateTimeAsDate` (Crystal: "Convert Date-Time Field: To Date", 42 host reports): `datetime` columns are typed as Date;
+  - `convertOtherNullsToDefault` (16 host reports);
+  - `caseInsensitiveStrings` (Crystal: "Database Server is Case-Insensitive", 18 host reports): string comparison in record selection ignores case.
+
+  Their exact semantics are pinned by conformance cases (K8); K10 checks case-insensitive filters against the SQL Server collation.
+- **Explicit formats (Q32):** the converter writes an explicit format for every field, including fields that use Crystal's "system default" format; K8 pins those defaults. Only `ToText` without a format argument uses an engine default.
 - Boolean format options: True/False, Yes/No, Y/N, 1/0, or custom.
 - Default formats (fields without an explicit format, and `ToText` without a format argument) follow **Crystal's defaults**. The conformance suite (§4) pins them down.
 
@@ -391,7 +416,7 @@ The host applications let Crystal read SQL Server directly (Q18, §15). The norm
 ## 6. Layout and rendering
 
 - **Layout engine**: runs the layout and page-count phases of the processing model (§3.5, Q25). Placeholders for `PageNofM` and `TotalPageCount` are patched without re-layout, because their width is reserved by their field box. A full second layout pass runs only when `TotalPageCount` affects suppression or page breaks.
-- Supported: `CanGrow` (text wrapping), `CanShrink`, `KeepTogether` (section and group), `newPageBefore/After`, page header and footer repeats, repeating group headers, multiple subsections, underlay sections, suppressed blank sections (337 reports), page number reset, and lines and boxes spanning sections. Spanning lines and boxes are a post-processing step on the Page Model (Q11).
+- Supported: `CanGrow` (text wrapping), `CanShrink`, `KeepTogether` (element, section, area and group), print at bottom of page, `newPageBefore/After`, page header and footer repeats, repeating group headers, multiple subsections, underlay sections, suppressed blank sections (337 reports), page number reset, and lines and boxes spanning sections. Spanning lines and boxes are a post-processing step on the Page Model (Q11).
 - **PDF backend: PDFsharp 6** (Q19). It is pure managed and AnyCPU, so it works in the x86 host processes, and it targets netstandard2.0 and .NET Framework.
 - **Text measurement** is the main source of differences from Crystal, which uses GDI. **Core** contains a small TrueType metrics reader (advance widths, kerning off, about 300–400 LOC, Q27). Layout uses it to break text into lines. The Page Model stores **pre-broken lines with exact positions**, and the PDF and GDI+ renderers only draw them. One metrics source therefore gives identical results in the PDF, the printout and the preview.
   - **Check K2 confirmed the approach:** Crystal's layout widths (the widths that drive alignment) equal the unhinted TrueType widths within ±0.35 pt; no correction factor is needed.
@@ -449,8 +474,13 @@ These requirements are the reason the project exists and have the same priority 
 
 ### 8.2 Extraction (`CrystalBridge extract`)
 
-- Uses the **SAP Crystal Reports SDK for .NET**. It reads `ReportDocument.ReportDefinition` for sections, objects and formatting, and `DataDefinition` for formulas, groups, sorts, parameters, summaries, running totals and record selection.
-- Conditional formulas are read through **RAS** (`ReportClientDocument`). The prototype showed that the `ConditionFormulas` collections must be read **by index** (enum slot), not by enumeration.
+- Uses the **SAP Crystal Reports SDK for .NET**. **K7:** the RAS object model of a report and of each subreport serializes completely to XML through Crystal's own serializer (`CrystalDecisions.ReportAppServer.XmlSerialize`): report definition with all formatting and conditional formulas (named slots), data definition, tables and links, subreport links, print options and report options. Extraction reads this XML instead of individual SDK properties.
+- Mapping rules found in K7:
+  - a hidden ("Hide (Drill-Down OK)") area is not printed by Crystal and is converted to `suppress="true"`;
+  - "Keep Object Together" is on for every corpus object and is copied per element;
+  - Crystal number options map to .NET format sections (no sign, suppress if zero, no leading zero);
+  - the printer's "default paper size" becomes A4 (the hosts' printer) and is logged as an approximation;
+  - trailing whitespace runs in another font are dropped.
 - Tables, table links (with join type) and used fields are mapped to `<Data>` (§5, Q23).
 - Output: `report.xml` plus a **conversion log** (`report.conversion.json`) that lists:
   - unsupported features (each with object name and Crystal property),
@@ -507,8 +537,8 @@ The corpus is proprietary customer material, while the engine is public. That le
 | Phase | Content |
 |---|---|
 | **0 – Feasibility spike** (1–2 weeks) | CrystalBridge inventory (prototype already done) and extraction of 5 representative reports into XML; a minimal engine that renders text, fields and lines with one group to PDF (PDFsharp) from an x86 .NET 4.8 host and from .NET 8, reading from SQL Server through `ReportConnection`; a text-position diff end to end; the PDFsharp checks from Q19; the first cases of the **formula conformance suite** (Q26); the TrueType metrics reader with identical line breaks in PDF and GDI+ (Q27). **Go/no-go.** |
-| **1 – MVP (host parity)** | All sections and subsections, nested groups, sorting, record selection, summaries, running totals, `Previous`/`Next`, formula subset (§4), conditional suppress and font formatting, styles, CanGrow/KeepTogether/suppressBlank, PageNofM, static images, lines and boxes spanning sections, **subreports**, parameters, PDF, **printing and preview** (Q20), CLI, XSD, diagnostics, the VB-friendly API, **`Data.SqlServer`** with `ReportConnection`, and converter, render and diff. **Acceptance:** the reports used by the three host applications (Q21, about 54) pass the Q14 thresholds. The hosts switch **report by report** (§17). |
-| **2 – Corpus coverage and hardening** | Batch comparison over all 537 corpus reports and the long tail it finds; multi-column Details if the corpus needs it (Q10); performance; documentation; first public release. |
+| **1 – MVP (host parity)** | All sections and subsections, nested groups, sorting, record selection, summaries, running totals, `Previous`/`Next`, formula subset (§4), conditional suppress and font formatting, styles, CanGrow/KeepTogether/suppressBlank, PageNofM, static images, lines and boxes spanning sections, **subreports**, parameters, PDF, **printing and preview** (Q20), CLI, XSD, diagnostics, the VB-friendly API, **`Data.SqlServer`** with `ReportConnection`, and converter, render and diff. **Acceptance:** the reports used by the three host applications (Q21, 55) pass the Q14 thresholds. The hosts switch **report by report** (§17). |
+| **2 – Corpus coverage and hardening** | Batch comparison over all corpus reports (546 in K7) and the long tail it finds, incl. formula and summary subreport links and the font "Arial (W1)" (Q35); performance; documentation; first public release. |
 
 Subreports moved from phase 2 to the MVP because 21 % of the corpus uses them. Charts, cross-tabs, barcodes, rich text and global variables are out of scope (§12).
 
@@ -559,11 +589,26 @@ The 537 reports in the internal reference corpus define the feature set. All of 
 - variables (local, global or shared), `WhilePrintingRecords`, loops, Basic syntax
 - summaries other than Sum (outside running totals)
 
-**Not yet measured**
+**Second pass (check K7, 2026-11-18)**
 
-- multi-column Details (Q10), number and date format variety, "repeat group header on new page", and text objects with embedded fields.
+The second pass dumps the complete report model of every report through Crystal's own XML serializer. It covers 546 corpus reports (9 more than the first pass) and the **55 host reports** (Q21). Figures are host / corpus reports; details in [checks/K7_inventory.md](checks/K7_inventory.md).
 
-These are added to the inventory tool in phase 0.
+| Item | Host / corpus | Consequence |
+|---|---|---|
+| Multi-column Details | 0 / 0 | Q33 |
+| Text objects with embedded fields | 0 / 0 | Q33 |
+| `justify` | 0 / 1 | Q33 |
+| Repeat group header | 37 / 262 | MVP (§3.3) |
+| Link types | equal 39 / 289, left outer 15 / 252, right outer 0 / 1, "Advance" 1 / 43; operator always `=`; up to 5 field pairs per link | §5; Q34 |
+| Subreport links on formulas or summaries | 0 / 27, 0 / 16 | phase 2 |
+| Functions in host reports | 14 (no `Previous`/`Next`) | §4 |
+| Hidden ("drill-down") sections with content | 12 / 171 | converted to `suppress` |
+| Print at bottom of page, keep group together, area keep-together | 10 / 217, 4 / 27, 27 / 85 | Q30 |
+| Report options: DateTime as Date, other nulls to default, case-insensitive strings | 42 / 502, 16 / 179, 18 / 82 | Q31 |
+| Number fields in Crystal's default format | 43 / 489 | Q32 |
+| Suppress if zero, no leading zero, no minus sign | 20 / 319, 3 / 142, 1 / 29 | converter maps to .NET format sections |
+| Font "Arial (W1)" | 0 / 53 | Q35 |
+| Sections taller than the page body | 0 / 0 | – |
 
 ---
 
@@ -582,7 +627,7 @@ These are added to the inventory tool in phase 0.
 | Q7 | Comparison data | Data snapshot rebound through a DataSet; the live database as fallback. |
 | Q8 | Charts | Skipped for v1. Corpus: no charts. |
 | Q9 | Cross-tabs | Planned for phase 3 if needed. Corpus: no cross-tabs, so **dropped**. |
-| Q10 | Multi-column Details | Phase 2; the column-cursor abstraction is planned into the MVP layout engine. |
+| Q10 | Multi-column Details | **Dropped** (Q33): no corpus report uses them (K7). |
 | Q11 | Lines and boxes spanning sections | MVP, with a `toSection` attribute. Corpus: 75 reports. |
 | Q12 | Which corpus drives the scope | The internal corpus of 537 reports (location kept in local configuration). Results in §12. |
 | Q13 | Crystal version and SDK | CR for VS 13.0.39 (SP39), 64-bit, plus the 32-bit runtime; SDK 13.0.4000.0 with RAS in the GAC; all 537 reports load (§8.1). |
@@ -593,8 +638,8 @@ These are added to the inventory tool in phase 0.
 | Q18 | How do the host applications supply data today? | Analysed in the three host applications (names and paths kept in local configuration, §10). Result: **option A**, Crystal connects to SQL Server itself. Additional requirement: the engine connects with the **same SQL Server name** the host application uses, so only one connection is configured. Details and consequences in §15. |
 | Q19 | PDF backend | **PDFsharp 6** (MIT, pure managed, no native binaries), subject to the phase 0 checks: fonts embed and subset correctly, PdfPig extracts text with correct positions, output is deterministic. The host analysis confirms the choice: two of the three host executables run as **x86** (§15). **Phase 0 result (K1, K1b):** pinned to **6.2.4**, the last MIT version (6.5+ is AGPL-3.0); determinism and own XMP through a small post-save layer (architecture AD23). |
 | Q20 | Screen preview and direct printing | **GDI+ renderer over the Page Model** in `SimpleReports.WinForms`, in the MVP: `Print(printerName)` for silent printing, `PrintPreviewDialog` as the viewer (§6). Rejected: opening a PDF reader. It changes the modal behaviour, depends on the reader installed per user, leaves temp files behind, and cannot print silently to a named printer. Hosts can still call `RenderPdf` and open the file themselves. |
-| Q21 | Which reports first | MVP parity is measured on the **reports the three host applications use** (about 54 in the corpus). The rest of the corpus is phase 2 coverage. The inventory is re-run on that subset in phase 0. |
-| Q22 | Field naming | Crystal naming `{alias.field}`, one flat row set per (sub)report; `{{` for a literal brace in `Text` (§3.1, §4). |
+| Q21 | Which reports first | MVP parity is measured on the **reports the three host applications use** (55 in the corpus, K7). The rest of the corpus is phase 2 coverage. The inventory is re-run on that subset in phase 0. |
+| Q22 | Field naming | Crystal naming `{alias.field}`, one flat row set per (sub)report (§3.1, §4). `Text` has no embedded fields (Q33), so no brace escape is needed. |
 | Q23 | Query representation | Structured `<Data>` model (tables, links, typed fields); the engine generates parameterized T-SQL `SELECT`; **no raw `<Sql>`**; views for anything the model cannot express (§5, §9). |
 | Q24 | Subreports | Embedded in the parent file; images as separate files; one query for all instances, split by link value; instance isolation for `Previous`/`Next`, running totals and `RecordNumber` (§3.7). |
 | Q25 | Processing model and memory | Materialized row sets; data phase, layout phase, page-count phase with a second layout only when `TotalPageCount` affects the layout; configurable row limit (§3.5, §6, §9). |
@@ -603,9 +648,16 @@ These are added to the inventory tool in phase 0.
 | Q28 | Error model and API | No UI from the engine; one `ReportException` plus `TryRenderPdf`; English diagnostics with stable codes; no static state, one `ReportEngine(connection)` per application; synchronous API (§5.1). |
 | Q29 | Migration and coexistence | Per-report switch through a small helper in each host; delivery as NuGet packages from a local feed until the first public release; acceptance per report by the Q14 diff plus a human sign-off (§17). |
 
+| Q30 | Layout properties used by host reports but missing in §3.3 (K7) | **MVP:** `printAtBottomOfPage` on sections (10 host reports), `keepTogether` on areas (27) and on groups (4) (§3.3). |
+| Q31 | Report options with semantic effect (K7) | Report-level options `dateTimeAsDate` (42 host reports), `convertOtherNullsToDefault` (16) and `caseInsensitiveStrings` (18), written by the converter; semantics pinned by K8, case-insensitive pushdown checked in K10 (§3.6). |
+| Q32 | Crystal's "system default" formats (43 host reports) | K8 pins the defaults for Number, Currency and Date in de-DE; the converter writes an explicit format for every field (§3.6). |
+| Q33 | Planned features without use (K7) | **Dropped:** embedded fields in `Text` and the `{{` escape (0 reports), `justify` (0 host, 1 corpus report), multi-column Details (0, Q10) together with the column cursor. |
+| Q34 | Link type "Advance" (1 host, 43 corpus reports): RAS reports `Advance`, the engine API `Equal` | Settled in K15 with Crystal's generated SQL; until then converted as an inner join and listed in the conversion log. |
+| Q35 | Font face "Arial (W1)" (53 corpus reports, 0 host) | Phase 2: confirm with a print what Crystal draws (the engine API reports Microsoft Sans Serif), then map in the converter. |
+
 ### Open
 
-None. The architecture-readiness review (§16) is resolved.
+None. The architecture-readiness review (§16) and the K7 questions (Q30–Q35) are resolved.
 
 ---
 
@@ -699,7 +751,7 @@ Crystal reports join up to 9 tables and reference fields as `{table.field}`, wit
 - A: Keep Crystal's naming. A report has **one flat row set per (sub)report**; its columns are named `alias.field`; formulas use `{alias.field}` exactly as in Crystal. The name `main` disappears.
 - B: Rename to `{dataSource.field}` (the current §3.2 sketch). Every formula and every host-built selection would need rewriting.
 - Also needed: an escape rule for literal braces in `Text` with embedded fields.
-- **Recommendation: A.** Converted formulas and host code stay unchanged, which is the point of Q1. Embedded fields in `Text` use `{…}`; a literal brace is written `{{`.
+- **Recommendation: A.** Converted formulas and host code stay unchanged, which is the point of Q1. Embedded fields in `Text` use `{…}`; a literal brace is written `{{`. *(Superseded by Q33: `Text` has no embedded fields.)*
 
 **Decision:** as recommended
 
@@ -748,7 +800,7 @@ The formula-to-`WHERE` translator (~300–500 LOC) is needed in both. B costs ro
 - The structured model of tables, links and typed fields is the only way a report gets data. The engine generates parameterized T-SQL `SELECT` statements from it.
 - No raw SQL in report files, and therefore no trusted-folder concept.
 - If a future report needs SQL the model cannot express (aggregation, `UNION`, procedure logic), the answer is a **database view**, which the report reads like a table.
-- SQL → formula type mapping (`datetime` → DateTime, `date` → Date, `bit` → Boolean, `int`/`float`/`decimal` → Number, `money` → Currency, `(n)varchar` → String) is part of the XSD and the architecture.
+- SQL → formula type mapping (`datetime` → DateTime, or Date with `dateTimeAsDate` (Q31), `date` → Date, `bit` → Boolean, `int`/`float`/`decimal` → Number, `money` → Currency, `(n)varchar` → String) is part of the XSD and the architecture.
 - Consequences for the rest of this document: `<Query>` in §3.2, §5 and §15 has been replaced by the structured model, and the field references in the §3.2 sketch follow Q22.
 
 **Q24 – Subreports: packaging, data retrieval and layout**

@@ -1,6 +1,6 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.7** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.0 (the "spec") and [architecture.md](architecture.md) v0.8
+Status: **Draft v0.8** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.2 (the "spec") and [architecture.md](architecture.md) v0.9
 
 This plan defines what is tested, how, with which data, where it runs, and when a phase or a converted report counts as done. Test IDs (**T-…**) are referenced from the traceability matrix in §9.
 
@@ -55,7 +55,7 @@ Frameworks: **xUnit** for all automated suites; golden files with a small in-hou
 | T-DEF-03 | Styles: `basedOn` chains resolve; cycles give SR1xxx. |
 | T-DEF-04 | Semantic validation (C3), one negative case per rule: unknown field (with suggestion), wrong type, element outside section, overlap warning, missing font warning, invalid summary scope, disallowed conditional property, untranslated formula = error. |
 | T-DEF-05 | Diagnostics carry correct file, line and column; formula errors point to the column inside the XML. |
-| T-DEF-06 | `{{` in `Text` renders a literal brace; `{alias.field}` embeds a field (Q22). |
+| T-DEF-06 | Braces in `Text` render literally (no embedded fields, spec Q33); `{alias.field}` in formulas and `Field` elements resolves to the column (Q22). |
 | T-DEF-07 | Subreports embedded in the parent file load with their own `<Data>` and link mapping (Q24). |
 
 ### 4.2 Formulas (T-FX)
@@ -64,7 +64,7 @@ Frameworks: **xUnit** for all automated suites; golden files with a small in-hou
 - **Formula conformance suite (Q26), T-FX-CONF.** The reference is Crystal itself:
   - Case files `tests/conformance/*.cases.json`: formula text, input field values and types, culture, expected text. The cases are **synthetic** (no corpus content), so they and their results are committed.
   - `CrystalBridge eval-formulas` generates a one-line Crystal report per case, evaluates it with Crystal and writes the expected text. It runs on the dev PC; the automated suite only compares against the committed results.
-  - Minimum coverage before the end of phase 0: every function in §4 of the spec; `Round` half-away-from-zero incl. negative values and `.5` edges; double vs. currency arithmetic; null propagation with and without "convert null to default"; string comparison case behaviour; integer division and `Remainder`; `+` with mixed number and string; `ToText` defaults (decimals, thousands separator, dates) for `de-DE` and `en-US`; display of non-exact doubles (1.005, 2.675, 1.115 with two decimals), exact ties (0.5, 2.5, 0.125), small negatives that round to zero, NaN/∞ (K9, AD29); grouping and sorting of `ß`/`ss` and precomposed vs. combining accents (K9); date arithmetic and `Date(…)` constructors; `In`, `To`, `Like`, `StartsWith`.
+  - Minimum coverage before the end of phase 0: every function in §4 of the spec; `Round` half-away-from-zero incl. negative values and `.5` edges; double vs. currency arithmetic; null propagation with and without "convert null to default"; string comparison case behaviour; integer division and `Remainder`; `+` with mixed number and string; `ToText` defaults (decimals, thousands separator, dates) for `de-DE` and `en-US`; display of non-exact doubles (1.005, 2.675, 1.115 with two decimals), exact ties (0.5, 2.5, 0.125), small negatives that round to zero, NaN/∞ (K9, AD29); grouping and sorting of `ß`/`ss` and precomposed vs. combining accents (K9); the report options `dateTimeAsDate`, `convertOtherNullsToDefault` and `caseInsensitiveStrings` (spec Q31); Crystal's default formats for Number, Currency and Date fields (spec Q32); date arithmetic and `Date(…)` constructors; `In`, `To`, `Like`, `StartsWith`.
   - Growth rule: every formula bug found later adds a case.
 - T-FX-RT: runtime errors (division by zero, bad conversion) produce SR2501 with formula name, position and record number; `TryRenderPdf` returns them without throwing.
 - T-FX-PN: `Previous`/`Next`/`PreviousIsNull`/`NextIsNull` at first and last row, across group boundaries, and inside subreport instances (isolation, §3.7 of the spec).
@@ -92,13 +92,13 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 | T-LAY-01 | Section order and repetition: report/page header and footer, group headers/footers, details; page header suppressed on first page. |
 | T-LAY-02 | Multiple subsections with individual conditional suppression. |
 | T-LAY-03 | `canGrow` text wrapping, `maxLines`, `canShrink`, `suppressBlank`. |
-| T-LAY-04 | `keepTogether` (section and group), `newPageBefore/After` incl. conditional, sections taller than a page. Section `keepTogether` is evaluated on the **design height** (a grown section is still split); element `keepTogether` moves the section when the element would split (AD19 rule 6, K4). |
+| T-LAY-04 | `keepTogether` (element, section, area and group, AD31), `printAtBottomOfPage` (AD31), `newPageBefore/After` incl. conditional, sections taller than a page. Area keepTogether, group keepTogether and print at bottom of page are compared with Crystal-generated reference cases. Section `keepTogether` is evaluated on the **design height** (a grown section is still split); element `keepTogether` moves the section when the element would split (AD19 rule 6, K4). |
 | T-LAY-05 | Repeat group header on new page. |
 | T-LAY-06 | Underlay sections; page number reset; `PageNofM` per segment. |
 | T-LAY-07 | `PageNofM`/`TotalPageCount` placeholder patching; second pass when `TotalPageCount` affects suppression; non-converging case gives SR4020 after the third pass. |
 | T-LAY-08 | Lines and boxes spanning sections, within a page and across page breaks (Q11). |
 | T-LAY-09 | Subreports: in-place layout, growth across pages, only allowed section types print, blank-instance suppression, 500-instance report. |
-| T-LAY-10 | Alignment (left, center, right, justify), `vAlign`, rotation 0/90/270, padding, borders. |
+| T-LAY-10 | Alignment (left, center, right), `vAlign`, rotation 0/90/270, padding, borders. |
 | T-LAY-11 | Paper sizes: A4 portrait and landscape, custom size, fanfold. |
 | T-LAY-12 | Images: fit modes, relative paths, image outside the base folder rejected (SR4010). |
 | T-LAY-13 | Per-element fragmentation (AD19, K4 cases d1, d2, d5, d10): each growing element keeps as many whole lines as fit and continues at the top of the next page; growing fields side by side split independently; a subreport splits like a growing field; the line counts on page 1 and the first baselines on page 2 equal the K4 Crystal values. |
@@ -293,7 +293,7 @@ Rollback: delete the `.report.xml`; Crystal takes over again.
 | Q14 (parity thresholds) | §5, §7 |
 | Q19 (PDFsharp) | T-PDF-*, T-DET-01/02 |
 | Q20 (print, preview) | T-GDI-*, M-01..03 |
-| Q22 (field naming, `{{`) | T-DEF-06, T-FX |
+| Q22 (field naming) | T-DEF-06, T-FX |
 | Q23 (structured data, no raw SQL) | T-SQL-01/02/05 |
 | Q24 (subreports) | T-DEF-07, T-LAY-09, T-SQL-06, T-FX-PN, T-DATA-05 |
 | Q25 (processing model, memory) | T-LAY-07, T-DATA-07, T-PERF-04/05 |

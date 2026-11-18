@@ -1,8 +1,15 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v0.8** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.0
+Status: **Draft v0.9** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.2
+
+Changes from v0.8:
+- Spec Q30–Q35 decided:
+  - paginator rules for `printAtBottomOfPage`, area and group `keepTogether` (§8.3, AD31);
+  - report options in the binder and `CrystalSemantics` (§5, AD32);
+  - the column cursor is removed; AD17 (justify) is kept in the Page Model contract but has no MVP use.
 
 Changes from v0.7:
+- Results of check K7 ([checks/K7_inventory.md](checks/K7_inventory.md)): corpus defaults of `keepTogether` (§8.3); spec questions Q30–Q35 may add `printAtBottomOfPage`, area- and group-level `keepTogether`, and three report options, and may remove the column cursor (Q33).
 - Results of check K9 ([checks/K9_culture.md](checks/K9_culture.md)): AD18 (`UseNls`) confirmed for culture data and string order. `double` formatting differs between net48 and net8+ independently of culture data, so Core formats doubles through `decimal` (AD29) and uses explicit character sets instead of the runtime's Unicode categories (AD30).
 
 Changes from v0.6:
@@ -175,7 +182,7 @@ A (sub)report has exactly one flat row set. Its columns are named `alias.field` 
 
 - **Lexer**: hand-written, case-insensitive keywords, both string quote styles, `#date#` literals, `//` comments, `{…}` references (`{alias.field}`, `{@f}`, `{?p}`, `{#rt}`).
 - **Parser**: recursive descent with precedence climbing; produces an AST with source spans. Statement sequences (`;`) evaluate to the last value. `If/Then/Else`, `Select/Case/Default`, `IIf`, `In`, `To` ranges, `Like`, `StartsWith`.
-- **Binder**: resolves references to column indices, formulas, parameters, summaries, running totals and special fields; infers and checks types (number = `double`, currency = `decimal`, string, date, time, datetime, boolean, plus range for `To`). Formula-to-formula references are ordered topologically; cycles are an error.
+- **Binder**: resolves references to column indices, formulas, parameters, summaries, running totals and special fields; infers and checks types (number = `double`, currency = `decimal`, string, date, time, datetime, boolean, plus range for `To`). With the report option `dateTimeAsDate` (spec Q31), `datetime` columns are bound as date (**AD32**). Formula-to-formula references are ordered topologically; cycles are an error.
 - **Dependency flags** per bound formula: uses `PageNumber`/`TotalPageCount`, uses `Previous`/`Next`, uses running totals, uses only data fields and parameters. These drive where it may be evaluated (data phase vs. layout phase) and whether a second layout pass is needed (§8.4).
 - **Implicit summaries (AD20)**: the compiler finds every summary call in the formulas (`Sum`, `Count`, `Average`, `Minimum`, `Maximum` with a field and optionally a group, e.g. `Sum({inv.Amount}, {cust.Name})`) and registers it as an implicit summary. It is computed in the data phase together with the declared `<Summaries>`; identical calls share one summary. A summary over a formula that can only be evaluated during layout (running totals, `Previous`/`Next`, page numbers) is a validation error, as in Crystal.
 
@@ -184,7 +191,7 @@ A (sub)report has exactly one flat row set. Its columns are named `alias.field` 
 **AD4 – Closure compilation, no IL emit.** The bound AST is compiled once into a tree of delegates (`Func<EvalContext, Value>`). This is fast enough (≈ 10–50 ns per node), works on netstandard2.0 without `System.Reflection.Emit`, and keeps report XML free of any code-generation path (§9 security).
 
 - **`Value`** is a readonly struct with a type tag and inline storage for `double`, `decimal`, `long` ticks and `bool`, and an object slot for strings. No boxing on the hot path. Null is a flag, not a separate type.
-- **Semantics (Q26)** live in one class, `CrystalSemantics`: rounding half away from zero, null propagation (and "convert null to default"), string comparison, integer division, `+` coercion, date arithmetic. Every rule is pinned by the formula conformance suite (test plan §4.2).
+- **Semantics (Q26)** live in one class, `CrystalSemantics`: rounding half away from zero, null propagation (and the report options "convert null to default" and "convert other nulls to default"), string comparison (case-insensitive with the report option `caseInsensitiveStrings`, AD32), integer division, `+` coercion, date arithmetic. Every rule is pinned by the formula conformance suite (test plan §4.2).
 - **Function library**: a table of `FunctionSignature` → implementation, one file per function group. `sr functions` prints it. Adding a function means one table entry plus conformance cases.
 - **Runtime errors** (division by zero, conversion failure, null where Crystal fails) raise `FormulaRuntimeException` with the formula name, source span and current record number; the engine wraps it into a `ReportException` diagnostic.
 
@@ -342,7 +349,7 @@ Consumes section instances and produces pages.
    - section `keepTogether` is checked against the section's **design height**, not its grown height. A section whose design height does not fit the rest of the page moves to the next page. If it is taller than a page, it starts on a new page and is then cut by rules 1–3;
    - element `keepTogether` (Crystal's "Keep Object Together") moves the whole section to the next page when that element would be split and fits on an empty page.
 
-   Both flags are in the XSD with Crystal's defaults. RAS creates sections and text objects with both switched on; the corpus defaults are counted in K7. The converter writes both flags from each report.
+   Both flags are in the XSD with Crystal's defaults. RAS creates sections and text objects with both switched on. **K7:** element `keepTogether` is on for every object in the corpus, so the XSD default is `true`; section `keepTogether` varies per report (details: on in 324, off in 373 corpus reports). The converter writes both flags from each report.
 7. If an element with `keepTogether` does not fit even on an empty page, it is split by rule 1 and warning SR4030 is emitted.
 
 **Open details** (each is settled with a Crystal-generated golden case when WP8 implements it, K4 recommendation P5):
@@ -356,12 +363,18 @@ Further rules:
 
 - A **page cursor** tracks the remaining body height between page header and page footer. Page header and footer heights are evaluated per page (they can grow and have conditional suppression).
 - **Section placement**: measure the section (elements with `canGrow` grow, `canShrink` shrinks, `suppressBlank` removes empty sections), then place it or break the page.
-- **KeepTogether**: section and element level as in AD19 rule 6. Group level (a group header and its first details section are placed together): the group header moves to the next page if its first details section's first line does not fit after it.
+- **KeepTogether**: section and element level as in AD19 rule 6. Group header with its first details: the group header moves to the next page if its first details section's first line does not fit after it.
+- **AD31 – Area keepTogether, group keepTogether, print at bottom of page (spec Q30, K7).**
+  - **Area `keepTogether`:** the subsections of one instance (e.g. Details a/b/c of a record) are measured as one unit and treated like a section with `keepTogether` (rule 6, on design heights).
+  - **Group `keepTogether`:** before the group header is placed, the paginator measures the whole group instance (header, all details, footer). If it does not fit the rest of the page but fits an empty page, the group starts on a new page; otherwise it flows normally.
+  - **`printAtBottomOfPage`:** the section is placed so that its bottom touches the page-body bottom; the next section starts on a new page.
+
+  Each rule gets a Crystal-generated reference case in WP8 (as in K4) before it is implemented.
 - **Repeat group headers** (`repeatOnNewPage`) are re-emitted after each page break while the group is open.
 - **Underlay sections** are placed at the current cursor without advancing it.
 - **Page number reset** (`resetPageNumberAfter`) keeps a per-page logical page number and a per-segment page count for `PageNofM`.
 - **Subreports**: a subreport element runs its own band processor on its slice and is laid out as a nested flow inside its parent section's box. It is split like a growing element (AD19 rule 1); on continuation pages it continues at the top of the body area at the same x offset. The subreport's own **page header and page footer print once**, as ordinary sections before and after its body (K4 finding 5, spec §3.7). A blank instance can be suppressed.
-- **Multi-column details** (Q10, phase 2): the paginator places details through an `IColumnCursor`; the MVP uses a single-column implementation, so phase 2 adds a class, not a rewrite.
+- **Multi-column details** are dropped (spec Q10, Q33): no corpus report uses them, so there is no column cursor.
 
 ### 8.4 Page-count phase
 
@@ -583,7 +596,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD14 | Orchestration in Core (`ReportProcessor`); facade only adds outputs and the VB API (AQ2) | One implementation for hosts, CLI and tests |
 | AD15 | One process-wide, content-addressed PDFsharp font resolver (AQ3) | PDFsharp 6 only offers a static resolver; engines with different font folders must coexist |
 | AD16 | Print and preview draw text with GDI `ExtTextOutW`, per-glyph advances from the Page Model and process-private fonts from the Page Model's files; GDI+ for lines, boxes and images (AQ4, revised after K3) | The only tested method with exact positions **and** real text on the printer; GDI+ with private fonts rasterises, and GDI+ with installed fonts drifts |
-| AD17 | Justified lines as one text item per word; no `wordSpacing` (AQ5) | Neither PDFsharp's encoding nor GDI+ supports word spacing |
+| AD17 | Justified lines as one text item per word; no `wordSpacing` (AQ5). `justify` is dropped from the MVP (spec Q33); the Page Model rule stays for later use | Neither PDFsharp's encoding nor GDI+ supports word spacing |
 | AD18 | net8+ executables we own use NLS culture data (AQ6) | Same formats and string order as the net48 hosts and Crystal |
 | AD19 | Layout with fragmentable blocks (AQ7), **per-element fragmentation** as in Crystal; keepTogether on design height; no pushing (revised after K4) | Reproduces Crystal's page splits exactly in K4; the common-break-line model would not |
 | AD20 | Summary calls in formulas become implicit summaries (AQ8) | Formulas stay 1:1 with Crystal; summaries computed in the data phase |
@@ -596,6 +609,8 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD27 | Crystal reference rendered through the print path to a fixed 600 dpi PDF printer (K2) | Crystal's PDF export draws fonts 10–14 % too small; a fixed printer fixes Crystal's printer-dependent layout |
 | AD29 | Core formats `double` values by converting them to `decimal` first; no `double.ToString` (K9) | .NET's `double` formatting differs between net48 and net8+; `decimal` formatting is identical and equals net48's output |
 | AD30 | No `char.GetUnicodeCategory`-based classification in output paths; explicit character sets (K9) | The runtimes' Unicode tables differ (soft hyphen, §, ª, …) |
+| AD31 | Area and group `keepTogether`, `printAtBottomOfPage` in the paginator, each pinned by a Crystal case (spec Q30) | Used by 27, 4 and 10 host reports (K7) |
+| AD32 | Report options `dateTimeAsDate`, `convertOtherNullsToDefault`, `caseInsensitiveStrings` in the binder and `CrystalSemantics` (spec Q31) | Change types, null handling and string comparison in 42, 16 and 18 host reports (K7) |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
 ## 16. Risks and spike checks (phase 0)
@@ -610,7 +625,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | Production row counts larger than the test copy (Q25) | Spec §14 item 1 |
 | CrystalBridge cannot generate the one-line formula reports for `eval-formulas` through in-process RAS with CR for VS | Generate one formula report through RAS; fallback: a template `.rpt` whose formula is replaced per case |
 | The corpus uses link types or link operators beyond inner/left outer with `=` | Add link types and operators to the inventory |
-| Justified text is more common than expected (AD17) | Add `justify` to the inventory |
+| Justified text is more common than expected (AD17) | **Done (K7):** 0 host reports, 1 corpus report; `justify` dropped (spec Q33) |
 | The fragmentable-block layout (AD19) splits differently from Crystal | **Done (K4):** rule found and reproduced (line counts exact, continuation within 0.1 pt); open details listed under AD19 |
 | Another component in a host process sets its own PDFsharp font resolver (AD15) | Check the three hosts' references for PDFsharp |
 
