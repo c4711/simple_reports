@@ -1,6 +1,9 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v0.8** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v0.9** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v0.8:
+- Results of phase 0 check K3 ([checks/K3_gdiplus.md](checks/K3_gdiplus.md)): printing and preview draw text with GDI and per-glyph positions from the Page Model, using fonts loaded from the Page Model's files (§6).
 
 Changes from v0.7:
 - Results of phase 0 check K4 ([checks/K4_pagination.md](checks/K4_pagination.md)): page splitting as in Crystal (§3.3), Keep Together semantics (§3.3, §3.4), growing elements do not push other elements (§3.4), subreports print their own page header and footer once (§3.7).
@@ -404,10 +407,10 @@ The host applications let Crystal read SQL Server directly (Q18, §15). The norm
   - Because the project is open source, the repository and CI must not ship Microsoft fonts. Tests use the metric-compatible **Liberation Sans/Serif** (SIL OFL) instead; production on Windows uses the real fonts.
 - **Paper**: A4 portrait (416) and landscape (93) dominate. A few reports use the printer default (21), German fanfold (2) or custom sizes (5). The converter maps "printer default" to A4 and custom sizes to explicit dimensions.
 - **Output**: **PDF** (Q6) is the only file format. The Page Model JSON dump stays as a dev/test artifact. PNG images exist only inside the dev tooling, rasterized from the PDF (§8.3), so they never become a product dependency.
-- **Printing and screen preview** (Q20) come from the package `SimpleReports.WinForms`. It draws the same Page Model through GDI+ onto a `System.Drawing.Printing.PrintDocument`:
+- **Printing and screen preview** (Q20) come from the package `SimpleReports.WinForms`. It draws the same Page Model onto a `System.Drawing.Printing.PrintDocument`: text with GDI and explicit per-glyph positions, lines, boxes and images with GDI+ (architecture AD16, check K3):
   - `Print(printerName)`: silent printing to a named printer, with copies, collation, duplex (default simplex, as in the hosts today), paper size and orientation from the report, and an `IsValid` check of the printer.
   - `ShowPreview()`: a modal `PrintPreviewDialog` with zoom, page navigation and a print button, plus a "Save as PDF" button added to its toolbar.
-  - Each text line is drawn at the exact position from the Page Model; GDI+ never wraps or re-flows text. Hard printer margins (`HardMarginX/Y`) are compensated, so objects land at their report positions.
+  - Every glyph is placed at its position from the Page Model; the renderer never wraps or re-flows text. Text reaches the printer as real text with embedded fonts (not as images), so PDF and archive printers keep it searchable. The fonts are loaded from the Page Model's font files; they do not have to be installed. Hard printer margins are compensated, so objects land at their report positions (checked on the hosts' printer in M-01).
   - Not supported inside Windows services (a `System.Drawing` printing limitation). The hosts only print interactively.
 
 ---

@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v0.5** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.8
+Status: **Draft v0.6** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.9
+
+Changes from v0.5:
+- Results of check K3 ([checks/K3_gdiplus.md](checks/K3_gdiplus.md)): AD16 revised. Printer and preview draw text with **GDI `ExtTextOutW` and per-glyph advances**, using fonts loaded process-privately from the Page Model's files. GDI+ is kept for lines, boxes and images. New diagnostic SR5030.
 
 Changes from v0.4:
 - Results of check K4 ([checks/K4_pagination.md](checks/K4_pagination.md)): AD19 revised to **per-element fragmentation** as in Crystal; keepTogether semantics; no pushing; subreport page header/footer; open details for WP8.
@@ -387,12 +390,21 @@ The Page Model is the contract between layout and all outputs. It is specified i
 ### 9.2 GDI+ (SimpleReports.WinForms)
 
 - `PageModelPrintDocument : PrintDocument` draws one Page Model page per `PrintPage` event. Coordinates are converted from pt to 1/100 inch (`PageUnit = Point` where possible); `HardMarginX/Y` are subtracted (§6 of the spec).
-- Text (**AD16**):
-  - fonts are loaded from the Page Model's font files into a `PrivateFontCollection` (one per renderer instance), never looked up by name among the installed fonts;
-  - each text item is drawn with `Graphics.DrawString`, `StringFormat.GenericTypographic` plus `NoWrap`, clipped to the item's `clip` box, with `TextRenderingHint.AntiAlias` (unhinted design widths, no grid fitting);
-  - the top of the line is computed from the Page Model's baseline with the ascent from Core's TrueType reader, not from GDI+ metrics;
-  - justified lines arrive as one item per word (AD17), so GDI+ needs no word spacing;
-  - GDI+ never wraps or re-measures. The remaining drift at screen resolution is measured by T-GDI-01.
+- Text (**AD16, revised after K3**):
+  - **G1 – drawing:** text is drawn with **GDI `ExtTextOutW`** on the device context of the print or preview `Graphics` (`GetHdc`/`ReleaseHdc` around each text batch):
+    - each glyph gets its advance from the Page Model (`lpDx` in device pixels, rounded cumulatively so the error never exceeds half a pixel);
+    - `TA_BASELINE` places the text exactly on the Page Model baseline, and `PHYSICALOFFSETX/Y` compensates the printer's hard margins;
+    - K3 measured every glyph within 0.17 pt at 600 dpi, as real text (150/150 lines).
+  - **G2 – fonts:** the Page Model's font files are loaded **process-privately** with `AddFontResourceEx(FR_PRIVATE)` and selected with `CreateFontW` (face name, weight, italic). The printer driver embeds them, so nothing needs to be installed.
+    - Loading is process-wide and content-addressed like the PDFsharp resolver (AD15): each file is added once, keyed by its hash, and never removed while the process runs. This is the second documented exception to "no static mutable state".
+    - After selecting a font, the renderer checks that the selected face is the Page Model's file (size and checksum from `GetFontData`); a mismatch is error SR5030.
+  - **G3 – preview:** `ShowPreview()` uses the same drawing code through `PrintPreviewDialog`/`PreviewPrintController`, so preview and printout are one code path (K3 rendered the GDI text path through the preview metafile correctly). Fallback if WP10 finds problems: GDI+ `DrawString` with `AntiAlias`, `GenericTypographic` and **one `PrivateFontCollection` per font file**, which is exact on screen (K3 finding 4).
+  - **G4 – never:**
+    - GDI+ `DrawString` with a `PrivateFontCollection` on a printer: GDI+ sends such text as bitmaps (K3 finding 1);
+    - one `PrivateFontCollection` for several files: GDI+ picks the wrong face (K3 finding 4);
+    - GDI+ `DrawString` with installed fonts for printing: the driver repositions the glyphs, and line ends drift by up to 3.1 pt (K3 finding 2).
+  - Justified lines arrive as one item per word (AD17). Text is never wrapped or re-measured by the renderer.
+- Lines, boxes and images are drawn with GDI+ (vector output) after the same hard-margin compensation (`HardMarginX/Y`).
 - `Print(printerName, copies, collate, duplex)`: checks `PrinterSettings.IsValid`, uses `StandardPrintController` (no progress dialog).
 - `ShowPreview(owner)`: `PrintPreviewDialog` with an added "Save as PDF" toolbar button that calls `PdfRenderer` on the same Page Model.
 
@@ -455,7 +467,7 @@ public sealed class Report                           // one thread at a time
 | SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2201 untranslated formula, SR2501 runtime error |
 | SR3xxx | Data | SR3001 SQL error, SR3010 row limit exceeded, SR3101 invalid identifier |
 | SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4010 image outside base folder, SR4020 page count not stable, SR4030 block cut without a valid break position |
-| SR5xxx | Output, printing | SR5001 printer not valid, SR5010 unknown Page Model major version, SR5020 foreign PDFsharp font resolver set |
+| SR5xxx | Output, printing | SR5001 printer not valid, SR5010 unknown Page Model major version, SR5020 foreign PDFsharp font resolver set, SR5030 printer font does not match the Page Model's font file |
 | SR9xxx | Internal errors | SR9000 unexpected exception (bug) |
 
 Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
@@ -464,7 +476,7 @@ Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
 
 ## 12. Cross-cutting
 
-- **Threading (Q28).** `ReportEngine` holds only immutable state plus a `ConcurrentDictionary` cache of `CompiledReport` keyed by full path and last-write time (AD9). `Report` holds mutable request state and is documented as single-threaded. Font metrics and image caches are immutable after insertion. The only process-wide state is PDFsharp's content-addressed font resolver (AD15).
+- **Threading (Q28).** `ReportEngine` holds only immutable state plus a `ConcurrentDictionary` cache of `CompiledReport` keyed by full path and last-write time (AD9). `Report` holds mutable request state and is documented as single-threaded. Font metrics and image caches are immutable after insertion. The only process-wide state is content-addressed font registration: PDFsharp's font resolver (AD15) and the process-private GDI fonts for printing (AD16, G2).
 - **Cancellation.** Internally every phase takes a `CancellationToken`; the public synchronous API passes `None`. An async API can be added later without restructuring.
 - **Culture and time.** `RenderRequest` carries `CultureInfo` and `Now`. No code reads `CultureInfo.CurrentCulture` or `DateTime.Now` below the facade; an analyzer rule (banned API list) enforces this. All net8+ executables we own (CLI, Compare, test projects) run with `System.Globalization.UseNls=true` (**AD18**). They then use the same Windows culture data (NLS) as the net48 hosts and as Crystal, so number and date formats and string order are identical. The documentation advises future net8 hosts to do the same.
 - **Security (§9).** XML without DTD/XXE; formulas have no I/O functions; image paths are resolved with `Path.GetFullPath` and must lie under the image base folder; SQL identifiers validated and quoted; values only as parameters; size limits for XML input and images.
@@ -548,7 +560,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD13 | Public filter model for providers; formula tree stays internal; parameters resolved before fetch (AQ1) | Formula engine free to change; null semantics decided once in Core |
 | AD14 | Orchestration in Core (`ReportProcessor`); facade only adds outputs and the VB API (AQ2) | One implementation for hosts, CLI and tests |
 | AD15 | One process-wide, content-addressed PDFsharp font resolver (AQ3) | PDFsharp 6 only offers a static resolver; engines with different font folders must coexist |
-| AD16 | GDI+ draws with fonts from the Page Model's files, unhinted widths, baseline from Core's metrics (AQ4) | Keeps the Q27 promise for print and preview |
+| AD16 | Print and preview draw text with GDI `ExtTextOutW`, per-glyph advances from the Page Model and process-private fonts from the Page Model's files; GDI+ for lines, boxes and images (AQ4, revised after K3) | The only tested method with exact positions **and** real text on the printer; GDI+ with private fonts rasterises, and GDI+ with installed fonts drifts |
 | AD17 | Justified lines as one text item per word; no `wordSpacing` (AQ5) | Neither PDFsharp's encoding nor GDI+ supports word spacing |
 | AD18 | net8+ executables we own use NLS culture data (AQ6) | Same formats and string order as the net48 hosts and Crystal |
 | AD19 | Layout with fragmentable blocks (AQ7), **per-element fragmentation** as in Crystal; keepTogether on design height; no pushing (revised after K4) | Reproduces Crystal's page splits exactly in K4; the common-break-line model would not |
@@ -569,7 +581,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | PDFsharp 6 subsetting or determinism issues | **Done (K1, K1b):** passed with the post-save layer (AD23) |
 | Closure evaluator too slow for 1,000 pages < 10 s | Micro-benchmark: 100k rows × 30 formulas |
 | WHERE pushdown changes results | Pushed vs. residual equivalence tests on SQL Server |
-| GDI+ print positions shift by printer hard margins | Print the calibration report on the host printers |
+| GDI+ print positions shift by printer hard margins | **K3 done** on the 600 dpi PDF printer (max 0.17 pt); the physical check M-01 on the hosts' laser printer is open |
 | Production row counts larger than the test copy (Q25) | Spec §14 item 1 |
 | CrystalBridge cannot generate the one-line formula reports for `eval-formulas` through in-process RAS with CR for VS | Generate one formula report through RAS; fallback: a template `.rpt` whose formula is replaced per case |
 | The corpus uses link types or link operators beyond inner/left outer with `=` | Add link types and operators to the inventory |

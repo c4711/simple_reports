@@ -1,6 +1,6 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.4** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.8 (the "spec") and [architecture.md](architecture.md) v0.5
+Status: **Draft v0.5** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.9 (the "spec") and [architecture.md](architecture.md) v0.6
 
 This plan defines what is tested, how, with which data, where it runs, and when a phase or a converted report counts as done. Test IDs (**T-…**) are referenced from the traceability matrix in §9.
 
@@ -143,7 +143,10 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-PDF-03 | Lines, boxes (radius, fill), images, colors, rotation drawn as specified (PdfPig path/graphics checks plus PNG golden for a few pages). |
 | T-PDF-05 | Post-save layer (AD23): subset tags, XMP UUIDs and trailer comment are replaced with deterministic values of the same length; the xref stays valid (PdfPig opens the file, offsets checked); the test fails if PDFsharp's output format changes. With own XMP: veraPDF PDF/A-3b passes (dev PC, when B1 is implemented). |
 | T-PDF-04 | Font resolver (AD15): two engines with different font folders render in parallel in one process with the correct fonts; a foreign PDFsharp resolver gives SR5020. |
-| T-GDI-01 | `PageModelPrintDocument` drawn with `PreviewPrintController` produces one page image per Page Model page; text positions (via an instrumented `Graphics` wrapper) equal the Page Model within 0.5 pt. Fonts come from the Page Model's font files (AD16), also when they are not installed. |
+| T-GDI-01 | Printing through "Microsoft Print to PDF" (600 dpi GDI printer path): every glyph of every text line within 0.5 pt of the Page Model (K3 measured 0.17 pt), extracted with PdfPig; fonts from the Page Model's files (AD16, G2), also when they are not installed. |
+| T-GDI-05 | Text reaches the printer as **real text**: the printed PDF contains fonts and text operators and no images for text lines (K3 finding 1); file size stays in the range of the PDF renderer's output. |
+| T-GDI-06 | Font identity: a font with the same face name but a different file than the Page Model's (simulated by a renamed font) gives SR5030; a face that was registered twice is not duplicated. |
+| T-GDI-07 | Preview: the same Page Model rendered through `PreviewPrintController` into an image matches the printed positions (one code path, AD16 G3); the preview metafile contains text records. |
 | T-GDI-02 | Hard-margin compensation: with simulated `HardMarginX/Y`, objects land at report positions. |
 | T-GDI-03 | `Print` with an invalid printer name gives SR5001; copies/collate/duplex set on `PrinterSettings`. |
 | T-GDI-04 | Preview "Save as PDF" writes the same bytes as `RenderPdf` for the same request. |
@@ -235,7 +238,7 @@ Additional check beyond Q14: **content equality** of all text runs (numbers, dat
 
 | ID | Checklist |
 |---|---|
-| M-01 | Print the calibration report (rulers, boxes at known positions) on each printer used by the hosts; measure deviation (≤ 0.5 mm). |
+| M-01 | Print the calibration page (`K3.Print calibrate`, rulers, crosshairs and a box at known positions) on **the hosts' laser printer** (the only printer the hosts use; name in local configuration); measure crosshairs and box (≤ 0.5 mm), check that right-aligned text ends at its line and that 7 pt text is real text. Form: `local/m01.md`. |
 | M-02 | Preview: zoom, page navigation, print button, "Save as PDF", modal behaviour like the host viewer today. |
 | M-03 | Duplex, copies and paper source on a real printer. |
 | M-04 | Per converted report: functional sign-off (§7). |
@@ -293,7 +296,7 @@ Rollback: delete the `.report.xml`; Crystal takes over again.
 | Q24 (subreports) | T-DEF-07, T-LAY-09, T-SQL-06, T-FX-PN, T-DATA-05 |
 | Q25 (processing model, memory) | T-LAY-07, T-DATA-07, T-PERF-04/05 |
 | Q26 (semantics, culture) | T-FX-CONF, T-DET-03 |
-| Q27 (text measurement, Page Model) | T-FONT-*, T-PDF-01, T-GDI-01 |
+| Q27 (text measurement, Page Model) | T-FONT-*, T-PDF-01, T-GDI-01, T-GDI-05…07 |
 | Q28 (errors, threading) | T-API-02/03, T-FX-RT |
 | Q29 (migration) | T-HOST-03, §7 |
 | H3, H4, H5, H6, H8 (host features) | T-SQL-04, T-SQL-03, T-DATA-08, T-SQL-04, T-DATA-07 |
