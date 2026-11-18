@@ -137,6 +137,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-PDF-01 | Every golden Page Model renders to PDF; PdfPig extracts every text line with position within 0.1 pt of the Page Model. |
 | T-PDF-02 | Fonts are embedded and subset; no Microsoft fonts in test output (tests use `/fonts` with Liberation only). |
 | T-PDF-03 | Lines, boxes (radius, fill), images, colors, rotation drawn as specified (PdfPig path/graphics checks plus PNG golden for a few pages). |
+| T-PDF-05 | Post-save layer (AD23): subset tags, XMP UUIDs and trailer comment are replaced with deterministic values of the same length; the xref stays valid (PdfPig opens the file, offsets checked); the test fails if PDFsharp's output format changes. With own XMP: veraPDF PDF/A-3b passes (dev PC, when B1 is implemented). |
 | T-PDF-04 | Font resolver (AD15): two engines with different font folders render in parallel in one process with the correct fonts; a foreign PDFsharp resolver gives SR5020. |
 | T-GDI-01 | `PageModelPrintDocument` drawn with `PreviewPrintController` produces one page image per Page Model page; text positions (via an instrumented `Graphics` wrapper) equal the Page Model within 0.5 pt. Fonts come from the Page Model's font files (AD16), also when they are not installed. |
 | T-GDI-02 | Hard-margin compensation: with simulated `HardMarginX/Y`, objects land at report positions. |
@@ -161,7 +162,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | ID | Test |
 |---|---|
 | T-DET-01 | Render every sample twice in one process and in two processes: byte-identical PDF and Page Model JSON. |
-| T-DET-02 | Byte-identical output for all samples rendered with the net48 and the net8.0 builds; the net8+ test processes use NLS culture data (AD18). |
+| T-DET-02 | Identical output for all samples rendered with the net48 and the net8.0 builds, compared **after decompressing all PDF streams** (PDFsharp's Deflate output differs between the builds, architecture AD24); the Page Model JSON must be byte-identical; the net8+ test processes use NLS culture data (AD18). |
 | T-DET-03 | Output does not depend on the machine's current culture or clock when `Culture` and `Now` are set (run under `de-DE`, `en-US`, `tr-TR`, different time zones). |
 | T-DET-04 | Banned-API analyzer: no `DateTime.Now`, `CultureInfo.CurrentCulture`, `Guid.NewGuid`, `Random`, unordered `Dictionary` iteration in output paths. |
 

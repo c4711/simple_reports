@@ -25,7 +25,8 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 
 **Open questions**
 
-1. Does PDFsharp 6 (Q19) support PDF/A-3 output and associated files well enough, or is extra code needed? Check before accepting.
+1. ~~Does PDFsharp 6 (Q19) support PDF/A-3 output and associated files well enough?~~ **Answered by check K1b (2026-11-18):** yes with PDFsharp 6.2.4 plus an incremental update for our own XMP; the result passes veraPDF PDF/A-3b with an embedded `factur-x.xml` ([report](checks/K1b_pdfa3.md), architecture AD23).
+1a. A **freely redistributable sRGB ICC profile** is needed for the output intent (the K1b test used the Windows profile, which may not be shipped).
 2. Only invoice XML, or arbitrary attachments (several files, any MIME type)?
 3. Is a PDF/A validator (e.g. veraPDF, as a dev/test-only tool) acceptable as a test dependency?
 4. Which phase? It is outside the MVP host-parity scope (spec §11) unless a host needs it.

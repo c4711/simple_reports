@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v0.2** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.6
+Status: **Draft v0.3** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.6
+
+Changes from v0.2:
+- Results of checks K1 and K1b ([checks/K1_pdfsharp.md](checks/K1_pdfsharp.md), [checks/K1b_pdfa3.md](checks/K1b_pdfa3.md)): PDFsharp pinned to 6.2.4, the last MIT version, with a post-save layer (AD23); the net48/net8 comparison works on decompressed content (AD24).
 
 Changes from v0.1:
 - AD10–AD12: data sources other than SQL Server (provider interface, shared SQL layer, `FetchResult`).
@@ -62,7 +65,7 @@ This document turns the feature description (the "spec") into a buildable struct
 | Assembly | TFMs | Depends on | Ships as NuGet |
 |---|---|---|---|
 | `SimpleReports.Core` | netstandard2.0, net8.0 | BCL (+ `System.Memory`, `System.Collections.Immutable` polyfills on netstandard2.0 if needed) | yes |
-| `SimpleReports.Pdf` | netstandard2.0, net8.0 | Core, PDFsharp 6 | yes |
+| `SimpleReports.Pdf` | netstandard2.0, net8.0 | Core, PDFsharp **6.2.4, pinned** (last MIT version, AD23) | yes |
 | `SimpleReports.Data.Sql` | netstandard2.0, net8.0 | Core; `System.Data.Common` only (AD11) | yes |
 | `SimpleReports.Data.SqlServer` | net48, net8.0 | Core, Data.Sql; `System.Data.SqlClient` (in-box, net48) / `Microsoft.Data.SqlClient` (net8.0) | yes |
 | `SimpleReports.WinForms` | net48, net8.0-windows | Core, Pdf (for "Save as PDF") | yes |
@@ -346,8 +349,12 @@ The Page Model is the contract between layout and all outputs. It is specified i
   - Each render registers the files its Page Model references; registering a file twice is harmless. Engines with different font folders therefore coexist.
   - This is the one documented exception to "no static mutable state" (Q28). Hosts must not set their own PDFsharp resolver; if a foreign one is set, rendering fails with SR5020.
   - Fonts are subset-embedded.
-- **Determinism (G5)**: the document creation and modification dates are set from `RenderRequest.Now`; the document ID is derived from a hash of the Page Model; producer string fixed; no compression-level variation. Verified by the byte-identity test (test plan §4.8).
-- Phase 0 verifies the Q19 conditions: correct subsetting, PdfPig extracts text with correct positions, byte-identical output on two runs and two machines.
+- **AD23 – PDFsharp 6.2.4, pinned, plus a post-save layer.** PDFsharp 6.5.0 and later are AGPL-3.0-only; 6.2.4 is the last MIT version and stays pinned (`Directory.Packages.props`; no updates). If a fix is ever needed, the 6.2.4 source is vendored (MIT allows it). Checks K1 and K1b showed what PDFsharp cannot do through its API; a small **post-save layer** (`PdfPostProcessor`) in `SimpleReports.Pdf` does it on the saved bytes:
+  - **Determinism (G5):** random font subset tags become `SRAAAA`, `SRAAAB`, … in order of appearance; the random XMP UUIDs become UUIDs derived from a hash of the file; the trailer comment naming the runtime becomes a fixed comment. All are same-length replacements in uncompressed parts, so the xref stays valid. Dates are written as strings from `RenderRequest.Now` (PdfDate would add the machine's UTC offset), and the document `/ID` comes from a hash of the Page Model.
+  - **Own XMP (for PDF/A-3, backlog B1):** PDFsharp always replaces `/Metadata` with its own template during `Save`. When the report needs our XMP, the layer appends an **incremental update** with our XMP object and a new catalog revision. K1b showed that this passes veraPDF PDF/A-3b with an embedded `factur-x.xml`.
+  - Both steps depend on PDFsharp 6.2.4's exact output. Tests fail if that output changes (T-PDF-05). Fallbacks, in this order: vendored 6.2.4 with the needed changes; an own PDF writer (risk RK6).
+- **AD24 – Comparing the net48 and net8 builds.** PDFsharp's Deflate output differs between the two builds (K1); everything else is identical. Byte identity is required **within** each runtime (T-DET-01). Between the runtimes, PDFs are compared after decompressing all streams (T-DET-02).
+- Checked in phase 0 (K1): fonts embedded and subset, PdfPig reads every text line at its exact position, PNG/JPEG/BMP images, the content-addressed resolver with two font folders in parallel, byte-identical output across runs, processes and parallel renders.
 
 ### 9.2 GDI+ (SimpleReports.WinForms)
 
@@ -519,6 +526,8 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD19 | Layout with fragmentable blocks and break positions (AQ7) | One rule for growing fields, subreports and keepTogether across pages |
 | AD20 | Summary calls in formulas become implicit summaries (AQ8) | Formulas stay 1:1 with Crystal; summaries computed in the data phase |
 | AD21 | `Report.Diagnostics` holds the diagnostics of the last call (AQ9) | Warnings are not lost; simple from VB |
+| AD23 | PDFsharp pinned to 6.2.4 (last MIT version) plus a post-save layer for determinism and own XMP (K1, K1b) | 6.5+ is AGPL; PDFsharp has no API for deterministic subset tags or own XMP |
+| AD24 | net48 vs. net8 PDFs compared after decompression; byte identity within each runtime (K1) | PDFsharp's Deflate output differs between the two builds |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
 ## 16. Risks and spike checks (phase 0)
@@ -526,7 +535,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | Risk | Check in phase 0 |
 |---|---|
 | Text widths differ from Crystal's GDI measurement beyond 2 pt | Text-position diff on 5 reports; calibrate per-font correction if systematic |
-| PDFsharp 6 subsetting or determinism issues | Q19 checks (§9.1) |
+| PDFsharp 6 subsetting or determinism issues | **Done (K1, K1b):** passed with the post-save layer (AD23) |
 | Closure evaluator too slow for 1,000 pages < 10 s | Micro-benchmark: 100k rows × 30 formulas |
 | WHERE pushdown changes results | Pushed vs. residual equivalence tests on SQL Server |
 | GDI+ print positions shift by printer hard margins | Print the calibration report on the host printers |
