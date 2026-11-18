@@ -1,6 +1,6 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.2** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.6 (the "spec") and [architecture.md](architecture.md) v0.2
+Status: **Draft v0.3** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.7 (the "spec") and [architecture.md](architecture.md) v0.4
 
 This plan defines what is tested, how, with which data, where it runs, and when a phase or a converted report counts as done. Test IDs (**T-…**) are referenced from the traceability matrix in §9.
 
@@ -111,6 +111,8 @@ Text measurement (T-FONT):
 | T-FONT-01 | TrueType reader: advance widths for Liberation Sans/Serif match reference values (from FreeType/fontTools, committed as data). TTC files load. |
 | T-FONT-02 | Line breaking: spaces, hyphens, long words, empty strings, trailing spaces, non-Latin-1 characters with fallback warning. |
 | T-FONT-03 | Font resolution order (configured folder, Windows, Liberation) and the SR4001 fallback warning. |
+| T-FONT-05 | Line height (AD25): for Arial, Arial Bold, Times New Roman and Microsoft Sans Serif at 7–14 pt, the computed height equals GDI's `tmHeight + tmExternalLeading` at 600 dpi (reference values generated once on Windows and committed as numbers; the Microsoft fonts themselves are not committed, so the test is skipped where they are missing). |
+| T-FONT-06 | Widths (K2): for the same fonts and sizes, the line start of centered and right-aligned text equals Crystal's within 0.35 pt (reference values from the K2 measurements). |
 | T-FONT-04 | **Same line breaks in PDF and GDI+** (Q27): for every golden report, text lines extracted from the PDF (PdfPig) and from the GDI+ capture (§4.6) equal the Page Model lines. |
 
 ### 4.5 SQL Server (T-SQL)
@@ -205,7 +207,7 @@ Results are tracked over time; a regression > 20 % against the last release fail
 | T-CB-01 | `inventory` on the corpus reproduces the spec §12 figures (± changes in the corpus). Local only. |
 | T-CB-02 | `extract` on every corpus report finishes without exceptions; every output validates or reports only SR2201 untranslated formulas and listed approximations in `conversion.json`. Local only. |
 | T-CB-03 | Extractor unit tests on synthetic `.rpt`-free inputs: twips → pt, condition-formula slots read by index, link and join type mapping. |
-| T-CB-04 | `sr diff` self-test: a PDF against itself scores 100 %; a PDF with a known 3 pt shift fails level 2; page-count mismatch fails level 1. |
+| T-CB-04 | `sr diff` self-test: a PDF against itself scores 100 %; a PDF with a known 3 pt shift fails level 2; page-count mismatch fails level 1; runs are lines of text objects, compared by start position per alignment and by content with normalised whitespace (spec §8.3). |
 
 ---
 
@@ -214,11 +216,12 @@ Results are tracked over time; a regression > 20 % against the last release fail
 Runs **locally only** on the dev PC with the Crystal runtime. Nothing from it is committed (§10 of the spec); the summary figures may be quoted in docs.
 
 1. **Data.** For each report: `CrystalBridge export-data` writes a JSON snapshot for main report and subreports into `local/`, together with a parameter set. Each host report gets at least two parameter sets: a typical one and an edge case (empty result, many pages, many subreport instances).
-2. **Reference.** `CrystalBridge render` renders the `.rpt` with the snapshot via `SetDataSource(DataSet)`; fallback: live database (Q7).
+2. **Reference.** `CrystalBridge render` renders the `.rpt` with the snapshot via `SetDataSource(DataSet)` and prints it through Crystal's print path to "Microsoft Print to PDF" (fixed 600 dpi printer, architecture AD27); fallback for the data: live database (Q7).
 3. **Candidate.** `sr render` renders the converted `report.xml` with the same snapshot, parameters, culture and `--now`.
 4. **Diff.** `sr diff` in batch mode:
    - Level 1 structural: page count and section sequence **must match exactly**.
-   - Level 2 text with positions: **≥ 90 % of text runs within 2 pt horizontally and 1 line vertically**, and 100 % of text runs present with equal content.
+   - Level 2 text with positions: **≥ 90 % of text runs within 2 pt horizontally and 1 line vertically**, and 100 % of text runs present with equal content. A text run is one line of a text object; its start position is compared according to its alignment (spec §8.3).
+   - Line breaks of growing text that differ from Crystal (architecture AD26) are listed separately in the report, so they can be told apart from real errors.
    - Level 3 pixel: informational.
 5. **Report.** HTML summary per report with a pass/fail list, stored in `local/parity/<date>/`.
 

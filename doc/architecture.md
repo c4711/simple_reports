@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v0.3** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.6
+Status: **Draft v0.4** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.7
+
+Changes from v0.3:
+- Results of check K2 ([checks/K2_textmetrics.md](checks/K2_textmetrics.md)): unhinted widths confirmed; line height like GDI at 600 dpi (AD25); line-break deviation accepted (AD26); Crystal reference through the print path (AD27).
 
 Changes from v0.2:
 - Results of checks K1 and K1b ([checks/K1_pdfsharp.md](checks/K1_pdfsharp.md), [checks/K1b_pdfa3.md](checks/K1b_pdfa3.md)): PDFsharp pinned to 6.2.4, the last MIT version, with a post-save layer (AD23); the net48/net8 comparison works on decompressed content (AD24).
@@ -301,7 +304,15 @@ Conditional section properties (`suppress`, `newPageBefore/After`, `resetPageNum
 - **Font resolution** (`IFontSource`): family + bold/italic → font file, from the configured folder, then `%WINDIR%\Fonts`, then the Liberation fonts in `/fonts` for tests (§6 of the spec). Test runs configure `/fonts` as the only font folder, so results do not depend on the fonts installed on the machine. The result carries a stable font id (`family|style|file hash`). A missing font yields a warning naming the fallback (`SR4001`).
 - **TrueType reader**: reads `head`, `hhea`, `hmtx`, `cmap` (format 4 and 12), `OS/2`, `name`, and `post` from TTF/TTC. Advance widths only, no kerning, no shaping (Latin text). Metrics are cached per font id in an immutable, thread-safe cache.
 - **Line breaking**: break on spaces and after hyphens; words longer than the box break at character level; `maxLines` truncates; `canGrow` increases height. Positions are computed in font units and converted to pt with `double`, then rounded to 0.01 pt in the Page Model. Justified lines are emitted as one item per word at its final x (AD17); the last line of a paragraph is not justified.
-- **Calibration against GDI**: Crystal measures with GDI at device resolution. The phase 0 spike measures the systematic difference on the text-position diff; if needed, a per-font width correction factor is a single number in the font resolver, not logic in the layout.
+- **Widths (confirmed by K2):** Crystal's layout widths equal the unhinted TrueType widths within ±0.35 pt for all corpus fonts and sizes, so no correction factor is needed.
+- **AD25 – Line height like GDI at 600 dpi.** The distance between the lines of a text element is GDI's `tmHeight + tmExternalLeading` at 600 dpi, which matches Crystal's line pitch within about 0.05 pt (K2). Core computes it from the font file:
+  - pixel size `ppem = round(size · 600 / 72)`;
+  - ascent and descent from the `VDMX` record for that ppem, otherwise `ceil(winAscent · ppem / upem)` and `ceil(winDescent · ppem / upem)`;
+  - external leading `max(0, round((hhea.ascender − hhea.descender + hhea.lineGap − (winAscent + winDescent)) · ppem / upem))`;
+  - line height = (ascent + descent + external leading) · 72 / 600 pt.
+
+  K2 reproduced GDI's values for 28 of 28 font and size combinations. The first baseline sits at the ascent below the element's top.
+- **AD26 – Line breaks: accepted deviation.** Crystal decides line breaks with printer-hinted widths, which cannot be computed from the font file and change with the printer (K2). Core breaks with the unhinted widths, one measurement for every output (Q27). Against Crystal at 600 dpi, about 80 % of growing paragraphs break identically, and about 1 in 20 has a different line count. The effect on the host reports is measured in S3. Fallback if it matters: break decisions with GDI widths at runtime on Windows, while positions stay unhinted.
 
 ### 8.3 Paginator
 
@@ -452,14 +463,14 @@ Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
 
 ### 13.2 CrystalBridge
 
-A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if needed). Commands: `inventory` (from the prototype in `tools/inventory/`), `extract`, `render`, `export-data`, `eval-formulas` (for the conformance suite: generates a one-line report per formula through RAS and exports the result text).
+A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if needed). Commands: `inventory` (from the prototype in `tools/inventory/`), `extract`, `render` (**AD27**: Crystal's print path, `PrintToPrinter`, to the fixed 600 dpi printer "Microsoft Print to PDF" with `PrintToFile`; not `ExportToDisk`, which draws fonts too small, K2), `export-data`, `eval-formulas` (for the conformance suite: generates a one-line report per formula through RAS and exports the result text).
 
 - **Extractor** maps `ReportDefinition` sections and objects (twips → pt), `DataDefinition` (formulas, groups, sorts, parameters, summaries, running totals, selection), RAS condition formulas **by index**, and tables/links/fields into `<Data>`. It validates the result through Core directly and writes `report.conversion.json`.
 - Corpus and output paths come from `local/` configuration; never from the repository.
 
 ### 13.3 Compare
 
-`sr diff a.pdf b.pdf` extracts text runs with PdfPig, aligns pages and runs (by text, then nearest position), and computes the three levels of §8.3 of the spec. Output: JSON and a self-contained HTML report. Batch mode over a folder writes a summary table.
+`sr diff a.pdf b.pdf` extracts text runs with PdfPig, aligns pages and runs (by text, then nearest position), and computes the three levels of §8.3 of the spec. A **text run is one line of a text object**: letters grouped by baseline and by the gap to the neighbouring object; compared are the start position according to the alignment and the content with normalised whitespace (the "Microsoft Print to PDF" output sometimes misplaces spaces, K2). Output: JSON and a self-contained HTML report. Batch mode over a folder writes a summary table.
 
 ---
 
@@ -528,13 +539,16 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD21 | `Report.Diagnostics` holds the diagnostics of the last call (AQ9) | Warnings are not lost; simple from VB |
 | AD23 | PDFsharp pinned to 6.2.4 (last MIT version) plus a post-save layer for determinism and own XMP (K1, K1b) | 6.5+ is AGPL; PDFsharp has no API for deterministic subset tags or own XMP |
 | AD24 | net48 vs. net8 PDFs compared after decompression; byte identity within each runtime (K1) | PDFsharp's Deflate output differs between the two builds |
+| AD25 | Line height computed like GDI at 600 dpi from `VDMX`/`OS/2`/`hhea` (K2) | Matches Crystal's line pitch within 0.05 pt; unhinted metrics would be off by up to 0.6 pt per line |
+| AD26 | Line breaks with unhinted widths; deviation from Crystal accepted, measured in S3 (K2) | Crystal's breaks depend on printer hinting; one measurement for all outputs (Q27) |
+| AD27 | Crystal reference rendered through the print path to a fixed 600 dpi PDF printer (K2) | Crystal's PDF export draws fonts 10–14 % too small; a fixed printer fixes Crystal's printer-dependent layout |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
 ## 16. Risks and spike checks (phase 0)
 
 | Risk | Check in phase 0 |
 |---|---|
-| Text widths differ from Crystal's GDI measurement beyond 2 pt | Text-position diff on 5 reports; calibrate per-font correction if systematic |
+| Text widths differ from Crystal's GDI measurement beyond 2 pt | **Done (K2):** layout widths within ±0.35 pt; line height AD25; line breaks AD26 |
 | PDFsharp 6 subsetting or determinism issues | **Done (K1, K1b):** passed with the post-save layer (AD23) |
 | Closure evaluator too slow for 1,000 pages < 10 s | Micro-benchmark: 100k rows × 30 formulas |
 | WHERE pushdown changes results | Pushed vs. residual equivalence tests on SQL Server |

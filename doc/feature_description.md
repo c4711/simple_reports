@@ -1,6 +1,13 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v0.6** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v0.7** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v0.6:
+- Results of phase 0 check K2 ([checks/K2_textmetrics.md](checks/K2_textmetrics.md)):
+  - the Crystal reference is rendered through Crystal's **print path to a fixed 600 dpi PDF printer**, not its PDF export (§8.3);
+  - a level 2 "text run" is a line of a text object (§8.3, Q14);
+  - line spacing follows GDI metrics at 600 dpi, computed from the font file (§6);
+  - a small share of line breaks may differ from Crystal (§6).
 
 Changes from v0.5:
 - Aligned with the software architecture, which is **normative for the package structure and the interfaces**:
@@ -373,6 +380,10 @@ The host applications let Crystal read SQL Server directly (Q18, §15). The norm
 - Supported: `CanGrow` (text wrapping), `CanShrink`, `KeepTogether` (section and group), `newPageBefore/After`, page header and footer repeats, repeating group headers, multiple subsections, underlay sections, suppressed blank sections (337 reports), page number reset, and lines and boxes spanning sections. Spanning lines and boxes are a post-processing step on the Page Model (Q11).
 - **PDF backend: PDFsharp 6** (Q19). It is pure managed and AnyCPU, so it works in the x86 host processes, and it targets netstandard2.0 and .NET Framework.
 - **Text measurement** is the main source of differences from Crystal, which uses GDI. **Core** contains a small TrueType metrics reader (advance widths, kerning off, about 300–400 LOC, Q27). Layout uses it to break text into lines. The Page Model stores **pre-broken lines with exact positions**, and the PDF and GDI+ renderers only draw them. One metrics source therefore gives identical results in the PDF, the printout and the preview.
+  - **Check K2 confirmed the approach:** Crystal's layout widths (the widths that drive alignment) equal the unhinted TrueType widths within ±0.35 pt; no correction factor is needed.
+  - **Line spacing** equals GDI's line height at 600 dpi (`tmHeight + tmExternalLeading`). Core computes it from the font tables (`VDMX`, `OS/2`, `hhea`); K2 reproduced it for all corpus fonts and sizes.
+  - **Line breaks** of growing text match Crystal's in about 80 % of paragraphs; about 1 in 20 has a different line count. Crystal decides breaks with printer-hinted widths, so its own breaks change with the printer. This deviation is accepted; its effect on the host reports is measured in phase 0 (S3).
+  - **Visible change:** Crystal's PDF export draws fonts 10–14 % smaller than their nominal size, while its printout and preview do not. SimpleReports draws text at its nominal size in all outputs, so its PDFs look like Crystal's printouts.
 - **Page Model contract (Q27)**: specified and **versioned** as an appendix of the architecture document. It covers:
   - units (pt) and coordinate origin;
   - primitives (text line, line, rectangle, image);
@@ -437,10 +448,10 @@ These requirements are the reason the project exists and have the same priority 
 
 ### 8.3 Reference rendering and comparison
 
-- `CrystalBridge render` loads the `.rpt`, feeds it the **same data** that SimpleReports gets (via `SetDataSource(DataSet)`, using the JSON/CSV snapshot converted to a typed DataSet) and the same parameter values, then exports a PDF. If rebinding fails, a fallback runs the report against the original database and exports the data snapshot from there (Q7).
+- `CrystalBridge render` loads the `.rpt`, feeds it the **same data** that SimpleReports gets (via `SetDataSource(DataSet)`, using the JSON/CSV snapshot converted to a typed DataSet) and the same parameter values, then **prints it through Crystal's print path to a fixed 600 dpi PDF printer** ("Microsoft Print to PDF"). Crystal's PDF export is not used as reference: it draws fonts smaller than their nominal size (K2). Fixing the printer also fixes Crystal's printer-dependent layout. If rebinding fails, a fallback runs the report against the original database and exports the data snapshot from there (Q7).
 - `sr diff` compares on three levels:
   1. **Structural**: page count, and the sequence of pages and sections. Must match exactly.
-  2. **Text with positions**: text runs with bounding boxes extracted with PdfPig (MIT). Must pass within 2 pt horizontally and 1 line vertically, for ≥ 90 % of text runs (Q14). **This is the primary metric.**
+  2. **Text with positions**: text runs extracted with PdfPig (MIT). A **text run is one line of a text object**: its start position according to its alignment (left edge, center or right edge) and its content with normalised whitespace. Glyph and word positions inside a line are not compared, because Crystal's printed glyph positions vary with the printer (K2). Must pass within 2 pt horizontally and 1 line vertically, for ≥ 90 % of text runs (Q14). **This is the primary metric.**
   3. **Pixel**: both PDFs are rasterized (e.g. PDFtoImage/PDFium, MIT, dev-only) and a diff image and score are produced. Informational only.
 - Output: an HTML or JSON diff report per report and page, with a pass or fail summary. It can be batch-run over the whole corpus.
 
@@ -558,7 +569,7 @@ These are added to the inventory tool in phase 0.
 | Q11 | Lines and boxes spanning sections | MVP, with a `toSection` attribute. Corpus: 75 reports. |
 | Q12 | Which corpus drives the scope | The internal corpus of 537 reports (location kept in local configuration). Results in §12. |
 | Q13 | Crystal version and SDK | CR for VS 13.0.39 (SP39), 64-bit, plus the 32-bit runtime; SDK 13.0.4000.0 with RAS in the GAC; all 537 reports load (§8.1). |
-| Q14 | Parity thresholds | Structure must match exactly; text positions within 2 pt / 1 line for ≥ 90 % of runs; pixel diff informational only. |
+| Q14 | Parity thresholds | Structure must match exactly; text positions within 2 pt / 1 line for ≥ 90 % of runs; pixel diff informational only. **K2:** a run is a line of a text object (start position by alignment, content); the reference is Crystal's print path to a fixed 600 dpi PDF printer. |
 | Q15 | XML or JSON/YAML | XML. |
 | Q16 | Target framework | Multi-target as recommended, **plus netstandard2.0** so that VB.NET applications on .NET Framework 4.8 can reference Core and Pdf (Data.SqlServer targets net48 directly). This reverses the earlier "no .NET Standard" advice. The CLI stays on net10.0. |
 | Q17 | License | Open source. MIT recommended (permissive, fits all dependencies). Corpus confidentiality rules in §10. |
