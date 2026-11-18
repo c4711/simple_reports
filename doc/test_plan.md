@@ -1,6 +1,6 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.3** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.7 (the "spec") and [architecture.md](architecture.md) v0.4
+Status: **Draft v0.4** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.8 (the "spec") and [architecture.md](architecture.md) v0.5
 
 This plan defines what is tested, how, with which data, where it runs, and when a phase or a converted report counts as done. Test IDs (**T-…**) are referenced from the traceability matrix in §9.
 
@@ -92,7 +92,7 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 | T-LAY-01 | Section order and repetition: report/page header and footer, group headers/footers, details; page header suppressed on first page. |
 | T-LAY-02 | Multiple subsections with individual conditional suppression. |
 | T-LAY-03 | `canGrow` text wrapping, `maxLines`, `canShrink`, `suppressBlank`. |
-| T-LAY-04 | `keepTogether` (section and group), `newPageBefore/After` incl. conditional, sections taller than a page. |
+| T-LAY-04 | `keepTogether` (section and group), `newPageBefore/After` incl. conditional, sections taller than a page. Section `keepTogether` is evaluated on the **design height** (a grown section is still split); element `keepTogether` moves the section when the element would split (AD19 rule 6, K4). |
 | T-LAY-05 | Repeat group header on new page. |
 | T-LAY-06 | Underlay sections; page number reset; `PageNofM` per segment. |
 | T-LAY-07 | `PageNofM`/`TotalPageCount` placeholder patching; second pass when `TotalPageCount` affects suppression; non-converging case gives SR4020 after the third pass. |
@@ -101,7 +101,9 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 | T-LAY-10 | Alignment (left, center, right, justify), `vAlign`, rotation 0/90/270, padding, borders. |
 | T-LAY-11 | Paper sizes: A4 portrait and landscape, custom size, fanfold. |
 | T-LAY-12 | Images: fit modes, relative paths, image outside the base folder rejected (SR4010). |
-| T-LAY-13 | Fragmentable blocks (AD19): several growing fields side by side break at a common y without cutting a line; a growing field and a subreport in one section both cross a page break; no valid break position → cut with SR4030. |
+| T-LAY-13 | Per-element fragmentation (AD19, K4 cases d1, d2, d5, d10): each growing element keeps as many whole lines as fit and continues at the top of the next page; growing fields side by side split independently; a subreport splits like a growing field; the line counts on page 1 and the first baselines on page 2 equal the K4 Crystal values. |
+| T-LAY-15 | Fixed content and no pushing (AD19 rules 3 and 5, K4 cases d6, d7, d9): a section taller than a page is cut at the body bottom and continues with its offset from the cut; with `keepTogether` it starts on a new page first; fixed elements below a growing element keep their design position. |
+| T-LAY-16 | Open details of AD19, each with a Crystal-generated reference case (K4 P5): fixed element straddling the cut, next section after a split section, `keepTogether` element taller than a page (SR4030), report-header pages without page header/footer, subreport continuation offset, subreport page header/footer printed once. |
 | T-LAY-14 | Justified text is emitted as one item per word; the last line of a paragraph is not justified (AD17). |
 
 Text measurement (T-FONT):

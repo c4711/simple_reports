@@ -1,6 +1,9 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v0.7** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v0.8** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v0.7:
+- Results of phase 0 check K4 ([checks/K4_pagination.md](checks/K4_pagination.md)): page splitting as in Crystal (§3.3), Keep Together semantics (§3.3, §3.4), growing elements do not push other elements (§3.4), subreports print their own page header and footer once (§3.7).
 
 Changes from v0.6:
 - Results of phase 0 check K2 ([checks/K2_textmetrics.md](checks/K2_textmetrics.md)):
@@ -241,6 +244,7 @@ Key design decisions:
 
 - A section type may have **multiple subsections** (Crystal: Details a/b/c), each with its own suppression. This is MVP: 282 of 537 corpus reports have several Details subsections.
 - Section properties: `height`, `canGrow`, `canShrink`, `keepTogether`, `newPageBefore`, `newPageAfter`, `suppress`, `suppressBlank`, `underlay`, `backColor`, `resetPageNumberAfter`.
+- **Page splitting (as in Crystal, check K4):** when a section does not fit into the rest of the page, each growing element keeps as many whole lines on the page as fit and continues at the top of the next page; there is no common break line across elements. Fixed elements are cut at the bottom of the page body and keep their offset from the cut on the next page. Section `keepTogether` is checked against the section's **design height**: a section whose design height does not fit moves to the next page, and a section taller than a page starts on a new page and is then split.
 - Any of them can be a formula (§3.4 `Conditional`). The corpus uses conditional `suppress` very heavily (1,598 section formulas), plus conditional `newPageAfter` (64) and `resetPageNumberAfter` (15).
 
 ### 3.4 Report elements
@@ -258,6 +262,8 @@ Key design decisions:
 | `Chart`, `CrossTab` | dropped | 0 | Q8, Q9 |
 
 Common element properties: `x`, `y`, `w`, `h`, `style`, font properties (`font`, `size`, `bold`, `italic`, `underline`, `strike`, `color`), `align` (left, center, right, justify), `vAlign`, `canGrow` (254 reports), `maxLines`, `border*`, `backColor`, `padding`, `suppress`, `suppressIfDuplicated`, `format`, `rotation` (0, 90 or 270), `keepTogether`.
+
+Element `keepTogether` corresponds to Crystal's "Keep Object Together": if the element would be split across pages and fits on an empty page, its section moves to the next page. Defaults follow Crystal, and the converter copies the flag from each report. **Growing elements never push other elements:** elements below a growing element keep their design position, as in Crystal.
 
 Any property can be made conditional with `<Conditional property="...">expression</Conditional>`. This matches the Crystal "x-2" formula buttons. In the corpus, object-level conditionals are almost all `suppress` (1,373). A handful are font style or color (~30), border (7) and suppress-if-duplicated (4). The MVP implements `suppress`, `color`, `bold`, `italic`, `underline`, `strike` and `backColor`; the XSD enforces this list.
 
@@ -304,7 +310,7 @@ Crystal's evaluation-time model (`WhilePrintingRecords`, global and shared varia
   - `Previous`/`Next` see only the rows of the current instance. On the first row `Previous` is null, on the last row `Next` is null; they never see rows of the previous instance or of the parent.
   - Running totals and `RecordNumber` restart with each instance.
 - **Layout.**
-  - A subreport prints its report header/footer, group and details sections, never page header/footer.
+  - A subreport prints its report header/footer, group and details sections. Its own **page header and page footer print once**, as ordinary sections before and after its body (Crystal behaviour confirmed in K4); they do not repeat on every page.
   - It can grow and break across pages inside its parent section.
   - An instance without rows can be suppressed ("suppress blank subreport").
 

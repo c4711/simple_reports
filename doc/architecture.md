@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v0.4** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.7
+Status: **Draft v0.5** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.8
+
+Changes from v0.4:
+- Results of check K4 ([checks/K4_pagination.md](checks/K4_pagination.md)): AD19 revised to **per-element fragmentation** as in Crystal; keepTogether semantics; no pushing; subreport page header/footer; open details for WP8.
 
 Changes from v0.3:
 - Results of check K2 ([checks/K2_textmetrics.md](checks/K2_textmetrics.md)): unhinted widths confirmed; line height like GDI at 600 dpi (AD25); line-break deviation accepted (AD26); Crystal reference through the print path (AD27).
@@ -318,22 +321,36 @@ Conditional section properties (`suppress`, `newPageBefore/After`, `resetPageNum
 
 Consumes section instances and produces pages.
 
-**AD19 – Fragmentable blocks.** Each section instance is measured once into a **block**:
+**AD19 – Fragmentable blocks with per-element fragmentation (revised after K4).** Each section instance is measured once into a **block**: its design height, its fixed elements, and its growing elements (`canGrow` text with its broken lines; subreports with their own blocks, computed recursively). K4 showed how Crystal splits a block that does not fit into the rest of the page; the paginator does the same:
 
-- its height, its fixed elements, and its growing elements (`canGrow` text with its broken lines; subreports with their own blocks, computed recursively);
-- a list of **break positions**: y values at which the block may be split. Each growing element contributes the boundaries between its lines; a subreport contributes the break positions of its inner blocks, shifted by its offset. A y value is valid only if it cuts no line of any element in the section.
+1. **Each growing element is split on its own.** It keeps as many **whole lines** (or, for a subreport, whole lines of its own inner blocks) on the current page as fit: a line fits if the bottom of its line box (element top + n · line height, AD25) is at or above the body bottom. There is **no common break line** across the elements of a section.
+2. **Its rest continues at the top of the next page's body** (plus its own ascent). Vertical offsets between elements are not kept on the continuation page.
+3. **Fixed content is cut at the body bottom.** Fixed elements below the cut move to the next page and keep their offset from the cut. (A fixed element straddling the cut is an open detail, see below.)
+4. **The continuation of the section** on the next page is as tall as its tallest continuation (open detail, see below).
+5. **No pushing.** A growing element never moves other elements; elements below it keep their design position and may overlap it (K4 finding 3).
+6. **Keep Together:**
+   - section `keepTogether` is checked against the section's **design height**, not its grown height. A section whose design height does not fit the rest of the page moves to the next page. If it is taller than a page, it starts on a new page and is then cut by rules 1–3;
+   - element `keepTogether` (Crystal's "Keep Object Together") moves the whole section to the next page when that element would be split and fits on an empty page.
 
-The paginator places a block if it fits. Otherwise it picks the **lowest valid break position that fits** into the remaining body height. The part above goes onto the current page, and fixed elements stay in this first fragment. The rest becomes a new block, continued at the top of the next page's body. `keepTogether` removes break positions. If no break position fits even on an empty page, the block is cut at the body height and warning SR4030 is emitted.
+   Both flags are in the XSD with Crystal's defaults. RAS creates sections and text objects with both switched on; the corpus defaults are counted in K7. The converter writes both flags from each report.
+7. If an element with `keepTogether` does not fit even on an empty page, it is split by rule 1 and warning SR4030 is emitted.
+
+**Open details** (each is settled with a Crystal-generated golden case when WP8 implements it, K4 recommendation P5):
+- a fixed element straddling the cut;
+- where the next section starts after a split section;
+- a `keepTogether` element taller than a page;
+- report-header pages, where K4's first run showed no page header and no page footer on a page filled by the report header;
+- a subreport continuation that starts about 2 pt lower than a text continuation.
 
 Further rules:
 
 - A **page cursor** tracks the remaining body height between page header and page footer. Page header and footer heights are evaluated per page (they can grow and have conditional suppression).
 - **Section placement**: measure the section (elements with `canGrow` grow, `canShrink` shrinks, `suppressBlank` removes empty sections), then place it or break the page.
-- **KeepTogether**: section-level (a section that fits on an empty page has no break positions) and group-level (a group header and its first details section are placed as one block, without a break position between them). Both follow the block rule (AD19).
+- **KeepTogether**: section and element level as in AD19 rule 6. Group level (a group header and its first details section are placed together): the group header moves to the next page if its first details section's first line does not fit after it.
 - **Repeat group headers** (`repeatOnNewPage`) are re-emitted after each page break while the group is open.
 - **Underlay sections** are placed at the current cursor without advancing it.
 - **Page number reset** (`resetPageNumberAfter`) keeps a per-page logical page number and a per-segment page count for `PageNofM`.
-- **Subreports**: a subreport element runs its own band processor on its slice and is laid out as a nested flow inside its parent section's box. It may break across pages through its break positions (AD19); on continuation pages it continues at the top of the body area at the same x offset. Only report header/footer, group and details sections of the subreport print (§3.7). A blank instance can be suppressed.
+- **Subreports**: a subreport element runs its own band processor on its slice and is laid out as a nested flow inside its parent section's box. It is split like a growing element (AD19 rule 1); on continuation pages it continues at the top of the body area at the same x offset. The subreport's own **page header and page footer print once**, as ordinary sections before and after its body (K4 finding 5, spec §3.7). A blank instance can be suppressed.
 - **Multi-column details** (Q10, phase 2): the paginator places details through an `IColumnCursor`; the MVP uses a single-column implementation, so phase 2 adds a class, not a rewrite.
 
 ### 8.4 Page-count phase
@@ -534,7 +551,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD16 | GDI+ draws with fonts from the Page Model's files, unhinted widths, baseline from Core's metrics (AQ4) | Keeps the Q27 promise for print and preview |
 | AD17 | Justified lines as one text item per word; no `wordSpacing` (AQ5) | Neither PDFsharp's encoding nor GDI+ supports word spacing |
 | AD18 | net8+ executables we own use NLS culture data (AQ6) | Same formats and string order as the net48 hosts and Crystal |
-| AD19 | Layout with fragmentable blocks and break positions (AQ7) | One rule for growing fields, subreports and keepTogether across pages |
+| AD19 | Layout with fragmentable blocks (AQ7), **per-element fragmentation** as in Crystal; keepTogether on design height; no pushing (revised after K4) | Reproduces Crystal's page splits exactly in K4; the common-break-line model would not |
 | AD20 | Summary calls in formulas become implicit summaries (AQ8) | Formulas stay 1:1 with Crystal; summaries computed in the data phase |
 | AD21 | `Report.Diagnostics` holds the diagnostics of the last call (AQ9) | Warnings are not lost; simple from VB |
 | AD23 | PDFsharp pinned to 6.2.4 (last MIT version) plus a post-save layer for determinism and own XMP (K1, K1b) | 6.5+ is AGPL; PDFsharp has no API for deterministic subset tags or own XMP |
@@ -557,7 +574,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | CrystalBridge cannot generate the one-line formula reports for `eval-formulas` through in-process RAS with CR for VS | Generate one formula report through RAS; fallback: a template `.rpt` whose formula is replaced per case |
 | The corpus uses link types or link operators beyond inner/left outer with `=` | Add link types and operators to the inventory |
 | Justified text is more common than expected (AD17) | Add `justify` to the inventory |
-| The fragmentable-block layout (AD19) splits differently from Crystal | Spike report with a growing field and a subreport crossing a page break; parity diff |
+| The fragmentable-block layout (AD19) splits differently from Crystal | **Done (K4):** rule found and reproduced (line counts exact, continuation within 0.1 pt); open details listed under AD19 |
 | Another component in a host process sets its own PDFsharp font resolver (AD15) | Check the three hosts' references for PDFsharp |
 
 ---
