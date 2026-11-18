@@ -1,6 +1,6 @@
 # Check K3 – Does the print/preview renderer draw the Page Model faithfully?
 
-Status: **passed with a different drawing method than AD16; decisions needed** · Date: 2026-11-18 · Plan: [implementation_plan.md](../implementation_plan.md) §2, group A
+Status: **passed with a different drawing method than AD16; decisions G1–G4 taken (architecture AD16); M-01 passed** · Date: 2026-11-18 · Plan: [implementation_plan.md](../implementation_plan.md) §2, group A
 
 ## Question
 
@@ -86,6 +86,30 @@ GDI+'s cell ascent equals Core's ascent (`OS/2 winAscent`) within 0.001 pt. The 
 | **G4** | Never | GDI+ `DrawString` with a `PrivateFontCollection` on a printer (bitmap text), and one shared `PrivateFontCollection` for several files (wrong face). |
 | — | Manual check | M-01 (calibration page on a host printer, including hard margins) stays with the owner and is needed before M1. |
 
+## M-01 – Physical print on the hosts' laser printer (2026-11-18)
+
+The calibration page (`K3.Print calibrate`, the GDI path of G1/G2) was printed on the only printer the hosts use, a 600 dpi laser printer, and measured with a steel ruler. **Passed.**
+
+| Item | Deviation |
+|---|---|
+| Corner crosshairs at 20/20, 190/20, 20/277, 190/277 mm (x and y) | 0.0 mm |
+| Centre crosshair 105/148.5 mm | x 0.0 mm, y **+0.5 mm** |
+| Box 100 × 50 mm at 55/180 mm (width, height, left, top) | 0.0 mm |
+| Right-aligned Arial 12 pt and Liberation 14 pt lines end at the 190 mm line | yes |
+| 7 pt Liberation (private font) printed as sharp, real text | yes |
+
+**Interpretation:**
+- No offset, so the hard-margin compensation works.
+- No scaling, so the driver prints at 100 %.
+- The per-glyph positions reach the driver, and private fonts print as real text.
+
+**The centre deviation of +0.5 mm** (at the tolerance limit) is attributed to the measurement, not to rendering:
+- the centre crosshair is drawn by the same code as the corner crosshairs;
+- the values above and below it (y = 20, 180, 230 and 277 mm) are exact. An offset would shift all of them, and a scaling error would reach about 0.9 mm at 277 mm;
+- 148.5 mm is the only target on a half-millimetre mark, and a steel ruler reads to about ±0.25–0.5 mm.
+
+A re-measurement with calipers is optional.
+
 ## K3 pass criterion
 
-"Positions within 0.5 pt at 600 dpi": **passed** with G1/G2 (max 0.17 pt, 150/150 lines). **Not passed** with AD16 as written: bitmap text, and with installed fonts line ends off by up to 3.1 pt. Screen drift: none with GDI+ and one collection per file (finding 4). The physical printer check M-01 is open.
+"Positions within 0.5 pt at 600 dpi": **passed** with G1/G2 (max 0.17 pt, 150/150 lines). **Not passed** with AD16 as written: bitmap text, and with installed fonts line ends off by up to 3.1 pt. Screen drift: none with GDI+ and one collection per file (finding 4). The physical printer check M-01 passed (all values within 0.5 mm).

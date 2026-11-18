@@ -581,7 +581,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | PDFsharp 6 subsetting or determinism issues | **Done (K1, K1b):** passed with the post-save layer (AD23) |
 | Closure evaluator too slow for 1,000 pages < 10 s | Micro-benchmark: 100k rows × 30 formulas |
 | WHERE pushdown changes results | Pushed vs. residual equivalence tests on SQL Server |
-| GDI+ print positions shift by printer hard margins | **K3 done** on the 600 dpi PDF printer (max 0.17 pt); the physical check M-01 on the hosts' laser printer is open |
+| GDI+ print positions shift by printer hard margins | **Done:** K3 on the 600 dpi PDF printer (max 0.17 pt); M-01 on the hosts' laser printer passed (all within 0.5 mm) |
 | Production row counts larger than the test copy (Q25) | Spec §14 item 1 |
 | CrystalBridge cannot generate the one-line formula reports for `eval-formulas` through in-process RAS with CR for VS | Generate one formula report through RAS; fallback: a template `.rpt` whose formula is replaced per case |
 | The corpus uses link types or link operators beyond inner/left outer with `=` | Add link types and operators to the inventory |
