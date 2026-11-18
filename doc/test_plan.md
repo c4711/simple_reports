@@ -1,6 +1,6 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.6** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.0 (the "spec") and [architecture.md](architecture.md) v0.7
+Status: **Draft v0.7** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.0 (the "spec") and [architecture.md](architecture.md) v0.8
 
 This plan defines what is tested, how, with which data, where it runs, and when a phase or a converted report counts as done. Test IDs (**T-…**) are referenced from the traceability matrix in §9.
 
@@ -64,7 +64,7 @@ Frameworks: **xUnit** for all automated suites; golden files with a small in-hou
 - **Formula conformance suite (Q26), T-FX-CONF.** The reference is Crystal itself:
   - Case files `tests/conformance/*.cases.json`: formula text, input field values and types, culture, expected text. The cases are **synthetic** (no corpus content), so they and their results are committed.
   - `CrystalBridge eval-formulas` generates a one-line Crystal report per case, evaluates it with Crystal and writes the expected text. It runs on the dev PC; the automated suite only compares against the committed results.
-  - Minimum coverage before the end of phase 0: every function in §4 of the spec; `Round` half-away-from-zero incl. negative values and `.5` edges; double vs. currency arithmetic; null propagation with and without "convert null to default"; string comparison case behaviour; integer division and `Remainder`; `+` with mixed number and string; `ToText` defaults (decimals, thousands separator, dates) for `de-DE` and `en-US`; date arithmetic and `Date(…)` constructors; `In`, `To`, `Like`, `StartsWith`.
+  - Minimum coverage before the end of phase 0: every function in §4 of the spec; `Round` half-away-from-zero incl. negative values and `.5` edges; double vs. currency arithmetic; null propagation with and without "convert null to default"; string comparison case behaviour; integer division and `Remainder`; `+` with mixed number and string; `ToText` defaults (decimals, thousands separator, dates) for `de-DE` and `en-US`; display of non-exact doubles (1.005, 2.675, 1.115 with two decimals), exact ties (0.5, 2.5, 0.125), small negatives that round to zero, NaN/∞ (K9, AD29); grouping and sorting of `ß`/`ss` and precomposed vs. combining accents (K9); date arithmetic and `Date(…)` constructors; `In`, `To`, `Like`, `StartsWith`.
   - Growth rule: every formula bug found later adds a case.
 - T-FX-RT: runtime errors (division by zero, bad conversion) produce SR2501 with formula name, position and record number; `TryRenderPdf` returns them without throwing.
 - T-FX-PN: `Previous`/`Next`/`PreviousIsNull`/`NextIsNull` at first and last row, across group boundaries, and inside subreport instances (isolation, §3.7 of the spec).
@@ -172,7 +172,8 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-DET-01 | Render every sample twice in one process and in two processes: byte-identical PDF and Page Model JSON. |
 | T-DET-02 | Identical output for all samples rendered with the net48 and the net8.0 builds, compared **after decompressing all PDF streams** (PDFsharp's Deflate output differs between the builds, architecture AD24); the Page Model JSON must be byte-identical; the net8+ test processes use NLS culture data (AD18). |
 | T-DET-03 | Output does not depend on the machine's current culture or clock when `Culture` and `Now` are set (run under `de-DE`, `en-US`, `tr-TR`, different time zones). |
-| T-DET-04 | Banned-API analyzer: no `DateTime.Now`, `CultureInfo.CurrentCulture`, `Guid.NewGuid`, `Random`, unordered `Dictionary` iteration in output paths. |
+| T-DET-04 | Banned-API analyzer: no `DateTime.Now`, `CultureInfo.CurrentCulture`, `Guid.NewGuid`, `Random`, unordered `Dictionary` iteration, `double.ToString`/`float.ToString` (AD29) and `char.GetUnicodeCategory`/`char.IsLetter`/`IsPunctuation`/`IsSymbol`/`IsSeparator` (AD30) in output paths. |
+| T-DET-05 | Culture regression (from K9): the formatting, parsing, casing, comparison and search calls Core uses, run over K9's synthetic values in `de-DE` and `en-US` on net48 x86 and net8.0 (NLS); results must be identical. |
 
 ### 4.9 Performance and memory (T-PERF)
 
@@ -296,7 +297,7 @@ Rollback: delete the `.report.xml`; Crystal takes over again.
 | Q23 (structured data, no raw SQL) | T-SQL-01/02/05 |
 | Q24 (subreports) | T-DEF-07, T-LAY-09, T-SQL-06, T-FX-PN, T-DATA-05 |
 | Q25 (processing model, memory) | T-LAY-07, T-DATA-07, T-PERF-04/05 |
-| Q26 (semantics, culture) | T-FX-CONF, T-DET-03 |
+| Q26 (semantics, culture) | T-FX-CONF, T-DET-03, T-DET-05 |
 | Q27 (text measurement, Page Model) | T-FONT-*, T-PDF-01, T-GDI-01, T-GDI-05…07 |
 | Q28 (errors, threading) | T-API-02/03, T-FX-RT |
 | Q29 (migration) | T-HOST-03, §7 |
@@ -305,6 +306,7 @@ Rollback: delete the `.report.xml`; Crystal takes over again.
 | §9 performance | T-PERF-* |
 | §10 open source | §10 below |
 | Architecture AD13–AD21 | T-DATA-09, T-DATA-04, T-LAY-13, T-LAY-14, T-PDF-04, T-GDI-01, T-DET-02, T-API-05 |
+| Architecture AD18, AD29, AD30 (culture, number formatting, character classes) | T-DET-02, T-DET-04, T-DET-05 |
 
 ---
 

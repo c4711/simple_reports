@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v0.7** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.0
+Status: **Draft v0.8** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.0
+
+Changes from v0.7:
+- Results of check K9 ([checks/K9_culture.md](checks/K9_culture.md)): AD18 (`UseNls`) confirmed for culture data and string order. `double` formatting differs between net48 and net8+ independently of culture data, so Core formats doubles through `decimal` (AD29) and uses explicit character sets instead of the runtime's Unicode categories (AD30).
 
 Changes from v0.6:
 - Results of checks K5 and K6 ([checks/K5_formulas.md](checks/K5_formulas.md), [checks/K6_rebind.md](checks/K6_rebind.md)): the `eval-formulas` mechanism; snapshots captured in the hosts (AD28).
@@ -482,7 +485,9 @@ Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
 
 - **Threading (Q28).** `ReportEngine` holds only immutable state plus a `ConcurrentDictionary` cache of `CompiledReport` keyed by full path and last-write time (AD9). `Report` holds mutable request state and is documented as single-threaded. Font metrics and image caches are immutable after insertion. The only process-wide state is content-addressed font registration: PDFsharp's font resolver (AD15) and the process-private GDI fonts for printing (AD16, G2).
 - **Cancellation.** Internally every phase takes a `CancellationToken`; the public synchronous API passes `None`. An async API can be added later without restructuring.
-- **Culture and time.** `RenderRequest` carries `CultureInfo` and `Now`. No code reads `CultureInfo.CurrentCulture` or `DateTime.Now` below the facade; an analyzer rule (banned API list) enforces this. All net8+ executables we own (CLI, Compare, test projects) run with `System.Globalization.UseNls=true` (**AD18**). They then use the same Windows culture data (NLS) as the net48 hosts and as Crystal, so number and date formats and string order are identical. The documentation advises future net8 hosts to do the same.
+- **Culture and time.** `RenderRequest` carries `CultureInfo` and `Now`. No code reads `CultureInfo.CurrentCulture` or `DateTime.Now` below the facade; an analyzer rule (banned API list) enforces this. All net8+ executables we own (CLI, Compare, test projects) run with `System.Globalization.UseNls=true` (**AD18**). They then use the same Windows culture data (NLS) as the net48 hosts and as Crystal, so number and date formats and string order are identical (confirmed by K9 for net8 and net10). The documentation advises future net8 hosts to do the same.
+- **AD29 – Doubles are formatted through `decimal` (K9).** `double.ToString` gives different text on net48 and net8+ (15 significant digits and half away from zero vs. the exact binary value and half to even; `-0`; shortest round-trip for `G`). Formatting never calls it: a `double` is converted with `(decimal)d` (15 significant digits on every runtime) and formatted as `decimal`, which is identical on all runtimes and equals net48's `double` output. NaN, ±∞ and values outside the `decimal` range get a fixed text (Crystal's behaviour from K8). The banned-API list includes `double.ToString`/`float.ToString` and interpolation of floating-point values in Core.
+- **AD30 – No runtime Unicode tables in output paths (K9).** `char.GetUnicodeCategory` differs for about 500 BMP characters between net48 and net8+ (e.g. U+00AD soft hyphen). Line breaking and string functions use explicit character sets, not `char.GetUnicodeCategory` or the `char.Is…` methods derived from it; `char.IsWhiteSpace` and invariant casing are identical and allowed. String functions handle empty source and search strings before calling `CompareInfo`.
 - **Security (§9).** XML without DTD/XXE; formulas have no I/O functions; image paths are resolved with `Path.GetFullPath` and must lie under the image base folder; SQL identifiers validated and quoted; values only as parameters; size limits for XML input and images.
 - **Architecture tests.** A test asserts the assembly reference graph (§2) and the Core module dependencies (§3) through namespace checks, plus the banned-API list.
 
@@ -589,6 +594,8 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD26 | Line breaks with unhinted widths; deviation from Crystal accepted, measured in S3 (K2) | Crystal's breaks depend on printer hinting; one measurement for all outputs (Q27) |
 | AD28 | Crystal reference data from snapshots captured by the host helper module when the host prints; `export-data` only for permanent tables (K6) | Host reports read staging tables that the host fills just before printing |
 | AD27 | Crystal reference rendered through the print path to a fixed 600 dpi PDF printer (K2) | Crystal's PDF export draws fonts 10–14 % too small; a fixed printer fixes Crystal's printer-dependent layout |
+| AD29 | Core formats `double` values by converting them to `decimal` first; no `double.ToString` (K9) | .NET's `double` formatting differs between net48 and net8+; `decimal` formatting is identical and equals net48's output |
+| AD30 | No `char.GetUnicodeCategory`-based classification in output paths; explicit character sets (K9) | The runtimes' Unicode tables differ (soft hyphen, §, ª, …) |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
 ## 16. Risks and spike checks (phase 0)
