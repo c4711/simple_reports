@@ -1,6 +1,11 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v0.9** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.0** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v0.9:
+- Results of phase 0 checks K5 and K6 ([checks/K5_formulas.md](checks/K5_formulas.md), [checks/K6_rebind.md](checks/K6_rebind.md)):
+  - Crystal reference data comes from snapshots **captured by the host helper module** when the host runs a report, because many host reports read staging tables that the host fills just before printing (§8.3, §17);
+  - `SetDataSource(DataSet)` rebinding is confirmed (Q7).
 
 Changes from v0.8:
 - Results of phase 0 check K3 ([checks/K3_gdiplus.md](checks/K3_gdiplus.md)): printing and preview draw text with GDI and per-glyph positions from the Page Model, using fonts loaded from the Page Model's files (§6).
@@ -458,6 +463,9 @@ These requirements are the reason the project exists and have the same priority 
 ### 8.3 Reference rendering and comparison
 
 - `CrystalBridge render` loads the `.rpt`, feeds it the **same data** that SimpleReports gets (via `SetDataSource(DataSet)`, using the JSON/CSV snapshot converted to a typed DataSet) and the same parameter values, then **prints it through Crystal's print path to a fixed 600 dpi PDF printer** ("Microsoft Print to PDF"). Crystal's PDF export is not used as reference: it draws fonts smaller than their nominal size (K2). Fixing the printer also fixes Crystal's printer-dependent layout. If rebinding fails, a fallback runs the report against the original database and exports the data snapshot from there (Q7).
+  - **K6 confirmed rebinding:** two host reports, with joins, table aliases, four subreports and parameters, gave identical output live and from the DataSet.
+  - **Where snapshots come from:** many host reports read staging tables that the host fills just before printing, so a later database export misses their data. Snapshots are therefore **captured by the host helper module** (§17, capture mode). `CrystalBridge export-data` is only used for reports that read permanent tables.
+  - A snapshot contains only the tables and columns the report uses, named like the report's table aliases, with each column's SQL type (so `date` and `datetime` can be told apart), and the parameter values.
 - `sr diff` compares on three levels:
   1. **Structural**: page count, and the sequence of pages and sections. Must match exactly.
   2. **Text with positions**: text runs extracted with PdfPig (MIT). A **text run is one line of a text object**: its start position according to its alignment (left edge, center or right edge) and its content with normalised whitespace. Glyph and word positions inside a line are not compared, because Crystal's printed glyph positions vary with the printer (K2). Must pass within 2 pt horizontally and 1 line vertically, for ≥ 90 % of text runs (Q14). **This is the primary metric.**
@@ -879,6 +887,9 @@ The hosts call reports by `.rpt` file name from a report folder (about 60 names)
   - `"*+,x,old,new"` → `ReplaceTable`;
   - viewer → `ShowPreview()`, printer → `Print(printerName)`, export → `RenderPdf`;
   - test-system redirect → `ReportConnection.WithDatabase`.
+- **Capture mode (check K6).** Switched on by host configuration, **on test systems only**. Right before the helper module hands a report to Crystal, it writes a snapshot of that report's data and the parameter values into a local folder. That gives the parity runs (§8.3) the same data the host printed, including staging tables the host fills just before printing.
+  - Contents: the tables and columns of the report and its subreports; filtered by the record selection where the host already applies it; with SQL column types.
+  - The snapshots contain customer data. They are written only to the configured local folder, never into the repository (§10).
 - **Delivery.** NuGet packages: `SimpleReports` (the package the hosts reference) with its dependencies `SimpleReports.Core`, `.Pdf`, `.WinForms`, `.Data.Sql` and `.Data.SqlServer`, from a **local feed** (a folder or network share) until the first public release on nuget.org. Each host references a fixed version.
 - **Acceptance per report.**
   1. The converted report passes the Q14 thresholds in the diff report (§8.3), against the same data.

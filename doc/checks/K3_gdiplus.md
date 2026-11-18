@@ -110,6 +110,8 @@ The calibration page (`K3.Print calibrate`, the GDI path of G1/G2) was printed o
 
 A re-measurement with calipers is optional.
 
+**Follow-up found while recording the printer values:** GDI+ reports the hard margins rounded to 1/100 inch (5.84/4.06 mm), while the GDI physical offset is exact (6.01/4.23 mm). The prototype drew lines and boxes with the GDI+ value and text with the GDI value, a 0.17 mm difference below a ruler's resolution. The architecture now compensates lines, boxes and images with the exact GDI offset too (§9.2).
+
 ## K3 pass criterion
 
 "Positions within 0.5 pt at 600 dpi": **passed** with G1/G2 (max 0.17 pt, 150/150 lines). **Not passed** with AD16 as written: bitmap text, and with installed fonts line ends off by up to 3.1 pt. Screen drift: none with GDI+ and one collection per file (finding 4). The physical printer check M-01 passed (all values within 0.5 mm).

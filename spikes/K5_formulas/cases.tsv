@@ -1,0 +1,15 @@
+# id	resultType	formula (Crystal syntax); record of table T: n1=7, n2=2, n3=-2.5, s1=NULL, s2="abc", d1=2026-01-31, c1=1234.5
+f01	number	Round(2.5)
+f02	number	Round({T.n3})
+f03	string	ToText(1234.5)
+f04	string	ToText({T.d1})
+f05	number	{T.n1} \ {T.n2}
+f06	number	Remainder({T.n1}, 3)
+f07	boolean	IsNull({T.s1})
+f08	boolean	{T.s2} = "ABC"
+f09	string	CStr(1/3)
+f10	number	Truncate(-2.7)
+f11	string	Mid("Hallo Welt", 2, 3)
+f12	string	ToText({T.c1}, 2)
+f13	string	"[" + {T.s1} + "]"
+f14	number	{T.n1} / {T.n2}

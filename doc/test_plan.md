@@ -1,6 +1,6 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.5** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.9 (the "spec") and [architecture.md](architecture.md) v0.6
+Status: **Draft v0.6** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.0 (the "spec") and [architecture.md](architecture.md) v0.7
 
 This plan defines what is tested, how, with which data, where it runs, and when a phase or a converted report counts as done. Test IDs (**T-…**) are referenced from the traceability matrix in §9.
 
@@ -162,6 +162,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-API-05 | `Report.Diagnostics` (AD21) holds the warnings and errors of the last call for `RowCount`, `RenderPdf`, `Print` and `ShowPreview`. |
 | T-HOST-01 | **x86 smoke**: the VB.NET net48 x86 test app loads the facade, reads SQL Server Express through `ReportConnection`, renders PDF, uses `WithDatabase`, `RecordSelection`, `ReplaceTable`, `SetParameter(index)`, `RowCount`. |
 | T-HOST-02 | AnyCPU check: no native binaries in any shipped package (package content scan). |
+| T-HOST-04 | Capture mode (AD28): on a test system with capture switched on, printing a report through the helper module writes a snapshot (tables and columns of the report and its subreports, SQL types, parameters) to the configured local folder; with capture switched off, nothing is written; `CrystalBridge render` from that snapshot reproduces the host's printout. |
 | T-HOST-03 | Host helper module (one per host, tested in the host repo): `<name>.report.xml` present → SimpleReports, absent → Crystal; `"-"` → empty selection; `"*+,x,old,new"` → `ReplaceTable`. |
 
 ### 4.8 Determinism (T-DET)
@@ -220,7 +221,7 @@ Results are tracked over time; a regression > 20 % against the last release fail
 
 Runs **locally only** on the dev PC with the Crystal runtime. Nothing from it is committed (§10 of the spec); the summary figures may be quoted in docs.
 
-1. **Data.** For each report: `CrystalBridge export-data` writes a JSON snapshot for main report and subreports into `local/`, together with a parameter set. Each host report gets at least two parameter sets: a typical one and an edge case (empty result, many pages, many subreport instances).
+1. **Data.** For each report, a snapshot of main report and subreports with a parameter set lies in `local/`. It is **captured by the host helper module** (capture mode, spec §17, architecture AD28) when the host prints the report on a test system; `CrystalBridge export-data` is used only for reports that read permanent tables (K6). Each host report gets at least two snapshots: a typical one and an edge case (empty result, many pages, many subreport instances).
 2. **Reference.** `CrystalBridge render` renders the `.rpt` with the snapshot via `SetDataSource(DataSet)` and prints it through Crystal's print path to "Microsoft Print to PDF" (fixed 600 dpi printer, architecture AD27); fallback for the data: live database (Q7).
 3. **Candidate.** `sr render` renders the converted `report.xml` with the same snapshot, parameters, culture and `--now`.
 4. **Diff.** `sr diff` in batch mode:

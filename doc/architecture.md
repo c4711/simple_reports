@@ -1,6 +1,10 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v0.6** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.9
+Status: **Draft v0.7** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.0
+
+Changes from v0.6:
+- Results of checks K5 and K6 ([checks/K5_formulas.md](checks/K5_formulas.md), [checks/K6_rebind.md](checks/K6_rebind.md)): the `eval-formulas` mechanism; snapshots captured in the hosts (AD28).
+- M-01 follow-up: lines, boxes and images use the exact GDI device offset for hard-margin compensation.
 
 Changes from v0.5:
 - Results of check K3 ([checks/K3_gdiplus.md](checks/K3_gdiplus.md)): AD16 revised. Printer and preview draw text with **GDI `ExtTextOutW` and per-glyph advances**, using fonts loaded process-privately from the Page Model's files. GDI+ is kept for lines, boxes and images. New diagnostic SR5030.
@@ -404,7 +408,7 @@ The Page Model is the contract between layout and all outputs. It is specified i
     - one `PrivateFontCollection` for several files: GDI+ picks the wrong face (K3 finding 4);
     - GDI+ `DrawString` with installed fonts for printing: the driver repositions the glyphs, and line ends drift by up to 3.1 pt (K3 finding 2).
   - Justified lines arrive as one item per word (AD17). Text is never wrapped or re-measured by the renderer.
-- Lines, boxes and images are drawn with GDI+ (vector output) after the same hard-margin compensation (`HardMarginX/Y`).
+- Lines, boxes and images are drawn with GDI+ (vector output). For hard-margin compensation they use the **exact device offset** (`GetDeviceCaps(PHYSICALOFFSETX/Y)` in device pixels), the same value as the text path, **not** `PageSettings.HardMarginX/Y`. GDI+ rounds the latter to 1/100 inch; on the hosts' printer it gives 5.84/4.06 mm instead of 6.01/4.23 mm, so lines would be 0.17 mm off relative to the text (found in M-01).
 - `Print(printerName, copies, collate, duplex)`: checks `PrinterSettings.IsValid`, uses `StandardPrintController` (no progress dialog).
 - `ShowPreview(owner)`: `PrintPreviewDialog` with an added "Save as PDF" toolbar button that calls `PdfRenderer` on the same Page Model.
 
@@ -495,6 +499,19 @@ Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
 A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if needed). Commands: `inventory` (from the prototype in `tools/inventory/`), `extract`, `render` (**AD27**: Crystal's print path, `PrintToPrinter`, to the fixed 600 dpi printer "Microsoft Print to PDF" with `PrintToFile`; not `ExportToDisk`, which draws fonts too small, K2), `export-data`, `eval-formulas` (for the conformance suite: generates a one-line report per formula through RAS and exports the result text).
 
 - **Extractor** maps `ReportDefinition` sections and objects (twips → pt), `DataDefinition` (formulas, groups, sorts, parameters, summaries, running totals, selection), RAS condition formulas **by index**, and tables/links/fields into `<Data>`. It validates the result through Core directly and writes `report.conversion.json`.
+- **`eval-formulas` (K5):**
+  1. load SAP's blank item template;
+  2. `DatabaseController.AddDataSource(DataSetConverter.Convert(dataSet))` with the case inputs;
+  3. one formula field (`FormulaFieldController.Add`) and one field object per case in the Details section;
+  4. set the report options and the culture each case declares;
+  5. export with `CharacterSeparatedValues`, which gives one column per case, formatted as Crystal displays it.
+
+  `ReportClientDocument.New()` needs a RAS server and is not used. A DataSet `DateTime` column is a Crystal DateTime; cases needing a Date build it in the formula.
+- **AD28 – Snapshots for the Crystal reference (K6).** `render` binds snapshots with `SetDataSource` (main report and every subreport, DataTables named like the report's table aliases). Two sources:
+  - **capture mode in the host helper module** (spec §17), the normal case: writes the report's tables (used columns only) and parameters at the moment the host prints the report, because staging tables are filled just before printing;
+  - `CrystalBridge export-data` from the database, for reports with permanent tables only.
+
+  The snapshot format is shared by both and readable by the in-memory provider (JSON per table with SQL column types, parameters, report name and capture time). It is written only into the configured local folder (spec §10).
 - Corpus and output paths come from `local/` configuration; never from the repository.
 
 ### 13.3 Compare
@@ -570,6 +587,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD24 | net48 vs. net8 PDFs compared after decompression; byte identity within each runtime (K1) | PDFsharp's Deflate output differs between the two builds |
 | AD25 | Line height computed like GDI at 600 dpi from `VDMX`/`OS/2`/`hhea` (K2) | Matches Crystal's line pitch within 0.05 pt; unhinted metrics would be off by up to 0.6 pt per line |
 | AD26 | Line breaks with unhinted widths; deviation from Crystal accepted, measured in S3 (K2) | Crystal's breaks depend on printer hinting; one measurement for all outputs (Q27) |
+| AD28 | Crystal reference data from snapshots captured by the host helper module when the host prints; `export-data` only for permanent tables (K6) | Host reports read staging tables that the host fills just before printing |
 | AD27 | Crystal reference rendered through the print path to a fixed 600 dpi PDF printer (K2) | Crystal's PDF export draws fonts 10–14 % too small; a fixed printer fixes Crystal's printer-dependent layout |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
