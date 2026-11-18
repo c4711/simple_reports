@@ -1,0 +1,328 @@
+# SimpleReports – Test Plan
+
+Status: **Draft v0.2** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.6 (the "spec") and [architecture.md](architecture.md) v0.2
+
+This plan defines what is tested, how, with which data, where it runs, and when a phase or a converted report counts as done. Test IDs (**T-…**) are referenced from the traceability matrix in §9.
+
+---
+
+## 1. Objectives
+
+1. Prove that the engine renders reports **functionally equivalent to Crystal** within the Q14 thresholds, first for the ~54 host reports (Q21), then for the corpus (phase 2).
+2. Keep output **deterministic** (G5): the same input gives a byte-identical PDF.
+3. Keep the **Claude loop** working (G2, §7): validate, render, dump and diff work without a human, with machine-readable diagnostics.
+4. Prove the **host integration** (§15, §17): x86 .NET Framework 4.8, SQL Server through `ReportConnection`, printing and preview.
+5. Keep the **open-source rules** (§10): no corpus content in the repository or in any public build.
+
+## 2. Scope
+
+**In scope:** Core (definition, formulas, data, engine, layout, fonts, Page Model), Pdf, WinForms, Data.SqlServer, facade API, CLI, CrystalBridge (extract, render, eval-formulas), Compare.
+
+**Out of scope:** Crystal itself, the host applications' own logic (only the helper module and its call mapping are tested), features the spec drops (charts, cross-tabs, variables, …), pixel-perfect equality (the pixel diff is informational only).
+
+---
+
+## 3. Test levels and suites
+
+| Suite | Project | Runs where | Data | Gate |
+|---|---|---|---|---|
+| Unit | `tests/SimpleReports.Core.Tests`, `….Pdf.Tests`, `….Data.SqlServer.Tests` (unit part) | `build.ps1`, before every commit | inline | must pass |
+| Formula conformance | `tests/SimpleReports.Conformance.Tests` | `build.ps1` | committed cases + Crystal results | must pass |
+| Golden layout | `tests/SimpleReports.Golden.Tests` | `build.ps1` | `/samples`, `/tests/golden` | must pass |
+| SQL integration | `tests/SimpleReports.Data.SqlServer.IntegrationTests` | `build.ps1` (needs SQL Server Express) | synthetic schema script | must pass |
+| Renderer | `tests/SimpleReports.WinForms.Tests` | `build.ps1` | golden Page Models | must pass |
+| Host smoke (x86) | `tests/HostSmoke.VB` (VB.NET, net48, x86) | `build.ps1` | SQL Server Express | must pass |
+| Architecture | `tests/SimpleReports.Architecture.Tests` | `build.ps1` | – | must pass |
+| Performance & memory | `tests/SimpleReports.Benchmarks` (BenchmarkDotNet) | `build.ps1 -Full`, on demand and before each release | generated | thresholds, §4.9 |
+| Security & robustness | in unit suites + `tests/SimpleReports.Fuzz` | `build.ps1` (short), `build.ps1 -Full` (long) | generated | must pass |
+| **Crystal parity** | `CrystalBridge` + `sr diff` batch | **local only** (dev PC with Crystal runtime) | corpus, `local/` | Q14 thresholds |
+| Manual | checklists, §6 | dev PC, host test systems | host reports | sign-off |
+
+Frameworks: **xUnit** for all automated suites; golden files with a small in-house helper (`Approve` mode via `SR_UPDATE_GOLDEN=1`); **BenchmarkDotNet** for performance. All are test-only dependencies and are not shipped.
+
+**Target frameworks under test.** Core and Pdf tests run on **net48** (consumes the netstandard2.0 build) and **net8.0**, so both builds are covered. CLI tests run on net10.0.
+
+---
+
+## 4. Test areas
+
+### 4.1 Definition and validation (T-DEF)
+
+| ID | Test |
+|---|---|
+| T-DEF-01 | Every sample report validates against the XSD; every XSD element and attribute is read by the reader and vice versa (sync test). |
+| T-DEF-02 | Units: `12mm`, `0.5in`, `72pt`, `1440tw`, no suffix = pt; rounding to 0.01 pt. |
+| T-DEF-03 | Styles: `basedOn` chains resolve; cycles give SR1xxx. |
+| T-DEF-04 | Semantic validation (C3), one negative case per rule: unknown field (with suggestion), wrong type, element outside section, overlap warning, missing font warning, invalid summary scope, disallowed conditional property, untranslated formula = error. |
+| T-DEF-05 | Diagnostics carry correct file, line and column; formula errors point to the column inside the XML. |
+| T-DEF-06 | `{{` in `Text` renders a literal brace; `{alias.field}` embeds a field (Q22). |
+| T-DEF-07 | Subreports embedded in the parent file load with their own `<Data>` and link mapping (Q24). |
+
+### 4.2 Formulas (T-FX)
+
+- **Unit tests** for lexer, parser (precedence, `Select Case`, `If` chains, `;` sequences, comments), binder (type inference, cycle detection, reference resolution) and each library function.
+- **Formula conformance suite (Q26), T-FX-CONF.** The reference is Crystal itself:
+  - Case files `tests/conformance/*.cases.json`: formula text, input field values and types, culture, expected text. The cases are **synthetic** (no corpus content), so they and their results are committed.
+  - `CrystalBridge eval-formulas` generates a one-line Crystal report per case, evaluates it with Crystal and writes the expected text. It runs on the dev PC; the automated suite only compares against the committed results.
+  - Minimum coverage before the end of phase 0: every function in §4 of the spec; `Round` half-away-from-zero incl. negative values and `.5` edges; double vs. currency arithmetic; null propagation with and without "convert null to default"; string comparison case behaviour; integer division and `Remainder`; `+` with mixed number and string; `ToText` defaults (decimals, thousands separator, dates) for `de-DE` and `en-US`; date arithmetic and `Date(…)` constructors; `In`, `To`, `Like`, `StartsWith`.
+  - Growth rule: every formula bug found later adds a case.
+- T-FX-RT: runtime errors (division by zero, bad conversion) produce SR2501 with formula name, position and record number; `TryRenderPdf` returns them without throwing.
+- T-FX-PN: `Previous`/`Next`/`PreviousIsNull`/`NextIsNull` at first and last row, across group boundaries, and inside subreport instances (isolation, §3.7 of the spec).
+
+### 4.3 Data phase (T-DATA)
+
+| ID | Test |
+|---|---|
+| T-DATA-01 | Adapters: `DataTable`, `IDataReader`, `IEnumerable<T>`, JSON, CSV give identical `RowSet`s for the same data; netstandard2.0 JSON reader vs. `System.Text.Json`. |
+| T-DATA-02 | Sorting: group keys before record sort, multiple keys, stable order, nulls position, culture-aware string order as Crystal (conformance cases). |
+| T-DATA-03 | Grouping "on any change", up to 5 nested levels, empty groups, single-row groups. |
+| T-DATA-04 | Group summaries (`sum`, `count`, `avg`, `min`, `max`) shown in group headers equal those in footers. Implicit summaries from formula calls such as `Sum({inv.Amount}, {cust.Name})` (AD20) equal declared ones; a summary over a layout-time formula is a validation error. |
+| T-DATA-05 | Running totals: evaluate and reset conditions, `sum`/`count`/`max`/`avg`, restart per subreport instance. |
+| T-DATA-06 | Record selection: built-in, host override (`RecordSelection`), empty override; residual conjuncts evaluated in memory. |
+| T-DATA-07 | Row limit: exceeding it stops reading and raises SR3010; `RowCount` reports the count without rendering (H8). |
+| T-DATA-08 | Parameters by name and by position (H5); missing required parameter is an error. |
+| T-DATA-09 | Filter model (AD13): which conjuncts Core offers as filters (fields, constants, parameters resolved to values); `Not` over a nullable field and conjuncts with functions, `Previous` or page numbers are not offered; a provider that applies no filters returns the same final rows. |
+
+### 4.4 Layout (T-LAY)
+
+Golden tests on the Page Model JSON of synthetic sample reports, one or more per feature. Each golden file is reviewed once by a person (or by Claude with the PNG overlay) when approved.
+
+| ID | Feature |
+|---|---|
+| T-LAY-01 | Section order and repetition: report/page header and footer, group headers/footers, details; page header suppressed on first page. |
+| T-LAY-02 | Multiple subsections with individual conditional suppression. |
+| T-LAY-03 | `canGrow` text wrapping, `maxLines`, `canShrink`, `suppressBlank`. |
+| T-LAY-04 | `keepTogether` (section and group), `newPageBefore/After` incl. conditional, sections taller than a page. |
+| T-LAY-05 | Repeat group header on new page. |
+| T-LAY-06 | Underlay sections; page number reset; `PageNofM` per segment. |
+| T-LAY-07 | `PageNofM`/`TotalPageCount` placeholder patching; second pass when `TotalPageCount` affects suppression; non-converging case gives SR4020 after the third pass. |
+| T-LAY-08 | Lines and boxes spanning sections, within a page and across page breaks (Q11). |
+| T-LAY-09 | Subreports: in-place layout, growth across pages, only allowed section types print, blank-instance suppression, 500-instance report. |
+| T-LAY-10 | Alignment (left, center, right, justify), `vAlign`, rotation 0/90/270, padding, borders. |
+| T-LAY-11 | Paper sizes: A4 portrait and landscape, custom size, fanfold. |
+| T-LAY-12 | Images: fit modes, relative paths, image outside the base folder rejected (SR4010). |
+| T-LAY-13 | Fragmentable blocks (AD19): several growing fields side by side break at a common y without cutting a line; a growing field and a subreport in one section both cross a page break; no valid break position → cut with SR4030. |
+| T-LAY-14 | Justified text is emitted as one item per word; the last line of a paragraph is not justified (AD17). |
+
+Text measurement (T-FONT):
+
+| ID | Test |
+|---|---|
+| T-FONT-01 | TrueType reader: advance widths for Liberation Sans/Serif match reference values (from FreeType/fontTools, committed as data). TTC files load. |
+| T-FONT-02 | Line breaking: spaces, hyphens, long words, empty strings, trailing spaces, non-Latin-1 characters with fallback warning. |
+| T-FONT-03 | Font resolution order (configured folder, Windows, Liberation) and the SR4001 fallback warning. |
+| T-FONT-04 | **Same line breaks in PDF and GDI+** (Q27): for every golden report, text lines extracted from the PDF (PdfPig) and from the GDI+ capture (§4.6) equal the Page Model lines. |
+
+### 4.5 SQL Server (T-SQL)
+
+Runs against **SQL Server Express** (a named instance, default `.\SQLEXPRESS`; see §11.1 for this dependency) on Windows with a synthetic schema (`tests/sql/schema.sql`, `data.sql`): ~15 tables with names and shapes that mimic the corpus patterns (joins up to 9 tables, aliases used twice, nullable columns, all mapped types).
+
+| ID | Test |
+|---|---|
+| T-SQL-01 | Generated SQL for inner and left outer joins, aliases, used columns only; unenforced unused tables dropped. Snapshot of SQL text + execution. |
+| T-SQL-02 | Type mapping per Q23 for every supported SQL type, incl. nulls. |
+| T-SQL-03 | **Pushdown equivalence**: for each selection case (comparisons, `and`/`or`/`not`, `in`, ranges, `StartsWith`, `IsNull`, parameters, nullable columns) the row set with pushdown equals the row set with pure in-memory evaluation. |
+| T-SQL-04 | `ReplaceTable` (H6) and `WithDatabase` (H3) on main report and all subreports. |
+| T-SQL-05 | Injection resistance: hostile parameter values, hostile `ReplaceTable` names (SR3101), hostile field names in XML; only `SELECT` statements reach the server (verified with a server-side trace or a login without write rights). |
+| T-SQL-06 | Subreport fetch: one query for all instances (`IN` list ≤ 2,000 values and the no-predicate case above that), `perInstance` fallback; instance slices correct. |
+| T-SQL-07 | Errors: unreachable server, missing table, permission denied → SR3001 with useful message; timeout honoured. |
+| T-SQL-08 | Both providers: `System.Data.SqlClient` (net48) and `Microsoft.Data.SqlClient` (net8.0) give identical row sets. |
+
+T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per dialect (architecture AD11). A new provider (backlog B3) is accepted only when its run of T-SQL-03 (pushdown equivalence) passes against its own test database.
+
+### 4.6 Rendering (T-PDF, T-GDI)
+
+| ID | Test |
+|---|---|
+| T-PDF-01 | Every golden Page Model renders to PDF; PdfPig extracts every text line with position within 0.1 pt of the Page Model. |
+| T-PDF-02 | Fonts are embedded and subset; no Microsoft fonts in test output (tests use `/fonts` with Liberation only). |
+| T-PDF-03 | Lines, boxes (radius, fill), images, colors, rotation drawn as specified (PdfPig path/graphics checks plus PNG golden for a few pages). |
+| T-PDF-04 | Font resolver (AD15): two engines with different font folders render in parallel in one process with the correct fonts; a foreign PDFsharp resolver gives SR5020. |
+| T-GDI-01 | `PageModelPrintDocument` drawn with `PreviewPrintController` produces one page image per Page Model page; text positions (via an instrumented `Graphics` wrapper) equal the Page Model within 0.5 pt. Fonts come from the Page Model's font files (AD16), also when they are not installed. |
+| T-GDI-02 | Hard-margin compensation: with simulated `HardMarginX/Y`, objects land at report positions. |
+| T-GDI-03 | `Print` with an invalid printer name gives SR5001; copies/collate/duplex set on `PrinterSettings`. |
+| T-GDI-04 | Preview "Save as PDF" writes the same bytes as `RenderPdf` for the same request. |
+
+### 4.7 API and host integration (T-API, T-HOST)
+
+| ID | Test |
+|---|---|
+| T-API-01 | VB.NET usage compiles and runs exactly as in spec §15.1 (the HostSmoke project is that code). |
+| T-API-02 | `ReportException` carries all diagnostics; `TryRenderPdf` never throws for report errors; the engine never shows UI. |
+| T-API-03 | Thread safety: one `ReportEngine`, 8 threads × 50 renders of different reports; results identical to sequential renders; no static state (architecture test bans static mutable fields). |
+| T-API-04 | Definition cache: a changed file on disk is reloaded; unchanged file is not re-parsed. |
+| T-API-05 | `Report.Diagnostics` (AD21) holds the warnings and errors of the last call for `RowCount`, `RenderPdf`, `Print` and `ShowPreview`. |
+| T-HOST-01 | **x86 smoke**: the VB.NET net48 x86 test app loads the facade, reads SQL Server Express through `ReportConnection`, renders PDF, uses `WithDatabase`, `RecordSelection`, `ReplaceTable`, `SetParameter(index)`, `RowCount`. |
+| T-HOST-02 | AnyCPU check: no native binaries in any shipped package (package content scan). |
+| T-HOST-03 | Host helper module (one per host, tested in the host repo): `<name>.report.xml` present → SimpleReports, absent → Crystal; `"-"` → empty selection; `"*+,x,old,new"` → `ReplaceTable`. |
+
+### 4.8 Determinism (T-DET)
+
+| ID | Test |
+|---|---|
+| T-DET-01 | Render every sample twice in one process and in two processes: byte-identical PDF and Page Model JSON. |
+| T-DET-02 | Byte-identical output for all samples rendered with the net48 and the net8.0 builds; the net8+ test processes use NLS culture data (AD18). |
+| T-DET-03 | Output does not depend on the machine's current culture or clock when `Culture` and `Now` are set (run under `de-DE`, `en-US`, `tr-TR`, different time zones). |
+| T-DET-04 | Banned-API analyzer: no `DateTime.Now`, `CultureInfo.CurrentCulture`, `Guid.NewGuid`, `Random`, unordered `Dictionary` iteration in output paths. |
+
+### 4.9 Performance and memory (T-PERF)
+
+| ID | Requirement | Threshold |
+|---|---|---|
+| T-PERF-01 | Typical report, ≤ 50 pages, CLI cold start (C7) | < 1 s |
+| T-PERF-02 | 1,000 pages (§9) | < 10 s |
+| T-PERF-03 | Formula evaluation: 100k rows × 30 formulas | < 2 s |
+| T-PERF-04 | Peak memory, synthetic report shaped like the largest host report (23k rows × 30 columns, joins, subreport) in an **x86 net48** process | < 400 MB (estimate 100–250 MB, Q25) |
+| T-PERF-05 | Row limit hit at 500,000 rows fails in < 5 s without exceeding 1 GB in x86 | pass/fail |
+
+Results are tracked over time; a regression > 20 % against the last release fails the `-Full` run.
+
+### 4.10 Security and robustness (T-SEC)
+
+| ID | Test |
+|---|---|
+| T-SEC-01 | XML with DTD, external entities, billion-laughs → rejected. Oversized input → SR1xxx, no crash. |
+| T-SEC-02 | Formula language has no I/O; fuzzed formulas never throw anything but diagnostics (no `NullReferenceException`, no stack overflow on deep nesting: depth limit). |
+| T-SEC-03 | Image path traversal (`..\..\`, absolute paths, UNC) rejected. |
+| T-SEC-04 | Fuzzing (SharpFuzz or random generation from the XSD) of the XML reader and formula parser: 10 min in every `-Full` run, crash = bug. |
+| T-SEC-05 | SQL: see T-SQL-05. |
+
+### 4.11 CLI and Claude loop (T-CLI)
+
+| ID | Test |
+|---|---|
+| T-CLI-01 | Every command (`validate`, `render`, `dump-layout`, `schema`, `functions`, `diff`) with valid and invalid input; exit codes 0/1/2/3. |
+| T-CLI-02 | `--format json` diagnostics validate against a published JSON schema; contain code, severity, file, line, column, message, suggestion (C2). |
+| T-CLI-03 | `sr render report.xml` works with `<SampleData>` and with `*.data.json` next to it (C8). |
+| T-CLI-04 | `--png` and `--overlay` produce images with element bounds and names (C9). |
+| T-CLI-05 | **Agent loop scenario**: from an empty folder, Claude writes a report from a written description using only `sr schema`, `sr functions` and diagnostics, and reaches a valid render. Run manually per phase; findings feed C5 documentation fixes. |
+
+### 4.12 Crystal tooling (T-CB)
+
+| ID | Test |
+|---|---|
+| T-CB-01 | `inventory` on the corpus reproduces the spec §12 figures (± changes in the corpus). Local only. |
+| T-CB-02 | `extract` on every corpus report finishes without exceptions; every output validates or reports only SR2201 untranslated formulas and listed approximations in `conversion.json`. Local only. |
+| T-CB-03 | Extractor unit tests on synthetic `.rpt`-free inputs: twips → pt, condition-formula slots read by index, link and join type mapping. |
+| T-CB-04 | `sr diff` self-test: a PDF against itself scores 100 %; a PDF with a known 3 pt shift fails level 2; page-count mismatch fails level 1. |
+
+---
+
+## 5. Crystal parity testing (Q14)
+
+Runs **locally only** on the dev PC with the Crystal runtime. Nothing from it is committed (§10 of the spec); the summary figures may be quoted in docs.
+
+1. **Data.** For each report: `CrystalBridge export-data` writes a JSON snapshot for main report and subreports into `local/`, together with a parameter set. Each host report gets at least two parameter sets: a typical one and an edge case (empty result, many pages, many subreport instances).
+2. **Reference.** `CrystalBridge render` renders the `.rpt` with the snapshot via `SetDataSource(DataSet)`; fallback: live database (Q7).
+3. **Candidate.** `sr render` renders the converted `report.xml` with the same snapshot, parameters, culture and `--now`.
+4. **Diff.** `sr diff` in batch mode:
+   - Level 1 structural: page count and section sequence **must match exactly**.
+   - Level 2 text with positions: **≥ 90 % of text runs within 2 pt horizontally and 1 line vertically**, and 100 % of text runs present with equal content.
+   - Level 3 pixel: informational.
+5. **Report.** HTML summary per report with a pass/fail list, stored in `local/parity/<date>/`.
+
+Additional check beyond Q14: **content equality** of all text runs (numbers, dates, totals) regardless of position is required at 100 %. A position tolerance must never hide a wrong value.
+
+---
+
+## 6. Manual tests
+
+| ID | Checklist |
+|---|---|
+| M-01 | Print the calibration report (rulers, boxes at known positions) on each printer used by the hosts; measure deviation (≤ 0.5 mm). |
+| M-02 | Preview: zoom, page navigation, print button, "Save as PDF", modal behaviour like the host viewer today. |
+| M-03 | Duplex, copies and paper source on a real printer. |
+| M-04 | Per converted report: functional sign-off (§7). |
+
+---
+
+## 7. Acceptance of a converted report (spec §17)
+
+A host report goes live only when all of these hold:
+
+1. `sr validate` has no errors and no SR2201 (untranslated formulas).
+2. Crystal parity (§5) passes for every parameter set of the report.
+3. Host helper scenario T-HOST-03 runs on the host's test system with this report (render, print, preview as the host uses it).
+4. A person signs off content, printout and preview, recorded in a sign-off list in `local/` (report name, date, version of the engine, parity result).
+5. Only then is `<name>.report.xml` deployed next to `<name>.rpt`.
+
+Rollback: delete the `.report.xml`; Crystal takes over again.
+
+---
+
+## 8. Entry and exit criteria per phase
+
+| Phase | Exit criteria |
+|---|---|
+| **0 – Spike** (go/no-go) | Q19 PDFsharp checks pass (T-PDF-01/02, T-DET-01/02); T-FONT-04 identical line breaks PDF/GDI+ on the spike reports; first ≥ 150 conformance cases pass; T-HOST-01 x86 smoke with `ReportConnection` passes; parity diff end to end on 5 extracted reports with level 2 ≥ 80 % (indicating a reachable 90 %); T-PERF-03 meets threshold. |
+| **1 – MVP** | All automated suites green on all target frameworks; conformance cover every function in spec §4; golden tests for every T-LAY item; T-SQL complete; T-PERF-01/02/04 meet thresholds; **all ~54 host reports accepted per §7**; no open defect of severity 1 or 2. |
+| **2 – Corpus** | Batch parity over all 537 reports run; each failure classified (engine bug, converter gap, accepted deviation) and the share of reports passing Q14 reported; public samples and `doc/reference.md` complete; T-SEC-04 fuzzing 24 h without crash. |
+
+### Defect severity
+
+| Sev | Meaning | Example |
+|---|---|---|
+| 1 | Wrong data or totals, crash, data written to DB | wrong group sum, unhandled exception |
+| 2 | Parity threshold missed, wrong page breaks, wrong printout | header on wrong page |
+| 3 | Cosmetic within tolerance, diagnostic text unclear | 1.5 pt offset |
+| 4 | Documentation, tooling convenience | |
+
+---
+
+## 9. Traceability (requirements → tests)
+
+| Requirement | Tests |
+|---|---|
+| G1, C3, C6 (XML, validation) | T-DEF-* |
+| G2, C1, C2, C5, C8, C9 (Claude loop) | T-CLI-*, T-DEF-05 |
+| G3, §12 (corpus scope) | T-CB-01/02, §5 batch (phase 2) |
+| G5, C4 (determinism) | T-DET-* |
+| G6 (converter and diff) | T-CB-*, §5 |
+| G7, Q16, H9 (net48, x86) | T-HOST-01/02, net48 test runs |
+| Q14 (parity thresholds) | §5, §7 |
+| Q19 (PDFsharp) | T-PDF-*, T-DET-01/02 |
+| Q20 (print, preview) | T-GDI-*, M-01..03 |
+| Q22 (field naming, `{{`) | T-DEF-06, T-FX |
+| Q23 (structured data, no raw SQL) | T-SQL-01/02/05 |
+| Q24 (subreports) | T-DEF-07, T-LAY-09, T-SQL-06, T-FX-PN, T-DATA-05 |
+| Q25 (processing model, memory) | T-LAY-07, T-DATA-07, T-PERF-04/05 |
+| Q26 (semantics, culture) | T-FX-CONF, T-DET-03 |
+| Q27 (text measurement, Page Model) | T-FONT-*, T-PDF-01, T-GDI-01 |
+| Q28 (errors, threading) | T-API-02/03, T-FX-RT |
+| Q29 (migration) | T-HOST-03, §7 |
+| H3, H4, H5, H6, H8 (host features) | T-SQL-04, T-SQL-03, T-DATA-08, T-SQL-04, T-DATA-07 |
+| §9 security | T-SEC-*, T-SQL-05 |
+| §9 performance | T-PERF-* |
+| §10 open source | §10 below |
+| Architecture AD13–AD21 | T-DATA-09, T-DATA-04, T-LAY-13, T-LAY-14, T-PDF-04, T-GDI-01, T-DET-02, T-API-05 |
+
+---
+
+## 10. Test data and confidentiality
+
+- **Public (committed):** synthetic sample reports in `/samples`, golden files in `/tests/golden`, conformance cases and their Crystal results, synthetic SQL schema and data, Liberation fonts. Synthetic reports reproduce corpus *patterns* (from the aggregated inventory), never corpus names, tables, fields or values.
+- **Local only (`/local`, git-ignored):** corpus paths, extracted XML, data snapshots, Crystal reference PDFs, parity reports, sign-off list.
+- A check in `build.ps1` and a pre-commit hook fail if a committed file has the `.rpt` or `.conversion.json` extension, or matches a deny-list of corpus identifiers kept in `local/` (the list itself is private and stays in `local/`).
+
+## 11. Environments
+
+| Environment | Used for |
+|---|---|
+| Dev PC (Windows, Crystal 13.0.39 SP39 with 64-bit and 32-bit runtime, SQL Server Express) | `build.ps1`: all automated suites on net48, net8.0 and net10.0 incl. x86 smoke; CrystalBridge, conformance expected results, Crystal parity; manual print tests; local package feed (architecture AD22) |
+| Host test systems | §7 acceptance, M-01..03 |
+
+### 11.1 Dependency: SQL Server Express
+
+The SQL integration suite (T-SQL), the x86 host smoke test (T-HOST-01) and T-PERF-04 need a **SQL Server Express** instance. This is an **external dependency** of the test environment:
+
+- It is **not part of Windows** and is **not installed with Visual Studio**. Unlike LocalDB, which comes with the Visual Studio data workloads and is preinstalled on hosted CI Windows images, it is not there on a fresh PC. It must be installed on the dev PC, and later on any build machine.
+- It runs as a **Windows service** with a named instance. The tests expect `.\SQLEXPRESS` with Windows authentication; the connection can be overridden through the `SR_TEST_SQLSERVER` environment variable (server or full connection string).
+- **After the public release:** hosted Windows runners would have to install it on every run, which adds a few minutes (architecture AD22).
+- **Missing instance:** the affected tests are **skipped with a clear message** naming this dependency, not failed. With `build.ps1 -RequireSql` (used before releases) a missing instance fails the run.
+- The schema and data scripts (`tests/sql/`) create a dedicated test database and drop it at the end; they never touch other databases on the instance.
+- Version: SQL Server 2019 Express or newer, matching the T-SQL features the generator emits.
+
+## 12. Roles
+
+- **Claude**: writes and maintains automated tests, generates synthetic samples and conformance cases, runs parity batches and triages diffs.
+- **Developer/owner**: reviews golden approvals, runs local Crystal tooling, performs manual tests and report sign-off.

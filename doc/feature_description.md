@@ -1,6 +1,13 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v0.5** (2026-11-04) · Purpose: specification, ready for the software architecture
+Status: **Draft v0.6** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v0.5:
+- Aligned with the software architecture, which is **normative for the package structure and the interfaces**:
+  - facade package `SimpleReports` and shared SQL layer `Data.Sql` added (§2, §9, §17);
+  - `IReportDataSource` replaced by `IDataProvider` (§5);
+  - `SetData` without a data source name (§5.1, §15.1);
+  - `Report.Diagnostics` added (§5.1).
 
 Changes from v0.4:
 - Q22–Q29 decided as recommended and folded into the body. The changes cover:
@@ -66,7 +73,7 @@ SimpleReports is **open source** (Q17). Its main consumers are existing **Visual
 │ SimpleReports.Core (netstandard2.0 + net8.0, no native deps)        │
 │  ├─ Definition   XML → object model, XSD validation, diagnostics    │
 │  ├─ Expressions  formula parser + evaluator (Crystal-syntax subset) │
-│  ├─ Data         IReportDataSource, materialized rows, sort/filter, │
+│  ├─ Data         IDataProvider, materialized rows, sort/filter,     │
 │  │               group summaries (data phase, Q25)                  │
 │  ├─ Engine       band processing, running totals, Previous/Next     │
 │  ├─ Fonts        TrueType metrics reader, font resolution (Q27)     │
@@ -83,8 +90,13 @@ SimpleReports is **open source** (Q17). Its main consumers are existing **Visual
 │ SimpleReports.WinForms (net48 + net8.0-windows; Q20)                │
 │  → Print(printer), ShowPreview() via PrintDocument (GDI+)           │
 ├─────────────────────────────────────────────────────────────────────┤
+│ SimpleReports.Data.Sql (netstandard2.0 + net8.0) – shared SQL       │
+│  layer: SELECT from <Data>, filters → WHERE, one dialect per DB     │
 │ SimpleReports.Data.SqlServer (net48 + net8.0) – ReportConnection,   │
-│  generates SELECT from <Data>, selection formula → WHERE (§15)      │
+│  T-SQL dialect (§15)                                                │
+├─────────────────────────────────────────────────────────────────────┤
+│ SimpleReports (facade, net48 + net8.0-windows) – ReportEngine,      │
+│  Report: the one package the hosts reference                        │
 ├─────────────────────────────────────────────────────────────────────┤
 │ SimpleReports.Cli (net10.0)                                         │
 │   render | validate | dump-layout | schema | functions | diff       │
@@ -101,6 +113,8 @@ Separate, dev-only (Windows, .NET Framework 4.8, Crystal runtime):
 SimpleReports.Compare: reference PDF vs. SimpleReports PDF → diff report
                        (rasterizes PDFs to PNG for visual diff – dev only)
 ```
+
+The [architecture](architecture.md) is normative for the package structure and the interfaces; this diagram is an overview.
 
 Key design decisions:
 
@@ -310,15 +324,9 @@ Scope, derived from the corpus:
 
 ## 5. Data access
 
-```csharp
-public interface IReportDataSource
-{
-    IReadOnlyList<FieldInfo> Fields { get; }
-    IEnumerable<IDataRecordView> Rows { get; }   // read once and materialized by the engine (Q25)
-}
-```
+Data reaches the engine through `IDataProvider`. It returns a materialized `RowSet` for each (sub)report (Q25) and may apply filters and sorting in the database. The interface, the filter model and the provider rules are specified in the architecture ([architecture.md](architecture.md) §6.2, AD10–AD13).
 
-Adapters, each a few dozen lines:
+Adapters for rows the host supplies itself, each a few dozen lines:
 
 - `DataSet` / `DataTable` / `IDataReader` (ADO.NET). This is the most important adapter for the VB.NET host applications.
 - `IEnumerable<T>` (by reflection).
@@ -338,12 +346,12 @@ The host applications let Crystal read SQL Server directly (Q18, §15). The norm
   Dim engine As New ReportEngine(connection)       ' one instance per application (Q28)
   Dim report = engine.Load("invoice.report.xml")
   report.SetParameter("FromDate", #2026-01-01#)    ' or by position: SetParameter(0, …)
-  report.SetData("main", myDataTable)              ' only when the host supplies rows itself;
+  report.SetData(myDataTable)                      ' only when the host supplies rows itself (columns alias.field);
   report.SetSubreportData("Positions", positionsTable) ' otherwise ReportConnection (§15.1)
   report.RenderPdf("C:\out\invoice.pdf")      ' or RenderPdf(stream)
   ```
 
-- Further members required by the host applications (§15): `RecordSelection` (runtime formula that replaces the report's own), `ReplaceTable(old, new)`, `RowCount`, and (Q20) `Print(printerName)` / `ShowPreview()`.
+- Further members required by the host applications (§15): `RecordSelection` (runtime formula that replaces the report's own), `ReplaceTable(old, new)`, `RowCount`, `Diagnostics` (warnings and errors of the last call), and (Q20) `Print(printerName)` / `ShowPreview()`.
 
 - **Error model (Q28)**:
   - The engine **never shows UI**, except the preview dialog itself. It never calls `MsgBox` and never ends the process.
@@ -442,7 +450,7 @@ These requirements are the reason the project exists and have the same priority 
 
 | Topic | Requirement |
 |---|---|
-| Platform | Core and Pdf: `netstandard2.0` + `net8.0`, usable from .NET Framework 4.8 (VB.NET) and modern .NET. Data.SqlServer: `net48` + `net8.0`. WinForms (Q20): `net48` + `net8.0-windows`. CLI: `net10.0`. CrystalBridge: .NET Framework 4.8, Windows. |
+| Platform | Core and Pdf: `netstandard2.0` + `net8.0`, usable from .NET Framework 4.8 (VB.NET) and modern .NET. Data.Sql: `netstandard2.0` + `net8.0`. Data.SqlServer: `net48` + `net8.0`. WinForms (Q20) and the facade `SimpleReports`: `net48` + `net8.0-windows`. CLI: `net10.0`. CrystalBridge: .NET Framework 4.8, Windows. |
 | Bitness | Two of the three host executables are x86 (§15, H9). All shipped packages are pure managed and AnyCPU; no native binaries. |
 | Dependencies | Core: none besides the BCL (plus `System.Memory`-style polyfills for netstandard2.0 if needed). Pdf: one MIT-licensed PDF library. Dev tooling: PdfPig, PDFtoImage (MIT). No copyleft and no commercial licenses in shipped packages. |
 | Size | Core ≤ ~10k LOC as a guideline. |
@@ -558,7 +566,6 @@ These are added to the inventory tool in phase 0.
 | Q19 | PDF backend | **PDFsharp 6** (MIT, pure managed, no native binaries), subject to the phase 0 checks: fonts embed and subset correctly, PdfPig extracts text with correct positions, output is deterministic. The host analysis confirms the choice: two of the three host executables run as **x86** (§15). |
 | Q20 | Screen preview and direct printing | **GDI+ renderer over the Page Model** in `SimpleReports.WinForms`, in the MVP: `Print(printerName)` for silent printing, `PrintPreviewDialog` as the viewer (§6). Rejected: opening a PDF reader. It changes the modal behaviour, depends on the reader installed per user, leaves temp files behind, and cannot print silently to a named printer. Hosts can still call `RenderPdf` and open the file themselves. |
 | Q21 | Which reports first | MVP parity is measured on the **reports the three host applications use** (about 54 in the corpus). The rest of the corpus is phase 2 coverage. The inventory is re-run on that subset in phase 0. |
-
 | Q22 | Field naming | Crystal naming `{alias.field}`, one flat row set per (sub)report; `{{` for a literal brace in `Text` (§3.1, §4). |
 | Q23 | Query representation | Structured `<Data>` model (tables, links, typed fields); the engine generates parameterized T-SQL `SELECT`; **no raw `<Sql>`**; views for anything the model cannot express (§5, §9). |
 | Q24 | Subreports | Embedded in the parent file; images as separate files; one query for all instances, split by link value; instance isolation for `Previous`/`Next`, running totals and `RecordNumber` (§3.7). |
@@ -577,14 +584,16 @@ None. The architecture-readiness review (§16) is resolved.
 ## 14. Next steps
 
 1. Check production row counts for the tables used by the host reports, to confirm the Q25 memory estimate.
-2. Repository: git initialised (2026-11-04), `.gitignore` excludes `/local/` (inventory output, corpus material) and `*.rpt`. Still to do: `LICENSE` (MIT), first commit, a remote.
-3. Write the software architecture document, including the Page Model contract (Q27) as an appendix.
+2. Repository: git initialised (2026-11-04), `.gitignore` excludes `/local/` (inventory output, corpus material) and `*.rpt`. First commit done. Still to do: `LICENSE` (MIT) and a private remote; build and test run through `build.ps1` on the dev PC (architecture AD22).
+3. Write the implementation plan, based on the software architecture ([architecture.md](architecture.md) v0.2, ready for planning; Page Model contract in Appendix A) and the test plan ([test_plan.md](test_plan.md) v0.2).
 4. Phase 0 spike:
    - turn the inventory prototype (`tools/inventory/`) into `CrystalBridge inventory`, add the unmeasured items from §12, and run it on the subset from Q21;
+   - add link types and operators and `justify` to the inventory (architecture §16);
    - extract 5 representative reports;
    - build a minimal engine and PDFsharp output on netstandard2.0, with a smoke test from an x86 VB.NET 4.8 test app that reads from SQL Server through `ReportConnection` (§15);
    - translate a runtime selection formula to a SQL `WHERE` clause;
-   - run the text-position diff end to end.
+   - run the text-position diff end to end;
+   - lay out one spike report with a growing field and a subreport that both cross a page break (AD19).
 5. Write the XSD v1 draft and `doc/reference.md` skeleton from this document.
 6. Go/no-go review based on the spike results.
 
@@ -629,7 +638,7 @@ report.RenderPdf(target)          ' or report.Print(printerName) / report.ShowPr
 ```
 
 - Package: **`SimpleReports.Data.SqlServer`**, which replaces the generic `Data.AdoNet` idea. It targets **net48**, using the in-box `System.Data.SqlClient`, so it has no dependencies and works for x86. It also targets **net8.0**, using `Microsoft.Data.SqlClient`, for the CLI and tests.
-- The core stays database-agnostic (Q3). `SetData(name, DataTable)` remains for hosts and tests that supply their own rows.
+- The core stays database-agnostic (Q3). `SetData(DataTable)` remains for hosts and tests that supply their own rows.
 - Credentials never appear in report files. The `.report.xml` holds only the structured data model (Q23). Server, database and authentication come from the host, or from `--server`/`--database` options or an environment variable on the CLI.
 
 ---
@@ -830,7 +839,7 @@ The hosts call reports by `.rpt` file name from a report folder (about 60 names)
 
 - A: Big bang: all reports are converted, accepted, and switched in one release.
 - B: **Per report**: a small helper module *in each host* (not in the engine) checks for `<name>.report.xml` next to `<name>.rpt` and uses SimpleReports if it exists, Crystal otherwise. This keeps today's `fpreport…` signatures and allows fallback by deleting one file.
-- Also open: how the engine is delivered to the hosts (NuGet package from a feed, or a project or binary reference), and who accepts a converted report (diff report from §8.3 plus a functional check by a person).
+- Also undecided at the time: how the engine is delivered to the hosts (NuGet package from a feed, or a project or binary reference), and who accepts a converted report (diff report from §8.3 plus a functional check by a person).
 - **Recommendation: B**, with NuGet packages (a local feed until the first public release) and acceptance per report through the Q14 diff plus a human sign-off.
 
 **Decision:** as recommended
@@ -850,7 +859,7 @@ The hosts call reports by `.rpt` file name from a report folder (about 60 names)
   - `"*+,x,old,new"` → `ReplaceTable`;
   - viewer → `ShowPreview()`, printer → `Print(printerName)`, export → `RenderPdf`;
   - test-system redirect → `ReportConnection.WithDatabase`.
-- **Delivery.** NuGet packages (`SimpleReports.Core`, `.Pdf`, `.WinForms`, `.Data.SqlServer`), from a **local feed** (a folder or network share) until the first public release on nuget.org. Each host references a fixed version.
+- **Delivery.** NuGet packages: `SimpleReports` (the package the hosts reference) with its dependencies `SimpleReports.Core`, `.Pdf`, `.WinForms`, `.Data.Sql` and `.Data.SqlServer`, from a **local feed** (a folder or network share) until the first public release on nuget.org. Each host references a fixed version.
 - **Acceptance per report.**
   1. The converted report passes the Q14 thresholds in the diff report (§8.3), against the same data.
   2. A person signs it off functionally (content, printout, preview).

@@ -1,0 +1,739 @@
+# SimpleReports – Software Architecture
+
+Status: **Draft v0.2** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.6
+
+Changes from v0.1:
+- AD10–AD12: data sources other than SQL Server (provider interface, shared SQL layer, `FetchResult`).
+- Implementation-readiness review (§17): AQ1–AQ9 decided as recommended and folded in as AD13–AD21; AQ10 (hosting, build and test execution) decided with follow-ups and folded in as AD22. The architecture is ready for the implementation plan.
+- Editorial fixes E1–E6 applied.
+
+This document turns the feature description (the "spec") into a buildable structure: assemblies, modules, interfaces, data flow and the decisions the spec left to the architecture. References like §3.5 or Q25 point to the spec. Decisions made here are numbered **AD1, AD2, …** and collected in §15.
+
+---
+
+## 1. Constraints that shape the design
+
+| Source | Constraint | Architectural consequence |
+|---|---|---|
+| Q16, G7, H9 | Hosts are VB.NET on .NET Framework 4.8, two of them x86 | Core and Pdf target `netstandard2.0`; everything shipped is pure managed and AnyCPU; no `Span`-only APIs in public surface |
+| G4, §9 | Lean: Core ≤ ~10k LOC, no dependencies besides the BCL | Hand-written parser, own TrueType reader, no DI container, no logging framework |
+| G5, C4 | Deterministic output | No clock, randomness or hash-order iteration anywhere in the pipeline; time and culture are inputs |
+| Q27 | One text measurement for PDF, print and preview | Line breaking happens once, in Core; renderers only draw |
+| Q26 | Formatting and string order as in Crystal and the net48 hosts | The net8+ executables we own use the same Windows culture data (NLS) as net48 (AD18) |
+| Q23, §9 | No raw SQL, read-only by construction | SQL is generated from a typed model; all values are parameters created by the dialect (AD11); identifiers are validated and quoted |
+| Q25 | Materialized row sets, three processing phases | The engine is a pipeline of pure stages over immutable inputs |
+| Q28 | No static state, thread-safe engine, synchronous API | Immutable compiled definitions shared between threads; per-render state lives in a `RenderContext`. One documented exception: PDFsharp's process-wide font resolver (AD15) |
+| §10 | Open source, proprietary corpus | Corpus paths come from local configuration; tests use synthetic data |
+
+---
+
+## 2. Assemblies and packages
+
+```
+                ┌─────────────────────────────┐
+                │ SimpleReports  (facade, AD1)│  net48 + net8.0-windows
+                │  ReportEngine, Report       │  ← the one package hosts reference
+                └──┬─────────┬─────────┬──────┘
+                   │         │         │
+   ┌───────────────▼──┐  ┌───▼──────┐  ┌▼───────────────────────┐
+   │ .WinForms        │  │ .Pdf     │  │ .Data.SqlServer        │
+   │ GDI+ print,      │─▶│ PDFsharp │  │ ReportConnection,      │
+   │ preview          │  │ 6        │  │ T-SQL dialect (AD11)   │
+   └────────┬─────────┘  └───┬──────┘  └──────────┬─────────────┘
+            │                │         ┌──────────▼─────────────┐
+            │                │         │ .Data.Sql (AD11)       │
+            │                │         │ join tree, SQL builder,│
+            │                │         │ WHERE translator       │
+            │                │         └──────────┬─────────────┘
+            └────────┬───────┴────────────────────┘
+                     ▼
+             ┌─────────────────────┐
+             │ SimpleReports.Core  │  netstandard2.0 + net8.0, BCL only
+             └─────────────────────┘
+
+   Further providers (backlog B3) plug in beside .Data.SqlServer: a dialect over .Data.Sql,
+   or a direct IDataProvider implementation over Core.
+
+   SimpleReports.Cli (net10.0) → Core, Pdf, Data.SqlServer
+   SimpleReports.Compare (net10.0, dev) → Core, PdfPig, PDFtoImage
+   SimpleReports.CrystalBridge (net48 x64/x86, dev, Windows) → Core, Crystal SDK
+```
+
+| Assembly | TFMs | Depends on | Ships as NuGet |
+|---|---|---|---|
+| `SimpleReports.Core` | netstandard2.0, net8.0 | BCL (+ `System.Memory`, `System.Collections.Immutable` polyfills on netstandard2.0 if needed) | yes |
+| `SimpleReports.Pdf` | netstandard2.0, net8.0 | Core, PDFsharp 6 | yes |
+| `SimpleReports.Data.Sql` | netstandard2.0, net8.0 | Core; `System.Data.Common` only (AD11) | yes |
+| `SimpleReports.Data.SqlServer` | net48, net8.0 | Core, Data.Sql; `System.Data.SqlClient` (in-box, net48) / `Microsoft.Data.SqlClient` (net8.0) | yes |
+| `SimpleReports.WinForms` | net48, net8.0-windows | Core, Pdf (for "Save as PDF") | yes |
+| `SimpleReports` (facade) | net48, net8.0-windows | all four above | yes |
+| `SimpleReports.Cli` (`sr`) | net10.0 | Core, Pdf, Data.SqlServer | dotnet tool, later |
+| `SimpleReports.Compare` | net10.0 | Core, PdfPig, PDFtoImage | no (dev) |
+| `SimpleReports.CrystalBridge` | net48 | Core, Crystal SDK 13.0.4000.0 (GAC) | no (dev, needs SAP runtime) |
+
+**AD1 – Facade package.** Core cannot reference Pdf, WinForms or Data.SqlServer, yet the host API in §5.1/§15.1 puts `RenderPdf`, `Print`, `ShowPreview` and the connection on one `Report` object. A thin facade assembly `SimpleReports` owns the host-facing `ReportEngine` and `Report`. They wrap Core's `ReportProcessor` (AD14) and add the outputs: PDF, print and preview. Hosts reference only this package. The facade references Data.SqlServer only for convenience (the hosts need it); its API is typed against `IDataProvider`, not against SQL Server (AD10). The CLI uses `ReportProcessor` and the Pdf package directly. This adds one package to the list in spec §17.
+
+**AD2 – Dependency direction.** Lower layers never reference upper ones. Core defines the extension points (`IDataProvider`, `IFontSource`, `IImageSource`, `IClock`); the outer packages implement them. No reflection-based plug-in discovery.
+
+---
+
+## 3. Core: module structure
+
+```
+SimpleReports.Core
+├─ Definition      XML reader, XSD, object model, validation (C3)
+├─ Expressions     lexer, parser, AST, binder/type checker, evaluator, function library
+├─ Data            RowSet, data-source adapters, IDataProvider, filter model (AD13), sort, grouping, summaries
+├─ Engine          ReportCompiler, band processor, running totals, Previous/Next, subreport instances
+├─ Fonts           TrueType reader, font resolver, metrics cache
+├─ Layout          text breaking, section measurement, pagination, KeepTogether, spanning objects
+├─ PageModel       primitives, PageModel document, JSON writer/reader (Appendix A)
+├─ Processing      ReportProcessor: load, compile, cache, run the three phases → Page Model (AD14)
+├─ Diagnostics     Diagnostic, codes, DiagnosticBag, ReportException
+└─ Formatting      value → text (number/date formats, Crystal defaults, null text, culture)
+```
+
+Module dependencies (inside Core, enforced by an architecture test, §12):
+
+```
+Diagnostics ← everything
+Definition → Expressions (parse formulas), Diagnostics
+Expressions → Diagnostics, Formatting (ToText)
+Data → Expressions (selection, sort keys), Definition
+Engine → Data, Expressions, Definition, Formatting
+Layout → Engine output (SectionInstance stream), Fonts, PageModel
+PageModel → nothing but Diagnostics
+Processing → Definition, Data, Engine, Layout (top of Core; nothing depends on it inside Core)
+```
+
+### 3.1 Pipeline
+
+```
+ report.xml ──► Definition.Load ──► ReportDefinition (immutable, validated)
+                                         │
+                                         ▼
+                               ReportCompiler.Compile ──► CompiledReport (immutable, cached, thread-safe)
+                                                              │  bound formulas, sort/group plan,
+                                                              │  data request, layout-dependency flags
+ parameters, selection override, ──► RenderRequest            │
+ table replacements, culture, now                             ▼
+                                   ┌─────────────── RenderContext (per render, single thread) ───────────┐
+                                   │ 1 Data phase     IDataProvider → RowSet per (sub)report             │
+                                   │                  filter (residual selection), sort, group tree,    │
+                                   │                  group summaries                                   │
+                                   │ 2 Layout phase   BandProcessor → SectionInstance stream            │
+                                   │                  Paginator → PageModel (placeholders for N of M)   │
+                                   │ 3 Page-count     patch placeholders, or re-run 2 with known total   │
+                                   └──────────────────────────────────────┬──────────────────────────────┘
+                                                                          ▼
+                                                                     PageModel ──► PdfRenderer / GdiRenderer / JSON dump
+```
+
+`ReportProcessor` (AD14) runs this pipeline; the facade, the CLI and the tests all call it. Every arrow is a function from immutable input to new output. `CompiledReport` is cached by `ReportProcessor` per file path and last-write time (AD9). Nothing in phases 1–3 touches files, network or the clock except through the request and the providers.
+
+---
+
+## 4. Definition
+
+- **Reader.** `XmlReader` with `DtdProcessing.Prohibit`, `XmlResolver = null` (no XXE), size limit configurable. It reads into a mutable builder, then freezes to `ReportDefinition` (records with `ImmutableArray`).
+- **XSD.** One embedded resource `simplereports-v1.xsd`, used for validation and printed by `sr schema`. It carries `xs:documentation` for every element and attribute (C5). The object model and the XSD are kept in sync by a test that checks every XSD attribute is read by the reader and vice versa.
+- **Source positions.** Every node keeps file, line and column (`IXmlLineInfo`). Formula text keeps its offset in the file, so formula diagnostics point into the XML (§4).
+- **Units.** Lengths are parsed to `double` pt at load time; the model never sees suffixes.
+- **Styles.** `basedOn` is resolved at load time into flat effective styles; cycles are an error.
+- **Validation (C3)** runs in two stages: XSD, then semantic checks in the compiler (references resolve, types check, elements fit in their section, overlaps as warnings, fonts resolvable, summary scopes valid, conditional properties in the allowed list, untranslated formulas are errors).
+
+### 4.1 Field naming and row shape (Q22)
+
+A (sub)report has exactly one flat row set. Its columns are named `alias.field` from `<Data>`. Formula references `{alias.field}` bind to a column index at compile time; there are no name lookups at run time.
+
+**AD3 – `SetData` with host rows.** After Q22 there is no `main` data source (the spec's sketch was corrected in v0.6). The API is `SetData(table)` for the main report and `SetSubreportData(name, table)`. Columns match by `alias.field`; a `DataTable` produced by a JOIN query with plain column names can be mapped with an optional `columnMap`. No fuzzy matching (C6).
+
+---
+
+## 5. Expressions
+
+### 5.1 Front end
+
+- **Lexer**: hand-written, case-insensitive keywords, both string quote styles, `#date#` literals, `//` comments, `{…}` references (`{alias.field}`, `{@f}`, `{?p}`, `{#rt}`).
+- **Parser**: recursive descent with precedence climbing; produces an AST with source spans. Statement sequences (`;`) evaluate to the last value. `If/Then/Else`, `Select/Case/Default`, `IIf`, `In`, `To` ranges, `Like`, `StartsWith`.
+- **Binder**: resolves references to column indices, formulas, parameters, summaries, running totals and special fields; infers and checks types (number = `double`, currency = `decimal`, string, date, time, datetime, boolean, plus range for `To`). Formula-to-formula references are ordered topologically; cycles are an error.
+- **Dependency flags** per bound formula: uses `PageNumber`/`TotalPageCount`, uses `Previous`/`Next`, uses running totals, uses only data fields and parameters. These drive where it may be evaluated (data phase vs. layout phase) and whether a second layout pass is needed (§8.4).
+- **Implicit summaries (AD20)**: the compiler finds every summary call in the formulas (`Sum`, `Count`, `Average`, `Minimum`, `Maximum` with a field and optionally a group, e.g. `Sum({inv.Amount}, {cust.Name})`) and registers it as an implicit summary. It is computed in the data phase together with the declared `<Summaries>`; identical calls share one summary. A summary over a formula that can only be evaluated during layout (running totals, `Previous`/`Next`, page numbers) is a validation error, as in Crystal.
+
+### 5.2 Evaluation
+
+**AD4 – Closure compilation, no IL emit.** The bound AST is compiled once into a tree of delegates (`Func<EvalContext, Value>`). This is fast enough (≈ 10–50 ns per node), works on netstandard2.0 without `System.Reflection.Emit`, and keeps report XML free of any code-generation path (§9 security).
+
+- **`Value`** is a readonly struct with a type tag and inline storage for `double`, `decimal`, `long` ticks and `bool`, and an object slot for strings. No boxing on the hot path. Null is a flag, not a separate type.
+- **Semantics (Q26)** live in one class, `CrystalSemantics`: rounding half away from zero, null propagation (and "convert null to default"), string comparison, integer division, `+` coercion, date arithmetic. Every rule is pinned by the formula conformance suite (test plan §4.2).
+- **Function library**: a table of `FunctionSignature` → implementation, one file per function group. `sr functions` prints it. Adding a function means one table entry plus conformance cases.
+- **Runtime errors** (division by zero, conversion failure, null where Crystal fails) raise `FormulaRuntimeException` with the formula name, source span and current record number; the engine wraps it into a `ReportException` diagnostic.
+
+---
+
+## 6. Data
+
+### 6.1 RowSet
+
+- `RowSet` = schema (`ImmutableArray<FieldInfo>`) + rows as `Value[]`. Rows are materialized once (Q25) and never mutated after the data phase.
+- Row limit (default 500,000, `ReportEngineOptions.RowLimit`) is checked while reading; exceeding it stops reading and raises diagnostic `SR3010`.
+- Adapters in Core: `DataTable`/`DataSet`, `IDataReader`, `IEnumerable<T>` (reflection over public properties), JSON (array of objects, `System.Text.Json` on net8.0 and a small reader on netstandard2.0, AD5), CSV (RFC 4180).
+
+**AD5 – JSON on netstandard2.0.** To keep Core free of package dependencies on netstandard2.0, a minimal JSON reader (~300 LOC) handles the sample-data and Page-Model-reading cases. On net8.0 `System.Text.Json` is used. Both are covered by the same tests.
+
+### 6.2 IDataProvider
+
+```csharp
+public interface IDataProvider
+{
+    // Called once per (sub)report definition per render, not per subreport instance.
+    FetchResult Fetch(DataRequest request, CancellationToken ct);
+}
+
+public sealed class DataRequest
+{
+    public DataModel Model { get; }                       // tables, links, used fields (Q23)
+    public IReadOnlyDictionary<string,string> TableReplacements { get; }   // H6
+    public IReadOnlyList<FilterNode> Filters { get; }     // pushdown candidates (AD13), may be empty
+    public IReadOnlyList<SortKey> Sort { get; }
+    public IReadOnlyList<FieldRef> PartitionBy { get; }   // subreport link fields (§7.4)
+    public IReadOnlyList<Value[]> PartitionValues { get; } // distinct parent link values (§7.4)
+    public int RowLimit { get; }
+}
+
+public sealed class FetchResult                           // AD12
+{
+    public RowSet Rows { get; }
+    public IReadOnlyList<int> AppliedFilters { get; }     // indices into Filters
+    public bool PartitionFilterApplied { get; }           // true if PartitionValues were used as a filter
+}
+```
+
+**AD12 – The provider reports what it applied.** `Fetch` returns a `FetchResult`, not just rows. The engine evaluates in memory every selection conjunct that was not offered as a filter, and every filter that is **not** in `AppliedFilters`. A provider may therefore push all, some or none of the selection without filtering twice or not at all. A provider that pushes nothing (a generic ODBC source, in-memory data) returns an empty list and is still correct. Sorting needs no such report because the engine always sorts in memory (AD6).
+
+**AD13 – Filter model.** Providers never see Core's internal formula tree. Core offers them a small, public filter model:
+
+```csharp
+public abstract class FilterNode { }   // immutable; the subclasses are:
+// And(FilterNode[])   Or(FilterNode[])   Not(FilterNode)
+// Compare(FieldRef, CompareOp, Value)            CompareOp: = <> < <= > >=
+// In(FieldRef, Value[])
+// Range(FieldRef, Value low, Value high, bool lowInclusive, bool highInclusive)
+// StartsWith(FieldRef, string)   IsNull(FieldRef)
+```
+
+- Only data fields and constant values appear. Parameters are already replaced by their values, so the request carries no parameter list.
+- Core decides which selection conjuncts can be expressed: fields, constants and parameters combined with the operators above, under the null-safety rule (AD7). Everything else (functions, `If`, formulas, `Previous`, page numbers) is not offered and is evaluated in memory.
+- The filter model is part of Core's public API and versioned with it. The formula engine behind it stays internal and can change freely.
+
+Providers: `ReportConnection` (Data.SqlServer), `InMemoryDataProvider` (host `SetData`, sample data, tests). If the host calls `SetData`, the in-memory provider wins for that (sub)report. Further providers are backlog item B3.
+
+### 6.3 Data phase
+
+1. **Split the selection** (built-in or the host's `RecordSelection` override, H4) into top-level `And` conjuncts. Each conjunct is either *pushable* (Core can express it in the filter model, AD13) or *residual*. The provider reports back which filters it applied (`FetchResult.AppliedFilters`, AD12); the engine evaluates all other conjuncts in memory. A conjunct is only ever applied in one place.
+2. **Sort**: group keys first, then record sort (§3.5). The keys are offered to the provider (`DataRequest.Sort`; SQL providers push them as `ORDER BY` when all keys are plain fields). The engine **always** sorts in memory afterwards, with a stable sort using `CrystalSemantics` comparison (AD6).
+3. **Group tree**: one pass builds group boundaries ("on any change") for all levels.
+4. **Group summaries** (`sum`, `count`, `avg`, `min`, `max`) are computed in the same pass so group headers can show them. This includes the implicit summaries from formulas (AD20).
+
+**AD6 – Sort trust.** SQL Server collation and Crystal's comparison can disagree on strings. The engine therefore always performs a stable in-memory sort over the materialized rows (cost: milliseconds for the sizes in Q25). `ORDER BY` is still pushed, so the in-memory sort is nearly a no-op on presorted input. This removes a whole class of parity bugs.
+
+---
+
+## 7. SQL providers: Data.Sql and Data.SqlServer
+
+**AD11 – Shared SQL layer plus dialects.** Most of the SQL logic does not depend on the database. It lives in `SimpleReports.Data.Sql`, which references only `System.Data.Common`:
+
+| Shared in Data.Sql | Per dialect (`ISqlDialect`) |
+|---|---|
+| join tree from `<Data>` links, dropping unused unenforced tables | identifier quoting (`[x]` / `"x"`) and identifier validation |
+| building the `SELECT … FROM … JOIN … WHERE … ORDER BY` structure | parameter markers (`@p1`, `$1`, `?`) and parameter creation (`DbParameter` subtype, DB type) |
+| translating the filter model (AD13) into a `WHERE` clause | `LIKE` escaping, string concatenation operator |
+| table replacements (H6), subreport partition filter (§7.4) | maximum parameter count (SQL Server: 2,100) |
+| executing through `DbConnection`/`DbCommand`, reading into a `RowSet`, row limit | type mapping from database types to formula types |
+
+`SimpleReports.Data.SqlServer` is then the T-SQL dialect plus `ReportConnection` (connection string, `WithDatabase`). A further database adds one dialect class (estimate 200–300 LOC) and a connection class in its own package. Sections 7.2–7.4 describe the shared logic, with SQL Server as the example.
+
+### 7.1 ReportConnection
+
+Immutable. Factories `ReportConnection.SqlServer(server, database)` and `FromConnectionString(cs)`; `WithDatabase(db)` returns a copy (H3). Windows authentication by default. Implements `IDataProvider`. Opens one connection per `Fetch` (pooling makes this cheap); command timeout configurable.
+
+### 7.2 SQL generation (Q23)
+
+- **Input**: `DataModel` with tables, aliases, links (`inner`, `leftOuter`), used fields with types.
+- **Join tree**: links form a tree rooted at the first table (Crystal's link order). Tables none of whose fields are used and that are linked with an unenforced inner join are dropped, as Crystal does; the converter records the enforce flag.
+- **Identifiers**: validated by the dialect (SQL Server: `^[A-Za-z_][A-Za-z0-9_ $#@]*$`, schema-qualified names allowed), then quoted by the dialect (SQL Server: brackets, `]` doubled). `ReplaceTable` targets go through the same validation (§9 security).
+- **Values**: always parameters created by the dialect (SQL Server: `SqlParameter` with explicit `SqlDbType`); never concatenated.
+- **Output**: `SELECT <used columns AS [alias.field]> FROM … JOIN … WHERE <pushed> ORDER BY <pushed>`; the database override is applied with the connection's `Initial Catalog`, so table names stay unqualified.
+- **Type mapping** (Q23) is one table per dialect; the SQL Server table is shared with the XSD documentation. Report files contain only formula types, so they do not change with the database.
+
+### 7.3 Filter model → WHERE translator (H4)
+
+Core decides which selection conjuncts become filters (AD13). The translator in Data.Sql only maps the filter model to SQL: `Compare` → comparison, `In` → `IN (…)`, `Range` → a `>=`/`<=` pair, `StartsWith` → `LIKE @p + '%'` with escaped wildcards (syntax from the dialect), `IsNull` → `IS NULL`, and `And`/`Or`/`Not` as such. A provider may decline any filter by leaving it out of `AppliedFilters`.
+
+**Null semantics.** Crystal drops a record when the selection evaluates to null; SQL drops it when the predicate is unknown. These agree for comparisons combined with `And`/`Or`, but not under `Not`. **AD7:** Core offers `Not` only over `IsNull` or over a field declared non-nullable; otherwise the conjunct stays residual. The rule lives in Core, so no provider can get it wrong. The translation is tested by running each case both pushed and in memory against the same SQL Server data (test plan §4.5).
+
+### 7.4 Subreport data (Q24)
+
+For a subreport the request carries `PartitionBy` = the subreport-side link fields. The parent's data phase runs first, so its distinct link values are known. The provider runs **one** query for all instances: with `WHERE link IN (…)` over those values when there are ≤ 2,000 of them (SQL Server allows 2,100 parameters; the limit comes from the dialect), otherwise without a link predicate. `FetchResult.PartitionFilterApplied` tells the engine which case happened. The engine partitions the result into per-instance slices keyed by the link value tuple. One-query-per-instance is selected per subreport with `fetch="perInstance"` in the XML for very large tables.
+
+---
+
+## 8. Engine and layout
+
+### 8.1 Band processor
+
+Turns the sorted, grouped `RowSet` into a stream of **section instances** in print order: report header, page-independent group headers, details, group footers, report footer. Page headers and footers are *not* in the stream; the paginator adds them.
+
+For each record it maintains the `EvalContext`:
+
+- current row index, `Previous`/`Next` rows (one look-behind and look-ahead in the materialized list; null at the edges of the current row set or subreport slice),
+- running totals (evaluate and reset conditions, evaluated in print order),
+- `RecordNumber`, group numbers,
+- the current group summaries (precomputed in the data phase).
+
+Conditional section properties (`suppress`, `newPageBefore/After`, `resetPageNumberAfter`, …) that do not depend on page numbers are evaluated here. Those that do are marked *deferred* and evaluated by the paginator.
+
+### 8.2 Text measurement (Q27)
+
+- **Font resolution** (`IFontSource`): family + bold/italic → font file, from the configured folder, then `%WINDIR%\Fonts`, then the Liberation fonts in `/fonts` for tests (§6 of the spec). Test runs configure `/fonts` as the only font folder, so results do not depend on the fonts installed on the machine. The result carries a stable font id (`family|style|file hash`). A missing font yields a warning naming the fallback (`SR4001`).
+- **TrueType reader**: reads `head`, `hhea`, `hmtx`, `cmap` (format 4 and 12), `OS/2`, `name`, and `post` from TTF/TTC. Advance widths only, no kerning, no shaping (Latin text). Metrics are cached per font id in an immutable, thread-safe cache.
+- **Line breaking**: break on spaces and after hyphens; words longer than the box break at character level; `maxLines` truncates; `canGrow` increases height. Positions are computed in font units and converted to pt with `double`, then rounded to 0.01 pt in the Page Model. Justified lines are emitted as one item per word at its final x (AD17); the last line of a paragraph is not justified.
+- **Calibration against GDI**: Crystal measures with GDI at device resolution. The phase 0 spike measures the systematic difference on the text-position diff; if needed, a per-font width correction factor is a single number in the font resolver, not logic in the layout.
+
+### 8.3 Paginator
+
+Consumes section instances and produces pages.
+
+**AD19 – Fragmentable blocks.** Each section instance is measured once into a **block**:
+
+- its height, its fixed elements, and its growing elements (`canGrow` text with its broken lines; subreports with their own blocks, computed recursively);
+- a list of **break positions**: y values at which the block may be split. Each growing element contributes the boundaries between its lines; a subreport contributes the break positions of its inner blocks, shifted by its offset. A y value is valid only if it cuts no line of any element in the section.
+
+The paginator places a block if it fits. Otherwise it picks the **lowest valid break position that fits** into the remaining body height. The part above goes onto the current page, and fixed elements stay in this first fragment. The rest becomes a new block, continued at the top of the next page's body. `keepTogether` removes break positions. If no break position fits even on an empty page, the block is cut at the body height and warning SR4030 is emitted.
+
+Further rules:
+
+- A **page cursor** tracks the remaining body height between page header and page footer. Page header and footer heights are evaluated per page (they can grow and have conditional suppression).
+- **Section placement**: measure the section (elements with `canGrow` grow, `canShrink` shrinks, `suppressBlank` removes empty sections), then place it or break the page.
+- **KeepTogether**: section-level (a section that fits on an empty page has no break positions) and group-level (a group header and its first details section are placed as one block, without a break position between them). Both follow the block rule (AD19).
+- **Repeat group headers** (`repeatOnNewPage`) are re-emitted after each page break while the group is open.
+- **Underlay sections** are placed at the current cursor without advancing it.
+- **Page number reset** (`resetPageNumberAfter`) keeps a per-page logical page number and a per-segment page count for `PageNofM`.
+- **Subreports**: a subreport element runs its own band processor on its slice and is laid out as a nested flow inside its parent section's box. It may break across pages through its break positions (AD19); on continuation pages it continues at the top of the body area at the same x offset. Only report header/footer, group and details sections of the subreport print (§3.7). A blank instance can be suppressed.
+- **Multi-column details** (Q10, phase 2): the paginator places details through an `IColumnCursor`; the MVP uses a single-column implementation, so phase 2 adds a class, not a rewrite.
+
+### 8.4 Page-count phase
+
+Placeholders: `PageNofM`, `TotalPageCount` and formulas that use them in *displayed* fields only are emitted as `PlaceholderText` items with a reserved box. After pagination they are filled in; text is re-broken inside its own box only (no reflow of the section).
+
+If any **layout-affecting** formula (section/element suppression, page breaks, `canGrow` content) depends on `TotalPageCount` (dependency flags, §5.1), the paginator runs again with the total from the first pass. If the second pass gives a different page count, it runs once more; after the third pass the engine accepts the result and emits warning `SR4020` (Crystal has the same fixed-point issue).
+
+### 8.5 Spanning lines and boxes (Q11)
+
+Elements with `toSection` are recorded with their start position during pagination. When the target section is placed, the element is emitted with the final coordinates; if a page break lies in between, it is drawn to the bottom of the body on the first page and from the top of the body on the following pages, as in Crystal.
+
+---
+
+## 9. Page Model and renderers
+
+The Page Model is the contract between layout and all outputs. It is specified in **Appendix A** and versioned independently (`pageModelVersion`).
+
+### 9.1 PDF (SimpleReports.Pdf)
+
+- `PdfRenderer.Render(PageModel, Stream, PdfOptions)`. Draws each primitive at its position; text is written as one show-text operation per line with the exact x from the Page Model. No text measurement in this package.
+- Fonts (**AD15**): PDFsharp 6 reads its font resolver from the static `GlobalFontSettings.FontResolver`, which can be set only once per process.
+  - The Pdf package sets one **content-addressed** resolver on first use, thread-safely. It holds no configuration: it is a registry of font files keyed by their content hash (the hash in the Page Model's font table).
+  - Each render registers the files its Page Model references; registering a file twice is harmless. Engines with different font folders therefore coexist.
+  - This is the one documented exception to "no static mutable state" (Q28). Hosts must not set their own PDFsharp resolver; if a foreign one is set, rendering fails with SR5020.
+  - Fonts are subset-embedded.
+- **Determinism (G5)**: the document creation and modification dates are set from `RenderRequest.Now`; the document ID is derived from a hash of the Page Model; producer string fixed; no compression-level variation. Verified by the byte-identity test (test plan §4.8).
+- Phase 0 verifies the Q19 conditions: correct subsetting, PdfPig extracts text with correct positions, byte-identical output on two runs and two machines.
+
+### 9.2 GDI+ (SimpleReports.WinForms)
+
+- `PageModelPrintDocument : PrintDocument` draws one Page Model page per `PrintPage` event. Coordinates are converted from pt to 1/100 inch (`PageUnit = Point` where possible); `HardMarginX/Y` are subtracted (§6 of the spec).
+- Text (**AD16**):
+  - fonts are loaded from the Page Model's font files into a `PrivateFontCollection` (one per renderer instance), never looked up by name among the installed fonts;
+  - each text item is drawn with `Graphics.DrawString`, `StringFormat.GenericTypographic` plus `NoWrap`, clipped to the item's `clip` box, with `TextRenderingHint.AntiAlias` (unhinted design widths, no grid fitting);
+  - the top of the line is computed from the Page Model's baseline with the ascent from Core's TrueType reader, not from GDI+ metrics;
+  - justified lines arrive as one item per word (AD17), so GDI+ needs no word spacing;
+  - GDI+ never wraps or re-measures. The remaining drift at screen resolution is measured by T-GDI-01.
+- `Print(printerName, copies, collate, duplex)`: checks `PrinterSettings.IsValid`, uses `StandardPrintController` (no progress dialog).
+- `ShowPreview(owner)`: `PrintPreviewDialog` with an added "Save as PDF" toolbar button that calls `PdfRenderer` on the same Page Model.
+
+### 9.3 JSON dump
+
+`sr dump-layout` writes the Page Model as JSON (Appendix A). Golden tests compare it textually. It is a dev and test artifact, not a supported product output.
+
+---
+
+## 10. Host API (facade)
+
+```csharp
+public sealed class ReportEngine                     // thread-safe, one per application
+{
+    public ReportEngine(IDataProvider dataProvider);             // VB: New ReportEngine(connection), AD10
+    public ReportEngine(IDataProvider dataProvider, ReportEngineOptions options);
+    public ReportEngine(ReportEngineOptions options);             // no database: SetData only
+    public Report Load(string path);
+    public ValidationResult Validate(string path);
+}
+
+public sealed class Report                           // one thread at a time
+{
+    public void SetParameter(string name, object value);
+    public void SetParameter(int index, object value);           // H5
+    public string RecordSelection { get; set; }                  // H4; "" = none; null = report's own
+    public void ReplaceTable(string oldName, string newName);    // H6
+    public void SetData(DataTable table);                        // AD3
+    public void SetSubreportData(string subreport, DataTable table);
+    public CultureInfo Culture { get; set; }                     // default: CurrentCulture (Q26)
+    public DateTime? Now { get; set; }                           // PrintDate override (C4)
+    public int RowCount { get; }                                 // runs the data phase once, cached (H8)
+    public void RenderPdf(string path);
+    public void RenderPdf(Stream stream);
+    public RenderResult TryRenderPdf(string path);               // Q28, never throws for report errors
+    public void Print(string printerName);                       // + overload with copies/duplex
+    public void ShowPreview();                                   // + overload with owner window
+    public Diagnostic[] Diagnostics { get; }                     // diagnostics of the last call (AD21)
+}
+```
+
+- `ReportEngine` and `Report` are thin wrappers over Core's `ReportProcessor` (AD14). Everything except the outputs and the VB-friendly overloads lives in Core.
+- `Report.Diagnostics` (**AD21**) holds all warnings and errors of the last `RowCount`, render, print or preview call, so hosts can log them. `TryRenderPdf` returns the same list in its result.
+- `ReportEngineOptions` (immutable): font folders, image base folder, row limit, command timeout, definition cache size.
+- `RowCount` and the render methods share the materialized data of one `Report` instance; changing parameters, selection or table replacements invalidates it.
+- The host's `"-"` convention for clearing the selection is mapped in the host helper module, not in the API (spec §17).
+- All public types avoid generics, `ref struct`s, optional-parameter-only overloads and extension methods, so VB callers need nothing special (§5.1).
+
+---
+
+## 11. Diagnostics
+
+- `Diagnostic` = code, severity (error, warning, info), location (file, line, column, optional formula span), message, optional suggestion. JSON output via `sr … --format json` (C2).
+- `ReportException` carries `ImmutableArray<Diagnostic>`; the message is the first error.
+- Code ranges (stable, never reused):
+
+| Range | Area | Examples |
+|---|---|---|
+| SR1xxx | Definition, XSD, references | SR1001 schema violation, SR1101 unknown field (with suggestion) |
+| SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2201 untranslated formula, SR2501 runtime error |
+| SR3xxx | Data | SR3001 SQL error, SR3010 row limit exceeded, SR3101 invalid identifier |
+| SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4010 image outside base folder, SR4020 page count not stable, SR4030 block cut without a valid break position |
+| SR5xxx | Output, printing | SR5001 printer not valid, SR5010 unknown Page Model major version, SR5020 foreign PDFsharp font resolver set |
+| SR9xxx | Internal errors | SR9000 unexpected exception (bug) |
+
+Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
+
+---
+
+## 12. Cross-cutting
+
+- **Threading (Q28).** `ReportEngine` holds only immutable state plus a `ConcurrentDictionary` cache of `CompiledReport` keyed by full path and last-write time (AD9). `Report` holds mutable request state and is documented as single-threaded. Font metrics and image caches are immutable after insertion. The only process-wide state is PDFsharp's content-addressed font resolver (AD15).
+- **Cancellation.** Internally every phase takes a `CancellationToken`; the public synchronous API passes `None`. An async API can be added later without restructuring.
+- **Culture and time.** `RenderRequest` carries `CultureInfo` and `Now`. No code reads `CultureInfo.CurrentCulture` or `DateTime.Now` below the facade; an analyzer rule (banned API list) enforces this. All net8+ executables we own (CLI, Compare, test projects) run with `System.Globalization.UseNls=true` (**AD18**). They then use the same Windows culture data (NLS) as the net48 hosts and as Crystal, so number and date formats and string order are identical. The documentation advises future net8 hosts to do the same.
+- **Security (§9).** XML without DTD/XXE; formulas have no I/O functions; image paths are resolved with `Path.GetFullPath` and must lie under the image base folder; SQL identifiers validated and quoted; values only as parameters; size limits for XML input and images.
+- **Architecture tests.** A test asserts the assembly reference graph (§2) and the Core module dependencies (§3) through namespace checks, plus the banned-API list.
+
+---
+
+## 13. Dev tooling
+
+### 13.1 CLI (`sr`)
+
+`validate`, `render` (`--png`, `--overlay` via Compare's rasterizer, dev only), `dump-layout`, `schema`, `functions`, `diff`. Common options: `--data file.json|csv`, `--param name=value`, `--culture`, `--now`, `--server`/`--database` (or `SR_SERVER`/`SR_DATABASE`), `--format text|json`. Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error. The CLI runs reports through Core's `ReportProcessor` (AD14) and uses NLS culture data (AD18).
+
+### 13.2 CrystalBridge
+
+A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if needed). Commands: `inventory` (from the prototype in `tools/inventory/`), `extract`, `render`, `export-data`, `eval-formulas` (for the conformance suite: generates a one-line report per formula through RAS and exports the result text).
+
+- **Extractor** maps `ReportDefinition` sections and objects (twips → pt), `DataDefinition` (formulas, groups, sorts, parameters, summaries, running totals, selection), RAS condition formulas **by index**, and tables/links/fields into `<Data>`. It validates the result through Core directly and writes `report.conversion.json`.
+- Corpus and output paths come from `local/` configuration; never from the repository.
+
+### 13.3 Compare
+
+`sr diff a.pdf b.pdf` extracts text runs with PdfPig, aligns pages and runs (by text, then nearest position), and computes the three levels of §8.3 of the spec. Output: JSON and a self-contained HTML report. Batch mode over a folder writes a summary table.
+
+---
+
+## 14. Repository layout and build
+
+```
+/doc                      feature_description.md, architecture.md, test_plan.md, reference.md (generated)
+/src
+  SimpleReports.Core/
+  SimpleReports.Pdf/
+  SimpleReports.Data.Sql/
+  SimpleReports.Data.SqlServer/
+  SimpleReports.WinForms/
+  SimpleReports/          facade
+  SimpleReports.Cli/
+/tools
+  SimpleReports.CrystalBridge/
+  SimpleReports.Compare/
+  inventory/              existing PowerShell prototype
+/tests                    see test_plan.md
+/samples                  synthetic example reports + data (C5, C8)
+/fonts                    Liberation Sans/Serif (SIL OFL) for tests
+/local                    git-ignored: corpus config, conversions, snapshots
+```
+
+- One `SimpleReports.sln`; `Directory.Build.props` sets `LangVersion=latest`, nullable enabled, warnings as errors, deterministic builds, `ContinuousIntegrationBuild` in release builds.
+- `Directory.Packages.props` pins all package versions centrally.
+- `Directory.Build.props` adds `<RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />` to all net8+ executables and test projects (AD18).
+- CrystalBridge is excluded from the default solution filter so the solution builds without the SAP runtime.
+
+**AD22 – Build, test and package execution (AQ10).**
+
+- **Repository:** private until the first public release (phase 2), then public.
+- **One build script**, `build.ps1`, is the single entry point: restore, build all target frameworks, run the automated test suites, pack the NuGet packages. Options select the scope, e.g. `-Full` for performance, long fuzzing and memory tests.
+- **Where it runs:** manually on the **dev PC** (the Windows PC with Crystal 13.0.39, the corpus and SQL Server Express), before every commit. The Crystal parity runs and `eval-formulas` also run there. There is no hosted CI and no build server until the public release.
+- **Workflow files** (`.github/workflows/ci.yml`) are written from the start, but they only call `build.ps1` and are triggered manually (`workflow_dispatch`), so nothing runs automatically on GitHub. At the public release they get push and pull-request triggers on hosted Windows runners; that switch is decided then.
+- **Package feed:** a local folder on the dev PC (path from the environment variable `SR_LOCAL_FEED`, outside the repository). `build.ps1` packs into it; the host applications restore from it through their `nuget.config`. Each host references a fixed package version (spec §17).
+- **No Linux job:** Linux is not a target. Determinism is checked between the net48 and net8.0 builds on Windows (T-DET-02).
+
+---
+
+## 15. Architecture decisions
+
+| # | Decision | Reason |
+|---|---|---|
+| AD1 | Facade package `SimpleReports` owns `ReportEngine`/`Report` | One reference for hosts; Core stays free of renderer and database dependencies |
+| AD2 | Extension points defined in Core, implemented outside; no plug-in discovery | Lean, explicit, testable |
+| AD3 | `SetData(table)` / `SetSubreportData(name, table)` with `alias.field` columns | Q22 removed the `main` data source name |
+| AD4 | Formulas compiled to closure trees, no IL emit | netstandard2.0, security, sufficient speed |
+| AD5 | Minimal JSON reader on netstandard2.0 | Core has no package dependencies |
+| AD6 | Always stable-sort in memory after SQL `ORDER BY` | Removes collation-related parity bugs at negligible cost |
+| AD7 | `Not` pushed to SQL only when null-safe | Crystal and SQL null semantics differ under negation |
+| AD8 | Third layout pass maximum, then warning | Page-count-dependent layouts may not converge |
+| AD9 | Compiled definitions cached per path and last-write time | Hosts load the same reports repeatedly; reports change on disk during migration |
+| AD10 | `ReportEngine` takes `IDataProvider`; `ReportConnection` implements it | Other data sources need no change to the public API; VB host code stays `New ReportEngine(connection)` |
+| AD11 | Shared SQL layer `Data.Sql` plus one dialect per database | Join tree, selection translation and null-safety are written and tested once |
+| AD12 | `Fetch` returns `FetchResult` with the applied filters | Providers may push all, some or none of the selection without wrong results |
+| AD13 | Public filter model for providers; formula tree stays internal; parameters resolved before fetch (AQ1) | Formula engine free to change; null semantics decided once in Core |
+| AD14 | Orchestration in Core (`ReportProcessor`); facade only adds outputs and the VB API (AQ2) | One implementation for hosts, CLI and tests |
+| AD15 | One process-wide, content-addressed PDFsharp font resolver (AQ3) | PDFsharp 6 only offers a static resolver; engines with different font folders must coexist |
+| AD16 | GDI+ draws with fonts from the Page Model's files, unhinted widths, baseline from Core's metrics (AQ4) | Keeps the Q27 promise for print and preview |
+| AD17 | Justified lines as one text item per word; no `wordSpacing` (AQ5) | Neither PDFsharp's encoding nor GDI+ supports word spacing |
+| AD18 | net8+ executables we own use NLS culture data (AQ6) | Same formats and string order as the net48 hosts and Crystal |
+| AD19 | Layout with fragmentable blocks and break positions (AQ7) | One rule for growing fields, subreports and keepTogether across pages |
+| AD20 | Summary calls in formulas become implicit summaries (AQ8) | Formulas stay 1:1 with Crystal; summaries computed in the data phase |
+| AD21 | `Report.Diagnostics` holds the diagnostics of the last call (AQ9) | Warnings are not lost; simple from VB |
+| AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
+
+## 16. Risks and spike checks (phase 0)
+
+| Risk | Check in phase 0 |
+|---|---|
+| Text widths differ from Crystal's GDI measurement beyond 2 pt | Text-position diff on 5 reports; calibrate per-font correction if systematic |
+| PDFsharp 6 subsetting or determinism issues | Q19 checks (§9.1) |
+| Closure evaluator too slow for 1,000 pages < 10 s | Micro-benchmark: 100k rows × 30 formulas |
+| WHERE pushdown changes results | Pushed vs. residual equivalence tests on SQL Server |
+| GDI+ print positions shift by printer hard margins | Print the calibration report on the host printers |
+| Production row counts larger than the test copy (Q25) | Spec §14 item 1 |
+| CrystalBridge cannot generate the one-line formula reports for `eval-formulas` through in-process RAS with CR for VS | Generate one formula report through RAS; fallback: a template `.rpt` whose formula is replaced per case |
+| The corpus uses link types or link operators beyond inner/left outer with `=` | Add link types and operators to the inventory |
+| Justified text is more common than expected (AD17) | Add `justify` to the inventory |
+| The fragmentable-block layout (AD19) splits differently from Crystal | Spike report with a growing field and a subreport crossing a page break; parity diff |
+| Another component in a host process sets its own PDFsharp font resolver (AD15) | Check the three hosts' references for PDFsharp |
+
+---
+
+## 17. Implementation-readiness review (2026-11-18)
+
+**Status (v0.2): resolved.** AQ1–AQ9 are decided as recommended and folded in as AD13–AD21. AQ10 is decided with follow-up answers and folded in as AD22. The editorial fixes E1–E6 are applied. **The architecture is ready for the implementation plan.**
+
+**Original verdict (v0.1): not yet ready for an implementation plan.** The package structure, the pipeline, the data contract and the Page Model hold up, and the spec's requirements are all placed. But ten points are still open (AQ1–AQ10). Six of them shape public interfaces or the hardest component, so the plan would have to guess them (AQ1–AQ5, AQ7). The other four can be decided quickly. With the recommendations below accepted, the architecture is ready for planning.
+
+### Open questions
+
+**AQ1 – What does a data provider see of the selection formula?** *(blocking: public contract)*
+
+`DataRequest.SelectionConjuncts` is typed as `BoundExpression`, the internal formula tree of Core. A provider in another assembly (Data.Sql, the B3 providers) has to read it.
+
+- A: Make the bound formula tree public. It becomes a stable, versioned contract, and every internal change to the formula engine becomes a breaking change.
+- B: Keep it internal and grant `InternalsVisibleTo` to Data.Sql. Third-party providers (B3) are then impossible.
+- C: A small, public **filter model** in Core: `And`, `Or`, `Not`, `Compare`, `In`, `Range`, `StartsWith`, `IsNull` over field references and constant values. Core decides which conjuncts can be expressed in it, applying the null-safety rule (AD7), and resolves parameters to values before the fetch. Providers translate only this model.
+- **Recommendation: C.** The formula engine stays free to change, the null semantics are decided once in Core, and `DataRequest.Parameters` is no longer needed.
+
+**Decision:** as recommended → **AD13**.
+
+**AQ2 – Where does the orchestration live?** *(blocking: package boundaries)*
+
+AD1 puts `ReportEngine`/`Report` into the facade, which targets net48 and net8.0-windows. The CLI (net10.0) cannot reference it and would have to repeat the orchestration: loading, the definition cache, the data phase, layout and the page-count phase.
+
+- A: Keep it in the facade and let the CLI duplicate it.
+- B: Move the orchestration into Core (e.g. `ReportProcessor`: load, compile, cache, run → Page Model, plus `RowCount`). The facade's `ReportEngine`/`Report` then only add the outputs (PDF, print, preview) and the VB-friendly API.
+- C: A separate orchestration assembly between Core and the facade.
+- **Recommendation: B.** One implementation for the hosts, the CLI and the tests; no extra package.
+
+**Decision:** as recommended → **AD14**.
+
+**AQ3 – PDFsharp's global font resolver vs. "no static state"** *(blocking: Q28)*
+
+PDFsharp 6 takes its font resolver from the static `GlobalFontSettings.FontResolver`, which can be set only once per process. That conflicts with Q28 (no static state) and with several `ReportEngine` instances with different font folders.
+
+- A: Set one process-wide resolver once, idempotently. It is **content-addressed**: fonts are registered by file hash (the Page Model already carries it), so engines with different font folders can coexist. This is the one documented exception to "no static state".
+- B: Have a resolver per engine. Not possible with PDFsharp 6's API.
+- C: Write the PDF output without PDFsharp. That reverses Q19 and is far too costly.
+- **Recommendation: A.** Also check that no host application sets its own PDFsharp resolver; the hosts use Crystal today, so a conflict is unlikely.
+
+**Decision:** as recommended → **AD15**.
+
+**AQ4 – GDI+ text fidelity** *(blocking: Q27 promise for print and preview)*
+
+Three gaps in §9.2:
+
+- `DrawString` takes a font by **family name**, i.e. the installed font, not the file Core measured with. In CI the Liberation fonts are not installed.
+- `AntiAliasGridFit` uses **hinted** advance widths, so the drawn line is wider or narrower than the Page Model's width; right-aligned text and clipping drift.
+- `DrawString` positions the top of the line box, the Page Model gives the **baseline**.
+
+Options for the width drift:
+
+- A: Draw each line with `GenericTypographic` and `TextRenderingHint.AntiAlias`, which uses unhinted design widths. Small residual drift at screen resolution.
+- B: As A, plus one draw call per word at its Page Model position for justified lines (see AQ5).
+- C: Per-glyph positioning (`DrawDriverString`). Deprecated and slow.
+
+**Recommendation: B.** In addition:
+
+- load fonts from the Page Model's font files through a `PrivateFontCollection`, so GDI+ draws with the same file;
+- convert baseline to top with the ascent from Core's TrueType reader, not GDI+'s metrics;
+- T-GDI-01 measures the residual drift.
+
+**Decision:** as recommended → **AD16**.
+
+**AQ5 – Justified text in the Page Model** *(blocking: Page Model contract)*
+
+Appendix A pre-applies justification as `wordSpacing`. That cannot be drawn by either renderer:
+
+- PDF's word spacing (`Tw`) works only for the single-byte space character, and PDFsharp writes embedded fonts with a two-byte encoding.
+- GDI+ has no word spacing at all.
+
+The options:
+
+- A: The layout emits one `text` item per word for justified lines.
+- B: An array of glyph positions per item.
+- C: Drop `justify`. Its corpus usage has not been measured yet.
+- **Recommendation: A.** Remove `wordSpacing` from Page Model 1.0. Renderers stay simple, and the overhead is small. Add `justify` to the phase 0 inventory.
+
+**Decision:** as recommended → **AD17**.
+
+**AQ6 – Culture data and string order: net48 vs. net8+**
+
+The hosts run the engine on .NET Framework 4.8, which uses Windows' own culture data (NLS). The CLI, the golden tests and the Crystal parity runs use .NET 8/10, which use ICU by default even on Windows. Number and date formats and especially **string sort order** (AD6 sorts in memory) can differ. Tests could then pass on net8+ while the hosts behave differently.
+
+- A: Set `System.Globalization.UseNls=true` in every net8+ executable we own (CLI, test projects, Compare). They then use the same culture data as net48 and as Crystal. Future net8 hosts get the same advice in the documentation.
+- B: Own culture and collation tables in Core. Large and error-prone.
+- C: Ordinal string comparison. Different from Crystal and the database.
+- **Recommendation: A**, plus a test that renders all samples in net48 and net8.0 and compares the output byte for byte (extend T-DET-02).
+
+**Decision:** as recommended → **AD18**.
+
+**AQ7 – The layout model for splitting sections and subreports** *(blocking: hardest component)*
+
+§8.3 lists the behaviours (`canGrow` across pages, sections taller than a page, subreports breaking across pages, `keepTogether`, repeated group headers) but not the algorithm that combines them. Several growing fields side by side in one section must break at a common y without cutting a line. A subreport can sit next to a growing field.
+
+- A: Greedy placement section by section, with special-case splitting rules added per feature.
+- B: **Fragmentable blocks.** Each section instance is measured once into a block that lists its possible break positions: the line boundaries of each growing element, and the breaks of nested subreport blocks, computed recursively. Fixed elements belong to the first fragment. The paginator picks the lowest break position that fits and that does not cut any element's line. The rest becomes a new block on the next page. `keepTogether` restricts the allowed break positions.
+- C: Reverse-engineer Crystal's behaviour case by case.
+- **Recommendation: B**, verified in phase 0 with one spike report that has a growing field and a subreport that both cross a page break. Crystal's exact split positions are then compared by the parity diff, so differences show up early.
+
+**Decision:** as recommended → **AD19**.
+
+**AQ8 – Summary functions inside formulas**
+
+`Sum({field}, {group})` is the second most used function in the corpus, and Crystal allows it without a declared summary. §3.5 and §8.1 only cover summaries declared in `<Summaries>`.
+
+- A: The compiler finds every summary call in the formulas (`Sum`, `Count`, `Average`, `Minimum`, `Maximum` with field and group) and registers an **implicit summary**. It is computed in the data phase with the explicit ones.
+- B: The converter rewrites each call into an explicit `<Summary>` plus `{#name}`. That breaks the 1:1 formula passthrough (Q1, Q22) and host-built formulas.
+- C: Compute on demand during layout by scanning the group's rows.
+- **Recommendation: A.** A summary over a formula that can only be evaluated during layout (running totals, `Previous`, page numbers) is a validation error, as in Crystal.
+
+**Decision:** as recommended → **AD20**.
+
+**AQ9 – Warnings in the host API**
+
+`RenderPdf`, `Print` and `ShowPreview` return nothing. Warnings (font fallback SR4001, unstable page count SR4020) are lost unless the host uses `TryRenderPdf`.
+
+- A: `Report.Diagnostics` holds the diagnostics of the last call.
+- B: An event or callback.
+- C: Warnings only through `TryRenderPdf`.
+- **Recommendation: A.** It is simple from VB, and the hosts can log it.
+
+**Decision:** as recommended → **AD21**.
+
+**AQ10 – Repository hosting, CI and package feed** *(blocking for the plan's first work package)*
+
+No remote exists yet (spec §14). The test plan assumes hosted Windows CI runners.
+
+- A: GitHub with GitHub Actions. The repository stays **private until the first public release** (phase 2) and then goes public. Private Windows minutes are limited: Windows minutes count double against the free quota. SQL Server Express is installed per run, or a self-hosted runner is used.
+- B: Azure DevOps (Pipelines and Artifacts as the package feed).
+- C: No CI until the first release; local builds only.
+- **Recommendation: A.** Packages go to a local folder or network share as the feed until phase 2 (spec §17).
+
+**Decision:** Ci Actions are created but only executred locally until a public release. The repository also stays private until the first public release. Builds and test shall be executed on the test machine.
+
+**Follow-up answers (2026-11-18):**
+
+- "Executed locally" means build and test scripts started by hand; the workflow files exist but do not run on GitHub.
+- "The test machine" is the dev PC (with Crystal and the corpus).
+- Package feed: a local folder on the dev PC.
+- The Linux CI job is dropped, since Linux is not a target.
+
+→ **AD22**.
+
+### Editorial fixes (applied in v0.2)
+
+| # | Where | Fix |
+|---|---|---|
+| E1 | §1, row Q23 | "all values are `SqlParameter`s" → "parameters created by the dialect" (AD11). |
+| E2 | §6.3 step 2 | Contradicts AD6: sorting in memory always happens, not only when the keys cannot be pushed. |
+| E3 | §9.2 | Replace `AntiAliasGridFit`, add `PrivateFontCollection` and the baseline rule (after AQ4). |
+| E4 | Appendix A | Remove `wordSpacing` (after AQ5). |
+| E5 | Spec | The spec is behind the architecture. §2 diagram: facade and Data.Sql are missing. §5: `IReportDataSource` is superseded by `IDataProvider`/`RowSet`. §5.1: `SetData("main", …)` (AD3). §17: package list (AD1, AD11). Bump the spec to v0.6, and state that the architecture is normative for structure. |
+| E6 | §16 risks | Add three items. Can CrystalBridge generate the one-line reports for `eval-formulas` through in-process RAS with CR for VS? The link types and link operators have not been inventoried; only inner/left outer with `=` are modelled. The share of justified text is unknown (AQ5). All three are phase 0 checks. |
+
+---
+
+## Appendix A – Page Model contract, version 1.0
+
+### A.1 General
+
+- **Units**: pt (1/72 inch), `double`, serialized rounded to 0.01.
+- **Origin**: top-left corner of the physical page; y grows downward. Margins are already applied: all coordinates are absolute page coordinates.
+- **Order**: items are drawn in list order (later items on top). Underlay sections and spanning boxes are emitted before the content they lie under.
+- **Colors**: `#RRGGBB` or `#RRGGBBAA`.
+- **Text**: Unicode strings; one item per pre-broken line, and one item per word for justified lines (AD17). Renderers must not wrap, justify or re-measure.
+
+### A.2 Document
+
+```json
+{
+  "pageModelVersion": "1.0",
+  "report": "InvoiceList",
+  "fonts": [
+    { "id": "f1", "family": "Arial", "bold": false, "italic": false, "file": "arial.ttf", "hash": "sha256:…" }
+  ],
+  "images": [
+    { "id": "i1", "source": "logo.png", "hash": "sha256:…", "pixelWidth": 400, "pixelHeight": 120 }
+  ],
+  "pages": [ { "number": 1, "logicalNumber": 1, "width": 595.28, "height": 841.89, "orientation": "portrait", "items": [ … ] } ]
+}
+```
+
+### A.3 Primitives
+
+| `kind` | Fields | Notes |
+|---|---|---|
+| `text` | `x`, `baseline`, `font`, `size`, `color`, `text`, `width`, optional `underline`, `strike`, `rotation` (0/90/270), `clip` (`[x,y,w,h]`) | `x` is the start of the line (or word) after alignment; `width` is the measured advance; justified lines are split into one item per word (AD17) |
+| `line` | `x1`, `y1`, `x2`, `y2`, `width`, `color`, `style` (`solid`, `dash`, `dot`) | |
+| `rect` | `x`, `y`, `w`, `h`, optional `stroke`, `strokeWidth`, `fill`, `radius` | Box element and section background |
+| `image` | `x`, `y`, `w`, `h`, `image`, `fit` (`stretch`, `contain`, `none`) | Fit already resolved into `w`/`h` except for clipping |
+
+Each item may carry `src` (`"section:Details a/elem:InvoiceNo"`) for diagnostics and `--overlay`; renderers ignore it.
+
+### A.4 Versioning rules
+
+- `major.minor`. A new optional field or a new primitive that renderers may ignore is a minor change. Any change of meaning of an existing field, unit or origin is a major change.
+- Renderers reject a major version they do not know (`SR5010`).
+- Golden test files carry the version; a minor bump does not invalidate them, a major bump requires re-approval.
