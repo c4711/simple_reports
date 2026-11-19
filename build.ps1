@@ -4,10 +4,10 @@
 
 .DESCRIPTION
     Steps: install the git hooks, corpus check, restore, build all target frameworks,
-    run the automated tests on every target framework.
+    run the automated tests on every target framework, run the x86 host smoke test.
 
-    Phase 0b scope (implementation plan S1): build and test only. Packing, -Full,
-    -RequireSql and the other suites follow in WP1.
+    Phase 0b scope (implementation plan S1, S2): build and test only. Packing, -Full
+    and the other suites follow in WP1.
 
     Runs in Windows PowerShell 5.1 and PowerShell 7.
 
@@ -20,7 +20,10 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
 
-    [switch]$SkipTests
+    [switch]$SkipTests,
+
+    # Fail instead of skipping when SQL Server Express is not reachable (test plan section 11.1).
+    [switch]$RequireSql
 )
 
 $ErrorActionPreference = 'Stop'
@@ -73,6 +76,19 @@ if ($SkipTests) {
     # dotnet test runs every target framework of each test project (net48 and net8.0).
     Write-Step 'Test'
     Invoke-Native dotnet @('test', $solution, '--no-build', '--nologo', '-c', $Configuration)
+
+    # T-HOST-01: the x86 VB.NET host app against SQL Server Express (SR_TEST_SQLSERVER, default .\SQLEXPRESS).
+    Write-Step 'Host smoke (x86)'
+    $smoke = Join-Path $root "tests\HostSmoke.VB\bin\$Configuration\net48\HostSmoke.VB.exe"
+    & $smoke $root (Join-Path $root 'TestResults\hostsmoke')
+    switch ($LASTEXITCODE) {
+        0 { }
+        2 {
+            if ($RequireSql) { throw 'Host smoke: SQL Server is not reachable and -RequireSql is set.' }
+            Write-Warning 'Host smoke skipped: SQL Server Express is not reachable (set SR_TEST_SQLSERVER or install it).'
+        }
+        default { throw "Host smoke failed with exit code $LASTEXITCODE." }
+    }
 }
 
 Write-Host ''

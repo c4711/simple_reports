@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phase 0b spike report (implementation plan S2): text, fields, lines and one group.
+     Synthetic: the schema is tests/sql/spike.sql. -->
+<Report xmlns="urn:simplereports:v1" name="OrdersByCustomer" version="1">
+  <Page size="A4" orientation="portrait" margins="15mm 15mm 15mm 20mm"/>
+
+  <Parameters>
+    <Parameter name="MinAmount" type="currency" default="0"/>
+    <Parameter name="Title" type="string" default="Orders by customer"/>
+  </Parameters>
+
+  <Data>
+    <Table name="orders" alias="ord">
+      <Field name="OrderNo" type="number"/>
+      <Field name="CustomerNo" type="number"/>
+      <Field name="OrderDate" type="date"/>
+      <Field name="Amount" type="currency"/>
+      <Field name="Status" type="string"/>
+    </Table>
+    <Table name="customers" alias="cust">
+      <Field name="CustomerNo" type="number"/>
+      <Field name="Name" type="string"/>
+      <Field name="Country" type="string"/>
+    </Table>
+    <Link from="ord.CustomerNo" to="cust.CustomerNo" type="inner"/>
+  </Data>
+
+  <RecordSelection>{ord.Amount} &gt;= {?MinAmount}</RecordSelection>
+
+  <Styles>
+    <Style name="base" font="Arial" size="9pt"/>
+    <Style name="header" basedOn="base" bold="true" size="11pt"/>
+    <Style name="heading" basedOn="base" bold="true"/>
+    <Style name="money" basedOn="base" align="right"/>
+  </Styles>
+
+  <Groups>
+    <Group name="ByCustomer" on="{cust.Name}"/>
+  </Groups>
+  <Sort>
+    <By field="{ord.OrderDate}"/>
+    <By field="{ord.OrderNo}"/>
+  </Sort>
+
+  <Sections>
+    <ReportHeader height="12mm">
+      <Field x="0" y="0" w="120mm" h="7mm" style="header" size="14pt" value="{?Title}"/>
+    </ReportHeader>
+
+    <PageHeader height="16mm">
+      <Text x="0" y="0" w="60mm" h="5mm" style="base">Synthetic order list</Text>
+      <Field x="120mm" y="0" w="55mm" h="5mm" style="base" align="right" value="PrintDate" format="dd.MM.yyyy"/>
+      <Text x="0" y="9mm" w="20mm" h="5mm" style="heading">Order</Text>
+      <Text x="25mm" y="9mm" w="25mm" h="5mm" style="heading">Date</Text>
+      <Text x="55mm" y="9mm" w="30mm" h="5mm" style="heading">Status</Text>
+      <Text x="135mm" y="9mm" w="40mm" h="5mm" style="heading" align="right">Amount</Text>
+      <Line x1="0" y1="14.5mm" x2="175mm" y2="14.5mm" width="0.5pt"/>
+    </PageHeader>
+
+    <GroupHeader group="ByCustomer" height="8mm">
+      <Field x="0" y="2mm" w="90mm" h="5mm" style="heading" value="{cust.Name}"/>
+      <Field x="95mm" y="2mm" w="20mm" h="5mm" style="base" value="{cust.Country}"/>
+      <Field x="120mm" y="2mm" w="55mm" h="5mm" style="base" align="right" value="'Customer ' &amp; {cust.CustomerNo}"/>
+    </GroupHeader>
+
+    <Details height="5mm">
+      <Field x="0" y="0.5mm" w="20mm" h="4.5mm" style="base" value="{ord.OrderNo}" format="0"/>
+      <Field x="25mm" y="0.5mm" w="25mm" h="4.5mm" style="base" value="{ord.OrderDate}" format="dd.MM.yyyy"/>
+      <Field x="55mm" y="0.5mm" w="30mm" h="4.5mm" style="base" value="{ord.Status}"/>
+      <Field x="135mm" y="0.5mm" w="40mm" h="4.5mm" style="money" value="{ord.Amount}" format="#,##0.00"/>
+    </Details>
+
+    <GroupFooter group="ByCustomer" height="4mm">
+      <Line x1="135mm" y1="1mm" x2="175mm" y2="1mm" width="0.5pt" style="dot"/>
+    </GroupFooter>
+
+    <PageFooter height="10mm">
+      <Line x1="0" y1="2mm" x2="175mm" y2="2mm" width="0.5pt"/>
+      <Field x="120mm" y="4mm" w="55mm" h="5mm" style="base" align="right" value="PageNofM"/>
+    </PageFooter>
+
+    <ReportFooter height="10mm">
+      <Text x="0" y="3mm" w="60mm" h="5mm" style="base" italic="true">End of report</Text>
+    </ReportFooter>
+  </Sections>
+</Report>

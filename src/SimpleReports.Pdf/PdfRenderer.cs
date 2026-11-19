@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using PdfSharp.Drawing;
+using PdfSharp.Fonts;
+using PdfSharp.Pdf;
+using SimpleReports.Diagnostics;
+using SimpleReports.PageModel;
+
+namespace SimpleReports.Pdf
+{
+    public sealed class PdfOptions
+    {
+        public PdfOptions(DateTime creationDate)
+        {
+            CreationDate = creationDate;
+        }
+
+        /// <summary>Written as the document's creation and modification date (no clock reads, G5).</summary>
+        public DateTime CreationDate { get; }
+
+        public string? Title { get; set; }
+    }
+
+    /// <summary>
+    /// Draws a Page Model with PDFsharp 6.2.4 (architecture §9.1). Every text line is one show-text
+    /// operation at its Page Model position; nothing is measured here. Output is deterministic (AD23).
+    /// </summary>
+    public static class PdfRenderer
+    {
+        public static void Render(PageModelDocument model, Stream output, PdfOptions options)
+        {
+            if (!string.Equals(model.Version.Split('.')[0], PageModelDocument.CurrentVersion.Split('.')[0], StringComparison.Ordinal))
+                throw new ReportException(new[] { new Diagnostic("SR5010", DiagnosticSeverity.Error, "Unknown Page Model major version " + model.Version + ".", SourceLocation.None) });
+
+            var keys = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (FontEntry font in model.Fonts) keys[font.Id] = ContentFontResolver.Register(font.Path);
+
+            var document = new PdfDocument();
+            string date = "D:" + options.CreationDate.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+            document.Info.Elements.SetString("/CreationDate", date);
+            document.Info.Elements.SetString("/ModDate", date);
+            document.Info.Creator = "SimpleReports";
+            document.Info.Title = options.Title ?? model.Report;
+
+            string id = DocumentId(model);
+            document.Internals.FirstDocumentID = id;
+            document.Internals.SecondDocumentID = id;
+
+            var fonts = new Dictionary<(string, double), XFont>();
+            foreach (Page page in model.Pages)
+            {
+                PdfPage pdfPage = document.AddPage();
+                pdfPage.Width = XUnit.FromPoint(page.Width);
+                pdfPage.Height = XUnit.FromPoint(page.Height);
+                using (XGraphics g = XGraphics.FromPdfPage(pdfPage))
+                {
+                    foreach (PageItem item in page.Items)
+                    {
+                        switch (item)
+                        {
+                            case TextItem text:
+                                DrawText(g, text, keys, fonts);
+                                break;
+                            case LineItem line:
+                                g.DrawLine(Pen(line), line.X1, line.Y1, line.X2, line.Y2);
+                                break;
+                        }
+                    }
+                }
+            }
+
+            byte[] bytes;
+            using (var buffer = new MemoryStream())
+            {
+                document.Save(buffer, false);
+                bytes = buffer.ToArray();
+            }
+            bytes = PdfPostProcessor.MakeDeterministic(bytes);
+            output.Write(bytes, 0, bytes.Length);
+        }
+
+        private static void DrawText(XGraphics g, TextItem text, Dictionary<string, string> keys, Dictionary<(string, double), XFont> fonts)
+        {
+            if (!fonts.TryGetValue((text.Font, text.Size), out XFont? font))
+            {
+                font = new XFont(keys[text.Font], text.Size, XFontStyleEx.Regular, new XPdfFontOptions(PdfFontEncoding.Unicode));
+                fonts.Add((text.Font, text.Size), font);
+            }
+
+            XGraphicsState? state = null;
+            if (text.Clip != null)
+            {
+                state = g.Save();
+                g.IntersectClip(new XRect(text.Clip.X, text.Clip.Y, text.Clip.W, text.Clip.H));
+            }
+            g.DrawString(text.Text, font!, new XSolidBrush(Color(text.Color)), text.X, text.Baseline, XStringFormats.BaseLineLeft);
+            if (state != null) g.Restore(state);
+        }
+
+        private static XPen Pen(LineItem line)
+        {
+            var pen = new XPen(Color(line.Color), line.Width);
+            if (line.Style == "dash") pen.DashStyle = XDashStyle.Dash;
+            else if (line.Style == "dot") pen.DashStyle = XDashStyle.Dot;
+            return pen;
+        }
+
+        private static XColor Color(string rgb)
+        {
+            int value = int.Parse(rgb.Substring(1, 6), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            return XColor.FromArgb(255, (value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF);
+        }
+
+        /// <summary>The document /ID: a hash of the Page Model, so the same input gives the same file (AD23).</summary>
+        private static string DocumentId(PageModelDocument model)
+        {
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(PageModelJsonWriter.Write(model)));
+                return BitConverter.ToString(hash, 0, 16).Replace("-", "");
+            }
+        }
+    }
+
+    /// <summary>
+    /// AD15: PDFsharp's process-wide font resolver, set once. It is a registry of font files keyed by
+    /// their content hash, so engines with different font folders coexist.
+    /// </summary>
+    internal sealed class ContentFontResolver : IFontResolver
+    {
+        private static readonly ConcurrentDictionary<string, byte[]> Fonts = new ConcurrentDictionary<string, byte[]>(StringComparer.Ordinal);
+        private static readonly ConcurrentDictionary<string, string> KeyByPath = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly object InstallLock = new object();
+        private static ContentFontResolver? _instance;
+
+        public static string Register(string path)
+        {
+            EnsureInstalled();
+            return KeyByPath.GetOrAdd(path, p =>
+            {
+                byte[] data = File.ReadAllBytes(p);
+                string key;
+                using (SHA256 sha = SHA256.Create())
+                    key = "sr" + BitConverter.ToString(sha.ComputeHash(data), 0, 16).Replace("-", "").ToLowerInvariant();
+                Fonts.TryAdd(key, data);
+                return key;
+            });
+        }
+
+        private static void EnsureInstalled()
+        {
+            if (_instance != null) return;
+            lock (InstallLock)
+            {
+                if (_instance != null) return;
+                IFontResolver? current = GlobalFontSettings.FontResolver;
+                if (current != null && !(current is ContentFontResolver))
+                    throw new ReportException(new[]
+                    {
+                        new Diagnostic("SR5020", DiagnosticSeverity.Error,
+                            "Another component has set PDFsharp's global font resolver; SimpleReports needs its own (AD15).", SourceLocation.None),
+                    });
+                var instance = new ContentFontResolver();
+                if (current == null) GlobalFontSettings.FontResolver = instance;
+                _instance = instance;
+            }
+        }
+
+        public FontResolverInfo? ResolveTypeface(string familyName, bool isBold, bool isItalic) =>
+            Fonts.ContainsKey(familyName) ? new FontResolverInfo(familyName) : null;
+
+        public byte[]? GetFont(string faceName) => Fonts.TryGetValue(faceName, out byte[]? data) ? data : null;
+    }
+
+    /// <summary>
+    /// AD23 post-save layer, determinism part: PDFsharp writes random subset tags, random XMP UUIDs
+    /// and a runtime-specific trailer comment, all in uncompressed parts. Same-length replacements keep
+    /// every xref offset valid.
+    /// </summary>
+    internal static class PdfPostProcessor
+    {
+        private static readonly Encoding Latin1 = Encoding.GetEncoding(28591);
+        private static readonly Regex SubsetTag = new Regex(@"(?<=/)[A-Z]{6}(?=\+)", RegexOptions.CultureInvariant);
+        private static readonly Regex Trailer = new Regex(@"% Created with PDFsharp[^\r\n]*", RegexOptions.CultureInvariant);
+        private static readonly Regex Uuid = new Regex(@"uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", RegexOptions.CultureInvariant);
+
+        public static byte[] MakeDeterministic(byte[] pdf)
+        {
+            string s = Latin1.GetString(pdf);
+
+            var tags = new Dictionary<string, string>(StringComparer.Ordinal);
+            s = SubsetTag.Replace(s, m =>
+            {
+                if (!tags.TryGetValue(m.Value, out string? tag))
+                {
+                    int n = tags.Count;
+                    tag = "SR" + (char)('A' + n / 17576 % 26) + (char)('A' + n / 676 % 26) + (char)('A' + n / 26 % 26) + (char)('A' + n % 26);
+                    tags.Add(m.Value, tag);
+                }
+                return tag;
+            });
+
+            s = Trailer.Replace(s, m => "% SimpleReports".PadRight(m.Length));
+
+            string blank = Uuid.Replace(s, "uuid:00000000-0000-0000-0000-000000000000");
+            byte[] hash;
+            using (SHA256 sha = SHA256.Create()) hash = sha.ComputeHash(Latin1.GetBytes(blank));
+            int k = 0;
+            s = Uuid.Replace(s, m =>
+            {
+                string hex = BitConverter.ToString(hash, (k++ % 2) * 16, 16).Replace("-", "").ToLowerInvariant();
+                return "uuid:" + hex.Substring(0, 8) + "-" + hex.Substring(8, 4) + "-" + hex.Substring(12, 4) + "-" + hex.Substring(16, 4) + "-" + hex.Substring(20, 12);
+            });
+
+            byte[] result = Latin1.GetBytes(s);
+            if (result.Length != pdf.Length) throw new InvalidOperationException("The PDF post-processor changed the file length.");
+            return result;
+        }
+    }
+}

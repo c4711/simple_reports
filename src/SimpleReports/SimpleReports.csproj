@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Facade (AD1): ReportEngine and Report, the one package the hosts reference. -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows</TargetFrameworks>
+    <RootNamespace>SimpleReports</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SimpleReports.Core\SimpleReports.Core.csproj" />
+    <ProjectReference Include="..\SimpleReports.Pdf\SimpleReports.Pdf.csproj" />
+    <ProjectReference Include="..\SimpleReports.Data.Sql\SimpleReports.Data.Sql.csproj" />
+    <ProjectReference Include="..\SimpleReports.Data.SqlServer\SimpleReports.Data.SqlServer.csproj" />
+  </ItemGroup>
+</Project>
