@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.2** (2026-11-19) · Based on: [feature_description.md](feature_description.md) v1.4
+Status: **Draft v1.3** (2026-11-19) · Based on: [feature_description.md](feature_description.md) v1.5
+
+Changes from v1.2:
+- Results of check K14 ([checks/K14_diff.md](checks/K14_diff.md)): `sr diff` reads our runs from the Page Model and matches the reference PDF glyph by glyph; level 2 compares the start of each line and its content without whitespace (**AD35**, §13.3).
 
 Changes from v1.1:
 - Results of check K12 ([checks/K12_hosts.md](checks/K12_hosts.md)): no PDF library in the hosts (AD15 confirmed); three API additions for the host call sites (**AD34**, §10).
@@ -338,7 +341,7 @@ Conditional section properties (`suppress`, `newPageBefore/After`, `resetPageNum
 
 - **Font resolution** (`IFontSource`): family + bold/italic → font file, from the configured folder, then `%WINDIR%\Fonts`, then the Liberation fonts in `/fonts` for tests (§6 of the spec). Test runs configure `/fonts` as the only font folder, so results do not depend on the fonts installed on the machine. The result carries a stable font id (`family|style|file hash`). A missing font yields a warning naming the fallback (`SR4001`).
 - **TrueType reader**: reads `head`, `hhea`, `hmtx`, `cmap` (format 4 and 12), `OS/2`, `name`, and `post` from TTF/TTC. Advance widths only, no kerning, no shaping (Latin text). Metrics are cached per font id in an immutable, thread-safe cache.
-- **Line breaking**: break on spaces and after hyphens; words longer than the box break at character level; `maxLines` truncates; `canGrow` increases height. Positions are computed in font units and converted to pt with `double`, then rounded to 0.01 pt in the Page Model. Justified lines are emitted as one item per word at its final x (AD17); the last line of a paragraph is not justified.
+- **Line breaking**: break on spaces and after hyphens; words longer than the box break at character level; `maxLines` truncates; `canGrow` increases height. **K14:** Crystal also wraps a text that is wider than its box when `canGrow` is off (seen at 12 and 14 pt); how far the extra lines print (clipped at the box height or not) is settled with a Crystal-generated case in WP6. Positions are computed in font units and converted to pt with `double`, then rounded to 0.01 pt in the Page Model. Justified lines are emitted as one item per word at its final x (AD17); the last line of a paragraph is not justified.
 - **Widths (confirmed by K2):** Crystal's layout widths equal the unhinted TrueType widths within ±0.35 pt for all corpus fonts and sizes, so no correction factor is needed.
 - **AD25 – Line height like GDI at 600 dpi.** The distance between the lines of a text element is GDI's `tmHeight + tmExternalLeading` at 600 dpi, which matches Crystal's line pitch within about 0.05 pt (K2). Core computes it from the font file:
   - pixel size `ppem = round(size · 600 / 72)`;
@@ -551,7 +554,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 
 ### 13.3 Compare
 
-`sr diff a.pdf b.pdf` extracts text runs with PdfPig, aligns pages and runs (by text, then nearest position), and computes the three levels of §8.3 of the spec. A **text run is one line of a text object**: letters grouped by baseline and by the gap to the neighbouring object; compared are the start position according to the alignment and the content with normalised whitespace (the "Microsoft Print to PDF" output sometimes misplaces spaces, K2). Output: JSON and a self-contained HTML report. Batch mode over a folder writes a summary table.
+**AD35 – `sr diff <reference.pdf> <ours>` compares a Crystal PDF with our Page Model (K14).** Our runs come from the Page Model (the companion JSON of our PDF, or `sr` renders it), because a PDF alone cannot separate text objects that share a baseline (one host report has 42 such gaps). A **text run is one line of a text object**. For each run, longest first, the matcher searches the reference PDF's glyphs (PdfPig, sorted by x per baseline) within 1 line of the expected baseline for an unused glyph sequence with the same content, **whitespace removed** (the "Microsoft Print to PDF" output misplaces spaces). It reports PASS, MOVED or MISSING, plus left-over glyphs as extra text. Level 2 compares the **start of the first glyph** with the run's start x for every alignment: Crystal places the line start with unhinted widths, while the printed centre and right edge drift with the printer's hinting (K2, K14). Output: JSON and a self-contained HTML report. Batch mode over a folder writes a summary table.
 
 ---
 
@@ -630,6 +633,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD32 | Report options `convertOtherNullsToDefault` and `caseInsensitiveStrings` in `CrystalSemantics`; Date-Time to Date as the stored type of each field in `<Data>` (spec Q31, revised after K10) | Change null handling and string comparison in 16 and 18 host reports; 42 host reports store Date fields over `datetime` columns (K7, K10) |
 | AD33 | Selection pushed as Crystal pushes it, in the database's semantics, and always re-evaluated in memory; replaces AD7 (K10) | Reproduces Crystal's rows in all 63 × 4 K10 runs, including the effects of a case-sensitive report on a case-insensitive database and of "convert null to default" |
 | AD34 | Host API additions from K12: `SetData` also accepts a DataTable named like a table alias with plain column names (as Crystal's `SetDataSource`); `Print()` without a printer shows the print dialog; `ShowPreview(allowPrint)` | Every Crystal call site in the three hosts maps to the API; these three were the only gaps |
+| AD35 | `sr diff` takes our runs from the Page Model and matches the reference PDF glyph by glyph; level 2 compares line starts and content without whitespace (K14) | Runs cannot be recovered from a PDF; printed line ends drift, line starts do not |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
 ## 16. Risks and spike checks (phase 0)

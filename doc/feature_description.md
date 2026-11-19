@@ -1,6 +1,9 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.4** (2026-11-19) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.5** (2026-11-19) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.4:
+- Results of check K14 ([checks/K14_diff.md](checks/K14_diff.md)): level 2 compares the start of each line and its content without whitespace; our runs come from the Page Model (§8.3).
 
 Changes from v1.3:
 - Results of check K12 ([checks/K12_hosts.md](checks/K12_hosts.md)): the hosts use no PDF library; all Crystal call sites map to the API; H1 corrected (one host binds an in-memory journal); §17 mapping extended.
@@ -504,7 +507,7 @@ These requirements are the reason the project exists and have the same priority 
   - A snapshot contains only the tables and columns the report uses, named like the report's table aliases, with each column's SQL type (so `date` and `datetime` can be told apart), and the parameter values.
 - `sr diff` compares on three levels:
   1. **Structural**: page count, and the sequence of pages and sections. Must match exactly.
-  2. **Text with positions**: text runs extracted with PdfPig (MIT). A **text run is one line of a text object**: its start position according to its alignment (left edge, center or right edge) and its content with normalised whitespace. Glyph and word positions inside a line are not compared, because Crystal's printed glyph positions vary with the printer (K2). Must pass within 2 pt horizontally and 1 line vertically, for ≥ 90 % of text runs (Q14). **This is the primary metric.**
+  2. **Text with positions**: our text runs come from the Page Model; the reference PDF's glyphs are extracted with PdfPig (MIT) and matched to them (K14). A **text run is one line of a text object**: its **start position (first glyph)**, which our layout computes for each alignment, and its content **with whitespace removed**. Glyph and word positions inside a line are not compared, because Crystal's printed glyph positions vary with the printer (K2). Must pass within 2 pt horizontally and 1 line vertically, for ≥ 90 % of text runs (Q14). **This is the primary metric.**
   3. **Pixel**: both PDFs are rasterized (e.g. PDFtoImage/PDFium, MIT, dev-only) and a diff image and score are produced. Informational only.
 - Output: an HTML or JSON diff report per report and page, with a pass or fail summary. It can be batch-run over the whole corpus.
 

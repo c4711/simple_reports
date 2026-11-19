@@ -215,7 +215,7 @@ Results are tracked over time; a regression > 20 % against the last release fail
 | T-CB-01 | `inventory` on the corpus reproduces the spec §12 figures (± changes in the corpus). Local only. |
 | T-CB-02 | `extract` on every corpus report finishes without exceptions; every output validates or reports only SR2201 untranslated formulas and listed approximations in `conversion.json`. Local only. |
 | T-CB-03 | Extractor unit tests on synthetic `.rpt`-free inputs: twips → pt, condition-formula slots read by index, link and join type mapping. |
-| T-CB-04 | `sr diff` self-test: a PDF against itself scores 100 %; a PDF with a known 3 pt shift fails level 2; page-count mismatch fails level 1; runs are lines of text objects, compared by start position per alignment and by content with normalised whitespace (spec §8.3). |
+| T-CB-04 | `sr diff` self-test (K14): runs built from a reference PDF score 100 % against it; injected errors (1.5 pt shift passes, 3 pt shift and a move by 1.5 lines fail, a changed letter is missing) are detected exactly; page-count mismatch fails level 1; runs are lines of text objects, compared by the start of the first glyph and by content without whitespace (spec §8.3, AD35). |
 
 ---
 
@@ -228,7 +228,7 @@ Runs **locally only** on the dev PC with the Crystal runtime. Nothing from it is
 3. **Candidate.** `sr render` renders the converted `report.xml` with the same snapshot, parameters, culture and `--now`.
 4. **Diff.** `sr diff` in batch mode:
    - Level 1 structural: page count and section sequence **must match exactly**.
-   - Level 2 text with positions: **≥ 90 % of text runs within 2 pt horizontally and 1 line vertically**, and 100 % of text runs present with equal content. A text run is one line of a text object; its start position is compared according to its alignment (spec §8.3).
+   - Level 2 text with positions: **≥ 90 % of text runs within 2 pt horizontally and 1 line vertically**, and 100 % of text runs present with equal content. A text run is one line of a text object; the start of its first glyph is compared, for every alignment (spec §8.3, K14).
    - Line breaks of growing text that differ from Crystal (architecture AD26) are listed separately in the report, so they can be told apart from real errors.
    - Level 3 pixel: informational.
 5. **Report.** HTML summary per report with a pass/fail list, stored in `local/parity/<date>/`.
