@@ -1,0 +1,4 @@
+<Project>
+  <!-- Spikes are throw-away prototypes with their own settings and package versions.
+       This empty file stops MSBuild from importing the repository-wide file of the same name. -->
+</Project>

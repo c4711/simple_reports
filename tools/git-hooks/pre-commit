@@ -1,0 +1,5 @@
+#!/bin/sh
+# Blocks commits that contain corpus material (test plan section 10, risk RK12).
+# Installed by build.ps1 through `git config core.hooksPath tools/git-hooks`.
+root="$(git rev-parse --show-toplevel)" || exit 1
+exec powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$root/tools/check-corpus.ps1" -Staged

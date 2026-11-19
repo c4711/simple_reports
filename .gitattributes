@@ -1,0 +1,2 @@
+# Git hooks run under Git for Windows' sh and need LF line endings.
+tools/git-hooks/* text eol=lf
