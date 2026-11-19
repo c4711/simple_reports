@@ -1,0 +1,66 @@
+# K10 selection cases. id <TAB> Crystal record selection formula <TAB> T-SQL WHERE as the planned translator would write it
+# Placeholders: {s} {n} {i} {c} {b} column expressions (ISNULL(...) when "convert null to default" is on), {d} {dt} date columns,
+# {CS} collation clause for string comparisons (" COLLATE Latin1_General_CS_AS" when case-insensitive comparison is off).
+s01	{T.s} = "abc"	{s}{CS} = N'abc'
+s02	{T.s} <> "abc"	{s}{CS} <> N'abc'
+s03	{T.s} startswith "ab"	{s}{CS} LIKE N'ab%'
+s04	{T.s} startswith "a%"	{s}{CS} LIKE N'a[%]%'
+s05	{T.s} like "a?b"	{s}{CS} LIKE N'a_b'
+s06	{T.s} like "*ller"	{s}{CS} LIKE N'%ller'
+s07	{T.s} in ["abc", "Müller"]	{s}{CS} IN (N'abc', N'Müller')
+s08	{T.s} = "Müller"	{s}{CS} = N'Müller'
+s09	{T.s} = "Strasse"	{s}{CS} = N'Strasse'
+s10	{T.s} = ""	{s}{CS} = N''
+s11	{T.s} > "M"	{s}{CS} > N'M'
+s12	{T.s} in "a" to "m"	{s}{CS} BETWEEN N'a' AND N'm'
+s13	IsNull({T.s})	[s] IS NULL
+s14	not IsNull({T.s}) and {T.s} <> ""	[s] IS NOT NULL AND {s}{CS} <> N''
+s15	not ({T.s} = "abc")	NOT ({s}{CS} = N'abc')
+s16	{T.s} = "abc" or IsNull({T.s})	{s}{CS} = N'abc' OR [s] IS NULL
+s17	Len({T.s}) > 3	LEN({s}) > 3
+s18	Len({T.s}) > 3	LEN({s} + N'.') - 1 > 3
+s19	Trim({T.s}) = "abc"	LTRIM(RTRIM({s})){CS} = N'abc'
+s20	{T.s} = "e"	{s}{CS} = N'e'
+s21	{T.s} = "é"	{s}{CS} = N'é'
+s22	{T.s} = "ss"	{s}{CS} = N'ss'
+s23	{T.s} startswith "M"	{s}{CS} LIKE N'M%'
+s24	{T.s} like "a*"	{s}{CS} LIKE N'a%'
+s25	{T.s} <= "abc"	{s}{CS} <= N'abc'
+n01	{T.n} = 1.5	{n} = 1.5
+n02	{T.n} > 0	{n} > 0
+n03	{T.n} in 1 to 10	{n} BETWEEN 1 AND 10
+n04	Round({T.n}, 2) = 1.01	ROUND({n}, 2) = 1.01
+n05	{T.n} <> 0	{n} <> 0
+n06	not ({T.n} > 0)	NOT ({n} > 0)
+n07	{T.i} in [1, 2, 3]	{i} IN (1, 2, 3)
+n08	{T.c} >= 1.5	{c} >= 1.5
+n09	{T.c} = 1.005	{c} = 1.005
+n10	{T.n} = 1.005	{n} = 1.005
+n11	{T.i} \ 2 = 1	-
+n12	Remainder({T.i}, 2) = 1	{i} % 2 = 1
+n13	{T.n} * 2 > 3	{n} * 2 > 3
+b01	{T.b} = true	{b} = 1
+b02	not {T.b}	{b} = 0
+b03	{T.b}	{b} = 1
+b04	{T.b} <> true	{b} <> 1
+d01	{T.d} = Date(2026, 1, 31)	[d] >= '2026-01-31' AND [d] < '2026-02-01'
+d02	{T.d} < Date(2026, 1, 31)	[d] < '2026-01-31'
+d03	{T.d} in Date(2026, 1, 1) to Date(2026, 1, 31)	[d] >= '2026-01-01' AND [d] < '2026-02-01'
+d04	{T.dt} = DateTime(2026, 1, 31, 12, 0, 0)	[dt] = '2026-01-31T12:00:00'
+d05	Year({T.d}) = 2026	YEAR([d]) = 2026
+d06	{T.d} >= DateTime(2026, 1, 31, 0, 0, 0)	[d] >= '2026-01-31T00:00:00'
+d07	IsNull({T.d})	[d] IS NULL
+d08	{T.dt} = Date(2026, 1, 31)	[dt] >= '2026-01-31T00:00:00' AND [dt] < '2026-02-01T00:00:00'
+d09	{T.d} > Date(2026, 1, 31)	[d] >= '2026-02-01'
+d10	{T.d} <= Date(2026, 1, 31)	[d] < '2026-02-01'
+d11	{T.d} in DateTime(2026, 1, 31, 0, 0, 0) to DateTime(2026, 1, 31, 12, 0, 0)	[d] BETWEEN '2026-01-31T00:00:00' AND '2026-01-31T12:00:00'
+x01	{T.s} = "abc" and {T.n} > 0	{s}{CS} = N'abc' AND {n} > 0
+x02	{T.s} startswith "M" or {T.n} < 0	{s}{CS} LIKE N'M%' OR {n} < 0
+x03	not IsNull({T.n}) and {T.n} > 0 or {T.i} = 2	[n] IS NOT NULL AND {n} > 0 OR {i} = 2
+x04	{T.n} > 0 or {T.i} = 2	{n} > 0 OR {i} = 2
+x05	{T.i} = 2 or {T.n} > 0	{i} = 2 OR {n} > 0
+s16b	{T.s} = "abc" or IsNull({T.s})	{s}{CS} = N'abc' OR ([s] IS NULL AND [s] IS NOT NULL)
+x05b	{T.i} = 2 or {T.n} > 0	{i} = 2 OR ({n} > 0 AND [i] IS NOT NULL)
+s26	{T.s} startswith "a_"	{s}{CS} LIKE N'a[_]%'
+s27	{T.s} = "Straße"	{s}{CS} = N'Straße'
+s28	{T.s} like "*b"	{s}{CS} LIKE N'%b'

@@ -1,11 +1,14 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.2** (2026-11-18) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.3** (2026-11-19) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.2:
+- Results of check K10 ([checks/K10_pushdown.md](checks/K10_pushdown.md)): record selection on SQL Server gives exactly Crystal's rows, including Crystal's database-dependent effects (§5); "Convert Date-Time to Date" is carried as the stored type of each field, not as a report option (Q31 revised, §3.6, §5).
 
 Changes from v1.1:
 - Q30–Q35 decided as recommended:
   - new layout properties `printAtBottomOfPage`, area `keepTogether` and group `keepTogether` (§3.3);
-  - report options `dateTimeAsDate`, `convertOtherNullsToDefault` and `caseInsensitiveStrings` (§3.6);
+  - report options `convertOtherNullsToDefault` and `caseInsensitiveStrings` (§3.6; `dateTimeAsDate` replaced by per-field types after K10);
   - Crystal's default formats are pinned by K8 and written explicitly by the converter;
   - embedded fields in `Text`, `justify` and multi-column Details are dropped (Q10 and Q22 updated);
   - "Advance" links are settled in K15;
@@ -326,11 +329,11 @@ Crystal's evaluation-time model (`WhilePrintingRecords`, global and shared varia
 - **Culture** (Q26): the default is the host process's current culture, which matches Crystal's use of the Windows regional settings. It can be overridden per report (`culture="de-DE"`) and per render call. The CLI and tests always set it explicitly, for determinism.
 - Null handling: `nullText` per field, plus the report-wide options "convert null to default" and "convert other nulls to default" (as in Crystal, Q31).
 - **Report options with semantic effect (Q31)**, written by the converter from each report:
-  - `dateTimeAsDate` (Crystal: "Convert Date-Time Field: To Date", 42 host reports): `datetime` columns are typed as Date;
   - `convertOtherNullsToDefault` (16 host reports);
-  - `caseInsensitiveStrings` (Crystal: "Database Server is Case-Insensitive", 18 host reports): string comparison in record selection ignores case.
+  - `caseInsensitiveStrings` (Crystal: "Database Server is Case-Insensitive", 18 host reports): string comparison in formulas and record selection ignores case.
 
-  Their exact semantics are pinned by conformance cases (K8); K10 checks case-insensitive filters against the SQL Server collation.
+  Their semantics are pinned by conformance cases (K8, K10).
+- **Date-Time to Date (Q31, revised after K10):** Crystal's option "Convert Date-Time Field: To Date" (42 host reports) takes effect when Crystal maps the database fields, and the report stores the result as each field's type. The converter therefore copies the **stored type of each field** (Date or DateTime) into `<Data>`; a `datetime` column bound to a Date field loses its time. There is no report option for it.
 - **Explicit formats (Q32):** the converter writes an explicit format for every field, including fields that use Crystal's "system default" format; K8 pins those defaults. Only `ToText` without a format argument uses an engine default.
 - Boolean format options: True/False, Yes/No, Y/N, 1/0, or custom.
 - Default formats (fields without an explicit format, and `ToText` without a format argument) follow **Crystal's defaults**. The conformance suite (§4) pins them down.
@@ -649,7 +652,7 @@ The second pass dumps the complete report model of every report through Crystal'
 | Q29 | Migration and coexistence | Per-report switch through a small helper in each host; delivery as NuGet packages from a local feed until the first public release; acceptance per report by the Q14 diff plus a human sign-off (§17). |
 
 | Q30 | Layout properties used by host reports but missing in §3.3 (K7) | **MVP:** `printAtBottomOfPage` on sections (10 host reports), `keepTogether` on areas (27) and on groups (4) (§3.3). |
-| Q31 | Report options with semantic effect (K7) | Report-level options `dateTimeAsDate` (42 host reports), `convertOtherNullsToDefault` (16) and `caseInsensitiveStrings` (18), written by the converter; semantics pinned by K8, case-insensitive pushdown checked in K10 (§3.6). |
+| Q31 | Report options with semantic effect (K7) | Report-level options `convertOtherNullsToDefault` (16 host reports) and `caseInsensitiveStrings` (18), written by the converter; semantics pinned by K8 and K10. **Revised after K10:** "Date-Time to Date" (42) is carried as each field's stored type in `<Data>`, not as an option (§3.6). |
 | Q32 | Crystal's "system default" formats (43 host reports) | K8 pins the defaults for Number, Currency and Date in de-DE; the converter writes an explicit format for every field (§3.6). |
 | Q33 | Planned features without use (K7) | **Dropped:** embedded fields in `Text` and the `{{` escape (0 reports), `justify` (0 host, 1 corpus report), multi-column Details (0, Q10) together with the column cursor. |
 | Q34 | Link type "Advance" (1 host, 43 corpus reports): RAS reports `Advance`, the engine API `Equal` | Settled in K15 with Crystal's generated SQL; until then converted as an inner join and listed in the conversion log. |
@@ -800,7 +803,7 @@ The formula-to-`WHERE` translator (~300–500 LOC) is needed in both. B costs ro
 - The structured model of tables, links and typed fields is the only way a report gets data. The engine generates parameterized T-SQL `SELECT` statements from it.
 - No raw SQL in report files, and therefore no trusted-folder concept.
 - If a future report needs SQL the model cannot express (aggregation, `UNION`, procedure logic), the answer is a **database view**, which the report reads like a table.
-- SQL → formula type mapping (`datetime` → DateTime, or Date with `dateTimeAsDate` (Q31), `date` → Date, `bit` → Boolean, `int`/`float`/`decimal` → Number, `money` → Currency, `(n)varchar` → String) is part of the XSD and the architecture.
+- SQL → formula type mapping (`datetime` → DateTime, or Date when the field's stored Crystal type is Date (Q31), `date` → Date, `bit` → Boolean, `int`/`float`/`decimal` → Number, `money` → Currency, `(n)varchar` → String) is part of the XSD and the architecture.
 - Consequences for the rest of this document: `<Query>` in §3.2, §5 and §15 has been replaced by the structured model, and the field references in the §3.2 sketch follow Q22.
 
 **Q24 – Subreports: packaging, data retrieval and layout**

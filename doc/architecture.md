@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.0** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.2
+Status: **Draft v1.1** (2026-11-19) · Based on: [feature_description.md](feature_description.md) v1.3
+
+Changes from v1.0:
+- Results of check K10 ([checks/K10_pushdown.md](checks/K10_pushdown.md)): **AD33** – the selection is pushed as Crystal pushes it, in the database's own semantics, and always re-evaluated in memory; this replaces AD7 and the "applied in one place" rule of AD12 (§6.3, §7.3). Strings lose trailing blanks on read; DateTime has second resolution. AD32 revised: Date-Time to Date is a per-field type.
 
 Changes from v0.9:
 - Results of check K8 ([checks/K8_semantics.md](checks/K8_semantics.md)): the rules of `CrystalSemantics` (§5.2) are measured; AD29 rounding confirmed by Crystal; `ToText` number pictures need an own formatter.
@@ -185,7 +188,7 @@ A (sub)report has exactly one flat row set. Its columns are named `alias.field` 
 
 - **Lexer**: hand-written, case-insensitive keywords, both string quote styles, `#date#` literals, `//` comments, `{…}` references (`{alias.field}`, `{@f}`, `{?p}`, `{#rt}`).
 - **Parser**: recursive descent with precedence climbing; produces an AST with source spans. Statement sequences (`;`) evaluate to the last value. `If/Then/Else`, `Select/Case/Default`, `IIf`, `In`, `To` ranges, `Like`, `StartsWith`.
-- **Binder**: resolves references to column indices, formulas, parameters, summaries, running totals and special fields; infers and checks types (number = `double`, currency = `decimal`, string, date, time, datetime, boolean, plus range for `To`). With the report option `dateTimeAsDate` (spec Q31), `datetime` columns are bound as date (**AD32**). Formula-to-formula references are ordered topologically; cycles are an error.
+- **Binder**: resolves references to column indices, formulas, parameters, summaries, running totals and special fields; infers and checks types (number = `double`, currency = `decimal`, string, date, time, datetime, boolean, plus range for `To`). A `datetime` column whose field is stored as Date in `<Data>` (spec Q31) is bound as date (**AD32**). Formula-to-formula references are ordered topologically; cycles are an error.
 - **Dependency flags** per bound formula: uses `PageNumber`/`TotalPageCount`, uses `Previous`/`Next`, uses running totals, uses only data fields and parameters. These drive where it may be evaluated (data phase vs. layout phase) and whether a second layout pass is needed (§8.4).
 - **Implicit summaries (AD20)**: the compiler finds every summary call in the formulas (`Sum`, `Count`, `Average`, `Minimum`, `Maximum` with a field and optionally a group, e.g. `Sum({inv.Amount}, {cust.Name})`) and registers it as an implicit summary. It is computed in the data phase together with the declared `<Summaries>`; identical calls share one summary. A summary over a formula that can only be evaluated during layout (running totals, `Previous`/`Next`, page numbers) is a validation error, as in Crystal.
 
@@ -264,7 +267,8 @@ Providers: `ReportConnection` (Data.SqlServer), `InMemoryDataProvider` (host `Se
 
 ### 6.3 Data phase
 
-1. **Split the selection** (built-in or the host's `RecordSelection` override, H4) into top-level `And` conjuncts. Each conjunct is either *pushable* (Core can express it in the filter model, AD13) or *residual*. The provider reports back which filters it applied (`FetchResult.AppliedFilters`, AD12); the engine evaluates all other conjuncts in memory. A conjunct is only ever applied in one place.
+1. **Push and re-check the selection (AD33, K10).** Core translates the selection (built-in or the host's `RecordSelection` override, H4) into the filter model **the way Crystal pushes it**: field-vs-value comparisons, ranges, lists, `startswith`/`like`, `IsNull`, booleans, `And`/`Or`/`Not`, Date comparisons on DateTime columns as day ranges, DateTime values with second resolution. Function calls and arithmetic are not pushed. The provider writes the filters **in the database's own semantics** (its collation, SQL `NULL`, no `ISNULL`, values as parameters). After the fetch, the engine **always evaluates the whole selection in memory** with `CrystalSemantics`. The result is the intersection of both, which is exactly what Crystal prints, including its database-dependent effects (K10: a case-sensitive report on a case-insensitive database loses rows under `<>`; with "convert null to default", rows with nulls are dropped by the pushed WHERE). Providers that push nothing return the formula's rows. `FetchResult.AppliedFilters` (AD12) is kept for diagnostics only.
+   - **On read**, string values lose their trailing blanks and DateTime values are kept at second resolution, as in Crystal (K8, K10).
 2. **Sort**: group keys first, then record sort (§3.5). The keys are offered to the provider (`DataRequest.Sort`; SQL providers push them as `ORDER BY` when all keys are plain fields). The engine **always** sorts in memory afterwards, with a stable sort using `CrystalSemantics` comparison (AD6).
 3. **Group tree**: one pass builds group boundaries ("on any change") for all levels.
 4. **Group summaries** (`sum`, `count`, `avg`, `min`, `max`) are computed in the same pass so group headers can show them. This includes the implicit summaries from formulas (AD20).
@@ -304,7 +308,7 @@ Immutable. Factories `ReportConnection.SqlServer(server, database)` and `FromCon
 
 Core decides which selection conjuncts become filters (AD13). The translator in Data.Sql only maps the filter model to SQL: `Compare` → comparison, `In` → `IN (…)`, `Range` → a `>=`/`<=` pair, `StartsWith` → `LIKE @p + '%'` with escaped wildcards (syntax from the dialect), `IsNull` → `IS NULL`, and `And`/`Or`/`Not` as such. A provider may decline any filter by leaving it out of `AppliedFilters`.
 
-**Null semantics.** Crystal drops a record when the selection evaluates to null; SQL drops it when the predicate is unknown. These agree for comparisons combined with `And`/`Or`, but not under `Not`. **AD7:** Core offers `Not` only over `IsNull` or over a field declared non-nullable; otherwise the conjunct stays residual. The rule lives in Core, so no provider can get it wrong. The translation is tested by running each case both pushed and in memory against the same SQL Server data (test plan §4.5).
+**Null semantics (revised by AD33, K10).** Crystal pushes `Not` (as the negated comparison) and every comparison in plain SQL semantics, and then re-checks the formula in memory. The engine does the same, so null handling needs no special rule in the translator: rows dropped by SQL's three-valued logic are dropped in Crystal too, and rows the formula rejects are removed by the re-check. AD7 is superseded. The translation is tested against Crystal's own record selection on the same SQL Server data (test plan T-SQL-03).
 
 ### 7.4 Subreport data (Q24)
 
@@ -594,12 +598,12 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD4 | Formulas compiled to closure trees, no IL emit | netstandard2.0, security, sufficient speed |
 | AD5 | Minimal JSON reader on netstandard2.0 | Core has no package dependencies |
 | AD6 | Always stable-sort in memory after SQL `ORDER BY` | Removes collation-related parity bugs at negligible cost |
-| AD7 | `Not` pushed to SQL only when null-safe | Crystal and SQL null semantics differ under negation |
+| AD7 | ~~`Not` pushed to SQL only when null-safe~~ **Superseded by AD33** (K10) | Crystal pushes `Not` itself; the in-memory re-check gives Crystal's rows |
 | AD8 | Third layout pass maximum, then warning | Page-count-dependent layouts may not converge |
 | AD9 | Compiled definitions cached per path and last-write time | Hosts load the same reports repeatedly; reports change on disk during migration |
 | AD10 | `ReportEngine` takes `IDataProvider`; `ReportConnection` implements it | Other data sources need no change to the public API; VB host code stays `New ReportEngine(connection)` |
 | AD11 | Shared SQL layer `Data.Sql` plus one dialect per database | Join tree, selection translation and null-safety are written and tested once |
-| AD12 | `Fetch` returns `FetchResult` with the applied filters | Providers may push all, some or none of the selection without wrong results |
+| AD12 | `Fetch` returns `FetchResult` with the applied filters; **since AD33 for diagnostics only**, because the whole selection is re-evaluated in memory | Providers may push all, some or none of the selection without wrong results |
 | AD13 | Public filter model for providers; formula tree stays internal; parameters resolved before fetch (AQ1) | Formula engine free to change; null semantics decided once in Core |
 | AD14 | Orchestration in Core (`ReportProcessor`); facade only adds outputs and the VB API (AQ2) | One implementation for hosts, CLI and tests |
 | AD15 | One process-wide, content-addressed PDFsharp font resolver (AQ3) | PDFsharp 6 only offers a static resolver; engines with different font folders must coexist |
@@ -618,7 +622,8 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD29 | Core formats `double` values by converting them to `decimal` first; no `double.ToString` (K9) | .NET's `double` formatting differs between net48 and net8+; `decimal` formatting is identical and equals net48's output |
 | AD30 | No `char.GetUnicodeCategory`-based classification in output paths; explicit character sets (K9) | The runtimes' Unicode tables differ (soft hyphen, §, ª, …) |
 | AD31 | Area and group `keepTogether`, `printAtBottomOfPage` in the paginator, each pinned by a Crystal case (spec Q30) | Used by 27, 4 and 10 host reports (K7) |
-| AD32 | Report options `dateTimeAsDate`, `convertOtherNullsToDefault`, `caseInsensitiveStrings` in the binder and `CrystalSemantics` (spec Q31) | Change types, null handling and string comparison in 42, 16 and 18 host reports (K7) |
+| AD32 | Report options `convertOtherNullsToDefault` and `caseInsensitiveStrings` in `CrystalSemantics`; Date-Time to Date as the stored type of each field in `<Data>` (spec Q31, revised after K10) | Change null handling and string comparison in 16 and 18 host reports; 42 host reports store Date fields over `datetime` columns (K7, K10) |
+| AD33 | Selection pushed as Crystal pushes it, in the database's semantics, and always re-evaluated in memory; replaces AD7 (K10) | Reproduces Crystal's rows in all 63 × 4 K10 runs, including the effects of a case-sensitive report on a case-insensitive database and of "convert null to default" |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
 ## 16. Risks and spike checks (phase 0)
