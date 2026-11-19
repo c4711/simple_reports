@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.1** (2026-11-19) · Based on: [feature_description.md](feature_description.md) v1.3
+Status: **Draft v1.2** (2026-11-19) · Based on: [feature_description.md](feature_description.md) v1.4
+
+Changes from v1.1:
+- Results of check K12 ([checks/K12_hosts.md](checks/K12_hosts.md)): no PDF library in the hosts (AD15 confirmed); three API additions for the host call sites (**AD34**, §10).
 
 Changes from v1.0:
 - Results of check K10 ([checks/K10_pushdown.md](checks/K10_pushdown.md)): **AD33** – the selection is pushed as Crystal pushes it, in the database's own semantics, and always re-evaluated in memory; this replaces AD7 and the "applied in one place" rule of AD12 (§6.3, §7.3). Strings lose trailing blanks on read; DateTime has second resolution. AD32 revised: Date-Time to Date is a per-field type.
@@ -464,7 +467,7 @@ public sealed class Report                           // one thread at a time
     public void SetParameter(int index, object value);           // H5
     public string RecordSelection { get; set; }                  // H4; "" = none; null = report's own
     public void ReplaceTable(string oldName, string newName);    // H6
-    public void SetData(DataTable table);                        // AD3
+    public void SetData(DataTable table);                        // AD3; AD34: also TableName = alias with plain column names
     public void SetSubreportData(string subreport, DataTable table);
     public CultureInfo Culture { get; set; }                     // default: CurrentCulture (Q26)
     public DateTime? Now { get; set; }                           // PrintDate override (C4)
@@ -473,7 +476,9 @@ public sealed class Report                           // one thread at a time
     public void RenderPdf(Stream stream);
     public RenderResult TryRenderPdf(string path);               // Q28, never throws for report errors
     public void Print(string printerName);                       // + overload with copies/duplex
+    public void Print();                                         // AD34: Windows print dialog, like the Crystal viewer's print button
     public void ShowPreview();                                   // + overload with owner window
+    public void ShowPreview(bool allowPrint);                    // AD34: print button shown or hidden
     public Diagnostic[] Diagnostics { get; }                     // diagnostics of the last call (AD21)
 }
 ```
@@ -624,6 +629,7 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD31 | Area and group `keepTogether`, `printAtBottomOfPage` in the paginator, each pinned by a Crystal case (spec Q30) | Used by 27, 4 and 10 host reports (K7) |
 | AD32 | Report options `convertOtherNullsToDefault` and `caseInsensitiveStrings` in `CrystalSemantics`; Date-Time to Date as the stored type of each field in `<Data>` (spec Q31, revised after K10) | Change null handling and string comparison in 16 and 18 host reports; 42 host reports store Date fields over `datetime` columns (K7, K10) |
 | AD33 | Selection pushed as Crystal pushes it, in the database's semantics, and always re-evaluated in memory; replaces AD7 (K10) | Reproduces Crystal's rows in all 63 × 4 K10 runs, including the effects of a case-sensitive report on a case-insensitive database and of "convert null to default" |
+| AD34 | Host API additions from K12: `SetData` also accepts a DataTable named like a table alias with plain column names (as Crystal's `SetDataSource`); `Print()` without a printer shows the print dialog; `ShowPreview(allowPrint)` | Every Crystal call site in the three hosts maps to the API; these three were the only gaps |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
 ## 16. Risks and spike checks (phase 0)

@@ -44,7 +44,7 @@ Order: the checks in group A can change the design and run first. Group B confir
 | **K9** ✅ | Does `UseNls` make net8 formatting and string order identical to net48 (AD18)? **Done 2026-11-18:** culture data, dates, `decimal`, parsing, casing and string order identical on net48 x86, net8 and net10 with NLS (ICU differs widely); `double` formatting differs by runtime, not by culture data → Core formats doubles through `decimal` (AD29); no runtime Unicode category tables in output paths (AD30) ([report](checks/K9_culture.md)). | Format and sort 1,000 synthetic values in de-DE and en-US on net48 and net8 with `UseNls` | Identical output | Own format tables for the affected cases | 0.5 |
 | **K10** ✅ | Does WHERE pushdown give the same rows as in-memory filtering on SQL Server (AD7, AD13)? **Done 2026-11-19:** no in general, and Crystal itself does not do that either. Crystal pushes the selection in SQL Server's semantics and re-checks it in memory; the same rule (AD33, replaces AD7) reproduces Crystal's rows in all 63 cases × 4 option sets. "Date-Time to Date" is a stored field type (Q31 revised) ([report](checks/K10_pushdown.md)). | Synthetic schema on SQL Server Express; 30 selection cases incl. nulls, collation, `StartsWith`; compare pushed vs. in-memory | Identical rows in all cases | Offer fewer filter kinds; keep the affected ones residual | 1 |
 | **K11** ✅ | Is the Q25 memory estimate right for production? **Done 2026-11-19:** the local database is as large as production (owner); largest host report estimated at 126 MB, no table near the row limit ([report](checks/K11_rowcounts.md)). | Row counts of the tables used by host reports in production (spec §14 item 1) | Largest host report ≤ 250 MB estimated | Lower the default row limit; typed column storage earlier | 0.5 (owner) |
-| **K12** | Do the host applications reference PDFsharp, and can the helper module (spec §17) wrap all call sites? | Search the three hosts for PDFsharp and for the Crystal call sites from Q18 | No PDFsharp use; every call site maps to the API | Coordinate the font resolver with the host (AD15 exception); extend the API | 0.5 |
+| **K12** ✅ | Do the host applications reference PDFsharp, and can the helper module (spec §17) wrap all call sites? **Done 2026-11-19:** no PDF library in any host; all Crystal use goes through about ten wrapper functions; every call site maps to the API after three additions (AD34) ([report](checks/K12_hosts.md)). | Search the three hosts for PDFsharp and for the Crystal call sites from Q18 | No PDFsharp use; every call site maps to the API | Coordinate the font resolver with the host (AD15 exception); extend the API | 0.5 |
 
 ### Group C – needs results from A/B
 
@@ -178,5 +178,5 @@ The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails.
 ## 7. Next steps
 
 1. Start group A of phase 0a: K1, K2, K4 and K5 in that order, K3 and K6 alongside.
-2. Owner: production row counts (K11) and the host PDFsharp search (K12).
+2. ~~Owner: production row counts (K11) and the host PDFsharp search (K12).~~ Done (K11, K12).
 3. S1 (repository basics) as soon as the first check needs a shared build.

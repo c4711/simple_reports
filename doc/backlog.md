@@ -16,6 +16,8 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 
 **Requirement:** The report engine shall enable the embedding of XML files into PDF documents for electronic invoices.
 
+**Concrete consumer (K12, 2026-11-19):** one host application already produces Factur-X invoices: it writes `factur-x.xml` and prints the invoice to a virtual PDF printer that embeds the file. B1 could replace that printer with `RenderPdf` plus the attachment.
+
 **Notes**
 
 - Hybrid e-invoice formats (ZUGFeRD, Factur-X) require **PDF/A-3** with the XML as an embedded file associated with the document (`/AF` array, `AFRelationship`, typically `Alternative` or `Data`), plus XMP metadata declaring the embedded invoice.

@@ -1,6 +1,9 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.3** (2026-11-19) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.4** (2026-11-19) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.3:
+- Results of check K12 ([checks/K12_hosts.md](checks/K12_hosts.md)): the hosts use no PDF library; all Crystal call sites map to the API; H1 corrected (one host binds an in-memory journal); §17 mapping extended.
 
 Changes from v1.2:
 - Results of check K10 ([checks/K10_pushdown.md](checks/K10_pushdown.md)): record selection on SQL Server gives exactly Crystal's rows, including Crystal's database-dependent effects (§5); "Convert Date-Time to Date" is carried as the stored type of each field, not as a report option (Q31 revised, §3.6, §5).
@@ -688,7 +691,7 @@ Three VB.NET applications on .NET Framework 4.8 are to move to SimpleReports. Wh
 
 | # | Finding | Consequence for SimpleReports |
 |---|---|---|
-| H1 | **No `SetDataSource` anywhere.** Every live report reads directly from SQL Server through a user ODBC DSN stored in the `.rpt`. The database name in the `.rpt` is empty, so it comes from the DSN. Access sources only remain in reports that are no longer called. | Data access by the engine itself is the normal case for migration, not an option. The converter must produce a complete `<Data>` model (tables, links, fields) for every report and subreport (§5, Q23). Access sources are out of scope. |
+| H1 | **No `SetDataSource` anywhere.** Every live report reads directly from SQL Server through a user ODBC DSN stored in the `.rpt`. The database name in the `.rpt` is empty, so it comes from the DSN. Access sources only remain in reports that are no longer called. | Data access by the engine itself is the normal case for migration, not an option. The converter must produce a complete `<Data>` model (tables, links, fields) for every report and subreport (§5, Q23). Access sources are out of scope. **K12 (2026-11-19):** one host now binds an in-memory journal to two reports with `SetDataSource` (→ `SetData`, AD34). |
 | H2 | The applications read the **SQL Server name from a one-line server file**. They build a SqlClient connection string (`Data Source=<server>; Initial Catalog=<db>; Integrated Security=true`) and create the ODBC DSN from it at start-up. | New **`ReportConnection`** in the host API. The application passes its server name, or its ready-made SqlClient connection string, once. The engine connects through **SqlClient with Windows authentication**, so it needs no ODBC DSN. |
 | H3 | On **test systems** every table of a report and its subreports is redirected to another database (e.g. an autotest database) after loading, and the `.rpt` stays unchanged. | `ReportConnection` has a **database override** that applies to the main report and all subreports. One setting replaces the redirect loops. |
 | H4 | The host code builds **record selection formulas at runtime in Crystal syntax**, e.g. `{table.no} >= 100 and {table.no} <= 200` (28 call sites). `"-"` clears the report's own formula. | The API accepts a runtime record-selection formula that replaces the report's own. This confirms Q1 (Crystal syntax). To avoid reading whole tables, the engine **translates simple selection formulas into a SQL `WHERE`** (comparisons, `and`/`or`/`not`, `in`, ranges, against literals and parameters). It filters in memory whatever cannot be translated, as Crystal itself does. |
@@ -940,7 +943,9 @@ The hosts call reports by `.rpt` file name from a report folder (about 60 names)
   - selection formula → `RecordSelection` (`"-"` → empty);
   - positional parameters → `SetParameter(index, …)`;
   - `"*+,x,old,new"` → `ReplaceTable`;
-  - viewer → `ShowPreview()`, printer → `Print(printerName)`, export → `RenderPdf`;
+  - viewer → `ShowPreview()` (print button hidden → `ShowPreview(False)`), the viewer's print dialog → `Print()`, printer → `Print(printerName)` with simplex, export → `RenderPdf`, "no rows" check → `RowCount`;
+  - in-memory data (`SetDataSource` with a DataTable named like the report's table) → `SetData(table)` (K12, architecture AD34);
+  - start-up check of a report's ODBC data sources → the helper checks the `ReportConnection`;
   - test-system redirect → `ReportConnection.WithDatabase`.
 - **Capture mode (check K6).** Switched on by host configuration, **on test systems only**. Right before the helper module hands a report to Crystal, it writes a snapshot of that report's data and the parameter values into a local folder. That gives the parity runs (§8.3) the same data the host printed, including staging tables the host fills just before printing.
   - Contents: the tables and columns of the report and its subreports; filtered by the record selection where the host already applies it; with SQL column types.
