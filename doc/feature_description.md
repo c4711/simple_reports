@@ -666,7 +666,7 @@ None. The architecture-readiness review (§16) and the K7 questions (Q30–Q35) 
 
 ## 14. Next steps
 
-1. Check production row counts for the tables used by the host reports, to confirm the Q25 memory estimate.
+1. ~~Check production row counts for the tables used by the host reports, to confirm the Q25 memory estimate.~~ Done in check K11 (2026-11-19): largest host report ≈ 126 MB ([checks/K11_rowcounts.md](checks/K11_rowcounts.md)).
 2. Repository: git initialised (2026-11-04), `.gitignore` excludes `/local/` (inventory output, corpus material) and `*.rpt`. First commit done. Still to do: `LICENSE` (MIT) and a private remote; build and test run through `build.ps1` on the dev PC (architecture AD22).
 3. Write the implementation plan, based on the software architecture ([architecture.md](architecture.md) v0.2, ready for planning; Page Model contract in Appendix A) and the test plan ([test_plan.md](test_plan.md) v0.2).
 4. Phase 0 spike:
@@ -866,7 +866,7 @@ Assumptions: ~40 B per materialized value (boxed value plus reference; strings b
   2. only used columns are selected (Q23);
   3. a configurable **row limit** per report (default e.g. 500,000), which fails early with a clear diagnostic instead of running out of memory;
   4. typed column storage instead of boxed values, if measurements show a need.
-- **Caveat:** the figures come from a local test copy. Check production row counts for the tables used by host reports once before the architecture is finalised. Tables that grow over time, such as the transaction tables, could be larger in production.
+- **Caveat (resolved by K11, 2026-11-19):** the local database is as large as production, since no host application is in production yet. Measured worst case for the largest host report: ≈ 126 MB.
 
 **Decision:** as recommended
 
