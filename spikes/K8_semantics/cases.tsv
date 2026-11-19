@@ -1,0 +1,353 @@
+# K8 conformance cases (synthetic). id <TAB> type <TAB> Crystal formula, or field:<column> for a database field shown directly.
+# One record of table T: n1=7 n2=2 n3=-2.5 n4=1.005 n5=2.675 n6=0.125 n7=-0.004 n8=1234567.891 nz=0 nn=NULL (double)
+#   c1=1234.5 c2=-0.004 c3=2.675 cn=NULL (decimal) i1=42 (int) i2=-7 (short)
+#   s1=NULL s2="abc" s3="Straße" s4="Strasse" s5="  pad  " s6="Müller" s7="" s8="é" (precomposed) s9="e"+U+0301
+#   d1=2026-01-31 00:00:00 d2=2026-03-01 13:05:09 dn=NULL (DateTime) b1=true b2=false bn=NULL
+# --- rounding and arithmetic (exact values shown with 6 or more decimals)
+r01	string	ToText(Round(2.5), 6)
+r02	string	ToText(Round(3.5), 6)
+r03	string	ToText(Round(-2.5), 6)
+r04	string	ToText(Round({T.n3}), 6)
+r05	string	ToText(Round(1.005, 2), 6)
+r06	string	ToText(Round({T.n4}, 2), 6)
+r07	string	ToText(Round(2.675, 2), 6)
+r08	string	ToText(Round({T.n5}, 2), 6)
+r09	string	ToText(Round(0.125, 2), 6)
+r10	string	ToText(Round(-0.125, 2), 6)
+r11	string	ToText(Round(1234.5678, -2), 6)
+r12	string	ToText(Round({T.c3}, 2), 6)
+r13	string	ToText(Round(0.5), 6)
+r14	string	ToText(Round(1.115, 2), 6)
+r15	string	ToText(Round(0.285, 2), 6)
+r16	string	ToText(Truncate(2.7), 6)
+r17	string	ToText(Truncate(-2.7), 6)
+r18	string	ToText(Truncate(1.239, 2), 6)
+r19	string	ToText(Truncate(-1.239, 2), 6)
+r20	string	ToText(Abs(-3.25), 6)
+r21	string	ToText(Remainder(7, 3), 6)
+r22	string	ToText(Remainder(-7, 3), 6)
+r23	string	ToText(Remainder(7, -3), 6)
+r24	string	ToText(Remainder(7.5, 2), 6)
+r25	string	ToText(7 \ 2, 6)
+r26	string	ToText(-7 \ 2, 6)
+r27	string	ToText(7.9 \ 2, 6)
+r28	string	ToText(7 mod 3, 6)
+r29	string	ToText(-7 mod 3, 6)
+r30	string	ToText(7 / 2, 6)
+r31	string	ToText(1 / 3, 15)
+r32	string	ToText(0.1 + 0.2, 17)
+r33	string	ToText(2 ^ 10, 0)
+r34	string	ToText({T.c1} * 3, 6)
+r35	string	ToText({T.c1} / 7, 10)
+r36	string	ToText(Round({T.c1} / 7, 2), 6)
+r37	string	ToText(Remainder(7, 0), 6)
+r38	string	ToText(7 / 0, 2)
+r39	string	ToText(7 \ 0, 2)
+r40	string	ToText(Round(2.5, 0), 6)
+r41	string	ToText(Round(-0.5), 6)
+r42	string	ToText({T.i2} \ 2, 6)
+r43	string	ToText(Remainder({T.i2}, 2), 6)
+# --- display rounding of ToText with decimals (K9, AD29)
+d01	string	ToText(1.005)
+d02	string	ToText({T.n4})
+d03	string	ToText(2.675)
+d04	string	ToText({T.n5})
+d05	string	ToText(1.115, 2)
+d06	string	ToText(0.285, 2)
+d07	string	ToText(0.125, 2)
+d08	string	ToText(-0.125, 2)
+d09	string	ToText(2.5, 0)
+d10	string	ToText(-2.5, 0)
+d11	string	ToText(0.5, 0)
+d12	string	ToText(-0.004, 2)
+d13	string	ToText({T.n7}, 2)
+d14	string	ToText({T.c2}, 2)
+d15	string	ToText(-0.5, 0)
+d16	string	ToText(1234567.891)
+d17	string	ToText({T.n8}, 0)
+d18	string	ToText(123456789012345.67, 2)
+d19	string	ToText(0.000049, 4)
+d20	string	ToText(999.995, 2)
+d21	string	ToText({T.c3})
+d22	string	ToText({T.c3}, 2)
+d23	string	ToText(1e20, 0)
+d24	string	ToText(-0.0001, 2)
+d25	string	ToText(2.345, 2)
+d26	string	ToText({T.n6}, 2)
+d27	string	ToText(1.5, 0)
+d28	string	ToText(0.045, 2)
+# --- ToText / CStr defaults and format arguments
+t01	string	ToText(1234.5)
+t02	string	ToText(1234.5, 0)
+t03	string	ToText(1234.5, 1)
+t04	string	ToText(1234.5, 3)
+t05	string	ToText(-1234.5)
+t06	string	ToText(1234.5, 2, "")
+t07	string	ToText(1234.5, 2, ".", ",")
+t08	string	ToText(1234.5, "#,##0.00")
+t09	string	ToText(1234.5, "0")
+t10	string	ToText(0.5, "0.00")
+t11	string	ToText(-1234.5, "#,##0.00")
+t12	string	ToText({T.c1})
+t13	string	ToText({T.c1}, 0)
+t14	string	ToText({T.i1})
+t15	string	ToText(42)
+t16	string	ToText(0)
+t17	string	ToText(-0)
+t18	string	ToText(true)
+t19	string	ToText({T.b1})
+t20	string	ToText({T.d1})
+t21	string	ToText({T.d2})
+t22	string	ToText(Date(2026, 1, 31))
+t23	string	ToText(Date(2026, 1, 31), "dd.MM.yyyy")
+t24	string	ToText(Date(2026, 1, 31), "d.M.yy")
+t25	string	ToText(Date(2026, 3, 1), "dd MMM yyyy")
+t26	string	ToText(Date(2026, 3, 1), "dddd, d. MMMM yyyy")
+t27	string	ToText({T.d2}, "dd.MM.yyyy HH:mm:ss")
+t28	string	ToText({T.d2}, "hh:mm tt")
+t29	string	ToText(DateTime(2026, 1, 31, 13, 5, 9))
+t30	string	CStr(1234.5)
+t31	string	CStr(1234.5, 0)
+t32	string	CStr(1 / 3)
+t33	string	CStr({T.i1})
+t34	string	CStr(true)
+t35	string	CStr({T.d1})
+t36	string	CStr(Date(2026, 1, 31))
+t37	string	CStr({T.c1})
+t38	string	ToText(1234.5, 2, ".")
+t39	string	ToText(12, 0, "")
+t40	string	ToText(1.5e-7, 10)
+t41	string	ToText({T.b2})
+t42	string	ToText(1234567.891, 2)
+t43	string	ToText(-1234.5, 0)
+t44	string	CStr(-0.004, 2)
+t45	string	ToText({T.i2})
+t46	string	ToText(1234.5, "#,##0.00;(#,##0.00)")
+t47	string	ToText(-1234.5, "#,##0.00;(#,##0.00)")
+# --- null handling (depends on the report options)
+n01	string	"[" + {T.s1} + "]"
+n02	boolean	IsNull({T.s1})
+n03	boolean	IsNull({T.nn})
+n04	number	{T.nn} + 1
+n05	string	ToText({T.nn} + 1, 2)
+n06	boolean	IsNull({T.nn} + 1)
+n07	number	Len({T.s1})
+n08	string	"[" + Trim({T.s1}) + "]"
+n09	boolean	{T.s1} = ""
+n10	boolean	{T.nn} = 0
+n11	string	if IsNull({T.s1}) then "null" else "notnull"
+n12	string	if {T.s1} = "" then "empty" else "nonempty"
+n13	string	if {T.nn} > 0 then "pos" else "notpos"
+n14	string	ToText({T.dn})
+n15	boolean	IsNull({T.dn})
+n16	string	{T.s2} + {T.s1}
+n17	number	Len({T.s7})
+n18	boolean	IsNull({T.s7})
+n19	boolean	IsNull({T.bn})
+n20	string	ToText({T.bn})
+n21	string	if {T.bn} then "t" else "f"
+n22	number	{T.cn} * 2
+n23	boolean	IsNull({T.cn})
+n24	boolean	not IsNull({T.s1}) and {T.s1} = "x"
+n25	string	if IsNull({T.s1}) or {T.s1} = "" then "a" else "b"
+n26	boolean	{T.s1} = {T.s1}
+n27	string	"[" & {T.s1} & "]"
+n28	string	if {T.s1} <> "x" then "ne" else "eq-or-null"
+n29	string	ToText({T.nn}, 2)
+n30	boolean	IsNull(ToText({T.nn}, 2))
+# --- strings: comparison, search, substrings
+s01	boolean	{T.s2} = "ABC"
+s02	boolean	{T.s2} = "abc"
+s03	boolean	{T.s2} < "ABD"
+s04	boolean	"a" < "B"
+s05	boolean	"B" < "a"
+s06	boolean	{T.s3} = {T.s4}
+s07	boolean	{T.s8} = {T.s9}
+s08	boolean	"ä" < "b"
+s09	boolean	"Ä" = "ä"
+s10	boolean	{T.s6} = "MÜLLER"
+s11	boolean	{T.s2} startswith "AB"
+s12	boolean	{T.s2} startswith "ab"
+s13	boolean	{T.s2} like "A*"
+s14	boolean	{T.s2} like "a?c"
+s15	boolean	"ABC" in ["abc", "x"]
+s16	boolean	{T.s2} in "xabcx"
+s17	boolean	"b" in "a" to "c"
+s18	boolean	"B" in "a" to "c"
+s19	number	Len({T.s5})
+s20	string	"[" + Trim({T.s5}) + "]"
+s21	string	"[" + TrimLeft({T.s5}) + "]"
+s22	string	"[" + TrimRight({T.s5}) + "]"
+s23	string	Mid("Hallo Welt", 2, 3)
+s24	string	"[" + Mid("Hallo", 4, 10) + "]"
+s25	string	"[" + Mid("Hallo", 7) + "]"
+s26	string	"[" + Mid("Hallo", 2) + "]"
+s27	string	"[" + Left("Hallo", 10) + "]"
+s28	string	"[" + Right("Hallo", 2) + "]"
+s29	string	"[" + Left("Hallo", 0) + "]"
+s30	string	ReplicateString("ab", 3)
+s31	string	"[" + Space(3) + "]"
+s32	number	Length("Hallo")
+s33	string	"a" & 1
+s34	string	"a" + 1
+s35	string	"a" & {T.nn}
+s36	string	"x" & 1.5
+s37	string	"x" & Date(2026, 1, 31)
+s38	string	"x" & true
+s40	number	Len({T.s3})
+s41	number	Len({T.s9})
+s42	string	"[" + Mid({T.s3}, 5, 1) + "]"
+s43	boolean	"abc" = "abc "
+s44	boolean	{T.s2} <> "ABC"
+s45	boolean	"Z" > "Ä"
+s46	boolean	"10" < "9"
+s47	string	if {T.s2} = "ABC" then "eq" else "ne"
+s48	boolean	"a" = "A"
+s49	string	"[" + Mid("Hallo", 0, 2) + "]"
+s50	string	"[" + Right("Hallo", 10) + "]"
+s51	boolean	{T.s3} < {T.s4}
+s52	boolean	{T.s2} in ["ABC"]
+s53	boolean	{T.s6} startswith "mü"
+# --- conversions and date parts
+c01	number	CDbl("1,5")
+c02	number	CDbl("1.5")
+c03	number	ToNumber("1.234,5")
+c04	number	ToNumber("1,234.5")
+c05	number	Val("12abc")
+c06	number	Val("1,5")
+c07	number	Val("1.5")
+c08	boolean	IsDate("31.01.2026")
+c09	boolean	IsDate("2026-01-31")
+c10	boolean	IsDate("31.13.2026")
+c11	boolean	IsDate("")
+c12	boolean	IsDate("1/31/2026")
+c13	number	CDbl({T.i1})
+c14	number	ToNumber("abc")
+c15	number	Val("")
+c16	string	ToText(CDbl("1.234,5"), 2)
+c17	boolean	IsDate("31.01.26")
+c18	number	Year({T.d1})
+c19	number	Month({T.d2})
+c20	number	Day({T.d2})
+c21	number	Year(Date(2024, 2, 29))
+c22	string	ToText(Val("  12,5x"), 4)
+c23	string	ToText(ToNumber("12"), 4)
+c24	boolean	IsDate("29.02.2025")
+# --- dates
+g01	date	Date(2026, 1, 31)
+g02	date	Date({T.d2})
+g03	string	ToText(Date(2026, 1, 31) + 1)
+g04	number	Date(2026, 3, 1) - Date(2026, 1, 31)
+g05	string	ToText({T.d2} + 1)
+g06	string	ToText({T.d2} - {T.d1}, 6)
+g07	boolean	Date(2026, 1, 31) < Date(2026, 2, 1)
+g08	boolean	{T.d1} = Date(2026, 1, 31)
+g09	number	Year(Date(2026, 1, 31) + 365)
+g10	date	Date(2026, 2, 30)
+g11	date	Date(2026, 13, 1)
+g12	string	ToText(Date({T.d2}))
+g13	number	Month(Date(2026, 1, 31) + 1)
+g14	boolean	{T.d2} > {T.d1}
+g15	string	ToText(Date(2026, 1, 31) - 31)
+g16	date	{T.d1}
+g17	datetime	{T.d2}
+g18	boolean	Date(2026, 1, 31) in Date(2026, 1, 1) to Date(2026, 12, 31)
+g19	number	Day(Date(2026, 1, 31) + 30)
+g20	boolean	{T.d2} = Date(2026, 3, 1)
+g21	string	ToText(Date(2026, 1, 31) + 0.5)
+# --- control flow, operators, ranges
+i01	string	if 5 in 1 to 10 then "y" else "n"
+i02	boolean	10 in 1 to 10
+i03	boolean	10 in 1 to_ 10
+i04	boolean	5 in [1, 5, 7]
+i05	string	Select 3 Case 1: "a" Case 2 to 4: "b" Default: "c"
+i06	string	IIf(1 > 2, "a", "b")
+i07	number	if false then 1
+i08	string	"[" + (if false then "a") + "]"
+i09	boolean	not (1 = 2)
+i10	boolean	true and false or true
+i11	boolean	1 = 1.0
+i12	number	if {T.b1} then 1 else 2
+i13	string	ToText(if {T.n1} > 5 then {T.n1} else {T.n2}, 2)
+i14	number	1 + 2 * 3 ^ 2
+i15	number	-2 ^ 2
+i16	number	1; 2; 3
+i18	number	Abs({T.n3})
+i19	boolean	{T.n1} in [7, 8]
+i20	boolean	2.5 in 1 to 2.5
+i21	boolean	false and (1 / 0 = 1)
+i22	boolean	true or (1 / 0 = 1)
+i23	string	if {T.n1} = 7 then "a" else if {T.n1} = 8 then "b" else "c"
+i24	date	if false then Date(2026, 1, 1)
+i25	string	"[" + ToText(if false then Date(2026, 1, 1)) + "]"
+# --- display of typed formula results with Crystal's default field format
+v01	number	1234567.891
+v02	number	-0.004
+v03	number	1.005
+v04	number	2.675
+v05	number	0.125
+v06	currency	CCur(1234.5)
+v07	currency	{T.c2}
+v08	number	{T.i1}
+v09	boolean	true
+v10	date	Date(2026, 3, 1)
+v11	datetime	DateTime(2026, 3, 1, 13, 5, 9)
+v12	number	-1234.5
+v13	number	0
+v14	number	1e15
+v15	number	1 / 3
+# --- database fields shown directly (system default formats, Q32)
+f01	field:n1	-
+f02	field:n3	-
+f03	field:n4	-
+f04	field:n5	-
+f05	field:n6	-
+f06	field:n7	-
+f07	field:n8	-
+f08	field:nz	-
+f09	field:nn	-
+f10	field:c1	-
+f11	field:c2	-
+f12	field:c3	-
+f13	field:i1	-
+f14	field:i2	-
+f15	field:d1	-
+f16	field:d2	-
+f17	field:b1	-
+f18	field:b2	-
+f19	field:s2	-
+f20	field:s1	-
+f21	field:s9	-
+f22	field:dn	-
+# --- added after the first run: format-string rounding, day padding
+t48	string	ToText(1235.5, "0")
+t49	string	ToText(1234.6, "0")
+t50	string	ToText(0.125, "0.00")
+t51	string	ToText(-1234.5, "0")
+t52	string	ToText(2.675, "0.00")
+t53	string	ToText(Date(2026, 3, 1), "d.M.yyyy")
+t54	string	ToText(Date(2026, 3, 1), "dd.MM.yy")
+t55	string	ToText(Date(2026, 3, 1), "ddd")
+t56	string	ToText(1234.5, "#,##0")
+t57	string	ToText(0.5, "#")
+t58	string	ToText(1234.5, "0.0")
+t59	string	ToText(1234.25, "0.0")
+t60	string	ToText(1234.35, "0.0")
+n31	string	if IsNull({T.s1}) then "" else {T.s1}
+n32	number	if IsNull({T.nn}) then 0 else {T.nn}
+n33	string	ToText(if IsNull({T.nn}) then 0 else {T.nn}, 2)
+n34	boolean	{T.nn} > 0 or true
+n35	boolean	true or {T.nn} > 0
+s54	boolean	{T.s2} = "abc  "
+s55	boolean	"" = " "
+s56	number	Len("abc  ")
+t61	string	ToText(1234.9, "0")
+t62	string	ToText(7.5, "0")
+t63	string	ToText(0.126, "0.00")
+t64	string	ToText(0.124, "0.00")
+t65	string	ToText(1234.26, "0.0")
+t66	string	ToText(12.7, "000000")
+t67	string	ToText(1234.5, 0, "")
+t68	string	ToText(-0.5, "0")
+t69	string	ToText(Date(2026, 3, 1), "ddMMyy")
+t70	string	ToText(0.375, "0.00")

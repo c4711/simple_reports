@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v0.9** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.2
+Status: **Draft v1.0** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.2
+
+Changes from v0.9:
+- Results of check K8 ([checks/K8_semantics.md](checks/K8_semantics.md)): the rules of `CrystalSemantics` (§5.2) are measured; AD29 rounding confirmed by Crystal; `ToText` number pictures need an own formatter.
 
 Changes from v0.8:
 - Spec Q30–Q35 decided:
@@ -191,7 +194,12 @@ A (sub)report has exactly one flat row set. Its columns are named `alias.field` 
 **AD4 – Closure compilation, no IL emit.** The bound AST is compiled once into a tree of delegates (`Func<EvalContext, Value>`). This is fast enough (≈ 10–50 ns per node), works on netstandard2.0 without `System.Reflection.Emit`, and keeps report XML free of any code-generation path (§9 security).
 
 - **`Value`** is a readonly struct with a type tag and inline storage for `double`, `decimal`, `long` ticks and `bool`, and an object slot for strings. No boxing on the hot path. Null is a flag, not a separate type.
-- **Semantics (Q26)** live in one class, `CrystalSemantics`: rounding half away from zero, null propagation (and the report options "convert null to default" and "convert other nulls to default"), string comparison (case-insensitive with the report option `caseInsensitiveStrings`, AD32), integer division, `+` coercion, date arithmetic. Every rule is pinned by the formula conformance suite (test plan §4.2).
+- **Semantics (Q26)** live in one class, `CrystalSemantics`: rounding half away from zero, null propagation (and the report options "convert null to default" and "convert other nulls to default"), string comparison (case-insensitive with the report option `caseInsensitiveStrings`, AD32), integer division, `+` coercion, date arithmetic. Every rule is pinned by the formula conformance suite (test plan §4.2). **Measured in K8:**
+  - **nulls:** a formula that reads a null field without a guard returns null; `and`/`or` short-circuit left to right; `IsNull` takes fields only; "convert null to default" replaces null field values (0, "", false), "convert other nulls to default" replaces a null formula result by its type's default;
+  - **strings:** equality uses the culture collation (NLS, so `ß` = `ss`) with trailing blanks ignored, ignoring case when `caseInsensitiveStrings` is set (also for `startswith`, `like`, `in`); ordering always uses the culture collation;
+  - **numbers:** `Round` and all display rounding are AD29 (15 significant digits, half away from zero); `\` rounds its operands, then truncates; `Remainder`/`mod` take the dividend's sign; no negative zero;
+  - **dates:** Date − Date in days; Date + fraction is an error; DateTime compared with Date compares the date part;
+  - **`ToText` pictures:** Crystal's own number picture language (`0`, `#`, `,`, `.`; integer pictures truncate; no sections) and date pictures where `d` pads with a space, so Formatting has its own picture formatter, not .NET's.
 - **Function library**: a table of `FunctionSignature` → implementation, one file per function group. `sr functions` prints it. Adding a function means one table entry plus conformance cases.
 - **Runtime errors** (division by zero, conversion failure, null where Crystal fails) raise `FormulaRuntimeException` with the formula name, source span and current record number; the engine wraps it into a `ReportException` diagnostic.
 
