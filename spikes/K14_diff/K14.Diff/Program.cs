@@ -23,6 +23,7 @@ static class Program
             case "stats": Stats(a.Skip(1)); return 0;
             case "runs": WriteRuns(a[1], a[2]); return 0;
             case "diff": return Diff(a[1], a[2], a.Length > 3 ? a[3] : null);
+            case "images": Images(a[1]); return 0;
         }
         return 2;
     }
@@ -151,5 +152,17 @@ static class Program
         Console.WriteLine($"{Path.GetFileName(pdf)}: runs {runs.Count}, level 2 pass {pass} ({100.0 * pass / Math.Max(1, runs.Count):F1} %), " +
                           $"content present {present}, missing {missing}, unmatched PDF letters {extra}, max |dx| of passing runs {maxDx:F2} pt");
         return 0;
+    }
+
+    // K15: images in a PDF with their position (for extracting embedded report pictures from a Crystal export)
+    static void Images(string pdf)
+    {
+        using var doc = PdfDocument.Open(pdf);
+        foreach (var p in doc.GetPages())
+            foreach (var img in p.GetImages())
+            {
+                bool png = img.TryGetPng(out var pngBytes);
+                Console.WriteLine($"{p.Number}	{img.Bounds.Left:F1}	{p.Height - img.Bounds.Top:F1}	{img.Bounds.Width:F1}	{img.Bounds.Height:F1}	{img.WidthInSamples}x{img.HeightInSamples}	{img.RawBytes.Length}	png={png}");
+            }
     }
 }

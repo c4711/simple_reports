@@ -1,6 +1,9 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.5** (2026-11-19) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.6** (2026-11-19) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.5:
+- Results of check K15 ([checks/K15_extract.md](checks/K15_extract.md)): the host applications call **46** reports from live code (Q21, H10); all 46 convert; `Today` and `OnFirstRecord`/`OnLastRecord` added to the function library (§4); Q34 settled ("Advance" = per-pair link operators, phase 2); pictures are taken from a Crystal PDF export (§8.2).
 
 Changes from v1.4:
 - Results of check K14 ([checks/K14_diff.md](checks/K14_diff.md)): level 2 compares the start of each line and its content without whitespace; our runs come from the Page Model (§8.3).
@@ -370,7 +373,7 @@ Scope, derived from the corpus:
 - Control flow: `If … Then … Else`, `Select … Case … Default`, `IIf`; statement sequences separated by `;`; comments (`//`).
 - **No variables** (local, global or shared) and **no loops** in the MVP; none appear in the corpus.
 - **`Previous()` / `Next()` / `PreviousIsNull()` / `NextIsNull()`** are needed (72 reports). The data pipeline must therefore keep a one-record look-behind and look-ahead.
-- **Function library**: about 30 functions cover 100 % of the corpus. In order of use: `ToText`, `Sum` (summary access, e.g. `Sum({field}, {group})`), `Round`, `Mid`, `Len`/`Length`, `Trim`, `Abs`, `Right`, `Previous`, `Left`, `IsNull`, `CStr`, `Year`, `IsDate`, `TrimLeft`, `Remainder`, `Truncate`, `Month`, `Date`, `ReplicateString`, `CDbl`, `Day`, `Space`, `TrimRight`, `Val`, `ToNumber`, `Next`. Other functions are added only when a converted report needs them.
+- **Function library**: about 30 functions cover 100 % of the corpus. In order of use: `ToText`, `Sum` (summary access, e.g. `Sum({field}, {group})`), `Round`, `Mid`, `Len`/`Length`, `Trim`, `Abs`, `Right`, `Previous`, `Left`, `IsNull`, `CStr`, `Year`, `IsDate`, `TrimLeft`, `Remainder`, `Truncate`, `Month`, `Date`, `ReplicateString`, `CDbl`, `Day`, `Space`, `TrimRight`, `Val`, `ToNumber`, `Next`; **K15 adds** the keywords `Today` (20 host reports) and `OnFirstRecord`/`OnLastRecord` (2). Other functions are added only when a converted report needs them.
 - Strongly typed: `number` (**double**, as in Crystal), `currency` (**decimal**), `string`, `date`, `time`, `datetime`, `boolean` (Q26).
 - Errors come with position information (line and column within the XML file).
 - **Semantics reference (Q26): Crystal's behaviour is normative**. This covers rounding (`Round` rounds half away from zero), null propagation, string comparison, integer division, coercion with `+`, and the `ToText` defaults. A **formula conformance suite** is built in phase 0: CrystalBridge evaluates each test formula in a generated one-line Crystal report, and the engine must produce the same text.
@@ -491,6 +494,7 @@ These requirements are the reason the project exists and have the same priority 
   - the printer's "default paper size" becomes A4 (the hosts' printer) and is logged as an approximation;
   - trailing whitespace runs in another font are dropped.
 - Tables, table links (with join type) and used fields are mapped to `<Data>` (§5, Q23).
+- **Pictures (K15):** neither the RAS XML serialization nor the RAS object model returns the picture bytes. The converter takes them from a Crystal PDF export of the report, which embeds each picture at its original pixel size, and maps them to the picture objects by position.
 - Output: `report.xml` plus a **conversion log** (`report.conversion.json`) that lists:
   - unsupported features (each with object name and Crystal property),
   - formulas that could not be translated, kept verbatim in `<Formula status="untranslated">` so that Claude can rewrite them,
@@ -546,7 +550,7 @@ The corpus is proprietary customer material, while the engine is public. That le
 | Phase | Content |
 |---|---|
 | **0 – Feasibility spike** (1–2 weeks) | CrystalBridge inventory (prototype already done) and extraction of 5 representative reports into XML; a minimal engine that renders text, fields and lines with one group to PDF (PDFsharp) from an x86 .NET 4.8 host and from .NET 8, reading from SQL Server through `ReportConnection`; a text-position diff end to end; the PDFsharp checks from Q19; the first cases of the **formula conformance suite** (Q26); the TrueType metrics reader with identical line breaks in PDF and GDI+ (Q27). **Go/no-go.** |
-| **1 – MVP (host parity)** | All sections and subsections, nested groups, sorting, record selection, summaries, running totals, `Previous`/`Next`, formula subset (§4), conditional suppress and font formatting, styles, CanGrow/KeepTogether/suppressBlank, PageNofM, static images, lines and boxes spanning sections, **subreports**, parameters, PDF, **printing and preview** (Q20), CLI, XSD, diagnostics, the VB-friendly API, **`Data.SqlServer`** with `ReportConnection`, and converter, render and diff. **Acceptance:** the reports used by the three host applications (Q21, 55) pass the Q14 thresholds. The hosts switch **report by report** (§17). |
+| **1 – MVP (host parity)** | All sections and subsections, nested groups, sorting, record selection, summaries, running totals, `Previous`/`Next`, formula subset (§4), conditional suppress and font formatting, styles, CanGrow/KeepTogether/suppressBlank, PageNofM, static images, lines and boxes spanning sections, **subreports**, parameters, PDF, **printing and preview** (Q20), CLI, XSD, diagnostics, the VB-friendly API, **`Data.SqlServer`** with `ReportConnection`, and converter, render and diff. **Acceptance:** the reports used by the three host applications (Q21, 46) pass the Q14 thresholds. The hosts switch **report by report** (§17). |
 | **2 – Corpus coverage and hardening** | Batch comparison over all corpus reports (546 in K7) and the long tail it finds, incl. formula and summary subreport links and the font "Arial (W1)" (Q35); performance; documentation; first public release. |
 
 Subreports moved from phase 2 to the MVP because 21 % of the corpus uses them. Charts, cross-tabs, barcodes, rich text and global variables are out of scope (§12).
@@ -647,7 +651,7 @@ The second pass dumps the complete report model of every report through Crystal'
 | Q18 | How do the host applications supply data today? | Analysed in the three host applications (names and paths kept in local configuration, §10). Result: **option A**, Crystal connects to SQL Server itself. Additional requirement: the engine connects with the **same SQL Server name** the host application uses, so only one connection is configured. Details and consequences in §15. |
 | Q19 | PDF backend | **PDFsharp 6** (MIT, pure managed, no native binaries), subject to the phase 0 checks: fonts embed and subset correctly, PdfPig extracts text with correct positions, output is deterministic. The host analysis confirms the choice: two of the three host executables run as **x86** (§15). **Phase 0 result (K1, K1b):** pinned to **6.2.4**, the last MIT version (6.5+ is AGPL-3.0); determinism and own XMP through a small post-save layer (architecture AD23). |
 | Q20 | Screen preview and direct printing | **GDI+ renderer over the Page Model** in `SimpleReports.WinForms`, in the MVP: `Print(printerName)` for silent printing, `PrintPreviewDialog` as the viewer (§6). Rejected: opening a PDF reader. It changes the modal behaviour, depends on the reader installed per user, leaves temp files behind, and cannot print silently to a named printer. Hosts can still call `RenderPdf` and open the file themselves. |
-| Q21 | Which reports first | MVP parity is measured on the **reports the three host applications use** (55 in the corpus, K7). The rest of the corpus is phase 2 coverage. The inventory is re-run on that subset in phase 0. |
+| Q21 | Which reports first | MVP parity is measured on the **reports the three host applications call from live code: 46** (K15; the earlier count of 55 included 9 Access reports that occur only in commented-out code). The rest of the corpus is phase 2 coverage. |
 | Q22 | Field naming | Crystal naming `{alias.field}`, one flat row set per (sub)report (§3.1, §4). `Text` has no embedded fields (Q33), so no brace escape is needed. |
 | Q23 | Query representation | Structured `<Data>` model (tables, links, typed fields); the engine generates parameterized T-SQL `SELECT`; **no raw `<Sql>`**; views for anything the model cannot express (§5, §9). |
 | Q24 | Subreports | Embedded in the parent file; images as separate files; one query for all instances, split by link value; instance isolation for `Previous`/`Next`, running totals and `RecordNumber` (§3.7). |
@@ -661,7 +665,7 @@ The second pass dumps the complete report model of every report through Crystal'
 | Q31 | Report options with semantic effect (K7) | Report-level options `convertOtherNullsToDefault` (16 host reports) and `caseInsensitiveStrings` (18), written by the converter; semantics pinned by K8 and K10. **Revised after K10:** "Date-Time to Date" (42) is carried as each field's stored type in `<Data>`, not as an option (§3.6). |
 | Q32 | Crystal's "system default" formats (43 host reports) | K8 pins the defaults for Number, Currency and Date in de-DE; the converter writes an explicit format for every field (§3.6). |
 | Q33 | Planned features without use (K7) | **Dropped:** embedded fields in `Text` and the `{{` escape (0 reports), `justify` (0 host, 1 corpus report), multi-column Details (0, Q10) together with the column cursor. |
-| Q34 | Link type "Advance" (1 host, 43 corpus reports): RAS reports `Advance`, the engine API `Equal` | Settled in K15 with Crystal's generated SQL; until then converted as an inner join and listed in the conversion log. |
+| Q34 | Link type "Advance" | **Settled by K15:** "Advance" marks a link whose field pairs use different operators (e.g. `=`, `=`, `<=`); RAS stores only the type, Crystal's generated SQL shows the operators. No live host report uses it, so it is phase 2: `<Link>` gets an optional operator per pair, and the converter reads the operators from Crystal's SQL. |
 | Q35 | Font face "Arial (W1)" (53 corpus reports, 0 host) | Phase 2: confirm with a print what Crystal draws (the engine API reports Microsoft Sans Serif), then map in the converter. |
 
 ### Open
@@ -703,7 +707,7 @@ Three VB.NET applications on .NET Framework 4.8 are to move to SimpleReports. Wh
 | H7 | **Outputs:** PDF export (all three applications, for e-mail, archive and portal upload), a **screen viewer** (11 call sites), **direct printing** to a named printer (6 call sites). | PDF covers only part of it, so a viewer and printing are needed (Q20). |
 | H8 | The nightly run checks **"no rows"** before exporting, so it never uploads an empty PDF. | The API exposes the row count of the main data source, e.g. `report.RowCount` or a `NoData` result. |
 | H9 | **Bitness:** two of the three host executables are x86 (one also has x64 configurations); a shared core library is AnyCPU. | The engine and PDF backend must be pure managed (AnyCPU). This confirms Q19. |
-| H10 | **Scope:** about 60 distinct report files are referenced in code; 54 of them are in the corpus. | See Q21. |
+| H10 | **Scope:** about 60 distinct report files are referenced in code; 54 of them are in the corpus. **K15:** 46 are called from live code (all in the corpus, all SQL Server); the others occur only in comments. | See Q21. |
 
 ### 15.1 Connection API (sketch)
 
