@@ -182,7 +182,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 |---|---|---|
 | T-PERF-01 | Typical report, ≤ 50 pages, CLI cold start (C7) | < 1 s |
 | T-PERF-02 | 1,000 pages (§9) | < 10 s |
-| T-PERF-03 | Formula evaluation: 100k rows × 30 formulas | < 2 s |
+| T-PERF-03 | Formula evaluation: 100k rows × 30 formulas, on net48 x86 and net8.0 (K13 prototype: 0.32 s / 0.15 s) | < 2 s |
 | T-PERF-04 | Peak memory, synthetic report shaped like the largest host report (23k rows × 30 columns, joins, subreport) in an **x86 net48** process | < 400 MB (estimate 100–250 MB, Q25) |
 | T-PERF-05 | Row limit hit at 500,000 rows fails in < 5 s without exceeding 1 GB in x86 | pass/fail |
 

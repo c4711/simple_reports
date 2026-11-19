@@ -50,7 +50,7 @@ Order: the checks in group A can change the design and run first. Group B confir
 
 | ID | Question | Method | Pass criterion | Fallback if it fails | Effort |
 |---|---|---|---|---|---|
-| **K13** | Is the closure evaluator fast enough (AD4)? | Micro-benchmark after K8 prototypes: 100k rows × 30 formulas | < 2 s (T-PERF-03) | Cache constant sub-trees; compile hot formulas to expression trees on net8 only | 0.5 |
+| **K13** ✅ | Is the closure evaluator fast enough (AD4)? **Done 2026-11-19:** prototype with K8 semantics: 100k rows × 30 formulas in 318 ms on net48 x86 (145 ms net8 x64); 120 formulas 1.27 s ([report](checks/K13_evaluator.md)). | Micro-benchmark after K8 prototypes: 100k rows × 30 formulas | < 2 s (T-PERF-03) | Cache constant sub-trees; compile hot formulas to expression trees on net8 only | 0.5 |
 | **K14** | Can `sr diff` align Crystal's PDF text with ours? | PdfPig on Crystal PDFs from K2/K4: how Crystal splits text into runs; alignment prototype | Runs align for the K2/K4 reports; level 2 score computed | Normalise into words before aligning | 1 |
 | **K15** | Does the Crystal extraction cover the 55 host reports? | Extraction prototype on all 55, built on K7's RAS XML dump: sections, objects, formulas, conditionals, `<Data>`; settles Q34 ("Advance" links) through Crystal's generated SQL | All load; list of unsupported items per report | Items feed WP13 and the K7 table | 2 |
 
@@ -166,7 +166,7 @@ Severity combines likelihood and impact:
 | RK13 | Scope creep from backlog items (ZUGFeRD, providers) during phase 1 | medium | medium | **Medium** | Backlog gate: no item enters a phase without a decision; MVP scope fixed by spec §11 | owner |
 | RK14 | Print positions drift on the hosts' printer (hard margins, driver) | low | medium | **Low** | **K3 done** on the PDF printer (≤ 0.17 pt, real text); **M-01 passed** on the hosts' only printer (all within 0.5 mm) | K3 ✅, M-01 ✅ |
 | RK15 | Production data larger than the test copy; x86 memory limit hit | low | medium | **Low** | **K11 done:** local data equals production size; worst-case estimate 126 MB of 250 MB; row limit with a clear diagnostic | K11 ✅ |
-| RK16 | Performance targets missed (1,000 pages < 10 s, formulas) | low | low | **Low** | K13 early; WP17 benchmarks | K13, WP17 |
+| RK16 | Performance targets missed (1,000 pages < 10 s, formulas) | low | low | **Low** | **K13 done:** formulas 6× below the T-PERF-03 limit on net48 x86; WP17 benchmarks for the rest | K13 ✅, WP17 |
 | RK17 | net8 and net48 builds format or sort differently | low | medium | **Low** | **K9 done:** AD18 (`UseNls`) confirmed for culture data and string order; `double` formatting through `decimal` (AD29); explicit character sets instead of Unicode categories (AD30); T-DET-02 | K9 ✅ |
 | RK23 | "Convert Date-Time to Date" (42 host reports): **K10** showed it is stored as each field's type, so converter and snapshots carry it per field; open: confirm on one host report that a Date field over a `datetime` column drops the time when printed | low | medium | **Low** | Converter copies stored field types; one live host-report check in S3/K15 | S3, K15 |
 | RK18 | SAP Crystal runtime on the dev PC becomes unavailable (update, reinstall, licence) | low | medium | **Low** | Installer and version (13.0.39) archived locally; CrystalBridge is dev-only | owner |

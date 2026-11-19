@@ -197,7 +197,7 @@ A (sub)report has exactly one flat row set. Its columns are named `alias.field` 
 
 ### 5.2 Evaluation
 
-**AD4 – Closure compilation, no IL emit.** The bound AST is compiled once into a tree of delegates (`Func<EvalContext, Value>`). This is fast enough (≈ 10–50 ns per node), works on netstandard2.0 without `System.Reflection.Emit`, and keeps report XML free of any code-generation path (§9 security).
+**AD4 – Closure compilation, no IL emit.** The bound AST is compiled once into a tree of delegates (`Func<EvalContext, Value>`). This is fast enough (≈ 10–50 ns per node; **K13:** ≈ 106 ns per formula evaluation on net48 x86 for host-like formulas, 100k rows × 30 formulas in 0.32 s), works on netstandard2.0 without `System.Reflection.Emit`, and keeps report XML free of any code-generation path (§9 security).
 
 - **`Value`** is a readonly struct with a type tag and inline storage for `double`, `decimal`, `long` ticks and `bool`, and an object slot for strings. No boxing on the hot path. Null is a flag, not a separate type.
 - **Semantics (Q26)** live in one class, `CrystalSemantics`: rounding half away from zero, null propagation (and the report options "convert null to default" and "convert other nulls to default"), string comparison (case-insensitive with the report option `caseInsensitiveStrings`, AD32), integer division, `+` coercion, date arithmetic. Every rule is pinned by the formula conformance suite (test plan §4.2). **Measured in K8:**

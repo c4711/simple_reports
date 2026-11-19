@@ -1,0 +1,32 @@
+# K13: 30 synthetic formulas shaped like the host reports' formulas (median 7 tokens, p90 26, p99 51, max 163;
+# field references, string literals, If, ToText, Trim, Len, Abs, CStr, IsNull, Round, Left, Mid, Right).
+{T.n1} * {T.n2}
+{T.n1} + {T.n2} - {T.n3}
+Round({T.n1} * 1.19, 2)
+if {T.n1} > 100 then "groß" else "klein"
+ToText({T.n1}, 2)
+Trim({T.s1})
+Len(Trim({T.s1})) > 0
+{T.s1} & " " & {T.s2}
+if IsNull({T.s3}) then "" else Trim({T.s3})
+Left({T.s1}, 3)
+Mid({T.s2}, 2, 4)
+Abs({T.n3})
+CStr({T.i1})
+{T.i1} mod 7
+if {T.n1} > 0 and {T.n2} > 0 then {T.n1} / {T.n2} else 0
+ToText({T.d1})
+Year({T.d1}) * 100 + Month({T.d1})
+{T.d1} >= Date(2026, 1, 1)
+{T.s1} = "ABC"
+{T.s2} startswith "M"
+{T.i1} in [1, 2, 3, 5, 8, 13]
+{T.n2} in 10 to 500
+Remainder({T.i1}, 10) = 0
+if {T.s1} = "A" then 1 else if {T.s1} = "B" then 2 else if {T.s1} = "C" then 3 else 4
+ToText({T.n1} * {T.n2} / 100, 2) & " EUR"
+Right(Trim({T.s2}), 2)
+select {T.i1} case 1: "eins" case 2: "zwei" case 3 to 5: "einige" default: "viele"
+if not IsNull({T.n4}) and {T.n4} <> 0 then Round({T.n1} / {T.n4}, 4) else 0
+if {T.n1} > 1000 and {T.s1} <> "X" then ToText({T.n1}, 0) & " / " & Trim({T.s2}) else if {T.n1} > 100 then ToText(Round({T.n1}, 1), 1) & " / " & Left({T.s3}, 5) else if IsNull({T.s3}) then "-" else Trim({T.s3}) & " (" & CStr({T.i1}) & ")"
+if {T.i1} = 1 then "Januar" else if {T.i1} = 2 then "Februar" else if {T.i1} = 3 then "März" else if {T.i1} = 4 then "April" else if {T.i1} = 5 then "Mai" else if {T.i1} = 6 then "Juni" else if {T.i1} = 7 then "Juli" else if {T.i1} = 8 then "August" else if {T.i1} = 9 then "September" else if {T.i1} = 10 then "Oktober" else if {T.i1} = 11 then "November" else if {T.i1} = 12 then "Dezember" else if {T.i1} = 13 then "Q1" else if {T.i1} = 14 then "Q2" else if {T.i1} = 15 then "Q3" else if {T.i1} = 16 then "Q4" else if {T.i1} = 17 then "H1" else if {T.i1} = 18 then "H2" else if {T.i1} = 19 then "Jahr" else "?"
