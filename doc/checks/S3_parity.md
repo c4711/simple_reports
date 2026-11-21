@@ -59,7 +59,7 @@ The go criterion for phase 0 is level 2 ≥ 80 % on the five spike reports (test
 
 **Remaining differences:**
 
-- **R5 (11 %) and R4 (18 runs):** almost all come from the **order of records with equal sort keys** (finding 10).
+- **R5 (11 %) and R4 (18 runs):** almost all come from the **order of records with equal sort keys** (finding 11).
   - The page contents are the same rows, but some of them sit one position earlier or later.
   - On R5 this moves a few rows across page breaks. It also changes which record the page header shows (invoice number and date on 9 pages).
 - **R4, 2 runs:** a street name with leading blanks. Our run starts at the blank, Crystal's first glyph after it. The diff should anchor after leading whitespace (WP14).
@@ -74,22 +74,19 @@ Each finding was found on these reports, implemented and checked. In the table, 
 | 2 | **Default alignment of numbers is right.** Crystal's "Default" horizontal alignment puts number fields on the right, and strings and dates on the left. The converter writes the alignment explicitly. | C | spec §3.6 |
 | 3 | **A number keeps the place of its minus sign.** A non-negative left-aligned number starts one "-" width to the right (3.17 pt for Arial 10); a centred one moves by half of that. A negative number starts at the box edge. | E | arch §8.2 |
 | 4 | **Number formats.** Integer fields without an explicit format, including `PageNumber`, print without decimals (`#,##0`). "No leading zero" without decimals still prints `0`. | C | spec §3.6, K8 |
-| 5 | **`PageNofM` prints "Seite N von M"** with the German Crystal runtime. The engine now takes the words from the report culture (German or English). Crystal itself takes them from its installed language, not from the culture. | E | **spec decision** |
+| 5 | **`PageNofM` prints "Seite N von M"** with the German Crystal runtime. The engine takes the words from the report culture (German or English). Crystal itself takes them from its installed language, not from the culture. | E | **decided: spec Q36** |
 | 6 | **Fields do not wrap; text objects wrap at spaces only.** A field that is too wide prints one line under a clip; Crystal draws the whole string. A text object wraps at spaces, never after a hyphen, and a word wider than the box stays whole on its line. This refines K14's observation. | E | arch §8.2 |
 | 7 | **Suppress if duplicated** applies in the details only; Crystal printed every value in a group footer. It restarts on each page: the first record on a page shows its value again. | E | spec §3.4 |
 | 8 | **Keep group together is checked at the group's start, also when the group header is suppressed.** R2's headers are all suppressed, and Crystal still moved whole groups. | E | arch AD31 |
 | 9 | **AD19 open detail "fixed element straddling the cut" settled.** When a section without keepTogether does not fit, there are three cases: (a) all elements lie above the cut: the section prints and the next section starts a new page, so only empty space continues; (b) elements lie wholly below the cut: they move to the next page and keep their offset from the cut; (c) an element straddles the cut: the **whole section** moves, aligned so that its highest element starts at the top of the body. Rule (c) explains the 1.5 pt shift that Crystal shows on every second invoice page. | E | arch AD19 |
 | 10 | **Repeated group headers.** The header repeats on a new page when the group continues there, but **not** when the header was cut at the bottom of the previous page (case 9a): the cut header "continues". Crystal has **no orphan control**: a group header can be the last thing on a page. This contradicts arch §8.3's rule that a group header moves to the next page if its first details line does not fit after it. | E | arch §8.3 |
-| 11 | **Crystal always queries with `SELECT DISTINCT`.** Its generated SQL for all four reports checked has `SELECT DISTINCT` over the used columns, although "Select Distinct Records" is off. This has two effects. (a) Records identical in all used fields are collapsed; none were in these five, but other reports may have them. (b) The order of records with equal sort keys follows SQL Server's distinct sort, which our query and the stable in-memory sort (AD6) do not reproduce. Emitting `SELECT DISTINCT` with our column order made R5 worse (47 %). | E, C | **arch AD6, spec decision** |
+| 11 | **Duplicate records are not merged; ties keep a server order we cannot reproduce.** The SQL that Crystal reports through `RowsetController.GetSQLStatement` starts with `SELECT DISTINCT` for all four reports checked, although "Select Distinct Records" is off. **The printout shows that the query Crystal actually runs does not merge:** R4 has one record that equals another in every used field, and Crystal printed both lines, with both in the group sum (checked 2026-11-21). A trial merge in the engine lowered R4 from 99.9 % to 98.0 % and was reverted. The order of records with equal sort keys still follows SQL Server's plan for Crystal's query, which our query and the stable in-memory sort (AD6) do not reproduce. | E, C | **decided: spec Q37, Q38** |
 
 ## Recommendations for S4
 
 1. **Go criterion level 2 ≥ 80 % on the five spike reports: met** (minimum 88.8 %). **Level 1 passes on all five.**
-2. **Finding 11** needs a decision before WP4/WP5. Options:
-   - (a) collapse duplicate records in memory, as Crystal's `DISTINCT` does; this is cheap and changes row counts only where Crystal also does;
-   - (b) for ties, accept the difference as a documented deviation, or let the converter warn when a report's sort keys are not unique, so the owner can add a final sort key (the host report then sorts deterministically in Crystal too).
-
-   **Recommendation:** (a) and the warning from (b).
-3. **Finding 5:** decide whether the `PageNofM` words follow the report culture (current behaviour) or a fixed engine setting.
+2. **Finding 11, duplicates: decided** (spec Q37, 2026-11-21): the engine does not merge duplicate records, as Crystal's printout shows.
+   **Ties: decided** (spec Q38, 2026-11-21): the converter warns when a report's sort keys are not unique, so the owner can add a final sort key (the host report then sorts deterministically in Crystal too). Implemented in WP13.
+3. **Finding 5: decided** (spec Q36, 2026-11-21): the `PageNofM` words follow the report culture.
 4. **Fold findings 2–10 into the spec and the architecture.** Each has a test in `tests/SimpleReports.Core.Tests/ParityRuleTests.cs`.
 5. **RK20 and RK22** (line breaks, line pitch) could not be measured: none of the five has multi-line growing text with data. **RK23:** the Date fields over `datetime` columns in R4 printed as Crystal did. Check RK20 and RK22 on a report with growing paragraphs in WP6/WP8.

@@ -321,7 +321,7 @@ Any property can be made conditional with `<Conditional property="...">expressio
 | Parameters: string, number, date, single discrete value | MVP | 102 |
 | Parameters: multi-value, ranges | dropped | 0 |
 | Subreport links (`Pm-…` parameters) | MVP | 112 |
-| Special fields: `PrintDate` (301), `PageNumber` (223), `PageNofM` (209), `TotalPageCount` (13), `FileAuthor` (8), `PrintTime` (3), `RecordNumber` (1) | MVP | – |
+| Special fields: `PrintDate` (301), `PageNumber` (223), `PageNofM` (209; words from the report culture, Q36), `TotalPageCount` (13), `FileAuthor` (8), `PrintTime` (3), `RecordNumber` (1) | MVP | – |
 
 **Processing model (Q25).** The row set of each (sub)report is **materialized**, as in Crystal. Processing then runs in three phases:
 
@@ -667,6 +667,9 @@ The second pass dumps the complete report model of every report through Crystal'
 | Q33 | Planned features without use (K7) | **Dropped:** embedded fields in `Text` and the `{{` escape (0 reports), `justify` (0 host, 1 corpus report), multi-column Details (0, Q10) together with the column cursor. |
 | Q34 | Link type "Advance" | **Settled by K15:** "Advance" marks a link whose field pairs use different operators (e.g. `=`, `=`, `<=`); RAS stores only the type, Crystal's generated SQL shows the operators. No live host report uses it, so it is phase 2: `<Link>` gets an optional operator per pair, and the converter reads the operators from Crystal's SQL. |
 | Q35 | Font face "Arial (W1)" (53 corpus reports, 0 host) | Phase 2: confirm with a print what Crystal draws (the engine API reports Microsoft Sans Serif), then map in the converter. |
+| Q36 | Words of `PageNofM` (S3) | **Decided 2026-11-21: the report culture.** Crystal takes the words from its installed language (the German runtime prints "Seite N von M"), not from the culture. The engine uses the report culture (§3.6): German cultures print "Seite N von M", all others "Page N of M". The hosts run in German, so their output matches Crystal's. |
+| Q37 | Duplicate records (S3) | **Decided 2026-11-21: not merged.** The SQL Crystal reports through its SDK (`GetSQLStatement`) starts with `SELECT DISTINCT`, which suggested that records equal in all used fields print once. The printout disproves it: in a host report with two such records, Crystal printed both and summed both. The engine therefore keeps every record, as Crystal does. The owner first decided to merge on the basis of the SQL text; that decision was reversed when the printout was checked. The order of records with equal sort keys is decided in Q38. |
+| Q38 | Records with equal sort keys (S3) | **Decided 2026-11-21: converter warning.** When the sort keys of a report (group fields, then record sort) do not identify a record uniquely, Crystal prints tied records in the order SQL Server returns them for its own query, which the engine cannot reproduce (S3: R5 loses 11 % in level 2, and page headers show another record). The converter (`CrystalBridge extract`) writes a warning to the conversion log when the sort keys are not unique (judged from the table's primary key and unique indexes over the sorted fields). The owner can then add a final sort key to the report, which makes the order deterministic in Crystal and in SimpleReports alike. The parity diff of such a report lists tie-order differences as a known cause, not as an engine error. |
 
 ### Open
 
