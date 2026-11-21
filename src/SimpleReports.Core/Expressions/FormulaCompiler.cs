@@ -66,7 +66,11 @@ namespace SimpleReports.Expressions
         /// <summary>Registers a summary over all rows (<paramref name="group"/> null) or per instance of the group on that field.</summary>
         public abstract int Summary(SummaryFunction function, Evaluator argument, string key, FieldRef? group, SourceLocation location, List<Diagnostic> errors);
 
-        public abstract string Suggest(FieldRef field);
+        /// <summary>A declared summary {#name} (spec §3.5), or null if there is none of that name.</summary>
+        public abstract Evaluator? DeclaredSummary(string name, SourceLocation location, List<Diagnostic> errors);
+
+        /// <summary>The field a misspelt reference probably meant, written {alias.field}, or null.</summary>
+        public abstract string? Suggest(FieldRef field);
     }
 
     /// <summary>Crystal's semantics where the engine needs them (Q26, K8): comparison, null propagation, arithmetic.</summary>
@@ -221,8 +225,10 @@ namespace SimpleReports.Expressions
                     {
                         if (!_scope.TryGetColumn(field.Field, out int index))
                         {
-                            errors.Add(new Diagnostic("SR1101", DiagnosticSeverity.Error,
-                                "Unknown field " + field.Field + "." + _scope.Suggest(field.Field), location.Offset(field.Position)));
+                            string? suggestion = _scope.Suggest(field.Field);
+                            errors.Add(new Diagnostic(DiagnosticCodes.UnknownField, DiagnosticSeverity.Error,
+                                "Unknown field " + field.Field + "." + (suggestion == null ? "" : " Did you mean " + suggestion + "?"),
+                                location.Offset(field.Position), suggestion));
                             return _ => Value.Null;
                         }
                         return c => c.Row[index];
@@ -256,8 +262,10 @@ namespace SimpleReports.Expressions
                         int id = _scope.RunningTotal(rt.Name);
                         if (id < 0)
                         {
-                            errors.Add(new Diagnostic("SR1107", DiagnosticSeverity.Error,
-                                "Unknown running total {#" + rt.Name + "}.", location.Offset(rt.Position)));
+                            Evaluator? summary = _scope.DeclaredSummary(rt.Name, location.Offset(rt.Position), errors);
+                            if (summary != null) return summary;
+                            errors.Add(new Diagnostic(DiagnosticCodes.UnknownRunningTotal, DiagnosticSeverity.Error,
+                                "Unknown running total or summary {#" + rt.Name + "}.", location.Offset(rt.Position)));
                             return _ => Value.Null;
                         }
                         return c => c.State == null || c.RowIndex < 0 ? Value.Null : c.State.RunningTotal(id, c.RowIndex);

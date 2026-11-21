@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.9** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.8 (the "spec") and [architecture.md](architecture.md) v1.5
+Status: **Draft v0.10** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.9 (the "spec") and [architecture.md](architecture.md) v1.6
+
+Changes from v0.9: WP1/WP2 built: the T-DEF tests, T-SEC-01, T-CLI-01/02 (validate, schema) and the architecture tests run in `build.ps1`; `canShrink` dropped (spec v1.9).
 
 Changes from v0.8: capture mode dropped (spec Q40); parity data from the local test copy or synthetic data (§5, new §5.1); T-HOST-04 replaced by T-SYN-01…03; sign-off procedure on the test system (new §7.1).
 
@@ -94,7 +96,7 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 |---|---|
 | T-LAY-01 | Section order and repetition: report/page header and footer, group headers/footers, details; page header suppressed on first page. |
 | T-LAY-02 | Multiple subsections with individual conditional suppression. |
-| T-LAY-03 | `canGrow` text wrapping, `maxLines`, `canShrink`, `suppressBlank`. |
+| T-LAY-03 | `canGrow` text wrapping, `maxLines`, `suppressBlank`. |
 | T-LAY-04 | `keepTogether` (element, section, area and group, AD31), `printAtBottomOfPage` (AD31), `newPageBefore/After` incl. conditional, sections taller than a page. Area keepTogether, group keepTogether and print at bottom of page are compared with Crystal-generated reference cases. Section `keepTogether` is evaluated on the **design height** (a grown section is still split); element `keepTogether` moves the section when the element would split (AD19 rule 6, K4). |
 | T-LAY-05 | Repeat group header on new page. |
 | T-LAY-06 | Underlay sections; page number reset; `PageNofM` per segment. |

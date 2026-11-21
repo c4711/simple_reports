@@ -1,0 +1,973 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SimpleReports report definition, version 1 (spec §3; architecture §4).
+  This schema is normative. `sr schema` prints it. Every element and attribute is documented;
+  a test keeps the schema and the reader in sync (test plan T-DEF-01).
+
+  Conventions:
+  - Lengths take a unit suffix: mm, cm, in, pt or tw (twips). Without a suffix the unit is pt.
+  - Coordinates are relative to the containing section (or subreport section); origin top left.
+  - Colors are written #RRGGBB.
+  - Field references in formulas use Crystal's naming {alias.field}; formulas {@name},
+    parameters {?name}, running totals and summaries {#name} (spec §4).
+  - Attributes that hold their default are omitted.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="urn:simplereports:v1"
+           targetNamespace="urn:simplereports:v1"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <!-- ====================================================================== simple types -->
+
+  <xs:simpleType name="Length">
+    <xs:annotation><xs:documentation>A length: a number with an optional unit suffix mm, cm, in, pt or tw. Without a suffix the unit is pt. Examples: 12mm, 0.5in, 72pt, 1440tw, 9.5.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="-?[0-9]+(\.[0-9]+)?(mm|cm|in|pt|tw)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Lengths">
+    <xs:annotation><xs:documentation>One length for all four sides, or four lengths in the order top right bottom left, separated by blanks.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="-?[0-9]+(\.[0-9]+)?(mm|cm|in|pt|tw)?( -?[0-9]+(\.[0-9]+)?(mm|cm|in|pt|tw)?){3}"/>
+      <xs:pattern value="-?[0-9]+(\.[0-9]+)?(mm|cm|in|pt|tw)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Color">
+    <xs:annotation><xs:documentation>A color written #RRGGBB, e.g. #000000 for black.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="#[0-9A-Fa-f]{6}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Bool">
+    <xs:annotation><xs:documentation>true or false.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="true"/>
+      <xs:enumeration value="false"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Name">
+    <xs:annotation><xs:documentation>A name. Crystal names may contain blanks; leading and trailing blanks are not allowed.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+      <xs:pattern value="\S(.*\S)?"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Formula">
+    <xs:annotation><xs:documentation>A formula in the Crystal syntax subset of spec §4, e.g. {inv.Amount} or Sum({inv.Amount}, {cust.Name}).</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="FieldPath">
+    <xs:annotation><xs:documentation>A database field written alias.field (without braces), e.g. inv.CustomerNo.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[^.\s{}]+\.[^\s{}]+"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ValueType">
+    <xs:annotation><xs:documentation>A value type (Q26): string; number (a double, as in Crystal); currency (a decimal); boolean; date; datetime; time.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="string"/>
+      <xs:enumeration value="number"/>
+      <xs:enumeration value="currency"/>
+      <xs:enumeration value="boolean"/>
+      <xs:enumeration value="date"/>
+      <xs:enumeration value="datetime"/>
+      <xs:enumeration value="time"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Align">
+    <xs:annotation><xs:documentation>Horizontal alignment of text in its box: left, center or right.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="left"/>
+      <xs:enumeration value="center"/>
+      <xs:enumeration value="right"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="VAlign">
+    <xs:annotation><xs:documentation>Vertical alignment of text in its box: top, middle or bottom.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="top"/>
+      <xs:enumeration value="middle"/>
+      <xs:enumeration value="bottom"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="LineStyle">
+    <xs:annotation><xs:documentation>Line style: solid, dash or dot.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="solid"/>
+      <xs:enumeration value="dash"/>
+      <xs:enumeration value="dot"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Border">
+    <xs:annotation><xs:documentation>Border lines of a text box: one value for all four sides, or four values in the order top right bottom left. Each value is none, solid, double, dash or dot.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="(none|solid|double|dash|dot)( (none|solid|double|dash|dot)){3}"/>
+      <xs:pattern value="none|solid|double|dash|dot"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Rotation">
+    <xs:annotation><xs:documentation>Text rotation in degrees, counter-clockwise: 0, 90 or 270.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="0"/>
+      <xs:enumeration value="90"/>
+      <xs:enumeration value="270"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SortDirection">
+    <xs:annotation><xs:documentation>asc (ascending) or desc (descending).</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="asc"/>
+      <xs:enumeration value="desc"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="AggregateFunction">
+    <xs:annotation><xs:documentation>Aggregate function: sum, count, average, minimum or maximum.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="sum"/>
+      <xs:enumeration value="count"/>
+      <xs:enumeration value="average"/>
+      <xs:enumeration value="minimum"/>
+      <xs:enumeration value="maximum"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RunningTotalCondition">
+    <xs:annotation><xs:documentation>When a running total evaluates or resets: none (evaluate: every record; reset: never), change (when the value of a field changes), group (when a group changes) or formula (when a formula is true).</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="none"/>
+      <xs:enumeration value="change"/>
+      <xs:enumeration value="group"/>
+      <xs:enumeration value="formula"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SectionConditionalProperty">
+    <xs:annotation><xs:documentation>Section properties that can be set by a formula.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="suppress"/>
+      <xs:enumeration value="suppressBlank"/>
+      <xs:enumeration value="keepTogether"/>
+      <xs:enumeration value="newPageBefore"/>
+      <xs:enumeration value="newPageAfter"/>
+      <xs:enumeration value="resetPageNumberAfter"/>
+      <xs:enumeration value="printAtBottomOfPage"/>
+      <xs:enumeration value="underlay"/>
+      <xs:enumeration value="backColor"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="TextConditionalProperty">
+    <xs:annotation><xs:documentation>Text and field properties that can be set by a formula (spec §3.4).</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="suppress"/>
+      <xs:enumeration value="color"/>
+      <xs:enumeration value="bold"/>
+      <xs:enumeration value="italic"/>
+      <xs:enumeration value="underline"/>
+      <xs:enumeration value="strike"/>
+      <xs:enumeration value="backColor"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="LineConditionalProperty">
+    <xs:annotation><xs:documentation>Line properties that can be set by a formula.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="suppress"/>
+      <xs:enumeration value="color"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="BoxConditionalProperty">
+    <xs:annotation><xs:documentation>Box properties that can be set by a formula.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="suppress"/>
+      <xs:enumeration value="color"/>
+      <xs:enumeration value="backColor"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SuppressOnlyProperty">
+    <xs:annotation><xs:documentation>Images and subreports: only suppress can be set by a formula.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="suppress"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- ====================================================================== report -->
+
+  <xs:element name="Report">
+    <xs:annotation><xs:documentation>A report. One file per report (*.report.xml); subreports are embedded (spec §3.1, Q24).</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:all>
+        <xs:element name="Page" type="PageType" minOccurs="0">
+          <xs:annotation><xs:documentation>Paper size, orientation and margins. Default: A4 portrait without margins.</xs:documentation></xs:annotation>
+        </xs:element>
+        <xs:element name="Options" type="OptionsType" minOccurs="0">
+          <xs:annotation><xs:documentation>Report options with an effect on formulas (spec §3.6, Q31). All off by default.</xs:documentation></xs:annotation>
+        </xs:element>
+        <xs:element name="Parameters" type="ParametersType" minOccurs="0"/>
+        <xs:element name="Data" type="DataType" minOccurs="0"/>
+        <xs:element name="RecordSelection" type="FormulaText" minOccurs="0"/>
+        <xs:element name="Formulas" type="FormulasType" minOccurs="0"/>
+        <xs:element name="Styles" type="StylesType" minOccurs="0"/>
+        <xs:element name="Groups" type="GroupsType" minOccurs="0"/>
+        <xs:element name="Sort" type="SortType" minOccurs="0"/>
+        <xs:element name="Summaries" type="SummariesType" minOccurs="0"/>
+        <xs:element name="RunningTotals" type="RunningTotalsType" minOccurs="0"/>
+        <xs:element name="Sections" type="SectionsType"/>
+      </xs:all>
+      <xs:attribute name="name" type="Name" use="required">
+        <xs:annotation><xs:documentation>The report name (PDF title, diagnostics).</xs:documentation></xs:annotation>
+      </xs:attribute>
+      <xs:attribute name="version" type="xs:string" fixed="1">
+        <xs:annotation><xs:documentation>The format version of the file. Always 1 for this schema.</xs:documentation></xs:annotation>
+      </xs:attribute>
+      <xs:attribute name="culture" type="xs:string">
+        <xs:annotation><xs:documentation>Culture for formatting and string order, e.g. de-DE. Default: the culture of the host or of the render call (spec §3.6).</xs:documentation></xs:annotation>
+      </xs:attribute>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:complexType name="FormulaText">
+    <xs:annotation><xs:documentation>The record selection: a boolean formula; only records for which it is true are printed. The host can replace it at runtime (H4).</xs:documentation></xs:annotation>
+    <xs:simpleContent>
+      <xs:extension base="xs:string"/>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="PageType">
+    <xs:attribute name="size">
+      <xs:annotation><xs:documentation>Paper size: A3, A4, A5, Letter, Legal, FanfoldGerman (8.5 × 12 in) or FanfoldGermanLegal (8.5 × 13 in). Default A4. Use width and height instead for other sizes.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="A3"/>
+          <xs:enumeration value="A4"/>
+          <xs:enumeration value="A5"/>
+          <xs:enumeration value="Letter"/>
+          <xs:enumeration value="Legal"/>
+          <xs:enumeration value="FanfoldGerman"/>
+          <xs:enumeration value="FanfoldGermanLegal"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="width" type="Length">
+      <xs:annotation><xs:documentation>Custom paper width in portrait orientation; requires height and excludes size.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="height" type="Length">
+      <xs:annotation><xs:documentation>Custom paper height in portrait orientation; requires width and excludes size.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="orientation">
+      <xs:annotation><xs:documentation>portrait (default) or landscape. Landscape swaps width and height.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="portrait"/>
+          <xs:enumeration value="landscape"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="margins" type="Lengths">
+      <xs:annotation><xs:documentation>Page margins: one length, or four in the order top right bottom left. Default 0.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="OptionsType">
+    <xs:attribute name="caseInsensitiveStrings" type="Bool">
+      <xs:annotation><xs:documentation>String comparison in formulas and the record selection ignores case (Crystal: "Database Server is Case-Insensitive"). Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="convertNullToDefault" type="Bool">
+      <xs:annotation><xs:documentation>Database nulls become the type's default value: "", 0 or false (Crystal: "Convert Database NULL Values to Default"). Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="convertOtherNullsToDefault" type="Bool">
+      <xs:annotation><xs:documentation>Null formula results become the type's default value (Crystal: "Convert Other NULL Values to Default"). Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <!-- ====================================================================== parameters -->
+
+  <xs:complexType name="ParametersType">
+    <xs:annotation><xs:documentation>Report parameters, referenced as {?name}. Hosts set them by name or by position (H5).</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="Parameter" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>A single discrete value. A parameter without a default must be set by the caller.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="name" type="Name" use="required">
+            <xs:annotation><xs:documentation>The parameter name, unique in its (sub)report, compared without case.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="type" type="ValueType" use="required">
+            <xs:annotation><xs:documentation>The value type.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="default" type="xs:string">
+            <xs:annotation><xs:documentation>Default value in invariant notation: numbers with a decimal point, dates as yyyy-MM-dd, date-times as yyyy-MM-ddTHH:mm:ss, booleans as true or false.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ====================================================================== data -->
+
+  <xs:complexType name="DataType">
+    <xs:annotation><xs:documentation>The structured data model (Q23): tables, the fields used and the links between tables. The engine generates the SQL from it; there is no raw SQL.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="Table" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>A database table or view.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="Field" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation><xs:documentation>A column the report uses, referenced as {alias.field}.</xs:documentation></xs:annotation>
+              <xs:complexType>
+                <xs:attribute name="name" type="Name" use="required">
+                  <xs:annotation><xs:documentation>The column name in the database.</xs:documentation></xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="type" type="ValueType" use="required">
+                  <xs:annotation><xs:documentation>The stored type. A date field over a datetime column drops the time ("Convert Date-Time to Date", Q31).</xs:documentation></xs:annotation>
+                </xs:attribute>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+          <xs:attribute name="name" type="Name" use="required">
+            <xs:annotation><xs:documentation>The table or view name in the database, optionally with its schema (dbo.orders).</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="alias" type="Name">
+            <xs:annotation><xs:documentation>The alias used in field references; unique in the (sub)report. Default: the table name.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="Link" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>A join between two tables on one field pair. A link over several field pairs is written as several Link elements between the same tables.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="from" type="FieldPath" use="required">
+            <xs:annotation><xs:documentation>The field on the side that keeps its rows (alias.field).</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="to" type="FieldPath" use="required">
+            <xs:annotation><xs:documentation>The field on the joined side (alias.field).</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="type">
+            <xs:annotation><xs:documentation>inner (default) or leftOuter.</xs:documentation></xs:annotation>
+            <xs:simpleType>
+              <xs:restriction base="xs:string">
+                <xs:enumeration value="inner"/>
+                <xs:enumeration value="leftOuter"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ====================================================================== formulas -->
+
+  <xs:complexType name="FormulasType">
+    <xs:annotation><xs:documentation>Named formulas, referenced as {@name}.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="Formula" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>A named formula; the element text is the formula.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="xs:string">
+              <xs:attribute name="name" type="Name" use="required">
+                <xs:annotation><xs:documentation>The formula name, unique in its (sub)report, compared without case.</xs:documentation></xs:annotation>
+              </xs:attribute>
+              <xs:attribute name="type" type="ValueType" use="required">
+                <xs:annotation><xs:documentation>The result type.</xs:documentation></xs:annotation>
+              </xs:attribute>
+              <xs:attribute name="status">
+                <xs:annotation><xs:documentation>translated (default) or untranslated. The converter marks formulas it could not translate; a report with an untranslated formula does not validate (SR2201).</xs:documentation></xs:annotation>
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:enumeration value="translated"/>
+                    <xs:enumeration value="untranslated"/>
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:attribute>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ====================================================================== styles -->
+
+  <xs:attributeGroup name="TextProperties">
+    <xs:attribute name="font" type="Name">
+      <xs:annotation><xs:documentation>Font family, e.g. Arial. Default Arial.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="size" type="Length">
+      <xs:annotation><xs:documentation>Font size. Default 10pt.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="bold" type="Bool">
+      <xs:annotation><xs:documentation>Bold. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="italic" type="Bool">
+      <xs:annotation><xs:documentation>Italic. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="underline" type="Bool">
+      <xs:annotation><xs:documentation>Underlined. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="strike" type="Bool">
+      <xs:annotation><xs:documentation>Struck through. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="color" type="Color">
+      <xs:annotation><xs:documentation>Text color. Default #000000.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="backColor" type="Color">
+      <xs:annotation><xs:documentation>Background fill of the box. Default: none (transparent).</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="align" type="Align">
+      <xs:annotation><xs:documentation>Horizontal alignment. Default left. The converter writes Crystal's default explicitly: numbers right, strings and dates left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="vAlign" type="VAlign">
+      <xs:annotation><xs:documentation>Vertical alignment. Default top.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:attributeGroup>
+
+  <xs:complexType name="StylesType">
+    <xs:annotation><xs:documentation>Named styles, like CSS classes but flat: no cascading except basedOn. Styles are shared by the report and its subreports.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="Style" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>A style. Elements refer to it with style="name"; their own attributes override it.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="name" type="Name" use="required">
+            <xs:annotation><xs:documentation>The style name, unique in the report.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="basedOn" type="Name">
+            <xs:annotation><xs:documentation>The style this one starts from. Cycles are an error.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attributeGroup ref="TextProperties"/>
+          <xs:attribute name="format" type="xs:string">
+            <xs:annotation><xs:documentation>Default display format for fields with this style (see Field format).</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ====================================================================== groups, sort, summaries, running totals -->
+
+  <xs:complexType name="GroupsType">
+    <xs:annotation><xs:documentation>Groups, outermost first (up to 5 levels in the corpus). Records are sorted by the group keys first, then by Sort.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="Group" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>A group: a new instance starts whenever the value of "on" changes (Crystal: "on any change").</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="name" type="Name" use="required">
+            <xs:annotation><xs:documentation>The group name, used by GroupHeader, GroupFooter, summaries and running totals.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="on" type="Formula" use="required">
+            <xs:annotation><xs:documentation>The group key: a field or a formula, e.g. {cust.Name}.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="sort" type="SortDirection">
+            <xs:annotation><xs:documentation>Order of the group instances. Default asc.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="keepTogether" type="Bool">
+            <xs:annotation><xs:documentation>Keep Group Together (AD31): a group that does not fit on the rest of the page but fits on an empty one starts on a new page. Checked at the start of the group, also when its header is suppressed. Default false.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="SortType">
+    <xs:annotation><xs:documentation>Record sort within the groups. The engine sorts stably, so records with equal keys keep the order of the data source (AD6, Q38).</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="By" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>One sort key.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="field" type="Formula" use="required">
+            <xs:annotation><xs:documentation>The sort key: a field or a formula, e.g. {inv.Date}.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="direction" type="SortDirection">
+            <xs:annotation><xs:documentation>Default asc.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="SummariesType">
+    <xs:annotation><xs:documentation>Named summaries, referenced as {#name}. Summaries are computed in the data phase, so group headers can show group totals (spec §3.5). Formulas may also call Sum({field}, {groupField}) directly (AD20).</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="Summary" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>A summary over all records of the report or of one group instance.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="name" type="Name" use="required">
+            <xs:annotation><xs:documentation>The summary name; unique among summaries and running totals.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="fn" type="AggregateFunction" use="required">
+            <xs:annotation><xs:documentation>The aggregate function.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="of" type="Formula" use="required">
+            <xs:annotation><xs:documentation>The summarized value: a field or a formula.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="scope" type="Name" use="required">
+            <xs:annotation><xs:documentation>report, or the name of a group. A group scope requires a group on a plain field.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="RunningTotalsType">
+    <xs:annotation><xs:documentation>Running totals, referenced as {#name}; evaluated per record in print order (spec §3.5).</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="RunningTotal" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>A running total with evaluate and reset conditions.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="name" type="Name" use="required">
+            <xs:annotation><xs:documentation>The running total name; unique among summaries and running totals.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="fn" type="AggregateFunction">
+            <xs:annotation><xs:documentation>The aggregate function. Default sum.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="of" type="Formula" use="required">
+            <xs:annotation><xs:documentation>The value: a field or a formula.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="evaluate" type="RunningTotalCondition">
+            <xs:annotation><xs:documentation>When a record counts. Default none: every record.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="evaluateOn" type="Formula">
+            <xs:annotation><xs:documentation>For evaluate="change": the field whose change counts.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="evaluateGroup" type="Name">
+            <xs:annotation><xs:documentation>For evaluate="group": the group whose change counts.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="evaluateFormula" type="Formula">
+            <xs:annotation><xs:documentation>For evaluate="formula": a boolean formula; the record counts when it is true.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="reset" type="RunningTotalCondition">
+            <xs:annotation><xs:documentation>When the total starts again. Default none: never.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="resetOn" type="Formula">
+            <xs:annotation><xs:documentation>For reset="change": the field whose change resets.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="resetGroup" type="Name">
+            <xs:annotation><xs:documentation>For reset="group": the group whose change resets.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="resetFormula" type="Formula">
+            <xs:annotation><xs:documentation>For reset="formula": a boolean formula; the total resets when it is true.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ====================================================================== sections -->
+
+  <xs:complexType name="SectionsType">
+    <xs:annotation><xs:documentation>The sections (bands, spec §3.3). A section kind may occur several times: these are its subsections (Crystal: Details a, b, c), printed in file order.</xs:documentation></xs:annotation>
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="ReportHeader" type="SectionType">
+        <xs:annotation><xs:documentation>Printed once, before the first page header.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="PageHeader" type="SectionType">
+        <xs:annotation><xs:documentation>Printed at the top of every page. Suppress it on the first page with a conditional suppress on PageNumber = 1.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="GroupHeader" type="GroupHeaderType">
+        <xs:annotation><xs:documentation>Printed when a group instance starts.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Details" type="SectionType">
+        <xs:annotation><xs:documentation>Printed for every record.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="GroupFooter" type="GroupSectionType">
+        <xs:annotation><xs:documentation>Printed when a group instance ends.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="PageFooter" type="SectionType">
+        <xs:annotation><xs:documentation>Printed at the bottom of every page.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="ReportFooter" type="SectionType">
+        <xs:annotation><xs:documentation>Printed once, after the last record.</xs:documentation></xs:annotation>
+      </xs:element>
+    </xs:choice>
+  </xs:complexType>
+
+  <xs:complexType name="SectionType">
+    <xs:sequence>
+      <xs:element name="Conditional" type="SectionConditional" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:group ref="Elements" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="name" type="Name">
+      <xs:annotation><xs:documentation>The section name, unique in its (sub)report. Needed when a line or box spans to this section (toSection). Default: the kind and a counter.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="height" type="Length" use="required">
+      <xs:annotation><xs:documentation>The design height. The section grows with growing elements.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="suppress" type="Bool">
+      <xs:annotation><xs:documentation>Never printed (Crystal: Suppress; hidden drill-down sections are converted to suppress). Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="suppressBlank" type="Bool">
+      <xs:annotation><xs:documentation>Not printed when all its elements are empty or suppressed. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="keepTogether" type="Bool">
+      <xs:annotation><xs:documentation>A section whose design height does not fit on the rest of the page starts on the next page (AD19). Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="areaKeepTogether" type="Bool">
+      <xs:annotation><xs:documentation>Keeps all subsections of one instance of this section kind together on one page, e.g. Details a/b/c of a record (AD31). Set on any subsection of the area; applies to the whole area. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="newPageBefore" type="Bool">
+      <xs:annotation><xs:documentation>Starts a new page before the section. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="newPageAfter" type="Bool">
+      <xs:annotation><xs:documentation>Starts a new page after the section. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="resetPageNumberAfter" type="Bool">
+      <xs:annotation><xs:documentation>Page numbering and PageNofM start again after the section. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="printAtBottomOfPage" type="Bool">
+      <xs:annotation><xs:documentation>Places the section at the bottom of the page body; the following content starts on the next page (AD31). Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="underlay" type="Bool">
+      <xs:annotation><xs:documentation>The following sections print over this one (Crystal: Underlay Following Sections). Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="backColor" type="Color">
+      <xs:annotation><xs:documentation>Background fill of the whole section. Default: none.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="GroupSectionType">
+    <xs:complexContent>
+      <xs:extension base="SectionType">
+        <xs:attribute name="group" type="Name" use="required">
+          <xs:annotation><xs:documentation>The name of the group this section belongs to.</xs:documentation></xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="GroupHeaderType">
+    <xs:complexContent>
+      <xs:extension base="GroupSectionType">
+        <xs:attribute name="repeatOnNewPage" type="Bool">
+          <xs:annotation><xs:documentation>Printed again at the top of each page while the group continues (Crystal: "Repeat Group Header On Each Page"). Default false.</xs:documentation></xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="SectionConditional">
+    <xs:annotation><xs:documentation>A section property set by a formula, evaluated for each printed instance. A formula that is only a comment counts as absent.</xs:documentation></xs:annotation>
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="property" type="SectionConditionalProperty" use="required">
+          <xs:annotation><xs:documentation>The property the formula sets. Boolean properties take a boolean formula; backColor takes a string formula with a #RRGGBB color.</xs:documentation></xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- ====================================================================== elements -->
+
+  <xs:group name="Elements">
+    <xs:choice>
+      <xs:element name="Text" type="TextType"/>
+      <xs:element name="Field" type="FieldType"/>
+      <xs:element name="Line" type="LineType"/>
+      <xs:element name="Box" type="BoxType"/>
+      <xs:element name="Image" type="ImageType"/>
+      <xs:element name="Subreport" type="SubreportType"/>
+    </xs:choice>
+  </xs:group>
+
+  <xs:attributeGroup name="ElementName">
+    <xs:attribute name="name" type="Name">
+      <xs:annotation><xs:documentation>The element name, shown in diagnostics, layout dumps and diff reports.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:attributeGroup>
+
+  <xs:attributeGroup name="Box">
+    <xs:attribute name="x" type="Length" use="required">
+      <xs:annotation><xs:documentation>Left edge, from the left edge of the section.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="y" type="Length" use="required">
+      <xs:annotation><xs:documentation>Top edge, from the top of the section.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="w" type="Length" use="required">
+      <xs:annotation><xs:documentation>Width.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="h" type="Length" use="required">
+      <xs:annotation><xs:documentation>Height (the design height for growing elements).</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:attributeGroup>
+
+  <xs:attributeGroup name="Placement">
+    <xs:attribute name="suppress" type="Bool">
+      <xs:annotation><xs:documentation>Never printed. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="keepTogether" type="Bool">
+      <xs:annotation><xs:documentation>Crystal's "Keep Object Together": if the element would be split across pages and fits on an empty page, its section moves to the next page (AD19 rule 6). Default true, as in Crystal.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:attributeGroup>
+
+  <xs:complexType name="TextBoxType" abstract="true" mixed="true">
+    <xs:sequence>
+      <xs:element name="Conditional" type="TextConditional" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attributeGroup ref="ElementName"/>
+    <xs:attributeGroup ref="Box"/>
+    <xs:attributeGroup ref="Placement"/>
+    <xs:attribute name="style" type="Name">
+      <xs:annotation><xs:documentation>The name of a style; the element's own attributes override it.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attributeGroup ref="TextProperties"/>
+    <xs:attribute name="canGrow" type="Bool">
+      <xs:annotation><xs:documentation>The text wraps at blanks and the element grows downwards; its section grows with it. Elements below keep their design position (no pushing). Default false: a field prints one line clipped at its box (spec §3.4).</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="maxLines" type="xs:nonNegativeInteger">
+      <xs:annotation><xs:documentation>For canGrow: the most lines printed; 0 = no limit (default).</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="border" type="Border">
+      <xs:annotation><xs:documentation>Border lines around the box. Default none.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="borderColor" type="Color">
+      <xs:annotation><xs:documentation>Color of the border lines. Default #000000.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="padding" type="Lengths">
+      <xs:annotation><xs:documentation>Space between the box edge and the text: one length, or four in the order top right bottom left. Default 0.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="rotation" type="Rotation">
+      <xs:annotation><xs:documentation>Text rotation in degrees. Default 0.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="TextType" mixed="true">
+    <xs:annotation><xs:documentation>Static text. The element content is the text; braces are literal (no embedded fields, Q33). Line breaks in the content are kept.</xs:documentation></xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="TextBoxType"/>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="FieldType" mixed="true">
+    <xs:annotation><xs:documentation>A value: a database field, formula, parameter, summary, running total, group name or special field (PageNumber, TotalPageCount, PageNofM, PrintDate, PrintTime, RecordNumber, FileAuthor).</xs:documentation></xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="TextBoxType">
+        <xs:attribute name="value" type="Formula" use="required">
+          <xs:annotation><xs:documentation>What the field shows: a formula, e.g. {inv.Amount}, {@AmountNet}, {?FromDate}, {#Total} or PageNofM.</xs:documentation></xs:annotation>
+        </xs:attribute>
+        <xs:attribute name="format" type="xs:string">
+          <xs:annotation><xs:documentation>Display format in .NET custom syntax: #,##0.00 for numbers (sections ; for negative and zero values), dd.MM.yyyy for dates, or True/False style pairs for booleans (Yes;No). Default: the style's format, else Crystal's default for the type (spec §3.6).</xs:documentation></xs:annotation>
+        </xs:attribute>
+        <xs:attribute name="nullText" type="xs:string">
+          <xs:annotation><xs:documentation>Text printed when the value is null. Default empty.</xs:documentation></xs:annotation>
+        </xs:attribute>
+        <xs:attribute name="suppressIfDuplicated" type="Bool">
+          <xs:annotation><xs:documentation>Not printed when the value equals the value printed for the previous record. Acts in Details sections only and restarts on each page (spec §3.4). Default false.</xs:documentation></xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="TextConditional">
+    <xs:annotation><xs:documentation>An element property set by a formula, evaluated for each printed instance.</xs:documentation></xs:annotation>
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="property" type="TextConditionalProperty" use="required">
+          <xs:annotation><xs:documentation>The property the formula sets. suppress, bold, italic, underline and strike take a boolean formula; color and backColor a string formula with a #RRGGBB color.</xs:documentation></xs:annotation>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="LineType">
+    <xs:annotation><xs:documentation>A horizontal or vertical line.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="Conditional" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>A line property set by a formula.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="xs:string">
+              <xs:attribute name="property" type="LineConditionalProperty" use="required">
+                <xs:annotation><xs:documentation>The property the formula sets.</xs:documentation></xs:annotation>
+              </xs:attribute>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attributeGroup ref="ElementName"/>
+    <xs:attribute name="x1" type="Length" use="required">
+      <xs:annotation><xs:documentation>Start point, from the left edge of the section.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="y1" type="Length" use="required">
+      <xs:annotation><xs:documentation>Start point, from the top of the section.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="x2" type="Length" use="required">
+      <xs:annotation><xs:documentation>End point, from the left edge of the section.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="y2" type="Length" use="required">
+      <xs:annotation><xs:documentation>End point, from the top of this section, or of the toSection section.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="toSection" type="Name">
+      <xs:annotation><xs:documentation>A vertical line that spans sections: the name of the section where it ends (Q11). Across a page break it is drawn to the bottom of the body and continues from the top of the next body.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="width" type="Length">
+      <xs:annotation><xs:documentation>Line width. Default 1pt.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="color" type="Color">
+      <xs:annotation><xs:documentation>Line color. Default #000000.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="style" type="LineStyle">
+      <xs:annotation><xs:documentation>Line style. Default solid.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="suppress" type="Bool">
+      <xs:annotation><xs:documentation>Never printed. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="BoxType">
+    <xs:annotation><xs:documentation>A rectangle with a border, an optional fill and rounded corners.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="Conditional" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>A box property set by a formula.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="xs:string">
+              <xs:attribute name="property" type="BoxConditionalProperty" use="required">
+                <xs:annotation><xs:documentation>The property the formula sets.</xs:documentation></xs:annotation>
+              </xs:attribute>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attributeGroup ref="ElementName"/>
+    <xs:attributeGroup ref="Box"/>
+    <xs:attribute name="toSection" type="Name">
+      <xs:annotation><xs:documentation>A box that spans sections: the name of the section where its bottom edge lies (Q11). h is then the bottom edge's offset from the top of that section.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="width" type="Length">
+      <xs:annotation><xs:documentation>Border line width. Default 1pt; 0 for no border.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="color" type="Color">
+      <xs:annotation><xs:documentation>Border color. Default #000000.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="style" type="LineStyle">
+      <xs:annotation><xs:documentation>Border line style. Default solid.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="backColor" type="Color">
+      <xs:annotation><xs:documentation>Fill. Default: none.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="cornerRadius" type="Length">
+      <xs:annotation><xs:documentation>Radius of rounded corners. Default 0.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="suppress" type="Bool">
+      <xs:annotation><xs:documentation>Never printed. Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="ImageType">
+    <xs:annotation><xs:documentation>A static image from a file next to the report (Q24). BMP, JPEG and PNG.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="Conditional" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>An image property set by a formula.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="xs:string">
+              <xs:attribute name="property" type="SuppressOnlyProperty" use="required">
+                <xs:annotation><xs:documentation>The property the formula sets.</xs:documentation></xs:annotation>
+              </xs:attribute>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attributeGroup ref="ElementName"/>
+    <xs:attributeGroup ref="Box"/>
+    <xs:attributeGroup ref="Placement"/>
+    <xs:attribute name="src" use="required">
+      <xs:annotation><xs:documentation>The image file, relative to the report file's folder. Absolute paths, UNC paths and paths leaving the folder are rejected (SR4010).</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:minLength value="1"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="fit">
+      <xs:annotation><xs:documentation>fill (default): stretched to the box; contain: scaled to fit, keeping its aspect ratio; none: original size, clipped at the box.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="fill"/>
+          <xs:enumeration value="contain"/>
+          <xs:enumeration value="none"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+
+  <!-- ====================================================================== subreports -->
+
+  <xs:complexType name="SubreportType">
+    <xs:annotation><xs:documentation>An in-place subreport (spec §3.7): it runs once for every printed instance of its section, on the rows that match the current parent record, and grows across pages inside its section. Its own page header and footer print once, as ordinary sections. It uses the report's styles and options.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="Conditional" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>A subreport property set by a formula of the parent report.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="xs:string">
+              <xs:attribute name="property" type="SuppressOnlyProperty" use="required">
+                <xs:annotation><xs:documentation>The property the formula sets.</xs:documentation></xs:annotation>
+              </xs:attribute>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="SubreportLink" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation><xs:documentation>Passes a value of the parent record to a parameter of the subreport (Crystal: subreport link, parameter Pm-…).</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="parentField" type="Formula" use="required">
+            <xs:annotation><xs:documentation>The parent's field, e.g. {inv.InvoiceNo}.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="parameter" type="Name" use="required">
+            <xs:annotation><xs:documentation>The subreport parameter that receives the value, e.g. Pm-inv.InvoiceNo; declared in the subreport's Parameters.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="field" type="Formula">
+            <xs:annotation><xs:documentation>The subreport field the parameter is compared with in its record selection, e.g. {pos.InvoiceNo}. Lets the engine read the rows of all instances with one query (§7.4 of the architecture).</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="Parameters" type="ParametersType" minOccurs="0"/>
+      <xs:element name="Data" type="DataType" minOccurs="0"/>
+      <xs:element name="RecordSelection" type="FormulaText" minOccurs="0"/>
+      <xs:element name="Formulas" type="FormulasType" minOccurs="0"/>
+      <xs:element name="Groups" type="GroupsType" minOccurs="0"/>
+      <xs:element name="Sort" type="SortType" minOccurs="0"/>
+      <xs:element name="Summaries" type="SummariesType" minOccurs="0"/>
+      <xs:element name="RunningTotals" type="RunningTotalsType" minOccurs="0"/>
+      <xs:element name="Sections" type="SectionsType"/>
+    </xs:sequence>
+    <xs:attribute name="name" type="Name" use="required">
+      <xs:annotation><xs:documentation>The subreport name, unique in the report; hosts pass rows with SetSubreportData(name, table).</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attributeGroup ref="Box"/>
+    <xs:attributeGroup ref="Placement"/>
+    <xs:attribute name="suppressBlank" type="Bool">
+      <xs:annotation><xs:documentation>An instance without rows is not printed and takes no space (Crystal: "Suppress Blank Subreport"). Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="fetch">
+      <xs:annotation><xs:documentation>shared (default): one query reads the rows of all instances; perInstance: one query per instance, for very large tables.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="shared"/>
+          <xs:enumeration value="perInstance"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+</xs:schema>

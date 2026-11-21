@@ -154,7 +154,7 @@ namespace SimpleReports.Core.Tests
             var bag = new DiagnosticBag();
             string xml = "<!DOCTYPE Report [<!ENTITY x SYSTEM \"file:///c:/windows/win.ini\">]><Report xmlns=\"urn:simplereports:v1\" name=\"&x;\"/>";
             Assert.Null(ReportReader.Load(new MemoryStream(Encoding.UTF8.GetBytes(xml)), "x.report.xml", bag));
-            Assert.Equal("SR1002", Assert.Single(bag.Items).Code);
+            Assert.Equal("SR1003", Assert.Single(bag.Items).Code);
         }
     }
 }

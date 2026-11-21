@@ -222,16 +222,9 @@ namespace SimpleReports.Layout
             return index - 1;
         }
 
-        private bool GroupKeepTogether(SectionInstance first)
-        {
-            for (int i = _instances.IndexOf(first); i < _instances.Count; i++)
-            {
-                SectionInstance s = _instances[i];
-                if (s.Section.Kind != SectionKind.GroupHeader || s.Level != first.Level || (i > 0 && s.FirstOfGroup && s != first)) break;
-                if (s.Section.Options.KeepGroupTogether) return true;
-            }
-            return false;
-        }
+        /// <summary>"Keep Group Together" (AD31) of the group the first header instance opens.</summary>
+        private bool GroupKeepTogether(SectionInstance first) =>
+            first.Level >= 0 && first.Level < _definition.Groups.Count && _definition.Groups[first.Level].KeepTogether;
 
         /// <summary>Height of the section instances first..last as they would print now (suppressed ones excluded).</summary>
         private double MeasureRange(int first, int last)
@@ -376,7 +369,7 @@ namespace SimpleReports.Layout
                                 _failed = true;
                                 break;
                             }
-                            string text = _run.Semantics.Formatter.Format(value, field.Format);
+                            string text = value.IsNull && field.NullText != null ? field.NullText : _run.Semantics.Formatter.Format(value, field.Format);
                             // S3: Crystal applies "suppress if duplicated" in the details; in group footers it printed every value.
                             if (field.Options.SuppressIfDuplicated && section.Kind == SectionKind.Details)
                             {

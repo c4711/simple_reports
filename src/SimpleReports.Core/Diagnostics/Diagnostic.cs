@@ -12,14 +12,28 @@ namespace SimpleReports.Diagnostics
         Info,
     }
 
+    /// <summary>Maps a character position inside a formula to its place in the report file.</summary>
+    internal interface IPositionMap
+    {
+        SourceLocation Locate(int position);
+    }
+
     /// <summary>Position in a report file; line and column are 1-based, 0 when unknown.</summary>
     public readonly struct SourceLocation
     {
+        private readonly IPositionMap? _map;
+
         public SourceLocation(string? file, int line, int column)
+            : this(file, line, column, null)
+        {
+        }
+
+        internal SourceLocation(string? file, int line, int column, IPositionMap? map)
         {
             File = file;
             Line = line;
             Column = column;
+            _map = map;
         }
 
         public string? File { get; }
@@ -28,7 +42,15 @@ namespace SimpleReports.Diagnostics
 
         public static SourceLocation None => default;
 
-        public SourceLocation Offset(int columns) => new SourceLocation(File, Line, Line == 0 ? 0 : Column + columns);
+        /// <summary>
+        /// The location <paramref name="columns"/> characters into a formula that starts here. For formulas
+        /// read from a file this follows line breaks and entities such as &amp;gt; in the file (T-DEF-05).
+        /// </summary>
+        public SourceLocation Offset(int columns)
+        {
+            if (_map != null) return _map.Locate(columns);
+            return new SourceLocation(File, Line, Line == 0 ? 0 : Column + columns);
+        }
 
         public override string ToString()
         {
@@ -41,17 +63,34 @@ namespace SimpleReports.Diagnostics
     public sealed class Diagnostic
     {
         public Diagnostic(string code, DiagnosticSeverity severity, string message, SourceLocation location)
+            : this(code, severity, message, location, null)
+        {
+        }
+
+        public Diagnostic(string code, DiagnosticSeverity severity, string message, SourceLocation location, string? suggestion)
         {
             Code = code;
             Severity = severity;
             Message = message;
             Location = location;
+            Suggestion = suggestion;
         }
 
+        /// <summary>A stable code from <see cref="DiagnosticCodes"/>, e.g. SR1101.</summary>
         public string Code { get; }
+
         public DiagnosticSeverity Severity { get; }
+
+        /// <summary>English, actionable message (C2).</summary>
         public string Message { get; }
+
         public SourceLocation Location { get; }
+
+        /// <summary>A replacement the author probably meant, e.g. a field name close to an unknown one (C2), or null.</summary>
+        public string? Suggestion { get; }
+
+        /// <summary>The same diagnostic with another severity (e.g. a capability gap: a warning in validation, an error in rendering).</summary>
+        public Diagnostic WithSeverity(DiagnosticSeverity severity) => new Diagnostic(Code, severity, Message, Location, Suggestion);
 
         public override string ToString()
         {
@@ -96,6 +135,9 @@ namespace SimpleReports.Diagnostics
 
         public void Error(string code, string message, SourceLocation location) =>
             _items.Add(new Diagnostic(code, DiagnosticSeverity.Error, message, location));
+
+        public void Error(string code, string message, SourceLocation location, string? suggestion) =>
+            _items.Add(new Diagnostic(code, DiagnosticSeverity.Error, message, location, suggestion));
 
         public void Warning(string code, string message, SourceLocation location) =>
             _items.Add(new Diagnostic(code, DiagnosticSeverity.Warning, message, location));

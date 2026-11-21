@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The `sr` command line (spec C1, architecture §13.1). WP2: validate and schema; WP12 adds the rest. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SimpleReports.Cli</RootNamespace>
+    <AssemblyName>sr</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SimpleReports.Core\SimpleReports.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="diagnostics.schema.json" LogicalName="SimpleReports.Cli.diagnostics.schema.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SimpleReports.Cli.Tests" />
+  </ItemGroup>
+</Project>

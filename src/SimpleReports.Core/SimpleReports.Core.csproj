@@ -5,4 +5,8 @@
     <IsPackable>true</IsPackable>
     <Description>SimpleReports engine core: report definition, formulas, data phase, layout and the Page Model. No dependencies besides the BCL.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Architecture §4: the normative XSD, printed by `sr schema`. -->
+    <EmbeddedResource Include="Definition\simplereports-v1.xsd" LogicalName="SimpleReports.Definition.simplereports-v1.xsd" />
+  </ItemGroup>
 </Project>

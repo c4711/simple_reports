@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uses every element of simplereports-v1.xsd at least once (sync test T-DEF-01). Synthetic. -->
+<Report xmlns="urn:simplereports:v1" name="AllFeatures" version="1" culture="de-DE">
+  <Page size="A4" orientation="portrait" margins="15mm 15mm 15mm 20mm"/>
+  <Options caseInsensitiveStrings="true" convertNullToDefault="false" convertOtherNullsToDefault="false"/>
+
+  <Parameters>
+    <Parameter name="FromDate" type="date" default="2026-01-01"/>
+    <Parameter name="Title" type="string" default="All features"/>
+  </Parameters>
+
+  <Data>
+    <Table name="invoices" alias="inv">
+      <Field name="InvoiceNo" type="string"/>
+      <Field name="CustomerNo" type="number"/>
+      <Field name="Date" type="date"/>
+      <Field name="Amount" type="currency"/>
+      <Field name="Note" type="string"/>
+    </Table>
+    <Table name="customers" alias="cust">
+      <Field name="CustomerNo" type="number"/>
+      <Field name="Name" type="string"/>
+    </Table>
+    <Link from="inv.CustomerNo" to="cust.CustomerNo" type="leftOuter"/>
+  </Data>
+
+  <RecordSelection>{inv.Date} &gt;= {?FromDate}</RecordSelection>
+
+  <Formulas>
+    <Formula name="AmountNet" type="currency">{inv.Amount} / 1.19</Formula>
+    <Formula name="IsLarge" type="boolean" status="translated">{inv.Amount} &gt; 1000</Formula>
+  </Formulas>
+
+  <Styles>
+    <Style name="base" font="Arial" size="9pt" color="#000000"/>
+    <Style name="money" basedOn="base" align="right" vAlign="top" format="#,##0.00" bold="false" italic="false" underline="false" strike="false"/>
+  </Styles>
+
+  <Groups>
+    <Group name="ByCustomer" on="{cust.Name}" sort="asc" keepTogether="true"/>
+  </Groups>
+  <Sort>
+    <By field="{inv.Date}" direction="desc"/>
+  </Sort>
+
+  <Summaries>
+    <Summary name="CustTotal" fn="sum" of="{inv.Amount}" scope="ByCustomer"/>
+  </Summaries>
+  <RunningTotals>
+    <RunningTotal name="Running" fn="sum" of="{inv.Amount}" evaluate="formula" evaluateFormula="{@IsLarge}" reset="group" resetGroup="ByCustomer"/>
+  </RunningTotals>
+
+  <Sections>
+    <ReportHeader name="RH" height="12mm" newPageAfter="false">
+      <Field x="0" y="0" w="120mm" h="7mm" style="base" size="14pt" value="{?Title}"/>
+    </ReportHeader>
+
+    <PageHeader name="PH" height="20mm">
+      <Text name="title" x="0" y="0" w="60mm" h="5mm" style="base">Invoices {literal braces}</Text>
+      <Image name="logo" x="120mm" y="0" w="50mm" h="15mm" src="logo.png" fit="contain">
+        <Conditional property="suppress">PageNumber &gt; 1</Conditional>
+      </Image>
+      <Line name="rule" x1="0" y1="18mm" x2="175mm" y2="18mm" width="0.5pt" color="#808080" style="dash"/>
+    </PageHeader>
+
+    <GroupHeader name="GH" group="ByCustomer" height="8mm" repeatOnNewPage="true" keepTogether="true">
+      <Field x="0" y="1mm" w="120mm" h="5mm" style="base" bold="true" value="{cust.Name}" nullText="(no customer)"/>
+      <Line x1="0" y1="7mm" x2="0" y2="1mm" toSection="GF">
+        <Conditional property="color">'#FF0000'</Conditional>
+      </Line>
+    </GroupHeader>
+
+    <Details name="D" height="6mm" suppressBlank="true" areaKeepTogether="false">
+      <Conditional property="suppress">{inv.Amount} = 0</Conditional>
+      <Field name="no" x="2mm" y="0" w="28mm" h="5mm" style="base" value="{inv.InvoiceNo}" suppressIfDuplicated="true"/>
+      <Field name="date" x="35mm" y="0" w="25mm" h="5mm" style="base" value="{inv.Date}" format="dd.MM.yyyy"/>
+      <Field name="note" x="65mm" y="0" w="60mm" h="5mm" style="base" value="{inv.Note}" canGrow="true" maxLines="3" keepTogether="false"
+             border="none solid solid none" borderColor="#000000" padding="1pt" rotation="0" backColor="#EEEEEE">
+        <Conditional property="bold">{@IsLarge}</Conditional>
+      </Field>
+      <Field name="amount" x="140mm" y="0" w="30mm" h="5mm" style="money" value="{@AmountNet}" suppress="false"/>
+      <Box name="frame" x="0" y="0" w="175mm" h="6mm" width="0.25pt" color="#000000" style="solid" backColor="#FFFFFF" cornerRadius="1mm" suppress="false">
+        <Conditional property="backColor">'#F0F0F0'</Conditional>
+      </Box>
+    </Details>
+
+    <Details name="D2" height="30mm">
+      <Subreport name="Notes" x="10mm" y="1mm" w="150mm" h="20mm" suppressBlank="true" fetch="shared" keepTogether="true" suppress="false">
+        <Conditional property="suppress">IsNull({inv.InvoiceNo})</Conditional>
+        <SubreportLink parentField="{inv.InvoiceNo}" parameter="Pm-inv.InvoiceNo" field="{n.InvoiceNo}"/>
+        <Parameters>
+          <Parameter name="Pm-inv.InvoiceNo" type="string"/>
+        </Parameters>
+        <Data>
+          <Table name="notes" alias="n">
+            <Field name="InvoiceNo" type="string"/>
+            <Field name="Line" type="number"/>
+            <Field name="Text" type="string"/>
+          </Table>
+        </Data>
+        <RecordSelection>{n.InvoiceNo} = {?Pm-inv.InvoiceNo}</RecordSelection>
+        <Formulas>
+          <Formula name="Upper" type="string">UpperCase({n.Text})</Formula>
+        </Formulas>
+        <Groups>
+          <Group name="ByInvoice" on="{n.InvoiceNo}"/>
+        </Groups>
+        <Sort>
+          <By field="{n.Line}"/>
+        </Sort>
+        <Summaries>
+          <Summary name="Lines" fn="count" of="{n.Line}" scope="report"/>
+        </Summaries>
+        <RunningTotals>
+          <RunningTotal name="LineNo" fn="count" of="{n.Line}" evaluate="change" evaluateOn="{n.Line}" reset="formula" resetFormula="false"/>
+        </RunningTotals>
+        <Sections>
+          <Details height="5mm">
+            <Field x="0" y="0" w="100mm" h="5mm" style="base" value="{@Upper}"/>
+          </Details>
+          <ReportFooter height="5mm" underlay="false" backColor="#FFFFFF">
+            <Field x="0" y="0" w="40mm" h="5mm" style="base" value="{#Lines}"/>
+          </ReportFooter>
+        </Sections>
+      </Subreport>
+    </Details>
+
+    <GroupFooter name="GF" group="ByCustomer" height="8mm" newPageBefore="false" printAtBottomOfPage="false">
+      <Field x="140mm" y="1mm" w="30mm" h="5mm" style="money" bold="true" value="{#CustTotal}"/>
+      <Field x="100mm" y="1mm" w="30mm" h="5mm" style="money" value="{#Running}"/>
+    </GroupFooter>
+
+    <PageFooter name="PF" height="10mm" resetPageNumberAfter="false">
+      <Field x="140mm" y="2mm" w="35mm" h="5mm" style="base" align="right" value="PageNofM"/>
+    </PageFooter>
+
+    <ReportFooter name="RF" height="10mm" suppress="false">
+      <Text x="0" y="2mm" w="40mm" h="5mm" style="base">End</Text>
+    </ReportFooter>
+  </Sections>
+</Report>

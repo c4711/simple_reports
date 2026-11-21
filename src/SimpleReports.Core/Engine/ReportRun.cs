@@ -98,6 +98,11 @@ namespace SimpleReports.Engine
         /// <summary>groupStart[level][row]: row starts a new instance of the group at that level.</summary>
         private bool[][] _groupStart = Array.Empty<bool[]>();
 
+        /// <summary>Compile only (validation): parameters without a value are null instead of an error.</summary>
+        private bool _validationOnly;
+
+        private readonly Dictionary<string, Evaluator> _declaredSummaries = new Dictionary<string, Evaluator>(StringComparer.OrdinalIgnoreCase);
+
         private ReportRun(ReportDefinition definition, DiagnosticBag diagnostics, CrystalSemantics semantics)
         {
             _definition = definition;
@@ -114,6 +119,47 @@ namespace SimpleReports.Engine
 
         public DateTime Now { get; private set; }
         public int ColumnCount { get; private set; }
+
+        /// <summary>
+        /// Compiles the report without data (validation, C3): binds and checks every formula of the report and its
+        /// subreports. Parameters without a value are null here.
+        /// </summary>
+        public static void Check(ReportDefinition definition, CultureInfo culture, DiagnosticBag diagnostics)
+        {
+            CultureInfo effective = definition.Culture != null ? CultureInfo.GetCultureInfo(definition.Culture) : culture;
+            var run = new ReportRun(definition, diagnostics, new CrystalSemantics(effective, definition.Options.CaseInsensitiveStrings)) { _validationOnly = true };
+            var request = new RunRequest(effective, new DateTime(2000, 1, 1), new Dictionary<string, object?>(), null, new Dictionary<string, string>());
+            run.Compile(request, int.MaxValue);
+            if (run._compiler != null)
+            {
+                // Formulas nobody refers to are still checked.
+                var errors = new List<Diagnostic>();
+                foreach (FormulaDefinition formula in definition.Formulas)
+                    run.Formula(formula.Name, formula.Text.Location, errors);
+                diagnostics.AddRange(errors.Distinct());
+            }
+
+            foreach (SectionDefinition section in definition.Sections)
+                foreach (SubreportElement subreport in section.Elements.OfType<SubreportElement>())
+                {
+                    foreach (SubreportLink link in subreport.Links)
+                    {
+                        CheckLinkField(definition, link.ParentField, diagnostics);
+                        if (link.Field != null) CheckLinkField(subreport.Report, link.Field, diagnostics);
+                    }
+                    Check(subreport.Report, effective, diagnostics);
+                }
+        }
+
+        private static void CheckLinkField(ReportDefinition scope, FormulaSource source, DiagnosticBag diagnostics)
+        {
+            if (FormulaCompiler.TryParse(source.Text, source.Location, diagnostics) is FieldNode field && scope.Data.FindField(field.Field) == null)
+            {
+                string? suggestion = Suggest(scope, field.Field);
+                diagnostics.Error(DiagnosticCodes.UnknownField, "Unknown field " + field.Field + " in subreport link." + (suggestion == null ? "" : " Did you mean " + suggestion + "?"),
+                    source.Location.Offset(field.Position), suggestion);
+            }
+        }
 
         /// <summary>Compiles the report for one request and runs the data phase. Returns null on errors.</summary>
         public static ReportRun? Execute(ReportDefinition definition, RunRequest request, IDataProvider provider, int rowLimit, DiagnosticBag diagnostics, CancellationToken cancellationToken)
@@ -201,6 +247,14 @@ namespace SimpleReports.Engine
                 }
             }
 
+            // Declared summaries are compiled when a formula refers to them; their fields count as used.
+            var summaryNodes = new List<Node>();
+            foreach (SummaryDefinition summary in _definition.Summaries)
+            {
+                Node? node = FormulaCompiler.TryParse(summary.Of.Text, summary.Of.Location, _diagnostics);
+                if (node != null) summaryNodes.Add(node);
+            }
+
             foreach (RunningTotalDefinition rt in _definition.RunningTotals)
             {
                 var spec = new RunningTotalSpec(rt);
@@ -215,7 +269,7 @@ namespace SimpleReports.Engine
             // Used fields, following formula references → the request model (tables in model order, fields in table order).
             var used = new HashSet<FieldRef>();
             var seenFormulas = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var pending = new Stack<Node>(parsed.Select(p => p.Node));
+            var pending = new Stack<Node>(parsed.Select(p => p.Node).Concat(summaryNodes));
             while (pending.Count > 0)
             {
                 Node node = pending.Pop();
@@ -226,6 +280,12 @@ namespace SimpleReports.Engine
                 }
             }
             if (_diagnostics.HasErrors) return false;
+
+            // Validation checks every formula, so every declared field is available.
+            if (_validationOnly)
+                foreach (TableDefinition table in _definition.Data.Tables)
+                    foreach (FieldDefinition f in table.Fields)
+                        used.Add(new FieldRef(table.Alias, f.Name));
 
             var tables = new List<TableDefinition>();
             foreach (TableDefinition table in _definition.Data.Tables)
@@ -317,8 +377,10 @@ namespace SimpleReports.Engine
                         _parameters[p.Name] = Value.FromObject(value, p.Type);
                     else if (p.DefaultValue != null)
                         _parameters[p.Name] = Value.FromObject(ParseInvariant(p.DefaultValue, p.Type), p.Type);
+                    else if (_validationOnly)
+                        _parameters[p.Name] = Value.Null;
                     else
-                        _diagnostics.Error("SR1103", "Parameter '" + p.Name + "' has no value and no default.", p.Location);
+                        _diagnostics.Error(DiagnosticCodes.ParameterWithoutValue, "Parameter '" + p.Name + "' has no value and no default.", p.Location);
                 }
                 catch (Exception ex) when (ex is FormatException || ex is InvalidCastException || ex is OverflowException)
                 {
@@ -400,12 +462,14 @@ namespace SimpleReports.Engine
             return _summaries.Count - 1;
         }
 
-        public override string Suggest(FieldRef field)
+        public override string? Suggest(FieldRef field) => Suggest(_definition, field);
+
+        private static string? Suggest(ReportDefinition definition, FieldRef field)
         {
             string wanted = field.Name.ToLowerInvariant();
             string? best = null;
             int bestDistance = int.MaxValue;
-            foreach (TableDefinition t in _definition.Data.Tables)
+            foreach (TableDefinition t in definition.Data.Tables)
                 foreach (FieldDefinition f in t.Fields)
                 {
                     string candidate = t.Alias + "." + f.Name;
@@ -416,7 +480,38 @@ namespace SimpleReports.Engine
                         best = candidate;
                     }
                 }
-            return best != null && bestDistance <= 3 ? " Did you mean {" + best + "}?" : "";
+            return best != null && bestDistance <= 3 ? "{" + best + "}" : null;
+        }
+
+        public override Evaluator? DeclaredSummary(string name, SourceLocation location, List<Diagnostic> errors)
+        {
+            if (_declaredSummaries.TryGetValue(name, out Evaluator? done)) return done;
+            SummaryDefinition? summary = _definition.Summaries.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (summary == null) return null;
+
+            var bag = new DiagnosticBag();
+            Node? node = FormulaCompiler.TryParse(summary.Of.Text, summary.Of.Location, bag);
+            errors.AddRange(bag.Items);
+            if (node == null) return _ => Value.Null;
+            Evaluator argument = _compiler!.Build(node, summary.Of.Location, errors);
+
+            FieldRef? group = null;
+            if (summary.Group != null)
+            {
+                int level = _definition.Groups.ToList().FindIndex(g => g.Name == summary.Group);
+                group = level >= 0 && level < _groupFields.Count ? _groupFields[level] : null;
+                if (group == null)
+                {
+                    errors.Add(new Diagnostic(DiagnosticCodes.SummaryGroupMissing, DiagnosticSeverity.Error,
+                        "Summary '" + summary.Name + "' is scoped to group '" + summary.Group + "', which is not grouped on a plain field.", summary.Location));
+                    return _ => Value.Null;
+                }
+            }
+
+            int id = Summary(Function(summary.Function), argument, "declared|" + summary.Name.ToLowerInvariant(), group, location, errors);
+            Evaluator result = c => c.State == null || c.RowIndex < 0 || id < 0 ? Value.Null : c.State.Summary(id, c.RowIndex);
+            _declaredSummaries[name] = result;
+            return result;
         }
 
         // ------------------------------------------------------------------ IRunState
@@ -625,7 +720,7 @@ namespace SimpleReports.Engine
             }
         }
 
-        private static SummaryFunction Function(RunningTotalFunction f) => (SummaryFunction)(int)f;
+        private static SummaryFunction Function(AggregateFunction f) => (SummaryFunction)(int)f;
 
         private void SetRow(EvalContext context, int i)
         {

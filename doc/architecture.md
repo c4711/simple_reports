@@ -1,6 +1,12 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.5** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.8
+Status: **Draft v1.6** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.9
+
+Changes from v1.5:
+- WP1 and WP2 built (implementation plan §4):
+  - Core module graph as built, enforced by the architecture tests (§3);
+  - reader, XSD, validation, diagnostics catalogue (§4, §11; **AD37**, **AD38**);
+  - `sr validate` and `sr schema` (§13.1); build, packaging, banned APIs, SDK pin (§14).
 
 Changes from v1.4:
 - Spec Q40: capture mode dropped. **AD36** replaces AD28: parity data from the local test copy or a synthetic parity database filled by `sr-synth` from a per-report data profile; Crystal and SimpleReports read it live (§13.2, §13.4).
@@ -147,14 +153,17 @@ Module dependencies (inside Core, enforced by an architecture test, §12):
 
 ```
 Diagnostics ← everything
-Definition → Expressions (parse formulas), Diagnostics
-Expressions → Diagnostics, Formatting (ToText)
-Data → Expressions (selection, sort keys), Definition
-Engine → Data, Expressions, Definition, Formatting
-Layout → Engine output (SectionInstance stream), Fonts, PageModel
-PageModel → nothing but Diagnostics
-Processing → Definition, Data, Engine, Layout (top of Core; nothing depends on it inside Core)
+Data (values, RowSet, data model, IDataProvider, filters) → nothing but Diagnostics
+Formatting → Data
+Expressions → Data, Formatting (ToText)
+Definition → Data, Expressions (name suggestions)
+Fonts, PageModel → nothing but Diagnostics
+Engine → Definition, Expressions, Data, Formatting
+Layout → Engine output (SectionInstance stream), Definition, Expressions, Data, Formatting, Fonts, PageModel
+Processing → all of the above (top of Core; nothing depends on it inside Core)
 ```
+
+The graph is as built in WP1 and checked by `tests/SimpleReports.Architecture.Tests`. It differs from the first draft in one point: the value types and the data model (`Value`, `FieldType`, `FieldRef`, `DataModel`) live in Data at the bottom, because Definition, Expressions and Engine all need them; the data phase itself runs in Engine.
 
 ### 3.1 Pipeline
 
@@ -185,12 +194,20 @@ Processing → Definition, Data, Engine, Layout (top of Core; nothing depends on
 
 ## 4. Definition
 
-- **Reader.** `XmlReader` with `DtdProcessing.Prohibit`, `XmlResolver = null` (no XXE), size limit configurable. It reads into a mutable builder, then freezes to `ReportDefinition` (records with `ImmutableArray`).
-- **XSD.** One embedded resource `simplereports-v1.xsd`, used for validation and printed by `sr schema`. It carries `xs:documentation` for every element and attribute (C5). The object model and the XSD are kept in sync by a test that checks every XSD attribute is read by the reader and vice versa.
-- **Source positions.** Every node keeps file, line and column (`IXmlLineInfo`). Formula text keeps its offset in the file, so formula diagnostics point into the XML (§4).
+- **Reader.** The file is read with a size limit (16 MB, SR1004), `DtdProcessing.Prohibit` and `XmlResolver = null` (no XXE; a DTD is SR1003), then into immutable classes (`ReportDefinition` and the element classes; `IReadOnlyList`, no package dependency).
+- **AD38 – Structure messages from the schema's facts; the XSD as backstop.** The .NET schema validator's messages are not actionable and come in the runtime's UI language. The reader therefore takes the facts it needs from the compiled XSD (allowed children and attributes per element, required attributes, enumerations; `ReportSchema`) and reports problems itself, in English and with a suggestion, e.g. "Unknown attribute 'vlaue' on <Field>. Did you mean 'value'?". When the reader found nothing, the document is also validated against the XSD itself, so nothing the reader misses gets through (SR1001 either way).
+- **XSD.** One embedded resource `simplereports-v1.xsd`, used for validation and printed by `sr schema`. It carries `xs:documentation` for every element and attribute (C5, checked by a test). The sync test (T-DEF-01) loads a report that uses every element and checks that the reader asks for every declared attribute and for no other.
+- **Source positions.** Every node keeps file, line and column (`IXmlLineInfo`). A formula's location carries a map back into the raw file text, so a position inside the formula follows line breaks, entities such as `&gt;` and CDATA, and formula diagnostics point at the exact column (T-DEF-05).
 - **Units.** Lengths are parsed to `double` pt at load time; the model never sees suffixes.
 - **Styles.** `basedOn` is resolved at load time into flat effective styles; cycles are an error.
-- **Validation (C3)** runs in two stages: XSD, then semantic checks in the compiler (references resolve, types check, elements fit in their section, overlaps as warnings, fonts resolvable, summary scopes valid, conditional properties in the allowed list, untranslated formulas are errors).
+- **Validation (C3)** runs in stages, all in `ReportProcessor.Validate` (`sr validate`), which reports everything it finds in one run:
+  1. the reader: structure (AD38) and the checks that need one element or one list: duplicate names, unknown groups and styles, link fields declared, subreport parameters declared, parameter defaults of the right type, untranslated formulas;
+  2. `ReportValidator`: elements fit their section (SR1201) and the printable width (SR1203, a warning), overlapping text (SR1202, a warning; conditionally suppressed elements are alternatives and do not count), spanning lines and boxes end in a following section (SR1023), image paths stay in the report's folder (SR4010);
+  3. the compiler without data: every formula of the report and its subreports, referenced or not, is bound against all declared fields; parameters without a value are null;
+  4. fonts (SR4001, SR4002) and the engine's capabilities (AD37).
+
+  When stage 1 finds only reference errors, not structure errors, the remaining stages still run on the partial definition, so one run lists everything. A definition with errors is never rendered.
+- **AD37 – Capability guard.** The definition holds the whole MVP feature set from WP2 on; the engine grows into it work package by work package. `Engine/Capabilities` lists what the engine cannot render yet (boxes, images, subreports, underlay, borders, rotation, conditional properties other than suppress and page breaks, …) and reports each feature once per report: SR1901, a warning in validation and an **error when rendering**, so nothing is silently dropped; SR1902 (a warning) for features that are ignored with a small effect (element `keepTogether` on growing elements). Each work package that implements a feature removes it from the list.
 
 ### 4.1 Field naming and row shape (Q22)
 
@@ -396,7 +413,7 @@ Consumes section instances and produces pages.
 Further rules:
 
 - A **page cursor** tracks the remaining body height between page header and page footer. Page header and footer heights are evaluated per page (they can grow and have conditional suppression).
-- **Section placement**: measure the section (elements with `canGrow` grow, `canShrink` shrinks, `suppressBlank` removes empty sections), then place it or break the page.
+- **Section placement**: measure the section (elements with `canGrow` grow, `suppressBlank` removes empty sections), then place it or break the page.
 - **KeepTogether**: section and element level as in AD19 rule 6. **No orphan control (S3):** Crystal does not move a group header to the next page when its first details line does not fit after it; a group header can be the last thing on a page. The paginator does the same.
 - **AD31 – Area keepTogether, group keepTogether, print at bottom of page (spec Q30, K7).**
   - **Area `keepTogether`:** the subsections of one instance (e.g. Details a/b/c of a record) are measured as one unit and treated like a section with `keepTogether` (rule 6, on design heights).
@@ -513,13 +530,14 @@ public sealed class Report                           // one thread at a time
 
 ## 11. Diagnostics
 
-- `Diagnostic` = code, severity (error, warning, info), location (file, line, column, optional formula span), message, optional suggestion. JSON output via `sr … --format json` (C2).
+- `Diagnostic` = code, severity (error, warning, info), location (file, line, column), message, optional suggestion (the name the author probably meant, e.g. `{inv.Amount}`). JSON output via `sr … --format json` (C2), described by a JSON schema that `sr schema diagnostics` prints.
+- All codes, with a one-line description each, are in `Diagnostics/DiagnosticCodes`; a test fails when the engine emits a code that is not listed.
 - `ReportException` carries `ImmutableArray<Diagnostic>`; the message is the first error.
 - Code ranges (stable, never reused):
 
 | Range | Area | Examples |
 |---|---|---|
-| SR1xxx | Definition, XSD, references | SR1001 schema violation, SR1101 unknown field (with suggestion) |
+| SR1xxx | Definition, XSD, references, layout rules, capabilities | SR1001 schema violation, SR1003 DTD, SR1004 file too large, SR1020 duplicate name, SR1101 unknown field (with suggestion), SR1201 element outside its section, SR1202 overlap, SR1901 not supported by this engine version yet |
 | SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2201 untranslated formula, SR2501 runtime error |
 | SR3xxx | Data | SR3001 SQL error, SR3010 row limit exceeded, SR3101 invalid identifier |
 | SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4010 image outside base folder, SR4020 page count not stable, SR4030 block cut without a valid break position |
@@ -546,7 +564,7 @@ Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
 
 ### 13.1 CLI (`sr`)
 
-`validate`, `render` (`--png`, `--overlay` via Compare's rasterizer, dev only), `dump-layout`, `schema`, `functions`, `diff`. Common options: `--data file.json|csv`, `--param name=value`, `--culture`, `--now`, `--server`/`--database` (or `SR_SERVER`/`SR_DATABASE`), `--format text|json`. Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error. The CLI runs reports through Core's `ReportProcessor` (AD14) and uses NLS culture data (AD18).
+`validate`, `render` (`--png`, `--overlay` via Compare's rasterizer, dev only), `dump-layout`, `schema`, `functions`, `diff`. **Built in WP2:** `validate <files> [--format text|json] [--culture] [--fonts]` (defaults: the report's culture, else de-DE; the Windows fonts folder) and `schema [report|diagnostics]`; the assembly is `sr` on net10.0. Common options: `--data file.json|csv`, `--param name=value`, `--culture`, `--now`, `--server`/`--database` (or `SR_SERVER`/`SR_DATABASE`), `--format text|json`. Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error. The CLI runs reports through Core's `ReportProcessor` (AD14) and uses NLS culture data (AD18).
 
 ### 13.2 CrystalBridge
 
@@ -604,7 +622,10 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 /local                    git-ignored: corpus config, conversions, snapshots
 ```
 
-- One `SimpleReports.sln`; `Directory.Build.props` sets `LangVersion=latest`, nullable enabled, warnings as errors, deterministic builds, `ContinuousIntegrationBuild` in release builds.
+- One `SimpleReports.sln`; `Directory.Build.props` sets `LangVersion=latest`, nullable enabled, warnings as errors, deterministic builds, `ContinuousIntegrationBuild` in release builds, and the package metadata (MIT; version `0.1.0-dev`, overridden by `build.ps1 -Version`). Only the five product libraries are packable.
+- `global.json` pins the .NET SDK (10.0.404, `latestPatch`), so a new SDK on the dev PC cannot change the build unnoticed.
+- `Directory.Build.targets` applies the banned-API list `src/BannedSymbols.txt` (Microsoft.CodeAnalysis.BannedApiAnalyzers, RS0030 as an error) to Core, Pdf, Data.Sql, Data.SqlServer and WinForms (§12).
+- `build.ps1`: `-RequireSql`, `-Full` (adds the tests of category `Full`), `-Pack` (into `artifacts/packages`), `-Publish -Version x.y.z` (into `SR_LOCAL_FEED`; an existing version is never overwritten). `tools/setup-devpc.ps1` checks and prepares the dev PC (SDK, runtimes, fonts, hooks, SQL Server Express, feed, Crystal runtime).
 - `Directory.Packages.props` pins all package versions centrally.
 - `Directory.Build.props` adds `<RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />` to all net8+ executables and test projects (AD18).
 - CrystalBridge is excluded from the default solution filter so the solution builds without the SAP runtime.
@@ -650,6 +671,8 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 | AD25 | Line height computed like GDI at 600 dpi from `VDMX`/`OS/2`/`hhea` (K2) | Matches Crystal's line pitch within 0.05 pt; unhinted metrics would be off by up to 0.6 pt per line |
 | AD26 | Line breaks with unhinted widths; deviation from Crystal accepted, measured in S3 (K2) | Crystal's breaks depend on printer hinting; one measurement for all outputs (Q27) |
 | AD28 | ~~Crystal reference data from snapshots captured by the host helper module when the host prints~~ **Superseded by AD36** (spec Q40) | Capture mode was ruled out by the owner |
+| AD37 | Capability guard: features the definition holds but the engine cannot render yet are SR1901 (warning in validation, error in rendering) or SR1902 (ignored, warning), once per report and feature | The XSD is complete from WP2 on while the engine grows; nothing is silently dropped |
+| AD38 | The reader reports structure problems from the compiled XSD's facts, in English with suggestions; the XSD validator runs as a backstop | Runtime schema messages are not actionable and depend on the UI language; the XSD stays normative |
 | AD36 | Parity data read live by both engines from the local test copy or a synthetic parity database filled by `sr-synth` from a per-report profile with coverage feedback (spec Q40) | Subreport and staging-table reports have no usable data on the dev PC; live reads test the SQL path and keep Date-Time to Date |
 | AD27 | Crystal reference rendered through the print path to a fixed 600 dpi PDF printer (K2) | Crystal's PDF export draws fonts 10–14 % too small; a fixed printer fixes Crystal's printer-dependent layout |
 | AD29 | Core formats `double` values by converting them to `decimal` first; no `double.ToString` (K9) | .NET's `double` formatting differs between net48 and net8+; `decimal` formatting is identical and equals net48's output |

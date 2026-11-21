@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:simplereports:cli:diagnostics:v1",
+  "title": "sr --format json output",
+  "description": "Machine-readable diagnostics of the SimpleReports command line (spec C2). Printed by `sr schema diagnostics`.",
+  "type": "object",
+  "required": ["version", "command", "diagnostics", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1, "description": "The version of this output format." },
+    "command": { "type": "string", "description": "The command that produced the output, e.g. validate." },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "severity", "file", "line", "column", "message", "suggestion"],
+        "additionalProperties": false,
+        "properties": {
+          "code": { "type": "string", "pattern": "^SR[0-9]{4}$", "description": "Stable diagnostic code, e.g. SR1101." },
+          "severity": { "enum": ["error", "warning", "info"] },
+          "file": { "type": ["string", "null"], "description": "The report file, or null when the diagnostic has no file." },
+          "line": { "type": "integer", "minimum": 0, "description": "1-based line; 0 when unknown." },
+          "column": { "type": "integer", "minimum": 0, "description": "1-based column; 0 when unknown." },
+          "message": { "type": "string", "description": "English, actionable message." },
+          "suggestion": { "type": ["string", "null"], "description": "What the author probably meant, e.g. {inv.Amount}; null when there is none." }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["files", "errors", "warnings"],
+      "additionalProperties": false,
+      "properties": {
+        "files": { "type": "integer", "minimum": 0 },
+        "errors": { "type": "integer", "minimum": 0 },
+        "warnings": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

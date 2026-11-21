@@ -83,8 +83,8 @@ Order: the checks in group A can change the design and run first. Group B confir
 
 | WP | Content | Depends on | Tests that must pass | Effort |
 |---|---|---|---|---|
-| **WP1** Build and repo | Full `build.ps1` (`-Full`, `-RequireSql`, pack to `SR_LOCAL_FEED`), banned-API analyzer, architecture tests, manual-trigger workflow files (AD22), `setup-devpc.ps1` (SQL Server Express, schema, fonts) | S1 | Architecture tests | 2–3 |
-| **WP2** Definition | XML reader, object model, units, styles, XSD v1 with documentation, semantic validation, diagnostics and codes; `sr validate`, `sr schema` | WP1, K7 | T-DEF-01…07, T-SEC-01, T-CLI-01/02 (part) | 5–8 |
+| **WP1** ✅ Build and repo | **Done 2026-11-21:** `global.json` (SDK 10.0.404); `build.ps1` with `-Full`, `-Pack`, `-Publish -Version` (into `SR_LOCAL_FEED`, existing versions never overwritten); package metadata, five packable libraries; banned-API list (`src/BannedSymbols.txt`, BannedApiAnalyzers 3.3.4) on Core, Pdf, Data.Sql, Data.SqlServer, WinForms; `tests/SimpleReports.Architecture.Tests` (assembly graph, Core module graph, no static mutable state, banned-API wiring); manual-trigger `ci.yml`; `tools/setup-devpc.ps1`. Planned: Full `build.ps1` (`-Full`, `-RequireSql`, pack to `SR_LOCAL_FEED`), banned-API analyzer, architecture tests, manual-trigger workflow files (AD22), `setup-devpc.ps1` (SQL Server Express, schema, fonts) | S1 | Architecture tests | 2–3 |
+| **WP2** ✅ Definition | **Done 2026-11-21:** XSD v1 with documentation on every element and attribute; object model for the whole MVP (boxes, images, subreports, summaries, borders, …); reader with English messages from the XSD's facts and the XSD as backstop (AD38), exact formula positions; `ReportValidator` (bounds, overlaps, spanning elements, image paths); validation-only compile of every formula; diagnostics catalogue with suggestions; capability guard SR1901/SR1902 (AD37); declared summaries `{#name}` and `nullText` rendered; `sr validate`, `sr schema` (net10.0). The five S3 host reports keep their parity scores. Planned: XML reader, object model, units, styles, XSD v1 with documentation, semantic validation, diagnostics and codes; `sr validate`, `sr schema` | WP1, K7 | T-DEF-01…07, T-SEC-01, T-CLI-01/02 (part) | 5–8 |
 | **WP3** Expressions | Lexer, parser, binder, closure evaluator, `CrystalSemantics`, function library (~30 functions), implicit summaries detection (AD20); `sr functions`; conformance suite | WP2, K8 | T-FX-*, T-FX-CONF (all functions), T-SEC-02 | 7–10 |
 | **WP4** Data | `RowSet`, adapters (DataTable, IDataReader, IEnumerable, JSON, CSV), filter model and pushability analysis (AD13), in-memory provider, data phase (selection, sort, groups, summaries incl. implicit) | WP3 | T-DATA-01…09 | 4–6 |
 | **WP5** SQL providers | `Data.Sql` (join tree, SQL builder, filter → WHERE, execution, row limit), `Data.SqlServer` (T-SQL dialect, `ReportConnection`, `WithDatabase`), subreport fetch | WP4, K10 | T-SQL-01…08 | 4–6 |
@@ -187,6 +187,6 @@ The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails. **La
 
 Phase 0 is done (M0: go, 2026-11-21). Next, on the M1 path (§4.2):
 
-1. **WP1:** full `build.ps1`, banned-API analyzer, architecture tests, `setup-devpc.ps1`; install the .NET 10 SDK on the dev PC (needed for the CLI, WP12).
-2. **WP2** alongside WP6: XSD v1 and semantic validation on top of the existing reader; the S3 rules for fonts and wrapping go into WP6.
+1. ~~WP1~~ and ~~WP2~~ done (2026-11-21).
+2. **WP3** (expressions: the remaining functions and the 33 known differences from the S4 probe, the conformance suite from K8) and **WP6** (fonts and text) alongside; then WP4, WP7 and WP9 on the M1 path.
 3. **Owner:** add a final sort key to the host reports with tied sort keys when the converter warns (Q38, RK25); sign off each converted report with real data on the test system (test plan §7, RK26).

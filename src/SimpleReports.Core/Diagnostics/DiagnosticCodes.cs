@@ -1,0 +1,126 @@
+using System.Collections.Generic;
+
+namespace SimpleReports.Diagnostics
+{
+    /// <summary>
+    /// The catalogue of diagnostic codes (architecture §11). Codes are stable and never reused;
+    /// a test checks that every code the engine emits is listed here.
+    /// Ranges: SR1xxx definition, SR2xxx formulas, SR3xxx data, SR4xxx layout, fonts and images,
+    /// SR5xxx output and printing, SR9xxx internal errors.
+    /// </summary>
+    public static class DiagnosticCodes
+    {
+        // ---------------------------------------------------------------- SR1xxx definition
+        public const string SchemaViolation = "SR1001";
+        public const string NotReadable = "SR1002";
+        public const string DtdProhibited = "SR1003";
+        public const string FileTooLarge = "SR1004";
+        public const string UnknownStyle = "SR1010";
+        public const string StyleCycle = "SR1011";
+        public const string DuplicateName = "SR1020";
+        public const string UnknownGroup = "SR1021";
+        public const string InvalidPageSize = "SR1022";
+        public const string InvalidToSection = "SR1023";
+        public const string LinkFieldNotDeclared = "SR1024";
+        public const string InvalidSubreportLink = "SR1025";
+        public const string TextNotAllowed = "SR1026";
+        public const string UnknownField = "SR1101";
+        public const string UnknownParameter = "SR1102";
+        public const string UnknownFormula = "SR1103";
+        public const string NoSuchParameter = "SR1104";
+        public const string ParameterConversion = "SR1105";
+        public const string SummaryGroupMissing = "SR1106";
+        public const string UnknownRunningTotal = "SR1107";
+        public const string ParameterWithoutValue = "SR1108";
+        public const string OutsideSection = "SR1201";
+        public const string Overlap = "SR1202";
+        public const string BeyondPrintableWidth = "SR1203";
+        public const string NotSupportedYet = "SR1901";
+        public const string IgnoredYet = "SR1902";
+
+        // ---------------------------------------------------------------- SR2xxx formulas
+        public const string FormulaSyntax = "SR2001";
+        public const string UnknownFunction = "SR2002";
+        public const string WrongArguments = "SR2003";
+        public const string TypeMismatch = "SR2101";
+        public const string FormulaCycle = "SR2102";
+        public const string UntranslatedFormula = "SR2201";
+        public const string FormulaRuntime = "SR2501";
+
+        // ---------------------------------------------------------------- SR3xxx data
+        public const string SqlError = "SR3001";
+        public const string NoTables = "SR3002";
+        public const string InvalidLinks = "SR3003";
+        public const string RowLimit = "SR3010";
+        public const string InvalidIdentifier = "SR3101";
+
+        // ---------------------------------------------------------------- SR4xxx layout, fonts, images
+        public const string FontFallback = "SR4001";
+        public const string FontNotFound = "SR4002";
+        public const string ImageOutsideBaseFolder = "SR4010";
+        public const string PageCountNotStable = "SR4020";
+        public const string BlockCut = "SR4030";
+
+        // ---------------------------------------------------------------- SR5xxx output, printing
+        public const string PrinterNotValid = "SR5001";
+        public const string UnknownPageModelVersion = "SR5010";
+        public const string ForeignFontResolver = "SR5020";
+        public const string PrinterFontMismatch = "SR5030";
+
+        // ---------------------------------------------------------------- SR9xxx internal
+        public const string Internal = "SR9000";
+
+        /// <summary>A one-line description of every code, for documentation and tooling.</summary>
+        public static readonly IReadOnlyDictionary<string, string> Descriptions = new Dictionary<string, string>
+        {
+            [SchemaViolation] = "The file does not follow the schema: unknown element or attribute, missing required attribute, invalid value.",
+            [NotReadable] = "The report file does not exist or is not well-formed XML.",
+            [DtdProhibited] = "The file contains a DTD or an entity declaration; they are not allowed (security).",
+            [FileTooLarge] = "The file is larger than the size limit.",
+            [UnknownStyle] = "An element or a style refers to a style that does not exist.",
+            [StyleCycle] = "A style is based on itself, directly or through other styles.",
+            [DuplicateName] = "Two items of the same kind have the same name.",
+            [UnknownGroup] = "A section, summary or running total refers to a group that does not exist.",
+            [InvalidPageSize] = "The page size is given both by name and by width/height, or width or height is missing or not positive.",
+            [InvalidToSection] = "A spanning line or box refers to a section that does not exist or does not follow its own section.",
+            [LinkFieldNotDeclared] = "A table link uses a field that is not declared in <Data>.",
+            [InvalidSubreportLink] = "A subreport link refers to a parameter the subreport does not declare, or is not a plain field.",
+            [TextNotAllowed] = "The element takes no text content.",
+            [UnknownField] = "A formula refers to a field that is not declared in <Data>.",
+            [UnknownParameter] = "A formula refers to a parameter that is not declared.",
+            [UnknownFormula] = "A formula refers to a formula that is not declared.",
+            [NoSuchParameter] = "A value was passed for a parameter the report does not have.",
+            [ParameterConversion] = "A parameter value cannot be converted to the parameter's type.",
+            [SummaryGroupMissing] = "A summary refers to a group key that no group uses, or to a group that is not on a plain field.",
+            [UnknownRunningTotal] = "A formula refers to a running total or summary {#name} that is not declared.",
+            [ParameterWithoutValue] = "A parameter has no value and no default.",
+            [OutsideSection] = "An element extends beyond the top or bottom of its section.",
+            [Overlap] = "Two text elements overlap and neither is conditionally suppressed.",
+            [BeyondPrintableWidth] = "An element extends beyond the printable width of the page.",
+            [NotSupportedYet] = "The report uses a feature this engine version does not render yet.",
+            [IgnoredYet] = "The report uses a feature this engine version ignores; the output may differ from Crystal.",
+            [FormulaSyntax] = "A formula has a syntax error.",
+            [UnknownFunction] = "A formula calls a function that is not in the function library.",
+            [WrongArguments] = "A function is called with the wrong number or kind of arguments.",
+            [TypeMismatch] = "A formula has the wrong type for its use.",
+            [FormulaCycle] = "Formulas refer to each other in a cycle.",
+            [UntranslatedFormula] = "A formula is marked untranslated by the converter and must be rewritten.",
+            [FormulaRuntime] = "A formula failed at runtime, e.g. division by zero.",
+            [SqlError] = "The database returned an error.",
+            [NoTables] = "The report reads data but declares no tables.",
+            [InvalidLinks] = "The table links do not connect all tables to the first one, or form a cycle.",
+            [RowLimit] = "The report reads more rows than the row limit.",
+            [InvalidIdentifier] = "A table or field name is not a valid SQL identifier.",
+            [FontFallback] = "A font is not installed; a metric-compatible fallback is used.",
+            [FontNotFound] = "A font is not found and there is no fallback.",
+            [ImageOutsideBaseFolder] = "An image path is absolute, a UNC path, or leaves the report's folder.",
+            [PageCountNotStable] = "The page count did not converge after three layout passes.",
+            [BlockCut] = "A block had to be cut without a valid break position.",
+            [PrinterNotValid] = "The printer does not exist or is not valid.",
+            [UnknownPageModelVersion] = "The Page Model has an unknown major version.",
+            [ForeignFontResolver] = "Another component set PDFsharp's global font resolver.",
+            [PrinterFontMismatch] = "The printer's font does not match the Page Model's font file.",
+            [Internal] = "Unexpected error: a bug in SimpleReports.",
+        };
+    }
+}

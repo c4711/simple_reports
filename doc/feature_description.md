@@ -1,6 +1,14 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.8** (2026-11-21) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.9** (2026-11-21) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.8:
+- WP2: the **XSD v1** is written and normative: `src/SimpleReports.Core/Definition/simplereports-v1.xsd`, printed by `sr schema`. Decisions it makes on the sketch of §3.2–§3.7:
+  - sections have no `canGrow` or `canShrink` (Crystal has neither for sections; the RAS dump of all 546 corpus reports has no "shrink" property); an area keeps its subsections together with `areaKeepTogether`;
+  - "Keep Group Together" is `keepTogether` on `<Group>` (§3.3);
+  - a parameter without a default is required; there is no `required` attribute;
+  - subreports are written in place: `<Subreport>` holds `<SubreportLink>`s and its own report body (§3.7);
+  - text borders are `border` (one or four of none, solid, double, dash, dot) and `borderColor`; fields have `nullText`; images have `fit` (fill, contain, none); paper sizes include Legal and the German fanfold sizes, or `width` and `height`.
 
 Changes from v1.7:
 - **Capture mode dropped** (Q40): the host helper module does not write data snapshots. Parity data for reports whose data the local test copy lacks (subreports, staging tables) is **synthetic**, generated into a database on the dev PC (§8.3, §17; test plan §5.1).
@@ -196,7 +204,7 @@ Key design decisions:
   <Page size="A4" orientation="portrait" margins="15mm 15mm 15mm 20mm"/>
 
   <Parameters>
-    <Parameter name="FromDate" type="date" required="true"/>
+    <Parameter name="FromDate" type="date"/>
     <Parameter name="Customer" type="string" default=""/>
   </Parameters>
 
@@ -282,9 +290,9 @@ Key design decisions:
 | PageFooter | each page | anchored to the bottom of the page |
 
 - A section type may have **multiple subsections** (Crystal: Details a/b/c), each with its own suppression. This is MVP: 282 of 537 corpus reports have several Details subsections.
-- Section properties: `height`, `canGrow`, `canShrink`, `keepTogether`, `newPageBefore`, `newPageAfter`, `suppress`, `suppressBlank`, `underlay`, `backColor`, `resetPageNumberAfter`, `printAtBottomOfPage`.
+- Section properties: `name`, `height`, `keepTogether`, `areaKeepTogether`, `newPageBefore`, `newPageAfter`, `suppress`, `suppressBlank`, `underlay`, `backColor`, `resetPageNumberAfter`, `printAtBottomOfPage`; group headers also `repeatOnNewPage`. Sections grow with their growing elements; there is no section `canGrow` or `canShrink` (Crystal has neither, WP2).
 - **Area and group properties (Q30):**
-  - `keepTogether` on a section type with subsections (Crystal: the area) keeps all subsections of one instance on the same page, e.g. Details a/b/c of one record;
+  - `areaKeepTogether` on a subsection (Crystal: Keep Together of the area) keeps all subsections of one instance on the same page, e.g. Details a/b/c of one record;
   - `keepTogether` on a `<Group>` (Crystal: "Keep Group Together") starts the group on a new page when the whole group does not fit on the rest of the page but fits on an empty one;
   - `printAtBottomOfPage` (used on group footers) places the section at the bottom of the page body; the following content starts on the next page.
 
@@ -306,7 +314,7 @@ Key design decisions:
 | `Barcode`, `RichText` | not planned | 0 | add only if a new report needs it |
 | `Chart`, `CrossTab` | dropped | 0 | Q8, Q9 |
 
-Common element properties: `x`, `y`, `w`, `h`, `style`, font properties (`font`, `size`, `bold`, `italic`, `underline`, `strike`, `color`), `align` (left, center, right; `justify` dropped, Q33), `vAlign`, `canGrow` (254 reports), `maxLines`, `border*`, `backColor`, `padding`, `suppress`, `suppressIfDuplicated`, `format`, `rotation` (0, 90 or 270), `keepTogether`.
+Common properties of `Text` and `Field`: `name`, `x`, `y`, `w`, `h`, `style`, font properties (`font`, `size`, `bold`, `italic`, `underline`, `strike`, `color`), `align` (left, center, right; `justify` dropped, Q33), `vAlign`, `canGrow` (254 reports), `maxLines`, `border` and `borderColor`, `backColor`, `padding`, `suppress`, `rotation` (0, 90 or 270), `keepTogether` (default true, as in Crystal). `Field` adds `value`, `format`, `nullText` and `suppressIfDuplicated`. The XSD lists the attributes of `Line`, `Box`, `Image` and `Subreport`.
 
 **Fields and text objects (S3).** A `Field` without `canGrow` prints its value on one line, clipped at its box. A `Text` object, and every element with `canGrow`, wraps its text at spaces only: never after a hyphen, and a word wider than the box stays whole on its line.
 
@@ -443,7 +451,7 @@ The host applications let Crystal read SQL Server directly (Q18, §15). The norm
 ## 6. Layout and rendering
 
 - **Layout engine**: runs the layout and page-count phases of the processing model (§3.5, Q25). Placeholders for `PageNofM` and `TotalPageCount` are patched without re-layout, because their width is reserved by their field box. A full second layout pass runs only when `TotalPageCount` affects suppression or page breaks.
-- Supported: `CanGrow` (text wrapping), `CanShrink`, `KeepTogether` (element, section, area and group), print at bottom of page, `newPageBefore/After`, page header and footer repeats, repeating group headers, multiple subsections, underlay sections, suppressed blank sections (337 reports), page number reset, and lines and boxes spanning sections. Spanning lines and boxes are a post-processing step on the Page Model (Q11).
+- Supported: `CanGrow` (text wrapping), `KeepTogether` (element, section, area and group), print at bottom of page, `newPageBefore/After`, page header and footer repeats, repeating group headers, multiple subsections, underlay sections, suppressed blank sections (337 reports), page number reset, and lines and boxes spanning sections. Spanning lines and boxes are a post-processing step on the Page Model (Q11).
 - **PDF backend: PDFsharp 6** (Q19). It is pure managed and AnyCPU, so it works in the x86 host processes, and it targets netstandard2.0 and .NET Framework.
 - **Text measurement** is the main source of differences from Crystal, which uses GDI. **Core** contains a small TrueType metrics reader (advance widths, kerning off, about 300–400 LOC, Q27). Layout uses it to break text into lines. The Page Model stores **pre-broken lines with exact positions**, and the PDF and GDI+ renderers only draw them. One metrics source therefore gives identical results in the PDF, the printout and the preview.
   - **Check K2 confirmed the approach:** Crystal's layout widths (the widths that drive alignment) equal the unhinted TrueType widths within ±0.35 pt; no correction factor is needed.
