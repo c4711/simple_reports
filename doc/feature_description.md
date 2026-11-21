@@ -1,6 +1,10 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.6** (2026-11-19) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.7** (2026-11-21) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.6:
+- **Phase 0 go/no-go: Go** (Q39, [checks/S4_gonogo.md](checks/S4_gonogo.md)).
+- Results of spike steps S2 and S3 ([checks/S2_spike.md](checks/S2_spike.md), [checks/S3_parity.md](checks/S3_parity.md)): `PageNofM` words (Q36), duplicate records (Q37) and tied sort keys (Q38) decided; Crystal's rules for suppress if duplicated, field clipping and text wrapping (§3.4), default alignment and integer formats (§3.6) added.
 
 Changes from v1.5:
 - Results of check K15 ([checks/K15_extract.md](checks/K15_extract.md)): the host applications call **46** reports from live code (Q21, H10); all 46 convert; `Today` and `OnFirstRecord`/`OnLastRecord` added to the function library (§4); Q34 settled ("Advance" = per-pair link operators, phase 2); pictures are taken from a Crystal PDF export (§8.2).
@@ -301,6 +305,10 @@ Key design decisions:
 
 Common element properties: `x`, `y`, `w`, `h`, `style`, font properties (`font`, `size`, `bold`, `italic`, `underline`, `strike`, `color`), `align` (left, center, right; `justify` dropped, Q33), `vAlign`, `canGrow` (254 reports), `maxLines`, `border*`, `backColor`, `padding`, `suppress`, `suppressIfDuplicated`, `format`, `rotation` (0, 90 or 270), `keepTogether`.
 
+**Fields and text objects (S3).** A `Field` without `canGrow` prints its value on one line, clipped at its box. A `Text` object, and every element with `canGrow`, wraps its text at spaces only: never after a hyphen, and a word wider than the box stays whole on its line.
+
+**Suppress if duplicated (S3).** `suppressIfDuplicated` acts in Details sections only; in other sections the value always prints (Crystal printed every value in a group footer). The comparison restarts on each page: the first record on a page shows its value again.
+
 Element `keepTogether` corresponds to Crystal's "Keep Object Together": if the element would be split across pages and fits on an empty page, its section moves to the next page. Defaults follow Crystal, and the converter copies the flag from each report. **Growing elements never push other elements:** elements below a growing element keep their design position, as in Crystal.
 
 Any property can be made conditional with `<Conditional property="...">expression</Conditional>`. This matches the Crystal "x-2" formula buttons. In the corpus, object-level conditionals are almost all `suppress` (1,373). A handful are font style or color (~30), border (7) and suppress-if-duplicated (4). The MVP implements `suppress`, `color`, `bold`, `italic`, `underline`, `strike` and `backColor`; the XSD enforces this list.
@@ -344,6 +352,10 @@ Crystal's evaluation-time model (`WhilePrintingRecords`, global and shared varia
   Their semantics are pinned by conformance cases (K8, K10).
 - **Date-Time to Date (Q31, revised after K10):** Crystal's option "Convert Date-Time Field: To Date" (42 host reports) takes effect when Crystal maps the database fields, and the report stores the result as each field's type. The converter therefore copies the **stored type of each field** (Date or DateTime) into `<Data>`; a `datetime` column bound to a Date field loses its time. There is no report option for it.
 - **Explicit formats (Q32):** the converter writes an explicit format for every field, including fields that use Crystal's "system default" format; K8 pins those defaults. Only `ToText` without a format argument uses an engine default.
+- **Defaults the converter writes explicitly (S3):**
+  - horizontal alignment: Crystal's "Default" puts number fields on the right, and strings and dates on the left;
+  - integer fields without an explicit format, including `PageNumber`, print without decimals (`#,##0`);
+  - "no leading zero" on a format without decimals still prints `0` for zero.
 - Boolean format options: True/False, Yes/No, Y/N, 1/0, or custom.
 - Default formats (fields without an explicit format, and `ToText` without a format argument) follow **Crystal's defaults**. The conformance suite (§4) pins them down.
 
@@ -433,7 +445,7 @@ The host applications let Crystal read SQL Server directly (Q18, §15). The norm
 - **Text measurement** is the main source of differences from Crystal, which uses GDI. **Core** contains a small TrueType metrics reader (advance widths, kerning off, about 300–400 LOC, Q27). Layout uses it to break text into lines. The Page Model stores **pre-broken lines with exact positions**, and the PDF and GDI+ renderers only draw them. One metrics source therefore gives identical results in the PDF, the printout and the preview.
   - **Check K2 confirmed the approach:** Crystal's layout widths (the widths that drive alignment) equal the unhinted TrueType widths within ±0.35 pt; no correction factor is needed.
   - **Line spacing** equals GDI's line height at 600 dpi (`tmHeight + tmExternalLeading`). Core computes it from the font tables (`VDMX`, `OS/2`, `hhea`); K2 reproduced it for all corpus fonts and sizes.
-  - **Line breaks** of growing text match Crystal's in about 80 % of paragraphs; about 1 in 20 has a different line count. Crystal decides breaks with printer-hinted widths, so its own breaks change with the printer. This deviation is accepted; its effect on the host reports is measured in phase 0 (S3).
+  - **Line breaks** of growing text match Crystal's in about 80 % of paragraphs; about 1 in 20 has a different line count. Crystal decides breaks with printer-hinted widths, so its own breaks change with the printer. This deviation is accepted. S3 could not measure its effect, because none of the five spike reports has multi-line growing text with data; it is measured in WP6/WP8.
   - **Visible change:** Crystal's PDF export draws fonts 10–14 % smaller than their nominal size, while its printout and preview do not. SimpleReports draws text at its nominal size in all outputs, so its PDFs look like Crystal's printouts.
 - **Page Model contract (Q27)**: specified and **versioned** as an appendix of the architecture document. It covers:
   - units (pt) and coordinate origin;
@@ -553,6 +565,8 @@ The corpus is proprietary customer material, while the engine is public. That le
 | **1 – MVP (host parity)** | All sections and subsections, nested groups, sorting, record selection, summaries, running totals, `Previous`/`Next`, formula subset (§4), conditional suppress and font formatting, styles, CanGrow/KeepTogether/suppressBlank, PageNofM, static images, lines and boxes spanning sections, **subreports**, parameters, PDF, **printing and preview** (Q20), CLI, XSD, diagnostics, the VB-friendly API, **`Data.SqlServer`** with `ReportConnection`, and converter, render and diff. **Acceptance:** the reports used by the three host applications (Q21, 46) pass the Q14 thresholds. The hosts switch **report by report** (§17). |
 | **2 – Corpus coverage and hardening** | Batch comparison over all corpus reports (546 in K7) and the long tail it finds, incl. formula and summary subreport links and the font "Arial (W1)" (Q35); performance; documentation; first public release. |
 
+**Phase 0 result (2026-11-21): Go** (Q39). All go criteria are met; details in [checks/S4_gonogo.md](checks/S4_gonogo.md).
+
 Subreports moved from phase 2 to the MVP because 21 % of the corpus uses them. Charts, cross-tabs, barcodes, rich text and global variables are out of scope (§12).
 
 ---
@@ -670,10 +684,11 @@ The second pass dumps the complete report model of every report through Crystal'
 | Q36 | Words of `PageNofM` (S3) | **Decided 2026-11-21: the report culture.** Crystal takes the words from its installed language (the German runtime prints "Seite N von M"), not from the culture. The engine uses the report culture (§3.6): German cultures print "Seite N von M", all others "Page N of M". The hosts run in German, so their output matches Crystal's. |
 | Q37 | Duplicate records (S3) | **Decided 2026-11-21: not merged.** The SQL Crystal reports through its SDK (`GetSQLStatement`) starts with `SELECT DISTINCT`, which suggested that records equal in all used fields print once. The printout disproves it: in a host report with two such records, Crystal printed both and summed both. The engine therefore keeps every record, as Crystal does. The owner first decided to merge on the basis of the SQL text; that decision was reversed when the printout was checked. The order of records with equal sort keys is decided in Q38. |
 | Q38 | Records with equal sort keys (S3) | **Decided 2026-11-21: converter warning.** When the sort keys of a report (group fields, then record sort) do not identify a record uniquely, Crystal prints tied records in the order SQL Server returns them for its own query, which the engine cannot reproduce (S3: R5 loses 11 % in level 2, and page headers show another record). The converter (`CrystalBridge extract`) writes a warning to the conversion log when the sort keys are not unique (judged from the table's primary key and unique indexes over the sorted fields). The owner can then add a final sort key to the report, which makes the order deterministic in Crystal and in SimpleReports alike. The parity diff of such a report lists tie-order differences as a known cause, not as an engine error. |
+| Q39 | Phase 0 go/no-go (S4) | **Decided 2026-11-21: Go.** Every go criterion of the implementation plan (§3) and the test plan (§8) is met: K1, K3 and K9 pass; K2 passes without its fallback; K4 found Crystal's rule; K8 has 337 cases; the x86 smoke passes; level 2 is 88.8–100 % on the five S3 host reports, with level 1 passing on all five; K13 is 6× below its limit. T-DET-02 passes after a fix found in S4 (the XMP UUIDs now come from the Page Model hash). T-FONT-04 holds by design and gets its test in WP10. Subreports, and the line breaks of growing text, are not measured on host reports yet; they are tracked as risks (RK24, RK20, RK22). The spike code in `src/` is the base of phase 1; WP7 and WP8 restructure the band processor and the paginator. Phase 1 is re-estimated at 79–124 days. Review: [checks/S4_gonogo.md](checks/S4_gonogo.md). |
 
 ### Open
 
-None. The architecture-readiness review (§16) and the K7 questions (Q30–Q35) are resolved.
+None. The architecture-readiness review (§16), the K7 questions (Q30–Q35) and the spike questions (Q36–Q39) are resolved.
 
 ---
 
@@ -691,7 +706,7 @@ None. The architecture-readiness review (§16) and the K7 questions (Q30–Q35) 
    - run the text-position diff end to end;
    - lay out one spike report with a growing field and a subreport that both cross a page break (AD19).
 5. Write the XSD v1 draft and `doc/reference.md` skeleton from this document.
-6. Go/no-go review based on the spike results.
+6. ~~Go/no-go review based on the spike results.~~ Done in S4 (2026-11-21): **Go** (Q39).
 
 ---
 

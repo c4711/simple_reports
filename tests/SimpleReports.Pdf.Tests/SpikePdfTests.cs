@@ -107,6 +107,24 @@ namespace SimpleReports.Pdf.Tests
             Assert.Equal(PageModelJsonWriter.Write(Render().PageModel!), PageModelJsonWriter.Write(Render().PageModel!));
         }
 
+        [Fact]
+        public void XmpUuidsDeriveFromThePageModel()
+        {
+            // T-DET-02 (part): PDFsharp's Deflate output differs between net48 and net8 (AD24), so the XMP
+            // UUIDs must not come from the file bytes. They are the two halves of the Page Model hash, and
+            // the Page Model JSON is byte-identical on both runtimes.
+            PageModelDocument model = Render().PageModel!;
+            byte[] hash;
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                hash = sha.ComputeHash(Encoding.UTF8.GetBytes(PageModelJsonWriter.Write(model)));
+            string raw = Encoding.GetEncoding(28591).GetString(Pdf(model));
+
+            List<string> uuids = Regex.Matches(raw, @"uuid:[0-9a-f-]{36}").Cast<Match>().Select(m => m.Value.Substring(5).Replace("-", "")).ToList();
+            Assert.Equal(2, uuids.Count);
+            Assert.Equal(BitConverter.ToString(hash, 0, 16).Replace("-", "").ToLowerInvariant(), uuids[0]);
+            Assert.Equal(BitConverter.ToString(hash, 16, 16).Replace("-", "").ToLowerInvariant(), uuids[1]);
+        }
+
         /// <summary>Finds an unused run of letters spelling the line (whitespace ignored) that starts near (x, baseline).</summary>
         private static bool Find(List<Letter> letters, bool[] used, double pageHeight, TextItem text, out double dx, out double dy)
         {

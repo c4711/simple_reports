@@ -48,7 +48,8 @@ namespace SimpleReports.Pdf
             document.Info.Creator = "SimpleReports";
             document.Info.Title = options.Title ?? model.Report;
 
-            string id = DocumentId(model);
+            byte[] modelHash = ModelHash(model);
+            string id = BitConverter.ToString(modelHash, 0, 16).Replace("-", "");
             document.Internals.FirstDocumentID = id;
             document.Internals.SecondDocumentID = id;
 
@@ -81,7 +82,7 @@ namespace SimpleReports.Pdf
                 document.Save(buffer, false);
                 bytes = buffer.ToArray();
             }
-            bytes = PdfPostProcessor.MakeDeterministic(bytes);
+            bytes = PdfPostProcessor.MakeDeterministic(bytes, modelHash);
             output.Write(bytes, 0, bytes.Length);
         }
 
@@ -117,14 +118,14 @@ namespace SimpleReports.Pdf
             return XColor.FromArgb(255, (value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF);
         }
 
-        /// <summary>The document /ID: a hash of the Page Model, so the same input gives the same file (AD23).</summary>
-        private static string DocumentId(PageModelDocument model)
+        /// <summary>
+        /// SHA-256 of the Page Model JSON. The document /ID and the XMP UUIDs derive from it, so the same
+        /// input gives the same file (AD23) and the net48 and net8 builds agree on them (T-DET-02).
+        /// </summary>
+        internal static byte[] ModelHash(PageModelDocument model)
         {
             using (SHA256 sha = SHA256.Create())
-            {
-                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(PageModelJsonWriter.Write(model)));
-                return BitConverter.ToString(hash, 0, 16).Replace("-", "");
-            }
+                return sha.ComputeHash(Encoding.UTF8.GetBytes(PageModelJsonWriter.Write(model)));
         }
     }
 
@@ -190,7 +191,11 @@ namespace SimpleReports.Pdf
         private static readonly Regex Trailer = new Regex(@"% Created with PDFsharp[^\r\n]*", RegexOptions.CultureInvariant);
         private static readonly Regex Uuid = new Regex(@"uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", RegexOptions.CultureInvariant);
 
-        public static byte[] MakeDeterministic(byte[] pdf)
+        /// <param name="seed">
+        /// The Page Model hash. The XMP UUIDs derive from it, not from the file bytes: PDFsharp's Deflate
+        /// output differs between the net48 and net8 builds (AD24), so a hash of the file would differ too.
+        /// </param>
+        public static byte[] MakeDeterministic(byte[] pdf, byte[] seed)
         {
             string s = Latin1.GetString(pdf);
 
@@ -208,19 +213,19 @@ namespace SimpleReports.Pdf
 
             s = Trailer.Replace(s, m => "% SimpleReports".PadRight(m.Length));
 
-            string blank = Uuid.Replace(s, "uuid:00000000-0000-0000-0000-000000000000");
-            byte[] hash;
-            using (SHA256 sha = SHA256.Create()) hash = sha.ComputeHash(Latin1.GetBytes(blank));
             int k = 0;
-            s = Uuid.Replace(s, m =>
-            {
-                string hex = BitConverter.ToString(hash, (k++ % 2) * 16, 16).Replace("-", "").ToLowerInvariant();
-                return "uuid:" + hex.Substring(0, 8) + "-" + hex.Substring(8, 4) + "-" + hex.Substring(12, 4) + "-" + hex.Substring(16, 4) + "-" + hex.Substring(20, 12);
-            });
+            s = Uuid.Replace(s, m => XmpUuid(seed, k++));
 
             byte[] result = Latin1.GetBytes(s);
             if (result.Length != pdf.Length) throw new InvalidOperationException("The PDF post-processor changed the file length.");
             return result;
+        }
+
+        /// <summary>The n-th XMP UUID (0 = DocumentID, 1 = InstanceID) for a Page Model hash.</summary>
+        internal static string XmpUuid(byte[] seed, int n)
+        {
+            string hex = BitConverter.ToString(seed, (n % 2) * 16, 16).Replace("-", "").ToLowerInvariant();
+            return "uuid:" + hex.Substring(0, 8) + "-" + hex.Substring(8, 4) + "-" + hex.Substring(12, 4) + "-" + hex.Substring(16, 4) + "-" + hex.Substring(20, 12);
         }
     }
 }

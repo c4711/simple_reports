@@ -1,6 +1,15 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.3** (2026-11-19) · Based on: [feature_description.md](feature_description.md) v1.5
+Status: **Draft v1.4** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.7
+
+Changes from v1.3:
+- Results of spike step S3 ([checks/S3_parity.md](checks/S3_parity.md)) and the go/no-go review S4 ([checks/S4_gonogo.md](checks/S4_gonogo.md)):
+  - line breaking and field clipping as in Crystal; numbers keep the place of their minus sign (§8.2);
+  - AD19: a fixed element straddling the cut moves the whole section; where the next section starts after a cut (§8.3);
+  - no orphan control for group headers; a repeated group header is not repeated after a cut header (§8.3);
+  - AD31: group `keepTogether` is checked at the group's start, also when the header is suppressed;
+  - AD23: the XMP UUIDs derive from the Page Model hash, so the net48 and net8 builds agree (T-DET-02);
+  - `sr diff` anchors a run after its leading whitespace (§13.3); the converter warns on non-unique sort keys (§13.2, spec Q38).
 
 Changes from v1.2:
 - Results of check K14 ([checks/K14_diff.md](checks/K14_diff.md)): `sr diff` reads our runs from the Page Model and matches the reference PDF glyph by glyph; level 2 compares the start of each line and its content without whitespace (**AD35**, §13.3).
@@ -341,7 +350,9 @@ Conditional section properties (`suppress`, `newPageBefore/After`, `resetPageNum
 
 - **Font resolution** (`IFontSource`): family + bold/italic → font file, from the configured folder, then `%WINDIR%\Fonts`, then the Liberation fonts in `/fonts` for tests (§6 of the spec). Test runs configure `/fonts` as the only font folder, so results do not depend on the fonts installed on the machine. The result carries a stable font id (`family|style|file hash`). A missing font yields a warning naming the fallback (`SR4001`).
 - **TrueType reader**: reads `head`, `hhea`, `hmtx`, `cmap` (format 4 and 12), `OS/2`, `name`, and `post` from TTF/TTC. Advance widths only, no kerning, no shaping (Latin text). Metrics are cached per font id in an immutable, thread-safe cache.
-- **Line breaking**: break on spaces and after hyphens; words longer than the box break at character level; `maxLines` truncates; `canGrow` increases height. **K14:** Crystal also wraps a text that is wider than its box when `canGrow` is off (seen at 12 and 14 pt); how far the extra lines print (clipped at the box height or not) is settled with a Crystal-generated case in WP6. Positions are computed in font units and converted to pt with `double`, then rounded to 0.01 pt in the Page Model. Justified lines are emitted as one item per word at its final x (AD17); the last line of a paragraph is not justified.
+- **Line breaking (S3):** text objects and growing elements break at spaces only, never after a hyphen; a word wider than the box stays whole on its line and overflows it; `maxLines` truncates; `canGrow` increases height. **K14:** Crystal also wraps a text object that is wider than its box when `canGrow` is off (seen at 12 and 14 pt); how far the extra lines print (clipped at the box height or not) is settled with a Crystal-generated case in WP6.
+- **Fields do not wrap (S3):** a `Field` without `canGrow` emits one line with a clip rectangle at its box. Crystal draws the whole string under a clip, so the reference PDF contains the clipped glyphs too.
+- **Number alignment (S3):** a non-negative number keeps the place of its minus sign. Left-aligned, it starts one width of "-" to the right of the box edge (3.17 pt for Arial 10 pt); centred, it moves by half of that; a negative number starts at the edge. Right-aligned numbers are not shifted. Positions are computed in font units and converted to pt with `double`, then rounded to 0.01 pt in the Page Model. Justified lines are emitted as one item per word at its final x (AD17); the last line of a paragraph is not justified.
 - **Widths (confirmed by K2):** Crystal's layout widths equal the unhinted TrueType widths within ±0.35 pt for all corpus fonts and sizes, so no correction factor is needed.
 - **AD25 – Line height like GDI at 600 dpi.** The distance between the lines of a text element is GDI's `tmHeight + tmExternalLeading` at 600 dpi, which matches Crystal's line pitch within about 0.05 pt (K2). Core computes it from the font file:
   - pixel size `ppem = round(size · 600 / 72)`;
@@ -360,7 +371,10 @@ Consumes section instances and produces pages.
 
 1. **Each growing element is split on its own.** It keeps as many **whole lines** (or, for a subreport, whole lines of its own inner blocks) on the current page as fit: a line fits if the bottom of its line box (element top + n · line height, AD25) is at or above the body bottom. There is **no common break line** across the elements of a section.
 2. **Its rest continues at the top of the next page's body** (plus its own ascent). Vertical offsets between elements are not kept on the continuation page.
-3. **Fixed content is cut at the body bottom.** Fixed elements below the cut move to the next page and keep their offset from the cut. (A fixed element straddling the cut is an open detail, see below.)
+3. **Fixed content is cut at the body bottom** (S3, three cases, for a section without `keepTogether`):
+   - (a) all elements lie above the cut: the section prints; only empty space would continue, so the next section starts on the next page;
+   - (b) elements lie wholly below the cut: they move to the next page and keep their offset from the cut;
+   - (c) an element straddles the cut: the **whole section** moves to the next page, shifted so that its highest element starts at the top of the body. This explains the 1.5 pt shift Crystal shows on every second page of an invoice report in S3.
 4. **The continuation of the section** on the next page is as tall as its tallest continuation (open detail, see below).
 5. **No pushing.** A growing element never moves other elements; elements below it keep their design position and may overlap it (K4 finding 3).
 6. **Keep Together:**
@@ -371,8 +385,7 @@ Consumes section instances and produces pages.
 7. If an element with `keepTogether` does not fit even on an empty page, it is split by rule 1 and warning SR4030 is emitted.
 
 **Open details** (each is settled with a Crystal-generated golden case when WP8 implements it, K4 recommendation P5):
-- a fixed element straddling the cut;
-- where the next section starts after a split section;
+- where the next section starts after a section with a **growing** element was split (rule 3 settles sections with fixed elements only);
 - a `keepTogether` element taller than a page;
 - report-header pages, where K4's first run showed no page header and no page footer on a page filled by the report header;
 - a subreport continuation that starts about 2 pt lower than a text continuation.
@@ -381,14 +394,14 @@ Further rules:
 
 - A **page cursor** tracks the remaining body height between page header and page footer. Page header and footer heights are evaluated per page (they can grow and have conditional suppression).
 - **Section placement**: measure the section (elements with `canGrow` grow, `canShrink` shrinks, `suppressBlank` removes empty sections), then place it or break the page.
-- **KeepTogether**: section and element level as in AD19 rule 6. Group header with its first details: the group header moves to the next page if its first details section's first line does not fit after it.
+- **KeepTogether**: section and element level as in AD19 rule 6. **No orphan control (S3):** Crystal does not move a group header to the next page when its first details line does not fit after it; a group header can be the last thing on a page. The paginator does the same.
 - **AD31 – Area keepTogether, group keepTogether, print at bottom of page (spec Q30, K7).**
   - **Area `keepTogether`:** the subsections of one instance (e.g. Details a/b/c of a record) are measured as one unit and treated like a section with `keepTogether` (rule 6, on design heights).
-  - **Group `keepTogether`:** before the group header is placed, the paginator measures the whole group instance (header, all details, footer). If it does not fit the rest of the page but fits an empty page, the group starts on a new page; otherwise it flows normally.
+  - **Group `keepTogether`:** at the start of the group, before its header is placed, the paginator measures the whole group instance (header, all details, footer). If it does not fit the rest of the page but fits an empty page, the group starts on a new page; otherwise it flows normally. **S3:** the check runs at the group's start also when the group header is suppressed.
   - **`printAtBottomOfPage`:** the section is placed so that its bottom touches the page-body bottom; the next section starts on a new page.
 
   Each rule gets a Crystal-generated reference case in WP8 (as in K4) before it is implemented.
-- **Repeat group headers** (`repeatOnNewPage`) are re-emitted after each page break while the group is open.
+- **Repeat group headers** (`repeatOnNewPage`) are re-emitted after each page break while the group is open, **except** when the header itself was cut at the bottom of the previous page (AD19 rule 3a): the cut header counts as continuing on the new page (S3).
 - **Underlay sections** are placed at the current cursor without advancing it.
 - **Page number reset** (`resetPageNumberAfter`) keeps a per-page logical page number and a per-segment page count for `PageNofM`.
 - **Subreports**: a subreport element runs its own band processor on its slice and is laid out as a nested flow inside its parent section's box. It is split like a growing element (AD19 rule 1); on continuation pages it continues at the top of the body area at the same x offset. The subreport's own **page header and page footer print once**, as ordinary sections before and after its body (K4 finding 5, spec §3.7). A blank instance can be suppressed.
@@ -419,7 +432,7 @@ The Page Model is the contract between layout and all outputs. It is specified i
   - This is the one documented exception to "no static mutable state" (Q28). Hosts must not set their own PDFsharp resolver; if a foreign one is set, rendering fails with SR5020.
   - Fonts are subset-embedded.
 - **AD23 – PDFsharp 6.2.4, pinned, plus a post-save layer.** PDFsharp 6.5.0 and later are AGPL-3.0-only; 6.2.4 is the last MIT version and stays pinned (`Directory.Packages.props`; no updates). If a fix is ever needed, the 6.2.4 source is vendored (MIT allows it). Checks K1 and K1b showed what PDFsharp cannot do through its API; a small **post-save layer** (`PdfPostProcessor`) in `SimpleReports.Pdf` does it on the saved bytes:
-  - **Determinism (G5):** random font subset tags become `SRAAAA`, `SRAAAB`, … in order of appearance; the random XMP UUIDs become UUIDs derived from a hash of the file; the trailer comment naming the runtime becomes a fixed comment. All are same-length replacements in uncompressed parts, so the xref stays valid. Dates are written as strings from `RenderRequest.Now` (PdfDate would add the machine's UTC offset), and the document `/ID` comes from a hash of the Page Model.
+  - **Determinism (G5):** random font subset tags become `SRAAAA`, `SRAAAB`, … in order of appearance; the random XMP UUIDs become UUIDs derived from a hash of the file; the trailer comment naming the runtime becomes a fixed comment. All are same-length replacements in uncompressed parts, so the xref stays valid. The UUIDs derive from the Page Model hash, not from the file: the compressed bytes differ between the net48 and net8 builds (AD24), and a file hash would carry that difference into the XMP (found in S4). Dates are written as strings from `RenderRequest.Now` (PdfDate would add the machine's UTC offset), and the document `/ID` comes from a hash of the Page Model.
   - **Own XMP (for PDF/A-3, backlog B1):** PDFsharp always replaces `/Metadata` with its own template during `Save`. When the report needs our XMP, the layer appends an **incremental update** with our XMP object and a new catalog revision. K1b showed that this passes veraPDF PDF/A-3b with an embedded `factur-x.xml`.
   - Both steps depend on PDFsharp 6.2.4's exact output. Tests fail if that output changes (T-PDF-05). Fallbacks, in this order: vendored 6.2.4 with the needed changes; an own PDF writer (risk RK6).
 - **AD24 – Comparing the net48 and net8 builds.** PDFsharp's Deflate output differs between the two builds (K1); everything else is identical. Byte identity is required **within** each runtime (T-DET-01). Between the runtimes, PDFs are compared after decompressing all streams (T-DET-02).
@@ -550,11 +563,12 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
   - `CrystalBridge export-data` from the database, for reports with permanent tables only.
 
   The snapshot format is shared by both and readable by the in-memory provider (JSON per table with SQL column types, parameters, report name and capture time). It is written only into the configured local folder (spec §10).
+- **Non-unique sort keys (spec Q38):** the extractor writes a warning to the conversion log when the group fields and record sort of a report do not identify a record uniquely, judged from the table's primary key and unique indexes over the sorted fields.
 - Corpus and output paths come from `local/` configuration; never from the repository.
 
 ### 13.3 Compare
 
-**AD35 – `sr diff <reference.pdf> <ours>` compares a Crystal PDF with our Page Model (K14).** Our runs come from the Page Model (the companion JSON of our PDF, or `sr` renders it), because a PDF alone cannot separate text objects that share a baseline (one host report has 42 such gaps). A **text run is one line of a text object**. For each run, longest first, the matcher searches the reference PDF's glyphs (PdfPig, sorted by x per baseline) within 1 line of the expected baseline for an unused glyph sequence with the same content, **whitespace removed** (the "Microsoft Print to PDF" output misplaces spaces). It reports PASS, MOVED or MISSING, plus left-over glyphs as extra text. Level 2 compares the **start of the first glyph** with the run's start x for every alignment: Crystal places the line start with unhinted widths, while the printed centre and right edge drift with the printer's hinting (K2, K14). Output: JSON and a self-contained HTML report. Batch mode over a folder writes a summary table.
+**AD35 – `sr diff <reference.pdf> <ours>` compares a Crystal PDF with our Page Model (K14).** Our runs come from the Page Model (the companion JSON of our PDF, or `sr` renders it), because a PDF alone cannot separate text objects that share a baseline (one host report has 42 such gaps). A **text run is one line of a text object**. For each run, longest first, the matcher searches the reference PDF's glyphs (PdfPig, sorted by x per baseline) within 1 line of the expected baseline for an unused glyph sequence with the same content, **whitespace removed** (the "Microsoft Print to PDF" output misplaces spaces). It reports PASS, MOVED, OTHER PAGE (found only on a neighbouring page, which separates page-break differences from content differences, S3) or MISSING, plus left-over glyphs as extra text. Each baseline is also searched in content-stream order, because an overflowing field interleaves with its neighbour when sorted by x (S3). A run with leading blanks is anchored at its first non-blank glyph (S3). Level 2 compares the **start of the first glyph** with the run's start x for every alignment: Crystal places the line start with unhinted widths, while the printed centre and right edge drift with the printer's hinting (K2, K14). Output: JSON and a self-contained HTML report. Batch mode over a folder writes a summary table.
 
 ---
 
@@ -642,15 +656,16 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 |---|---|
 | Text widths differ from Crystal's GDI measurement beyond 2 pt | **Done (K2):** layout widths within ±0.35 pt; line height AD25; line breaks AD26 |
 | PDFsharp 6 subsetting or determinism issues | **Done (K1, K1b):** passed with the post-save layer (AD23) |
-| Closure evaluator too slow for 1,000 pages < 10 s | Micro-benchmark: 100k rows × 30 formulas |
-| WHERE pushdown changes results | Pushed vs. residual equivalence tests on SQL Server |
+| Closure evaluator too slow for 1,000 pages < 10 s | **Done (K13):** 100k rows × 30 formulas in 0.32 s on net48 x86 |
+| WHERE pushdown changes results | **Done (K10):** AD33 reproduces Crystal's rows |
 | GDI+ print positions shift by printer hard margins | **Done:** K3 on the 600 dpi PDF printer (max 0.17 pt); M-01 on the hosts' laser printer passed (all within 0.5 mm) |
-| Production row counts larger than the test copy (Q25) | Spec §14 item 1 |
-| CrystalBridge cannot generate the one-line formula reports for `eval-formulas` through in-process RAS with CR for VS | Generate one formula report through RAS; fallback: a template `.rpt` whose formula is replaced per case |
-| The corpus uses link types or link operators beyond inner/left outer with `=` | Add link types and operators to the inventory |
+| Production row counts larger than the test copy (Q25) | **Done (K11):** largest host report ≈ 126 MB |
+| CrystalBridge cannot generate the one-line formula reports for `eval-formulas` through in-process RAS with CR for VS | **Done (K5):** generated through RAS from SAP's template |
+| The corpus uses link types or link operators beyond inner/left outer with `=` | **Done (K7, K15):** "Advance" links, phase 2 (spec Q34) |
 | Justified text is more common than expected (AD17) | **Done (K7):** 0 host reports, 1 corpus report; `justify` dropped (spec Q33) |
 | The fragmentable-block layout (AD19) splits differently from Crystal | **Done (K4):** rule found and reproduced (line counts exact, continuation within 0.1 pt); open details listed under AD19 |
-| Another component in a host process sets its own PDFsharp font resolver (AD15) | Check the three hosts' references for PDFsharp |
+| Another component in a host process sets its own PDFsharp font resolver (AD15) | **Done (K12):** no PDF library in any host |
+| The whole chain fails on real host reports | **Done (S3, S4):** level 1 passes on five host reports, level 2 88.8–100 %; go for phase 1 |
 
 ---
 

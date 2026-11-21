@@ -1,6 +1,8 @@
 # SimpleReports – Implementation Plan
 
-Status: **Draft v0.1** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v0.6 (the "spec"), [architecture.md](architecture.md) v0.2, [test_plan.md](test_plan.md) v0.2
+Status: **Draft v0.2** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.7 (the "spec"), [architecture.md](architecture.md) v1.4, [test_plan.md](test_plan.md) v0.2
+
+Changes from v0.1: phase 0 done, **M0 reached with a go** ([checks/S4_gonogo.md](checks/S4_gonogo.md), spec Q39); phase 1 re-estimated (§4.1); risk list reviewed (§6); next steps (§7).
 
 This plan orders the work from the spec's phases (§11) into checks and work packages. It is built on one rule: **close the unknowns first**. Nothing larger than a throw-away prototype is built until the checks in §2 that could change the design have a result.
 
@@ -8,15 +10,15 @@ This plan orders the work from the spec's phases (§11) into checks and work pac
 
 ## 1. Approach
 
-- **Unknowns first.** Phase 0 starts with a set of checks (K1–K15). Each has a question, a method, a pass criterion and a fallback. Checks that can change the architecture come first. Prototype code from the checks is thrown away or rewritten; it does not become product code by accident.
+- **Unknowns first.** Phase 0 starts with a set of checks (K1–K15). Each has a question, a method, a pass criterion and a fallback. Checks that can change the architecture come first. Prototype code from the checks is thrown away or rewritten; it does not become product code by accident. **Exception, decided at S4:** the S2/S3 slice was built in `src/` on purpose and is the base of phase 1; `spikes/` stays throw-away.
 - **Go/no-go after phase 0.** The checks plus a minimal end-to-end spike decide whether the approach holds (spec §11, test plan §8).
-- **Vertical slices in phase 1.** The first host report goes end to end (SQL Server → PDF, print, preview through the facade) as early as possible. Features are then added report by report, driven by the 54 host reports.
+- **Vertical slices in phase 1.** The first host report goes end to end (SQL Server → PDF, print, preview through the facade) as early as possible. Features are then added report by report, driven by the 46 host reports (K15).
 - **Tests come with the code.** Every work package lists the test IDs from the test plan that must pass before it is done.
 - **Who does what.** Claude writes code, tests, synthetic samples and diff triage. The owner reviews, approves golden files, runs the Crystal tooling on the dev PC where needed, and signs off reports (test plan §12).
 
 ### 1.1 Effort figures
 
-Effort is given in **working days of focused implementation**, as ranges. They are rough planning figures, not commitments; the main uncertainty is in layout (WP8) and in the long tail of host-report parity (WP15). The figures are re-estimated at the go/no-go review with the results of phase 0.
+Effort is given in **working days of focused implementation**, as ranges. They are rough planning figures, not commitments; the main uncertainty is in layout (WP8) and in the long tail of host-report parity (WP15). The phase 1 figures were re-estimated at the go/no-go review (S4) with the results of phase 0.
 
 ---
 
@@ -65,7 +67,7 @@ Order: the checks in group A can change the design and run first. Group B confir
 | **S1** ✅ | Repository basics needed for the spike: solution skeleton, `build.ps1` (build + test only), `Directory.Build.props`, LICENSE (MIT), pre-commit deny-list hook. **Done 2026-11-19:** `SimpleReports.sln` with an empty Core (netstandard2.0, net8.0) and `SimpleReports.Core.Tests` (net48, net8.0; xUnit); `Directory.Build.props/.targets` (AD18 `UseNls` for net8+ executables and tests), `Directory.Packages.props` (PDFsharp 6.2.4 pinned); `tools/check-corpus.ps1` runs in `build.ps1` and as the pre-commit hook (`tools/git-hooks`, installed by `build.ps1`), deny-list in `local/denylist.txt`; `spikes/` opts out of the repository-wide build files. Open: no .NET 10 SDK on the dev PC yet (needed for the CLI from WP12) | `build.ps1` builds and runs an empty test project on all target frameworks | 1 |
 | **S2** ✅ | Minimal vertical slice from an x86 VB.NET 4.8 test app: XML with text, fields, lines and one group → `ReportConnection` on SQL Server Express → Page Model → PDF; one runtime selection formula translated to `WHERE`. **Done 2026-11-19:** built in the product structure (`src/`) with spike scope; T-HOST-01 (reduced) passes in `build.ps1`, T-PDF-01 within 0.1 pt on net48 and net8.0, selection pushed conjunct by conjunct with the in-memory re-check (AD33); open details: `PageNofM` text, default font, date-range pushdown ([report](checks/S2_spike.md)) | T-HOST-01 (reduced), T-PDF-01 on the spike report | 4–6 |
 | **S3** ✅ | Extract 5 representative host reports (from K15) and run the text-position diff end to end against Crystal. **Done 2026-11-19:** level 1 passes on all 5; level 2 100 / 100 / 100 / 99.9 / 88.8 %. Ten parity rules found and implemented (number alignment and minus-sign place, field clipping vs. text wrapping, suppress if duplicated, keep group together, AD19 straddling elements, repeated group headers, …). Open: Crystal always queries `SELECT DISTINCT`, and the order of records with equal sort keys differs (R5's remaining 11 %). `sr-compare` is the first cut of `sr diff` ([report](checks/S3_parity.md)) | Level 1 and 2 scores computed for all 5 | 2–3 |
-| **S4** | Go/no-go review: check results, spike scores, updated estimates, risk list update | Decision recorded in the spec | 0.5 |
+| **S4** ✅ | Go/no-go review: check results, spike scores, updated estimates, risk list update. **Done 2026-11-21: Go** (spec Q39). All go criteria met. T-DET-02 needed one fix (XMP UUIDs from the Page Model hash). A probe of the K8 cases against the spike evaluator: 179 of 315 pass, and the rest is the WP3 work list. Phase 1 re-estimated at 79–124 days. S3 findings folded into spec v1.7 and architecture v1.4. New risks RK24 (subreports) and RK25 (tied sort keys) ([report](checks/S4_gonogo.md)) | Decision recorded in the spec | 0.5 |
 
 **Go criteria** (test plan §8, phase 0): K1, K3 and K9 pass; K2 passes, or passes with its fallback; K4 shows a workable rule; ≥ 150 conformance cases (K8); x86 smoke passes (S2); level 2 ≥ 80 % on the 5 spike reports (S3); K13 meets its threshold.
 
@@ -80,24 +82,24 @@ Order: the checks in group A can change the design and run first. Group B confir
 | WP | Content | Depends on | Tests that must pass | Effort |
 |---|---|---|---|---|
 | **WP1** Build and repo | Full `build.ps1` (`-Full`, `-RequireSql`, pack to `SR_LOCAL_FEED`), banned-API analyzer, architecture tests, manual-trigger workflow files (AD22), `setup-devpc.ps1` (SQL Server Express, schema, fonts) | S1 | Architecture tests | 2–3 |
-| **WP2** Definition | XML reader, object model, units, styles, XSD v1 with documentation, semantic validation, diagnostics and codes; `sr validate`, `sr schema` | WP1, K7 | T-DEF-01…07, T-SEC-01, T-CLI-01/02 (part) | 6–9 |
-| **WP3** Expressions | Lexer, parser, binder, closure evaluator, `CrystalSemantics`, function library (~30 functions), implicit summaries detection (AD20); `sr functions`; conformance suite | WP2, K8 | T-FX-*, T-FX-CONF (all functions), T-SEC-02 | 8–12 |
-| **WP4** Data | `RowSet`, adapters (DataTable, IDataReader, IEnumerable, JSON, CSV), filter model and pushability analysis (AD13), in-memory provider, data phase (selection, sort, groups, summaries incl. implicit) | WP3 | T-DATA-01…09 | 5–7 |
-| **WP5** SQL providers | `Data.Sql` (join tree, SQL builder, filter → WHERE, execution, row limit), `Data.SqlServer` (T-SQL dialect, `ReportConnection`, `WithDatabase`), subreport fetch | WP4, K10 | T-SQL-01…08 | 5–7 |
-| **WP6** Fonts and text | TrueType reader, font resolution, metrics cache, line breaking, calibration from K2 (no justify, spec Q33) | WP1, K2 | T-FONT-01…03 | 3–5 |
-| **WP7** Band processor | Section instance stream, `EvalContext`, running totals, `Previous`/`Next`, conditional properties, subreport instances and isolation | WP4 | T-FX-PN, T-DATA-05, T-LAY-01/02 (Page Model level) | 5–7 |
-| **WP8** Layout | Block model and paginator (AD19), canGrow/canShrink/suppressBlank, keepTogether incl. area and group level and print at bottom of page (AD31), repeat group headers, underlay, page number reset, page-count phase, spanning lines and boxes, subreport layout | WP6, WP7, K4 | T-LAY-01…14 | 12–18 |
-| **WP9** Page Model and PDF | Page Model types, JSON writer/reader, `sr dump-layout`, PDF renderer, content-addressed font resolver (AD15), determinism | WP6, K1 | T-PDF-01…04, T-DET-01/03/04 | 4–6 |
+| **WP2** Definition | XML reader, object model, units, styles, XSD v1 with documentation, semantic validation, diagnostics and codes; `sr validate`, `sr schema` | WP1, K7 | T-DEF-01…07, T-SEC-01, T-CLI-01/02 (part) | 5–8 |
+| **WP3** Expressions | Lexer, parser, binder, closure evaluator, `CrystalSemantics`, function library (~30 functions), implicit summaries detection (AD20); `sr functions`; conformance suite | WP2, K8 | T-FX-*, T-FX-CONF (all functions), T-SEC-02 | 7–10 |
+| **WP4** Data | `RowSet`, adapters (DataTable, IDataReader, IEnumerable, JSON, CSV), filter model and pushability analysis (AD13), in-memory provider, data phase (selection, sort, groups, summaries incl. implicit) | WP3 | T-DATA-01…09 | 4–6 |
+| **WP5** SQL providers | `Data.Sql` (join tree, SQL builder, filter → WHERE, execution, row limit), `Data.SqlServer` (T-SQL dialect, `ReportConnection`, `WithDatabase`), subreport fetch | WP4, K10 | T-SQL-01…08 | 4–6 |
+| **WP6** Fonts and text | TrueType reader, font resolution, metrics cache, line breaking, calibration from K2 (no justify, spec Q33) | WP1, K2 | T-FONT-01…03 | 2–4 |
+| **WP7** Band processor | First restructure the S3 code in `Engine/ReportRun.cs` along architecture §8.1; then section instance stream, `EvalContext`, running totals, `Previous`/`Next`, conditional properties, subreport instances and isolation | WP4 | T-FX-PN, T-DATA-05, T-LAY-01/02 (Page Model level) | 4–6 |
+| **WP8** Layout | First restructure the S3 code in `Layout/Paginator.cs` into blocks, keeping `ParityRuleTests` green; then block model and paginator (AD19), canGrow/canShrink/suppressBlank, keepTogether incl. area and group level and print at bottom of page (AD31), repeat group headers, underlay, page number reset, page-count phase, spanning lines and boxes, subreport layout; measure RK20/RK22 on a Crystal-generated report with growing paragraphs | WP6, WP7, K4 | T-LAY-01…14 | 10–16 |
+| **WP9** Page Model and PDF | Page Model types, JSON writer/reader, `sr dump-layout`, PDF renderer, content-addressed font resolver (AD15), determinism | WP6, K1 | T-PDF-01…04, T-DET-01/03/04 | 3–4 |
 | **WP10** WinForms | Print/preview renderer (AD16: GDI text with per-glyph advances, process-private fonts, GDI+ for lines, boxes and images), `Print`, `ShowPreview` with "Save as PDF" | WP9, K3 | T-GDI-01…07, M-01/02 | 4–6 |
-| **WP11** Processing and host API | `ReportProcessor` (AD14), definition cache, facade `ReportEngine`/`Report`, `RowCount`, `Diagnostics` (AD21), `TryRenderPdf`; HostSmoke VB app | WP5, WP8, WP9, WP10 | T-API-01…05, T-HOST-01/02, T-DET-02 | 4–6 |
+| **WP11** Processing and host API | `ReportProcessor` (AD14), definition cache, facade `ReportEngine`/`Report`, `RowCount`, `Diagnostics` (AD21), `TryRenderPdf`; HostSmoke VB app | WP5, WP8, WP9, WP10 | T-API-01…05, T-HOST-01/02, T-DET-02 | 3–5 |
 | **WP12** CLI | `render`, `dump-layout`, `diff`, `--png`/`--overlay`, sample data, options, exit codes | WP11, WP14 | T-CLI-01…04 | 3–4 |
 | **WP13** CrystalBridge | Productise the K5/K6/K15/S3 prototypes: `inventory`, `extract` with conversion log (incl. the warning for non-unique sort keys, spec Q38), `render`, `export-data`, `eval-formulas`; shared snapshot format (AD28) | WP2, K5, K6, K15 | T-CB-01…03 | 6–9 |
-| **WP14** Compare | `sr diff` levels 1–3, HTML/JSON report, batch mode (from K14) | WP9, K14 | T-CB-04 | 3–4 |
-| **WP15** Host report migration | Convert the 54 host reports, fix untranslated formulas, parity runs, host helper modules **with capture mode** (AD28), snapshot capture on the test systems, acceptance and sign-off per report (test plan §7) | WP11–WP14 | §5 parity, T-HOST-03, §7 per report | 15–25 |
+| **WP14** Compare | `sr diff` levels 1–3, HTML/JSON report, batch mode (from K14) | WP9, K14 | T-CB-04 | 2–3 |
+| **WP15** Host report migration | Convert the 46 host reports (K15), fix untranslated formulas, parity runs, host helper modules **with capture mode** (AD28), snapshot capture on the test systems, acceptance and sign-off per report (test plan §7) | WP11–WP14 | §5 parity, T-HOST-03, §7 per report | 15–25 |
 | **WP16** Documentation and samples | Synthetic samples per feature, `doc/reference.md` generated, XSD documentation complete; agent-loop scenario | runs alongside | T-CLI-05 | 3–5 |
 | **WP17** Performance and memory | Benchmarks, x86 memory test, optimisations if thresholds are missed | WP11 | T-PERF-01…05 | 2–4 |
 
-**Total phase 1:** about 90–137 days of implementation, plus the owner's review and sign-off time.
+**Total phase 1:** about **79–124 days** of implementation (v0.1: 90–137; re-estimated at S4 with the code S2/S3 already built in `src/`), plus the owner's review and sign-off time.
 
 ### 4.2 Order and milestones
 
@@ -115,10 +117,10 @@ The critical path is WP2 → WP3 → WP4 → WP7 → **WP8** → WP11 → WP15. 
 
 | Milestone | Content | Exit |
 |---|---|---|
-| **M0** | Go/no-go after phase 0 | §3 go criteria |
+| **M0** ✅ | Go/no-go after phase 0. **Reached 2026-11-21: Go** (spec Q39) | §3 go criteria |
 | **M1** First host report end to end | The simplest host report (no subreport) renders from SQL Server through the facade to PDF, print and preview in an x86 host, and passes the Q14 diff | WP1–WP11 in a first cut |
 | **M2** Feature complete | All MVP features of spec §11 implemented; all automated suites green | WP1–WP14, WP16 |
-| **M3** Host parity | All ~54 host reports accepted per test plan §7; the hosts switch report by report | WP15, WP17; test plan §8 phase 1 exit |
+| **M3** Host parity | All 46 host reports (K15) accepted per test plan §7; the hosts switch report by report | WP15, WP17; test plan §8 phase 1 exit |
 
 To reach M1 early, WP2–WP10 first implement only what the simplest host report needs, then widen. The order of host reports after M1 goes from simple to complex (by the K7/K15 tables): no groups → groups → running totals → subreports → page-count-dependent layouts.
 
@@ -147,14 +149,14 @@ Severity combines likelihood and impact:
 
 | ID | Risk | Likelihood | Impact | Severity | Mitigation | Check / owner |
 |---|---|---|---|---|---|---|
-| RK1 | Text positions differ from Crystal's GDI measurement beyond the 2 pt tolerance, so level 2 of the diff fails | low | high | **Medium** | **K2 done:** line starts within 0.35 pt; runs defined as lines (spec §8.3); reference through the print path (AD27); confirmed on real reports in S3 | K2 ✅, S3 |
-| RK20 | Line breaks of growing text differ from Crystal (≈ 20 % of paragraphs, ≈ 5 % with a different line count), which can shift section heights and page breaks (level 1) | medium | medium | **Medium** | Measure on the host reports in S3; diff report lists break differences separately; human sign-off; fallback: GDI widths for break decisions at runtime (AD26) | S3, WP8 |
+| RK1 | Text positions differ from Crystal's GDI measurement beyond the 2 pt tolerance, so level 2 of the diff fails | very low | high | **Low** | **K2 done:** line starts within 0.35 pt; runs defined as lines (spec §8.3); reference through the print path (AD27). **S3 confirmed on five host reports:** 99.5–100 % of passing runs within 1 pt, max 1.6 pt | K2 ✅, S3 ✅ |
+| RK20 | Line breaks of growing text differ from Crystal (≈ 20 % of paragraphs, ≈ 5 % with a different line count), which can shift section heights and page breaks (level 1) | medium | medium | **Medium** | Not measurable in S3 (no multi-line growing text in the five reports); measure in WP6/WP8 on a Crystal-generated report and on the first host report with growing paragraphs; diff report lists break differences separately; human sign-off; fallback: GDI widths for break decisions at runtime (AD26) | WP6, WP8 |
 | RK21 | Users notice that SimpleReports PDFs show larger text than today's Crystal PDFs (Crystal's export draws fonts 10–14 % too small) | high | low | **Low** | Announce with the migration: the PDF now looks like the printout; the layout and line breaks match the printout | WP15, owner |
-| RK2 | Page splits differ from Crystal (AD19), so page counts differ (level 1 must match exactly) | low | high | **Medium** | **K4 done:** Crystal's rule found and reproduced; open details settled with Crystal-generated golden cases in WP8; host reports ordered from simple to complex | K4 ✅, WP8 |
-| RK22 | Line pitch differs from Crystal by up to ±0.05 pt per line (AD25); over a full page this can move a page break by one line | medium | medium | **Medium** | Measure on the host reports in S3; if page breaks move, refine the line-height rule with more Crystal data (e.g. GDI at the printer resolution with twip rounding) | S3, WP6 |
-| RK3 | Crystal formula semantics have more edge cases than the conformance suite covers (null handling, `ToText` defaults, report options) | medium | medium | **Medium** | **K8 done:** 337 cases incl. report options; open: number pictures in `ToText`; conformance suite grows in WP3; every parity difference caused by a formula adds a case; Crystal behaviour is normative (Q26) | K8, WP3 |
-| RK4 | Layout (WP8) takes much longer than estimated | medium | high | **High** | Block model proven in K4; M1 with a minimal layout first; WP8 split into increments with golden tests per feature | WP8 |
-| RK5 | Converter gaps: host reports use features not in the inventory or formulas that cannot be translated | low | medium | **Low** | **K7, K15 done:** all 46 host reports convert, no unsupported feature; two keywords and image extraction added; untranslated formulas rewritten by Claude; new features decided before implementation | K7, K15 |
+| RK2 | Page splits differ from Crystal (AD19), so page counts differ (level 1 must match exactly) | low | high | **Medium** | **K4 done:** Crystal's rule found and reproduced; **S3:** level 1 matches on all five host reports, straddling elements settled; open details settled with Crystal-generated golden cases in WP8; host reports ordered from simple to complex | K4 ✅, S3 ✅, WP8 |
+| RK22 | Line pitch differs from Crystal by up to ±0.05 pt per line (AD25); over a full page this can move a page break by one line | medium | medium | **Medium** | Not measurable in S3 (see RK20); measure in WP6/WP8; if page breaks move, refine the line-height rule with more Crystal data (e.g. GDI at the printer resolution with twip rounding) | WP6, WP8 |
+| RK3 | Crystal formula semantics have more edge cases than the conformance suite covers (null handling, `ToText` defaults, report options) | medium | medium | **Medium** | **K8 done:** 337 cases incl. report options; **S4 probe:** the spike evaluator passes 179 of 315; the rest are missing functions and 33 known differences (number pictures, formula-level null, boolean words, …), the WP3 work list; conformance suite grows in WP3; every parity difference caused by a formula adds a case; Crystal behaviour is normative (Q26) | K8, WP3 |
+| RK4 | Layout (WP8) takes much longer than estimated | medium | high | **High** | Block model proven in K4; ten S3 rules already implemented and pinned by `ParityRuleTests`; the spike paginator is restructured into blocks before it is extended; M1 with a minimal layout first; WP8 split into increments with golden tests per feature | WP8 |
+| RK5 | Converter gaps: host reports use features not in the inventory or formulas that cannot be translated | low | medium | **Low** | **K7, K15 done:** all 46 host reports convert, no unsupported feature; two keywords and image extraction added; S3 fixed the extraction gaps it found (finding 1, WP13 test list); untranslated formulas rewritten by Claude; new features decided before implementation | K7, K15, S3 ✅ |
 | RK6 | PDFsharp 6 fails a Q19 condition (subsetting, determinism, static resolver) | low | high | **Medium** | **K1/K1b done:** all conditions met with 6.2.4 plus the post-save layer (AD23); fallbacks: vendored 6.2.4, own writer | K1 ✅ |
 | RK19 | PDFsharp is frozen at 6.2.4 (6.5+ is AGPL): no upstream fixes, and the post-save layer depends on its exact output | medium | low | **Low** | Pinned version, so the output cannot change unnoticed; T-PDF-05; vendored source if a fix is needed; own writer as last resort | AD23 |
 | RK7 | Crystal reference rendering fails: RAS cannot generate formula reports (K5) or rebinding fails (K6) | medium | medium | **Medium** | Template-report and live-database fallbacks (Q7) | K5, K6 |
@@ -168,15 +170,19 @@ Severity combines likelihood and impact:
 | RK15 | Production data larger than the test copy; x86 memory limit hit | low | medium | **Low** | **K11 done:** local data equals production size; worst-case estimate 126 MB of 250 MB; row limit with a clear diagnostic | K11 ✅ |
 | RK16 | Performance targets missed (1,000 pages < 10 s, formulas) | low | low | **Low** | **K13 done:** formulas 6× below the T-PERF-03 limit on net48 x86; WP17 benchmarks for the rest | K13 ✅, WP17 |
 | RK17 | net8 and net48 builds format or sort differently | low | medium | **Low** | **K9 done:** AD18 (`UseNls`) confirmed for culture data and string order; `double` formatting through `decimal` (AD29); explicit character sets instead of Unicode categories (AD30); T-DET-02 | K9 ✅ |
-| RK23 | "Convert Date-Time to Date" (42 host reports): **K10** showed it is stored as each field's type, so converter and snapshots carry it per field; open: confirm on one host report that a Date field over a `datetime` column drops the time when printed | low | medium | **Low** | Converter copies stored field types; one live host-report check in S3/K15 | S3, K15 |
+| ~~RK23~~ | "Convert Date-Time to Date" (42 host reports): **K10** showed it is stored as each field's type, so converter and snapshots carry it per field. **Closed in S3:** the Date fields over `datetime` columns of a host report printed as in Crystal | – | – | closed | Converter copies stored field types | K10 ✅, S3 ✅ |
+| RK24 | Subreport parity is not measured on host reports: the local test copy has only 4–13 rows for the host reports with subreports (S3) | medium | medium | **Medium** | Rules from K4 (Crystal-generated subreport splits, reproduced exactly) and K6 (rebinding with four subreports); Crystal-generated golden cases in WP8; host-report parity with snapshots captured on the test systems (AD28); subreport reports come late in the order (§4.2) | WP8, WP15 |
+| RK25 | Records with equal sort keys print in SQL Server's order for Crystal's query, which the engine cannot reproduce (spec Q38); two of the five S3 reports have such ties (R5 loses 11 % in level 2, some page headers show another record) | high | low | **Medium** | Converter warning on non-unique sort keys (WP13); the owner adds a final sort key to the Crystal report, which makes both orders deterministic; the diff lists tie-order differences as a known cause | WP13, WP15, owner |
 | RK18 | SAP Crystal runtime on the dev PC becomes unavailable (update, reinstall, licence) | low | medium | **Low** | Installer and version (13.0.39) archived locally; CrystalBridge is dev-only | owner |
 
-The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails.
+The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails. **Last review: M0, 2026-11-21** (S4).
 
 ---
 
 ## 7. Next steps
 
-1. Start group A of phase 0a: K1, K2, K4 and K5 in that order, K3 and K6 alongside.
-2. ~~Owner: production row counts (K11) and the host PDFsharp search (K12).~~ Done (K11, K12).
-3. S1 (repository basics) as soon as the first check needs a shared build.
+Phase 0 is done (M0: go, 2026-11-21). Next, on the M1 path (§4.2):
+
+1. **WP1:** full `build.ps1`, banned-API analyzer, architecture tests, `setup-devpc.ps1`; install the .NET 10 SDK on the dev PC (needed for the CLI, WP12).
+2. **WP2** alongside WP6: XSD v1 and semantic validation on top of the existing reader; the S3 rules for fonts and wrapping go into WP6.
+3. **Owner:** add a final sort key to the host reports with tied sort keys when the converter warns (Q38, RK25); plan the snapshot capture on the test systems for the subreport reports (RK24).
