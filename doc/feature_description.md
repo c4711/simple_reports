@@ -1,6 +1,9 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.7** (2026-11-21) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.8** (2026-11-21) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.7:
+- **Capture mode dropped** (Q40): the host helper module does not write data snapshots. Parity data for reports whose data the local test copy lacks (subreports, staging tables) is **synthetic**, generated into a database on the dev PC (§8.3, §17; test plan §5.1).
 
 Changes from v1.6:
 - **Phase 0 go/no-go: Go** (Q39, [checks/S4_gonogo.md](checks/S4_gonogo.md)).
@@ -519,8 +522,10 @@ These requirements are the reason the project exists and have the same priority 
 
 - `CrystalBridge render` loads the `.rpt`, feeds it the **same data** that SimpleReports gets (via `SetDataSource(DataSet)`, using the JSON/CSV snapshot converted to a typed DataSet) and the same parameter values, then **prints it through Crystal's print path to a fixed 600 dpi PDF printer** ("Microsoft Print to PDF"). Crystal's PDF export is not used as reference: it draws fonts smaller than their nominal size (K2). Fixing the printer also fixes Crystal's printer-dependent layout. If rebinding fails, a fallback runs the report against the original database and exports the data snapshot from there (Q7).
   - **K6 confirmed rebinding:** two host reports, with joins, table aliases, four subreports and parameters, gave identical output live and from the DataSet.
-  - **Where snapshots come from:** many host reports read staging tables that the host fills just before printing, so a later database export misses their data. Snapshots are therefore **captured by the host helper module** (§17, capture mode). `CrystalBridge export-data` is only used for reports that read permanent tables.
-  - A snapshot contains only the tables and columns the report uses, named like the report's table aliases, with each column's SQL type (so `date` and `datetime` can be told apart), and the parameter values.
+  - **Where the data comes from (Q40):**
+    - the **local test copy** of the database, for reports whose data it holds (as in S3); Crystal and SimpleReports both read it live;
+    - a **synthetic parity database** on the dev PC for everything else: reports with subreports (the test copy has only 4–13 rows for them) and reports that read staging tables (the host fills them just before printing, so the copy holds whatever the last run left). It has the same table definitions as the test copy, and a generator fills it per report from a data profile, so that every subreport case and every conditional branch is exercised (test plan §5.1). Crystal reads it live through its normal database path, with the tables redirected the way the hosts redirect them on their test systems; SimpleReports reads it through `ReportConnection.WithDatabase`.
+  - Reading the same database live on both sides tests the SQL path too, and avoids `SetDataSource`, which ignores "Convert Date-Time to Date" (K8, K10). `SetDataSource` with JSON snapshots stays available for synthetic golden tests.
 - `sr diff` compares on three levels:
   1. **Structural**: page count, and the sequence of pages and sections. Must match exactly.
   2. **Text with positions**: our text runs come from the Page Model; the reference PDF's glyphs are extracted with PdfPig (MIT) and matched to them (K14). A **text run is one line of a text object**: its **start position (first glyph)**, which our layout computes for each alignment, and its content **with whitespace removed**. Glyph and word positions inside a line are not compared, because Crystal's printed glyph positions vary with the printer (K2). Must pass within 2 pt horizontally and 1 line vertically, for ≥ 90 % of text runs (Q14). **This is the primary metric.**
@@ -651,7 +656,7 @@ The second pass dumps the complete report model of every report through Crystal'
 | Q4 | Rendering library | SkiaSharp at first; **superseded by Q19** (PDFsharp 6). |
 | Q5 | Default unit | pt, with mm/in/tw suffixes. |
 | Q6 | Output formats in v1 | **PDF only** as a file format. The Page Model JSON stays a dev/test artifact; PNG is dev tooling only. Printing and preview were added by Q20. |
-| Q7 | Comparison data | Data snapshot rebound through a DataSet; the live database as fallback. |
+| Q7 | Comparison data | Data snapshot rebound through a DataSet; the live database as fallback. **Revised by Q40:** both engines read the same database live (the local test copy or the synthetic parity database); DataSet rebinding stays for golden tests. |
 | Q8 | Charts | Skipped for v1. Corpus: no charts. |
 | Q9 | Cross-tabs | Planned for phase 3 if needed. Corpus: no cross-tabs, so **dropped**. |
 | Q10 | Multi-column Details | **Dropped** (Q33): no corpus report uses them (K7). |
@@ -685,10 +690,11 @@ The second pass dumps the complete report model of every report through Crystal'
 | Q37 | Duplicate records (S3) | **Decided 2026-11-21: not merged.** The SQL Crystal reports through its SDK (`GetSQLStatement`) starts with `SELECT DISTINCT`, which suggested that records equal in all used fields print once. The printout disproves it: in a host report with two such records, Crystal printed both and summed both. The engine therefore keeps every record, as Crystal does. The owner first decided to merge on the basis of the SQL text; that decision was reversed when the printout was checked. The order of records with equal sort keys is decided in Q38. |
 | Q38 | Records with equal sort keys (S3) | **Decided 2026-11-21: converter warning.** When the sort keys of a report (group fields, then record sort) do not identify a record uniquely, Crystal prints tied records in the order SQL Server returns them for its own query, which the engine cannot reproduce (S3: R5 loses 11 % in level 2, and page headers show another record). The converter (`CrystalBridge extract`) writes a warning to the conversion log when the sort keys are not unique (judged from the table's primary key and unique indexes over the sorted fields). The owner can then add a final sort key to the report, which makes the order deterministic in Crystal and in SimpleReports alike. The parity diff of such a report lists tie-order differences as a known cause, not as an engine error. |
 | Q39 | Phase 0 go/no-go (S4) | **Decided 2026-11-21: Go.** Every go criterion of the implementation plan (§3) and the test plan (§8) is met: K1, K3 and K9 pass; K2 passes without its fallback; K4 found Crystal's rule; K8 has 337 cases; the x86 smoke passes; level 2 is 88.8–100 % on the five S3 host reports, with level 1 passing on all five; K13 is 6× below its limit. T-DET-02 passes after a fix found in S4 (the XMP UUIDs now come from the Page Model hash). T-FONT-04 holds by design and gets its test in WP10. Subreports, and the line breaks of growing text, are not measured on host reports yet; they are tracked as risks (RK24, RK20, RK22). The spike code in `src/` is the base of phase 1; WP7 and WP8 restructure the band processor and the paginator. Phase 1 is re-estimated at 79–124 days. Review: [checks/S4_gonogo.md](checks/S4_gonogo.md). |
+| Q40 | Parity data without capture mode | **Decided 2026-11-21: synthetic data.** The owner ruled out capture mode (snapshots written by the host helper module on the test systems). Reports whose data the local test copy lacks (subreports: 4–13 rows; staging tables) are compared against Crystal on a **synthetic parity database** on the dev PC: same table definitions as the test copy, filled per report by a generator from a data profile that covers the subreport cases and the report's conditional branches (test plan §5.1). Both engines read it live. Real data is checked only in the human sign-off on the test system. Risk RK26: synthetic data can miss patterns of real data. |
 
 ### Open
 
-None. The architecture-readiness review (§16), the K7 questions (Q30–Q35) and the spike questions (Q36–Q39) are resolved.
+None. The architecture-readiness review (§16), the K7 questions (Q30–Q35) and the spike questions (Q36–Q40) are resolved.
 
 ---
 
@@ -972,9 +978,7 @@ The hosts call reports by `.rpt` file name from a report folder (about 60 names)
   - in-memory data (`SetDataSource` with a DataTable named like the report's table) → `SetData(table)` (K12, architecture AD34);
   - start-up check of a report's ODBC data sources → the helper checks the `ReportConnection`;
   - test-system redirect → `ReportConnection.WithDatabase`.
-- **Capture mode (check K6).** Switched on by host configuration, **on test systems only**. Right before the helper module hands a report to Crystal, it writes a snapshot of that report's data and the parameter values into a local folder. That gives the parity runs (§8.3) the same data the host printed, including staging tables the host fills just before printing.
-  - Contents: the tables and columns of the report and its subreports; filtered by the record selection where the host already applies it; with SQL column types.
-  - The snapshots contain customer data. They are written only to the configured local folder, never into the repository (§10).
+- **No capture mode** (Q40). The helper module does not write data. Parity data comes from the local test copy or the synthetic parity database (§8.3). Real data meets a converted report only in the host scenario and the human sign-off on the host's test system (test plan §7).
 - **Delivery.** NuGet packages: `SimpleReports` (the package the hosts reference) with its dependencies `SimpleReports.Core`, `.Pdf`, `.WinForms`, `.Data.Sql` and `.Data.SqlServer`, from a **local feed** (a folder or network share) until the first public release on nuget.org. Each host references a fixed version.
 - **Acceptance per report.**
   1. The converted report passes the Q14 thresholds in the diff report (§8.3), against the same data.

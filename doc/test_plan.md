@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.8** (2026-11-18) · Based on: [feature_description.md](feature_description.md) v1.2 (the "spec") and [architecture.md](architecture.md) v0.9
+Status: **Draft v0.9** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.8 (the "spec") and [architecture.md](architecture.md) v1.5
+
+Changes from v0.8: capture mode dropped (spec Q40); parity data from the local test copy or synthetic data (§5, new §5.1); T-HOST-04 replaced by T-SYN-01…03.
 
 This plan defines what is tested, how, with which data, where it runs, and when a phase or a converted report counts as done. Test IDs (**T-…**) are referenced from the traceability matrix in §9.
 
@@ -163,7 +165,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-API-05 | `Report.Diagnostics` (AD21) holds the warnings and errors of the last call for `RowCount`, `RenderPdf`, `Print` and `ShowPreview`. |
 | T-HOST-01 | **x86 smoke**: the VB.NET net48 x86 test app loads the facade, reads SQL Server Express through `ReportConnection`, renders PDF, uses `WithDatabase`, `RecordSelection`, `ReplaceTable`, `SetParameter(index)`, `RowCount`. |
 | T-HOST-02 | AnyCPU check: no native binaries in any shipped package (package content scan). |
-| T-HOST-04 | Capture mode (AD28): on a test system with capture switched on, printing a report through the helper module writes a snapshot (tables and columns of the report and its subreports, SQL types, parameters) to the configured local folder; with capture switched off, nothing is written; `CrystalBridge render` from that snapshot reproduces the host's printout. |
+| ~~T-HOST-04~~ | Capture mode: dropped (spec Q40). Replaced by T-SYN-01…03 (§5.1). |
 | T-HOST-03 | Host helper module (one per host, tested in the host repo): `<name>.report.xml` present → SimpleReports, absent → Crystal; `"-"` → empty selection; `"*+,x,old,new"` → `ReplaceTable`. |
 
 ### 4.8 Determinism (T-DET)
@@ -223,9 +225,13 @@ Results are tracked over time; a regression > 20 % against the last release fail
 
 Runs **locally only** on the dev PC with the Crystal runtime. Nothing from it is committed (§10 of the spec); the summary figures may be quoted in docs.
 
-1. **Data.** For each report, a snapshot of main report and subreports with a parameter set lies in `local/`. It is **captured by the host helper module** (capture mode, spec §17, architecture AD28) when the host prints the report on a test system; `CrystalBridge export-data` is used only for reports that read permanent tables (K6). Each host report gets at least two snapshots: a typical one and an edge case (empty result, many pages, many subreport instances).
-2. **Reference.** `CrystalBridge render` renders the `.rpt` with the snapshot via `SetDataSource(DataSet)` and prints it through Crystal's print path to "Microsoft Print to PDF" (fixed 600 dpi printer, architecture AD27); fallback for the data: live database (Q7).
-3. **Candidate.** `sr render` renders the converted `report.xml` with the same snapshot, parameters, culture and `--now`.
+1. **Data** (spec Q40, architecture AD36). Each report runs against one of two databases on the dev PC:
+   - the **local test copy**, when it holds enough data for the report (S3 used it for five reports);
+   - the **synthetic parity database** (§5.1) otherwise: always for reports with subreports and for reports that read staging tables.
+
+   Each host report gets at least two parameter sets: a typical one and an edge case (empty result, many pages, many subreport instances).
+2. **Reference.** `CrystalBridge render` runs the `.rpt` live against that database, with its tables (and those of its subreports) redirected to it, and prints through Crystal's print path to "Microsoft Print to PDF" (fixed 600 dpi printer, architecture AD27).
+3. **Candidate.** `sr render` renders the converted `report.xml` from the same database (`--database`), with the same parameters, record selection and culture. `--now` is the date of the Crystal run, because Crystal's `Today` and print date come from the clock.
 4. **Diff.** `sr diff` in batch mode:
    - Level 1 structural: page count and section sequence **must match exactly**.
    - Level 2 text with positions: **≥ 90 % of text runs within 2 pt horizontally and 1 line vertically**, and 100 % of text runs present with equal content. A text run is one line of a text object; the start of its first glyph is compared, for every alignment (spec §8.3, K14).
@@ -234,6 +240,39 @@ Runs **locally only** on the dev PC with the Crystal runtime. Nothing from it is
 5. **Report.** HTML summary per report with a pass/fail list, stored in `local/parity/<date>/`.
 
 Additional check beyond Q14: **content equality** of all text runs (numbers, dates, totals) regardless of position is required at 100 %. A position tolerance must never hide a wrong value.
+
+### 5.1 Synthetic parity data (spec Q40)
+
+The host reports with subreports have only 4–13 rows in the local test copy, and the staging tables hold whatever the last run left. Capture on the test systems is not possible. Their parity data is therefore generated (architecture §13.4).
+
+**Cases every report with subreports must produce** (checked per report and listed in its parity report):
+
+| # | Case | Exercises |
+|---|---|---|
+| SC1 | An instance without child rows; one with a null or unmatched link value | suppress blank subreport, left outer links |
+| SC2 | An instance with exactly one row | edges of `Previous`/`Next`, first and last record |
+| SC3 | Several short instances on one page | instance stacking, section heights |
+| SC4 | An instance that starts near the bottom of a page and continues on the next | AD19 rule 1 for subreports, continuation offset (K4: about 2 pt) |
+| SC5 | An instance longer than a whole page | multi-page continuation, the parent's page header and footer |
+| SC6 | A subreport next to a growing field in the same section, both crossing the break | per-element fragmentation (K4) |
+| SC7 | Groups, summaries and running totals inside the subreport across several instances | instance isolation, resets (spec §3.7) |
+| SC8 | All field pairs of a multi-field link varied independently | link matching (up to 5 pairs) |
+| SC9 | The subreport's own page header and footer, when it has them | printed once (K4) |
+| SC10 | Strings at and beyond the field width; multi-line text in growing fields | clipping and wrapping (S3), RK20/RK22 |
+
+**Coverage.** Every conditional formula (suppress, page breaks, font) and every selection conjunct of the main report and its subreports must be both true and false at least once (`sr render --coverage`), unless the report makes that impossible; such exceptions are listed in the parity report.
+
+**Ties.** Sort keys are unique in synthetic data, so tie order (spec Q38) never shows up as a difference.
+
+**Tests:**
+
+| ID | Test |
+|---|---|
+| T-SYN-01 | `sr-synth fill` is deterministic: the same profile and seed give identical rows. |
+| T-SYN-02 | Generated rows respect the schema (types, lengths, nullability, primary keys, unique indexes) and the links: every child matches its parent on all link pairs, except the rows a case asks to be unmatched. |
+| T-SYN-03 | `sr render --coverage` reports the true, false and null counts of each conditional formula correctly on a synthetic report with known data. |
+
+**Limits.** Synthetic data checks the engine's rules, not the real data's surprises: unexpected value combinations, very long texts, special characters. These are left to the human sign-off on the host's test system (§7, step 4), which looks at the converted report with real data. Every difference found there becomes a new profile case (risk RK26).
 
 ---
 
@@ -255,7 +294,7 @@ A host report goes live only when all of these hold:
 1. `sr validate` has no errors and no SR2201 (untranslated formulas).
 2. Crystal parity (§5) passes for every parameter set of the report.
 3. Host helper scenario T-HOST-03 runs on the host's test system with this report (render, print, preview as the host uses it).
-4. A person signs off content, printout and preview, recorded in a sign-off list in `local/` (report name, date, version of the engine, parity result).
+4. A person signs off content, printout and preview **with real data on the test system**, comparing them with Crystal's output for the same call there, recorded in a sign-off list in `local/` (report name, date, version of the engine, parity result).
 5. Only then is `<name>.report.xml` deployed next to `<name>.rpt`.
 
 Rollback: delete the `.report.xml`; Crystal takes over again.
@@ -314,7 +353,7 @@ Rollback: delete the `.report.xml`; Crystal takes over again.
 ## 10. Test data and confidentiality
 
 - **Public (committed):** synthetic sample reports in `/samples`, golden files in `/tests/golden`, conformance cases and their Crystal results, synthetic SQL schema and data, Liberation fonts. Synthetic reports reproduce corpus *patterns* (from the aggregated inventory), never corpus names, tables, fields or values.
-- **Local only (`/local`, git-ignored):** corpus paths, extracted XML, data snapshots, Crystal reference PDFs, parity reports, sign-off list.
+- **Local only (`/local`, git-ignored):** corpus paths, extracted XML, synthetic data profiles, data snapshots, Crystal reference PDFs, parity reports, sign-off list.
 - A check in `build.ps1` and a pre-commit hook fail if a committed file has the `.rpt` or `.conversion.json` extension, or matches a deny-list of corpus identifiers kept in `local/` (the list itself is private and stays in `local/`).
 
 ## 11. Environments

@@ -2,6 +2,8 @@
 
 Status: **Draft v0.2** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.7 (the "spec"), [architecture.md](architecture.md) v1.4, [test_plan.md](test_plan.md) v0.2
 
+Changes after S4: capture mode dropped (spec Q40); new **WP18** synthetic parity data; RK24 mitigation changed, new RK26.
+
 Changes from v0.1: phase 0 done, **M0 reached with a go** ([checks/S4_gonogo.md](checks/S4_gonogo.md), spec Q39); phase 1 re-estimated (§4.1); risk list reviewed (§6); next steps (§7).
 
 This plan orders the work from the spec's phases (§11) into checks and work packages. It is built on one rule: **close the unknowns first**. Nothing larger than a throw-away prototype is built until the checks in §2 that could change the design have a result.
@@ -93,13 +95,14 @@ Order: the checks in group A can change the design and run first. Group B confir
 | **WP10** WinForms | Print/preview renderer (AD16: GDI text with per-glyph advances, process-private fonts, GDI+ for lines, boxes and images), `Print`, `ShowPreview` with "Save as PDF" | WP9, K3 | T-GDI-01…07, M-01/02 | 4–6 |
 | **WP11** Processing and host API | `ReportProcessor` (AD14), definition cache, facade `ReportEngine`/`Report`, `RowCount`, `Diagnostics` (AD21), `TryRenderPdf`; HostSmoke VB app | WP5, WP8, WP9, WP10 | T-API-01…05, T-HOST-01/02, T-DET-02 | 3–5 |
 | **WP12** CLI | `render`, `dump-layout`, `diff`, `--png`/`--overlay`, sample data, options, exit codes | WP11, WP14 | T-CLI-01…04 | 3–4 |
-| **WP13** CrystalBridge | Productise the K5/K6/K15/S3 prototypes: `inventory`, `extract` with conversion log (incl. the warning for non-unique sort keys, spec Q38), `render`, `export-data`, `eval-formulas`; shared snapshot format (AD28) | WP2, K5, K6, K15 | T-CB-01…03 | 6–9 |
+| **WP13** CrystalBridge | Productise the K5/K6/K15/S3 prototypes: `inventory`, `extract` with conversion log (incl. the warning for non-unique sort keys, spec Q38), `render` live against a named database with table redirection (AD36, as in S3), `export-data`, `eval-formulas`; JSON snapshots with `SetDataSource` for golden tests | WP2, K5, K6, K15 | T-CB-01…03 | 6–9 |
 | **WP14** Compare | `sr diff` levels 1–3, HTML/JSON report, batch mode (from K14) | WP9, K14 | T-CB-04 | 2–3 |
-| **WP15** Host report migration | Convert the 46 host reports (K15), fix untranslated formulas, parity runs, host helper modules **with capture mode** (AD28), snapshot capture on the test systems, acceptance and sign-off per report (test plan §7) | WP11–WP14 | §5 parity, T-HOST-03, §7 per report | 15–25 |
+| **WP15** Host report migration | Convert the 46 host reports (K15), fix untranslated formulas, parity runs (data profiles for the subreport and staging-table reports, WP18), host helper modules, acceptance and sign-off per report with real data on the test system (test plan §7) | WP11–WP14, WP18 | §5 parity, T-HOST-03, §7 per report | 15–25 |
 | **WP16** Documentation and samples | Synthetic samples per feature, `doc/reference.md` generated, XSD documentation complete; agent-loop scenario | runs alongside | T-CLI-05 | 3–5 |
+| **WP18** Synthetic parity data | `sr-synth` (architecture §13.4): schema copy from the local test copy, data profiles, deterministic generator with link and case handling, `sr render --coverage`; first profile on one host report with subreports, run end to end against Crystal | WP5, WP11, WP13 | T-SYN-01…03, test plan §5.1 | 4–6 |
 | **WP17** Performance and memory | Benchmarks, x86 memory test, optimisations if thresholds are missed | WP11 | T-PERF-01…05 | 2–4 |
 
-**Total phase 1:** about **79–124 days** of implementation (v0.1: 90–137; re-estimated at S4 with the code S2/S3 already built in `src/`), plus the owner's review and sign-off time.
+**Total phase 1:** about **83–130 days** of implementation (v0.1: 90–137; re-estimated at S4 with the code S2/S3 already built in `src/` to 79–124; WP18 adds 4–6 after Q40), plus the owner's review and sign-off time.
 
 ### 4.2 Order and milestones
 
@@ -171,7 +174,8 @@ Severity combines likelihood and impact:
 | RK16 | Performance targets missed (1,000 pages < 10 s, formulas) | low | low | **Low** | **K13 done:** formulas 6× below the T-PERF-03 limit on net48 x86; WP17 benchmarks for the rest | K13 ✅, WP17 |
 | RK17 | net8 and net48 builds format or sort differently | low | medium | **Low** | **K9 done:** AD18 (`UseNls`) confirmed for culture data and string order; `double` formatting through `decimal` (AD29); explicit character sets instead of Unicode categories (AD30); T-DET-02 | K9 ✅ |
 | ~~RK23~~ | "Convert Date-Time to Date" (42 host reports): **K10** showed it is stored as each field's type, so converter and snapshots carry it per field. **Closed in S3:** the Date fields over `datetime` columns of a host report printed as in Crystal | – | – | closed | Converter copies stored field types | K10 ✅, S3 ✅ |
-| RK24 | Subreport parity is not measured on host reports: the local test copy has only 4–13 rows for the host reports with subreports (S3) | medium | medium | **Medium** | Rules from K4 (Crystal-generated subreport splits, reproduced exactly) and K6 (rebinding with four subreports); Crystal-generated golden cases in WP8; host-report parity with snapshots captured on the test systems (AD28); subreport reports come late in the order (§4.2) | WP8, WP15 |
+| RK24 | Subreport parity is not measured on host reports: the local test copy has only 4–13 rows for the host reports with subreports (S3) | medium | medium | **Medium** | Rules from K4 (Crystal-generated subreport splits, reproduced exactly); Crystal-generated golden cases in WP8; host-report parity on synthetic data covering the cases SC1–SC10 (test plan §5.1, spec Q40); subreport reports come late in the order (§4.2) | WP8, WP18, WP15 |
+| RK26 | Synthetic parity data misses patterns of real data (value combinations, long texts, special characters, volumes), so a report passes parity but differs on real data | medium | medium | **Medium** | Value domains taken from the report's formulas and the test copy's schema; coverage of every conditional formula; human sign-off with real data on the test system (test plan §7); every difference found there becomes a profile case; per-report fallback to Crystal by deleting one file | WP18, WP15, owner |
 | RK25 | Records with equal sort keys print in SQL Server's order for Crystal's query, which the engine cannot reproduce (spec Q38); two of the five S3 reports have such ties (R5 loses 11 % in level 2, some page headers show another record) | high | low | **Medium** | Converter warning on non-unique sort keys (WP13); the owner adds a final sort key to the Crystal report, which makes both orders deterministic; the diff lists tie-order differences as a known cause | WP13, WP15, owner |
 | RK18 | SAP Crystal runtime on the dev PC becomes unavailable (update, reinstall, licence) | low | medium | **Low** | Installer and version (13.0.39) archived locally; CrystalBridge is dev-only | owner |
 
@@ -185,4 +189,4 @@ Phase 0 is done (M0: go, 2026-11-21). Next, on the M1 path (§4.2):
 
 1. **WP1:** full `build.ps1`, banned-API analyzer, architecture tests, `setup-devpc.ps1`; install the .NET 10 SDK on the dev PC (needed for the CLI, WP12).
 2. **WP2** alongside WP6: XSD v1 and semantic validation on top of the existing reader; the S3 rules for fonts and wrapping go into WP6.
-3. **Owner:** add a final sort key to the host reports with tied sort keys when the converter warns (Q38, RK25); plan the snapshot capture on the test systems for the subreport reports (RK24).
+3. **Owner:** add a final sort key to the host reports with tied sort keys when the converter warns (Q38, RK25); sign off each converted report with real data on the test system (test plan §7, RK26).

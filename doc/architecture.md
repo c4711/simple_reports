@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.4** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.7
+Status: **Draft v1.5** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.8
+
+Changes from v1.4:
+- Spec Q40: capture mode dropped. **AD36** replaces AD28: parity data from the local test copy or a synthetic parity database filled by `sr-synth` from a per-report data profile; Crystal and SimpleReports read it live (§13.2, §13.4).
 
 Changes from v1.3:
 - Results of spike step S3 ([checks/S3_parity.md](checks/S3_parity.md)) and the go/no-go review S4 ([checks/S4_gonogo.md](checks/S4_gonogo.md)):
@@ -558,17 +561,24 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
   5. export with `CharacterSeparatedValues`, which gives one column per case, formatted as Crystal displays it.
 
   `ReportClientDocument.New()` needs a RAS server and is not used. A DataSet `DateTime` column is a Crystal DateTime; cases needing a Date build it in the formula.
-- **AD28 – Snapshots for the Crystal reference (K6).** `render` binds snapshots with `SetDataSource` (main report and every subreport, DataTables named like the report's table aliases). Two sources:
-  - **capture mode in the host helper module** (spec §17), the normal case: writes the report's tables (used columns only) and parameters at the moment the host prints the report, because staging tables are filled just before printing;
-  - `CrystalBridge export-data` from the database, for reports with permanent tables only.
-
-  The snapshot format is shared by both and readable by the in-memory provider (JSON per table with SQL column types, parameters, report name and capture time). It is written only into the configured local folder (spec §10).
+- **AD36 – Parity data read live (spec Q40, replaces AD28).** `render` runs the report live against a named database: the local test copy, or the synthetic parity database (§13.4). The tables of the main report and of every subreport are redirected to that database the way the hosts redirect them on their test systems (S3 did the same against the test copy). SimpleReports reads the same database through `ReportConnection.WithDatabase`. Binding JSON snapshots with `SetDataSource` (main report and every subreport, DataTables named like the table aliases, K6) stays for synthetic golden tests, but is not the parity path: it ignores "Convert Date-Time to Date" (K8) and skips the SQL path. There is no capture mode in the hosts.
 - **Non-unique sort keys (spec Q38):** the extractor writes a warning to the conversion log when the group fields and record sort of a report do not identify a record uniquely, judged from the table's primary key and unique indexes over the sorted fields.
 - Corpus and output paths come from `local/` configuration; never from the repository.
 
 ### 13.3 Compare
 
 **AD35 – `sr diff <reference.pdf> <ours>` compares a Crystal PDF with our Page Model (K14).** Our runs come from the Page Model (the companion JSON of our PDF, or `sr` renders it), because a PDF alone cannot separate text objects that share a baseline (one host report has 42 such gaps). A **text run is one line of a text object**. For each run, longest first, the matcher searches the reference PDF's glyphs (PdfPig, sorted by x per baseline) within 1 line of the expected baseline for an unused glyph sequence with the same content, **whitespace removed** (the "Microsoft Print to PDF" output misplaces spaces). It reports PASS, MOVED, OTHER PAGE (found only on a neighbouring page, which separates page-break differences from content differences, S3) or MISSING, plus left-over glyphs as extra text. Each baseline is also searched in content-stream order, because an overflowing field interleaves with its neighbour when sorted by x (S3). A run with leading blanks is anchored at its first non-blank glyph (S3). Level 2 compares the **start of the first glyph** with the run's start x for every alignment: Crystal places the line start with unhinted widths, while the printed centre and right edge drift with the printer's hinting (K2, K14). Output: JSON and a self-contained HTML report. Batch mode over a folder writes a summary table.
+
+
+### 13.4 Synthetic parity data (`sr-synth`, spec Q40)
+
+A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parity database for one report. Test plan §5.1 defines the cases.
+
+- **Schema.** `sr-synth schema` creates the database (name from `local/` configuration) and copies the definitions of the tables the host reports use from the local test copy: columns, SQL types, nullability, primary keys and unique indexes. No rows are copied.
+- **Data profile** (`local/synth/<report>.profile.json`, written by Claude from the converted `report.xml`): rows per table; for each subreport link, the distribution of child rows per parent (0, 1, a few, more than a page); value domains per field (literals and `in` lists taken from the selection and the conditional formulas, string lengths up to the field width, nulls where the column allows them); parameter sets; the cases from test plan §5.1 it must produce.
+- **Generation.** `sr-synth fill <profile>` writes the rows deterministically from a fixed seed. Link fields match across main report and subreports, left outer links get parents without children, sort keys are unique unless the profile asks for ties (spec Q38), and Date fields over `datetime` columns get midnight and non-midnight values. Each table is truncated first, so one database serves one report at a time.
+- **Coverage.** `sr render --coverage` lists every conditional formula and selection conjunct with how often it was true, false and null. The profile is extended until each one has been both true and false, where the report allows it. The list goes into the parity report.
+- Profiles and the database contain no customer data, but table and field names come from the corpus, so both stay in `local/` (spec §10).
 
 ---
 
@@ -639,7 +649,8 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 | AD24 | net48 vs. net8 PDFs compared after decompression; byte identity within each runtime (K1) | PDFsharp's Deflate output differs between the two builds |
 | AD25 | Line height computed like GDI at 600 dpi from `VDMX`/`OS/2`/`hhea` (K2) | Matches Crystal's line pitch within 0.05 pt; unhinted metrics would be off by up to 0.6 pt per line |
 | AD26 | Line breaks with unhinted widths; deviation from Crystal accepted, measured in S3 (K2) | Crystal's breaks depend on printer hinting; one measurement for all outputs (Q27) |
-| AD28 | Crystal reference data from snapshots captured by the host helper module when the host prints; `export-data` only for permanent tables (K6) | Host reports read staging tables that the host fills just before printing |
+| AD28 | ~~Crystal reference data from snapshots captured by the host helper module when the host prints~~ **Superseded by AD36** (spec Q40) | Capture mode was ruled out by the owner |
+| AD36 | Parity data read live by both engines from the local test copy or a synthetic parity database filled by `sr-synth` from a per-report profile with coverage feedback (spec Q40) | Subreport and staging-table reports have no usable data on the dev PC; live reads test the SQL path and keep Date-Time to Date |
 | AD27 | Crystal reference rendered through the print path to a fixed 600 dpi PDF printer (K2) | Crystal's PDF export draws fonts 10–14 % too small; a fixed printer fixes Crystal's printer-dependent layout |
 | AD29 | Core formats `double` values by converting them to `decimal` first; no `double.ToString` (K9) | .NET's `double` formatting differs between net48 and net8+; `decimal` formatting is identical and equals net48's output |
 | AD30 | No `char.GetUnicodeCategory`-based classification in output paths; explicit character sets (K9) | The runtimes' Unicode tables differ (soft hyphen, §, ª, …) |
