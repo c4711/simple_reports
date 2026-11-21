@@ -2,7 +2,7 @@
 
 Status: **Draft v0.9** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.8 (the "spec") and [architecture.md](architecture.md) v1.5
 
-Changes from v0.8: capture mode dropped (spec Q40); parity data from the local test copy or synthetic data (§5, new §5.1); T-HOST-04 replaced by T-SYN-01…03.
+Changes from v0.8: capture mode dropped (spec Q40); parity data from the local test copy or synthetic data (§5, new §5.1); T-HOST-04 replaced by T-SYN-01…03; sign-off procedure on the test system (new §7.1).
 
 This plan defines what is tested, how, with which data, where it runs, and when a phase or a converted report counts as done. Test IDs (**T-…**) are referenced from the traceability matrix in §9.
 
@@ -294,10 +294,26 @@ A host report goes live only when all of these hold:
 1. `sr validate` has no errors and no SR2201 (untranslated formulas).
 2. Crystal parity (§5) passes for every parameter set of the report.
 3. Host helper scenario T-HOST-03 runs on the host's test system with this report (render, print, preview as the host uses it).
-4. A person signs off content, printout and preview **with real data on the test system**, comparing them with Crystal's output for the same call there, recorded in a sign-off list in `local/` (report name, date, version of the engine, parity result).
+4. A person signs off content, printout and preview **with real data on the test system**, comparing them with Crystal's output for the same call there (procedure in §7.1), recorded in a sign-off list in `local/` (report name, date, version of the engine, parity result).
 5. Only then is `<name>.report.xml` deployed next to `<name>.rpt`.
 
 Rollback: delete the `.report.xml`; Crystal takes over again.
+
+### 7.1 Sign-off procedure on the test system
+
+The sign-off uses only the helper module's per-report switch (spec §17). No data is captured or written; the only outputs are the printouts, previews or PDFs the host produces anyway.
+
+1. **Crystal run.** With no `<name>.report.xml` in the test system's report folder, print the report from the host as a user would: the usual menu, parameters and selection. Keep the output (printout, or the PDF if the host exports).
+2. **SimpleReports run.** Copy `<name>.report.xml` next to `<name>.rpt` and repeat **the same call** right away, with the same parameters and selection. Open the preview as well, if the host uses one for this report.
+3. **Compare** the two outputs: page count, every value and total, page breaks, page headers and footers, and the subreports. Layout differences within the Q14 tolerances are accepted.
+4. **Record** the result in the sign-off list. If they differ, note the page and the content, and delete the `.report.xml` again until the difference is resolved. Each difference becomes a profile case for the synthetic data (§5.1, risk RK26).
+
+**Same data in both runs.** The two runs must see the same data:
+
+- reports on permanent tables: nobody may change the data between the two runs;
+- reports on staging tables: the host refills them on each print, so the same inputs normally give the same rows. If the staging data depends on something that changes between the runs (the time, current stock, a running number), a difference may have nothing to do with the engine. The person signing off judges this, and repeats both runs if in doubt.
+
+If the two-run comparison turns out to be unreliable for some reports, a "print both" mode in the helper module (Crystal and SimpleReports back to back from one call) is the fallback. It is host code and is not planned.
 
 ---
 
