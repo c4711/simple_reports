@@ -56,7 +56,7 @@ namespace SimpleReports.Core.Tests
                 // Page header on every page, page footer with the resolved page count.
                 Assert.Contains(texts, t => t.Text == "Synthetic order list");
                 Assert.Contains(texts, t => t.Text == "19.11.2026");
-                Assert.Contains(texts, t => t.Text == "Page " + page.Number + " of " + pages);
+                Assert.Contains(texts, t => t.Text == "Seite " + page.Number + " von " + pages);   // S3: German culture, as the German Crystal runtime prints it
                 // Nothing below the page footer, nothing above the top margin.
                 Assert.All(texts, t => Assert.InRange(t.Baseline, 42.52, 841.89 - 42.52));
             }

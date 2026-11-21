@@ -8,14 +8,31 @@ using SimpleReports.Formatting;
 
 namespace SimpleReports.Expressions
 {
+    /// <summary>Precomputed per-row values the evaluator reads: summaries (AD20) and running totals.</summary>
+    internal interface IRunState
+    {
+        Value Summary(int id, int row);
+
+        Value RunningTotal(int id, int row);
+    }
+
     /// <summary>Per-record evaluation state (architecture §8.1).</summary>
     internal sealed class EvalContext
     {
         public Value[] Row = Array.Empty<Value>();
+
+        /// <summary>Index of <see cref="Row"/> in <see cref="Rows"/>; -1 when there is no record.</summary>
+        public int RowIndex = -1;
+
+        public IReadOnlyList<Value[]> Rows = Array.Empty<Value[]>();
         public int RecordNumber;
         public int PageNumber;
         public int TotalPageCount;
         public DateTime Now;
+        public IRunState? State;
+
+        /// <summary>The text of the PageNofM special field.</summary>
+        public string PageNofMFormat = "Page {0} of {1}";
     }
 
     internal delegate Value Evaluator(EvalContext context);
@@ -25,7 +42,34 @@ namespace SimpleReports.Expressions
         public FormulaRuntimeException(string message) : base(message) { }
     }
 
-    /// <summary>Crystal's semantics where the spike needs them (Q26, K8): comparison, null propagation, arithmetic.</summary>
+    internal enum SummaryFunction
+    {
+        Sum,
+        Count,
+        Average,
+        Minimum,
+        Maximum,
+    }
+
+    /// <summary>What a formula can refer to; implemented by the report run.</summary>
+    internal abstract class BindScope
+    {
+        public abstract bool TryGetColumn(FieldRef field, out int index);
+
+        public abstract bool TryGetParameter(string name, out Value value);
+
+        /// <summary>A compiled formula by name, or null if unknown (the scope reports cycles).</summary>
+        public abstract Evaluator? Formula(string name, SourceLocation location, List<Diagnostic> errors);
+
+        public abstract int RunningTotal(string name);
+
+        /// <summary>Registers a summary over all rows (<paramref name="group"/> null) or per instance of the group on that field.</summary>
+        public abstract int Summary(SummaryFunction function, Evaluator argument, string key, FieldRef? group, SourceLocation location, List<Diagnostic> errors);
+
+        public abstract string Suggest(FieldRef field);
+    }
+
+    /// <summary>Crystal's semantics where the engine needs them (Q26, K8): comparison, null propagation, arithmetic.</summary>
     internal sealed class CrystalSemantics
     {
         private readonly CompareInfo _compare;
@@ -75,21 +119,30 @@ namespace SimpleReports.Expressions
         }
 
         private static bool IsDateLike(Value v) => v.Kind == ValueKind.Date || v.Kind == ValueKind.DateTime;
+
+        /// <summary>The default value of a type ("convert null to default", K8).</summary>
+        public static Value Default(FieldType type)
+        {
+            switch (type)
+            {
+                case FieldType.String: return Value.FromString("");
+                case FieldType.Number: return Value.FromNumber(0);
+                case FieldType.Currency: return Value.FromCurrency(0m);
+                case FieldType.Boolean: return Value.FromBoolean(false);
+                default: return Value.Null;
+            }
+        }
     }
 
     /// <summary>Binds a parsed formula and compiles it into a closure tree (AD4).</summary>
     internal sealed class FormulaCompiler
     {
-        private readonly IReadOnlyDictionary<FieldRef, int> _columns;
-        private readonly DataModel _model;
-        private readonly IReadOnlyDictionary<string, Value> _parameters;
+        private readonly BindScope _scope;
         private readonly CrystalSemantics _semantics;
 
-        public FormulaCompiler(DataModel model, IReadOnlyDictionary<FieldRef, int> columns, IReadOnlyDictionary<string, Value> parameters, CrystalSemantics semantics)
+        public FormulaCompiler(BindScope scope, CrystalSemantics semantics)
         {
-            _model = model;
-            _columns = columns;
-            _parameters = parameters;
+            _scope = scope;
             _semantics = semantics;
         }
 
@@ -107,50 +160,42 @@ namespace SimpleReports.Expressions
             }
         }
 
-        /// <summary>Collects the data fields a formula reads.</summary>
-        public static IEnumerable<(FieldRef Field, int Position)> FieldsOf(Node node)
+        public static IEnumerable<Node> Children(Node node)
         {
             switch (node)
             {
-                case FieldNode f:
-                    yield return (f.Field, f.Position);
-                    break;
-                case UnaryNode u:
-                    foreach (var x in FieldsOf(u.Operand)) yield return x;
-                    break;
-                case BinaryNode b:
-                    foreach (var x in FieldsOf(b.Left)) yield return x;
-                    foreach (var x in FieldsOf(b.Right)) yield return x;
-                    break;
+                case UnaryNode u: yield return u.Operand; break;
+                case BinaryNode b: yield return b.Left; yield return b.Right; break;
                 case InNode n:
-                    foreach (var x in FieldsOf(n.Operand)) yield return x;
-                    foreach (Node item in n.Items)
-                        foreach (var x in FieldsOf(item)) yield return x;
+                    yield return n.Operand;
+                    foreach (Node i in n.Items) yield return i;
                     break;
                 case CallNode c:
-                    foreach (Node a in c.Arguments)
-                        foreach (var x in FieldsOf(a)) yield return x;
+                    foreach (Node a in c.Arguments) yield return a;
                     break;
                 case IfNode i:
-                    foreach (var x in FieldsOf(i.Condition)) yield return x;
-                    foreach (var x in FieldsOf(i.Then)) yield return x;
-                    if (i.Otherwise != null)
-                        foreach (var x in FieldsOf(i.Otherwise)) yield return x;
+                    yield return i.Condition;
+                    yield return i.Then;
+                    if (i.Otherwise != null) yield return i.Otherwise;
                     break;
             }
         }
 
-        /// <summary>True if the formula needs the total page count (page-count phase, architecture §8.4).</summary>
-        public static bool UsesTotalPageCount(Node node) => node switch
+        public static IEnumerable<Node> Descendants(Node node)
         {
-            SpecialNode s => s.Field == SpecialField.TotalPageCount || s.Field == SpecialField.PageNofM,
-            UnaryNode u => UsesTotalPageCount(u.Operand),
-            BinaryNode b => UsesTotalPageCount(b.Left) || UsesTotalPageCount(b.Right),
-            InNode n => UsesTotalPageCount(n.Operand) || n.Items.Any(UsesTotalPageCount),
-            CallNode c => c.Arguments.Any(UsesTotalPageCount),
-            IfNode i => UsesTotalPageCount(i.Condition) || UsesTotalPageCount(i.Then) || (i.Otherwise != null && UsesTotalPageCount(i.Otherwise)),
-            _ => false,
-        };
+            yield return node;
+            foreach (Node child in Children(node))
+                foreach (Node d in Descendants(child))
+                    yield return d;
+        }
+
+        /// <summary>The data fields a formula reads directly (not through formula references).</summary>
+        public static IEnumerable<(FieldRef Field, int Position)> FieldsOf(Node node) =>
+            Descendants(node).OfType<FieldNode>().Select(f => (f.Field, f.Position));
+
+        /// <summary>True if the formula needs the total page count (page-count phase, architecture §8.4).</summary>
+        public static bool UsesTotalPageCount(Node node) =>
+            Descendants(node).OfType<SpecialNode>().Any(s => s.Field == SpecialField.TotalPageCount || s.Field == SpecialField.PageNofM);
 
         /// <summary>Compiles a formula; reports binding errors (unknown fields, parameters, functions).</summary>
         public Evaluator? Compile(Node node, SourceLocation location, DiagnosticBag diagnostics)
@@ -161,7 +206,8 @@ namespace SimpleReports.Expressions
             return errors.Count == 0 ? result : null;
         }
 
-        private Evaluator Build(Node node, SourceLocation location, List<Diagnostic> errors)
+        /// <summary>Compiles with an error list (used for formulas referenced by other formulas).</summary>
+        public Evaluator Build(Node node, SourceLocation location, List<Diagnostic> errors)
         {
             switch (node)
             {
@@ -173,11 +219,10 @@ namespace SimpleReports.Expressions
 
                 case FieldNode field:
                     {
-                        if (!_columns.TryGetValue(field.Field, out int index))
+                        if (!_scope.TryGetColumn(field.Field, out int index))
                         {
-                            string suggestion = Suggest(field.Field);
                             errors.Add(new Diagnostic("SR1101", DiagnosticSeverity.Error,
-                                "Unknown field " + field.Field + "." + suggestion, location.Offset(field.Position)));
+                                "Unknown field " + field.Field + "." + _scope.Suggest(field.Field), location.Offset(field.Position)));
                             return _ => Value.Null;
                         }
                         return c => c.Row[index];
@@ -185,13 +230,37 @@ namespace SimpleReports.Expressions
 
                 case ParameterNode parameter:
                     {
-                        if (!_parameters.TryGetValue(parameter.Name, out Value v))
+                        if (!_scope.TryGetParameter(parameter.Name, out Value v))
                         {
                             errors.Add(new Diagnostic("SR1102", DiagnosticSeverity.Error,
                                 "Unknown parameter {?" + parameter.Name + "}.", location.Offset(parameter.Position)));
                             return _ => Value.Null;
                         }
                         return _ => v;
+                    }
+
+                case FormulaRefNode formula:
+                    {
+                        Evaluator? target = _scope.Formula(formula.Name, location.Offset(formula.Position), errors);
+                        if (target == null)
+                        {
+                            errors.Add(new Diagnostic("SR1103", DiagnosticSeverity.Error,
+                                "Unknown formula {@" + formula.Name + "}.", location.Offset(formula.Position)));
+                            return _ => Value.Null;
+                        }
+                        return target;
+                    }
+
+                case RunningTotalNode rt:
+                    {
+                        int id = _scope.RunningTotal(rt.Name);
+                        if (id < 0)
+                        {
+                            errors.Add(new Diagnostic("SR1107", DiagnosticSeverity.Error,
+                                "Unknown running total {#" + rt.Name + "}.", location.Offset(rt.Position)));
+                            return _ => Value.Null;
+                        }
+                        return c => c.State == null || c.RowIndex < 0 ? Value.Null : c.State.RunningTotal(id, c.RowIndex);
                     }
 
                 case SpecialNode special:
@@ -253,23 +322,30 @@ namespace SimpleReports.Expressions
                         };
                     }
 
+                case EmptyNode _:
+                    return _ => Value.Null;
+
                 default:
                     throw new InvalidOperationException("Unknown node " + node.GetType().Name);
             }
         }
 
-        private Evaluator BuildSpecial(SpecialField field)
+        private static Evaluator BuildSpecial(SpecialField field)
         {
             switch (field)
             {
                 case SpecialField.PrintDate: return c => Value.FromDate(c.Now);
+                case SpecialField.CurrentDate: return c => Value.FromDate(c.Now);
                 case SpecialField.PrintTime: return c => Value.FromTime(c.Now.TimeOfDay);
                 case SpecialField.PageNumber: return c => Value.FromNumber(c.PageNumber);
                 case SpecialField.TotalPageCount: return c => Value.FromNumber(c.TotalPageCount);
                 case SpecialField.RecordNumber: return c => Value.FromNumber(c.RecordNumber);
+                case SpecialField.OnFirstRecord: return c => Value.FromBoolean(c.RowIndex == 0);
+                case SpecialField.OnLastRecord: return c => Value.FromBoolean(c.RowIndex >= 0 && c.RowIndex == c.Rows.Count - 1);
                 case SpecialField.PageNofM:
-                    // Open detail (S2): Crystal's text for "Page N of M" depends on its language resources.
-                    return c => Value.FromString(string.Format(CultureInfo.InvariantCulture, "Page {0} of {1}", c.PageNumber, c.TotalPageCount));
+                    // S3: the German Crystal runtime prints "Seite N von M". Crystal takes the words from its own language
+                    // resources; here they follow the report culture (German or English).
+                    return c => Value.FromString(string.Format(CultureInfo.InvariantCulture, c.PageNofMFormat, c.PageNumber, c.TotalPageCount));
                 default: throw new ArgumentOutOfRangeException(nameof(field));
             }
         }
@@ -401,39 +477,210 @@ namespace SimpleReports.Expressions
 
         private Evaluator BuildCall(CallNode call, SourceLocation location, List<Diagnostic> errors)
         {
-            Evaluator[] args = call.Arguments.Select(a => Build(a, location, errors)).ToArray();
             string name = call.Name.ToLowerInvariant();
+            SourceLocation where = location.Offset(call.Position);
+
+            // Summaries (AD20): Sum({field}) over the report, Sum({field}, {groupField}) per group instance.
+            SummaryFunction? summary = SummaryOf(name);
+            if (summary != null)
+            {
+                if (call.Arguments.Count < 1 || call.Arguments.Count > 2 || (call.Arguments.Count == 2 && !(call.Arguments[1] is FieldNode)))
+                {
+                    errors.Add(new Diagnostic("SR2003", DiagnosticSeverity.Error, call.Name + " takes a field and optionally the group's field.", where));
+                    return _ => Value.Null;
+                }
+                Evaluator argument = Build(call.Arguments[0], location, errors);
+                FieldRef? group = call.Arguments.Count == 2 ? ((FieldNode)call.Arguments[1]).Field : null;
+                string key = name + "|" + Key(call.Arguments[0]) + "|" + (group?.Name.ToLowerInvariant() ?? "");
+                int id = _scope.Summary(summary.Value, argument, key, group, where, errors);
+                return c => c.State == null || c.RowIndex < 0 ? Value.Null : c.State.Summary(id, c.RowIndex);
+            }
+
+            // Next/Previous evaluate their argument on the neighbouring record (spec §4).
+            if (name == "next" || name == "previous")
+            {
+                if (!Arity(call, 1, 1, where, errors)) return _ => Value.Null;
+                Evaluator argument = Build(call.Arguments[0], location, errors);
+                int step = name == "next" ? 1 : -1;
+                return c => OnRow(c, c.RowIndex + step, argument);
+            }
+
+            Evaluator[] args = call.Arguments.Select(a => Build(a, location, errors)).ToArray();
+            CrystalSemantics sem = _semantics;
             switch (name)
             {
                 case "isnull":
                     if (args.Length != 1 || !(call.Arguments[0] is FieldNode))
                     {
-                        errors.Add(new Diagnostic("SR2003", DiagnosticSeverity.Error, "IsNull takes one field.", location.Offset(call.Position)));
+                        errors.Add(new Diagnostic("SR2003", DiagnosticSeverity.Error, "IsNull takes one field.", where));
                         return _ => Value.Null;
                     }
                     return c => Value.FromBoolean(args[0](c).IsNull);
+
                 case "uppercase":
                 case "ucase":
-                    if (args.Length != 1) break;
-                    return c =>
-                    {
-                        Value v = args[0](c);
-                        return v.IsNull ? v : Value.FromString(v.AsString.ToUpperInvariant());
-                    };
+                    if (!Arity(call, 1, 1, where, errors)) break;
+                    return Str1(args[0], s => s.ToUpperInvariant());
+                case "lowercase":
+                case "lcase":
+                    if (!Arity(call, 1, 1, where, errors)) break;
+                    return Str1(args[0], s => s.ToLowerInvariant());
                 case "trim":
-                    if (args.Length != 1) break;
+                    if (!Arity(call, 1, 1, where, errors)) break;
+                    return Str1(args[0], s => s.Trim(' '));
+                case "trimleft":
+                    if (!Arity(call, 1, 1, where, errors)) break;
+                    return Str1(args[0], s => s.TrimStart(' '));
+                case "trimright":
+                    if (!Arity(call, 1, 1, where, errors)) break;
+                    return Str1(args[0], s => s.TrimEnd(' '));
+
+                case "len":
+                case "length":
+                    if (!Arity(call, 1, 1, where, errors)) break;
                     return c =>
                     {
                         Value v = args[0](c);
-                        return v.IsNull ? v : Value.FromString(v.AsString.Trim(' '));
+                        return v.IsNull ? v : Value.FromNumber(v.AsString.Length);
                     };
+
+                case "left":
+                case "right":
+                    {
+                        if (!Arity(call, 2, 2, where, errors)) break;
+                        bool left = name == "left";
+                        return c =>
+                        {
+                            Value s = args[0](c), n = args[1](c);
+                            if (s.IsNull || n.IsNull) return Value.Null;
+                            string text = s.AsString;
+                            int count = Math.Max(0, Math.Min(text.Length, (int)n.AsNumber));
+                            return Value.FromString(left ? text.Substring(0, count) : text.Substring(text.Length - count));
+                        };
+                    }
+
+                case "mid":
+                    if (!Arity(call, 2, 3, where, errors)) break;
+                    return c =>
+                    {
+                        Value s = args[0](c), start = args[1](c);
+                        if (s.IsNull || start.IsNull) return Value.Null;
+                        string text = s.AsString;
+                        int from = (int)start.AsNumber - 1;
+                        if (from < 0) throw new FormulaRuntimeException("Mid: start must be 1 or more.");
+                        if (from >= text.Length) return Value.FromString("");
+                        int count = text.Length - from;
+                        if (args.Length == 3)
+                        {
+                            Value length = args[2](c);
+                            if (length.IsNull) return Value.Null;
+                            count = Math.Max(0, Math.Min(count, (int)length.AsNumber));
+                        }
+                        return Value.FromString(text.Substring(from, count));
+                    };
+
+                case "totext":
+                case "cstr":
+                    if (!Arity(call, 1, 2, where, errors)) break;
+                    return c =>
+                    {
+                        Value v = args[0](c);
+                        if (v.IsNull) return Value.FromString("");
+                        string? format = null;
+                        if (args.Length == 2)
+                        {
+                            Value f = args[1](c);
+                            if (f.Kind == ValueKind.String) format = f.AsString;
+                            else if (f.IsNumeric) format = "#,##0" + ((int)f.AsNumber > 0 ? "." + new string('0', (int)f.AsNumber) : "");
+                        }
+                        return Value.FromString(sem.Formatter.Format(v, format));
+                    };
+
+                case "groupname":
+                    if (!Arity(call, 1, 1, where, errors)) break;
+                    return c => Value.FromString(sem.Formatter.Format(args[0](c), null));
+
+                case "round":
+                    if (!Arity(call, 1, 2, where, errors)) break;
+                    return c =>
+                    {
+                        Value v = args[0](c);
+                        if (v.IsNull) return v;
+                        int digits = args.Length == 2 ? (int)args[1](c).AsNumber : 0;
+                        if (v.Kind == ValueKind.Currency) return Value.FromCurrency(Math.Round(v.AsCurrency, Math.Max(0, digits), MidpointRounding.AwayFromZero));
+                        return Value.FromNumber((double)Math.Round((decimal)v.AsNumber, Math.Max(0, Math.Min(digits, 15)), MidpointRounding.AwayFromZero));
+                    };
+
+                case "abs":
+                    if (!Arity(call, 1, 1, where, errors)) break;
+                    return c =>
+                    {
+                        Value v = args[0](c);
+                        if (v.IsNull) return v;
+                        return v.Kind == ValueKind.Currency ? Value.FromCurrency(Math.Abs(v.AsCurrency)) : Value.FromNumber(Math.Abs(v.AsNumber));
+                    };
+
                 default:
-                    errors.Add(new Diagnostic("SR2002", DiagnosticSeverity.Error,
-                        "Unknown function '" + call.Name + "' (the phase 0b spike knows IsNull, UpperCase, Trim).", location.Offset(call.Position)));
+                    errors.Add(new Diagnostic("SR2002", DiagnosticSeverity.Error, "Unknown function '" + call.Name + "'.", where));
                     return _ => Value.Null;
             }
-            errors.Add(new Diagnostic("SR2003", DiagnosticSeverity.Error, call.Name + " takes one argument.", location.Offset(call.Position)));
             return _ => Value.Null;
+        }
+
+        private static Value OnRow(EvalContext c, int row, Evaluator argument)
+        {
+            if (row < 0 || row >= c.Rows.Count) return Value.Null;
+            Value[] savedRow = c.Row;
+            int savedIndex = c.RowIndex;
+            c.Row = c.Rows[row];
+            c.RowIndex = row;
+            try
+            {
+                return argument(c);
+            }
+            finally
+            {
+                c.Row = savedRow;
+                c.RowIndex = savedIndex;
+            }
+        }
+
+        private static Evaluator Str1(Evaluator argument, Func<string, string> f) => c =>
+        {
+            Value v = argument(c);
+            return v.IsNull ? v : Value.FromString(f(v.AsString));
+        };
+
+        private static bool Arity(CallNode call, int min, int max, SourceLocation where, List<Diagnostic> errors)
+        {
+            if (call.Arguments.Count >= min && call.Arguments.Count <= max) return true;
+            string count = min == max ? min.ToString(CultureInfo.InvariantCulture) : min.ToString(CultureInfo.InvariantCulture) + " to " + max.ToString(CultureInfo.InvariantCulture);
+            errors.Add(new Diagnostic("SR2003", DiagnosticSeverity.Error, call.Name + " takes " + count + " arguments.", where));
+            return false;
+        }
+
+        private static SummaryFunction? SummaryOf(string name)
+        {
+            switch (name)
+            {
+                case "sum": return SummaryFunction.Sum;
+                case "count": return SummaryFunction.Count;
+                case "average": return SummaryFunction.Average;
+                case "minimum": return SummaryFunction.Minimum;
+                case "maximum": return SummaryFunction.Maximum;
+                default: return null;
+            }
+        }
+
+        /// <summary>A canonical text for a summary argument, so identical calls share one summary.</summary>
+        private static string Key(Node node)
+        {
+            switch (node)
+            {
+                case FieldNode f: return "{" + f.Field.Name.ToLowerInvariant() + "}";
+                case FormulaRefNode r: return "{@" + r.Name.ToLowerInvariant() + "}";
+                default: return "#" + node.GetHashCode().ToString(CultureInfo.InvariantCulture);
+            }
         }
 
         private static bool Bool(Value v)
@@ -442,27 +689,8 @@ namespace SimpleReports.Expressions
             return v.AsBoolean;
         }
 
-        private string Suggest(FieldRef field)
-        {
-            string wanted = field.Name;
-            string? best = null;
-            int bestDistance = int.MaxValue;
-            foreach (TableDefinition t in _model.Tables)
-                foreach (FieldDefinition f in t.Fields)
-                {
-                    string candidate = t.Alias + "." + f.Name;
-                    int d = Distance(wanted.ToLowerInvariant(), candidate.ToLowerInvariant());
-                    if (d < bestDistance)
-                    {
-                        bestDistance = d;
-                        best = candidate;
-                    }
-                }
-            return best != null && bestDistance <= 3 ? " Did you mean {" + best + "}?" : "";
-        }
-
         /// <summary>Damerau–Levenshtein distance (optimal string alignment), architecture §11.</summary>
-        private static int Distance(string a, string b)
+        public static int Distance(string a, string b)
         {
             var d = new int[a.Length + 1, b.Length + 1];
             for (int i = 0; i <= a.Length; i++) d[i, 0] = i;

@@ -90,7 +90,11 @@ namespace SimpleReports.Data.Sql
             if (request.Sort.Count > 0)
             {
                 sql.Append(" ORDER BY ");
-                sql.Append(string.Join(", ", request.Sort.Select(k => Column(k.Field, dialect) + (k.Descending ? " DESC" : ""))));
+                // A column may appear once (SQL Server); a repeated key adds nothing to the order anyway.
+                var keys = new List<SortKey>();
+                foreach (SortKey k in request.Sort)
+                    if (!keys.Any(x => x.Field.Equals(k.Field))) keys.Add(k);
+                sql.Append(string.Join(", ", keys.Select(k => Column(k.Field, dialect) + (k.Descending ? " DESC" : ""))));
             }
 
             return new SqlQuery(sql.ToString(), parameters, applied);

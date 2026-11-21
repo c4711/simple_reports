@@ -91,6 +91,7 @@ namespace SimpleReports.Definition
                 ReportOptions options = ReadOptions(root.Element(Ns + "Options"));
                 IReadOnlyList<ParameterDefinition> parameters = ReadParameters(root.Element(Ns + "Parameters"));
                 DataModel data = ReadData(root.Element(Ns + "Data"));
+                IReadOnlyList<FormulaDefinition> formulas = ReadFormulas(root.Element(Ns + "Formulas"));
 
                 FormulaSource? selection = null;
                 XElement? selectionElement = root.Element(Ns + "RecordSelection");
@@ -100,6 +101,7 @@ namespace SimpleReports.Definition
                 ReadStyles(root.Element(Ns + "Styles"));
                 IReadOnlyList<GroupDefinition> groups = ReadGroups(root.Element(Ns + "Groups"));
                 IReadOnlyList<SortDefinition> sort = ReadSort(root.Element(Ns + "Sort"));
+                IReadOnlyList<RunningTotalDefinition> runningTotals = ReadRunningTotals(root.Element(Ns + "RunningTotals"), groups);
                 IReadOnlyList<SectionDefinition> sections = ReadSections(root.Element(Ns + "Sections"), groups);
 
                 foreach (XElement child in root.Elements())
@@ -109,10 +111,10 @@ namespace SimpleReports.Definition
                         Error(child, "Unknown element <" + local + "> in <Report>.");
                 }
 
-                return new ReportDefinition(name, _file, culture, page, options, data, parameters, selection, groups, sort, sections);
+                return new ReportDefinition(name, _file, culture, page, options, data, parameters, formulas, runningTotals, selection, groups, sort, sections);
             }
 
-            private static readonly string[] TopLevel = { "Page", "Options", "Parameters", "Data", "RecordSelection", "Styles", "Groups", "Sort", "Sections" };
+            private static readonly string[] TopLevel = { "Page", "Options", "Parameters", "Data", "Formulas", "RecordSelection", "Styles", "Groups", "Sort", "RunningTotals", "Sections" };
 
             private PageSetup ReadPage(XElement? element)
             {
@@ -165,9 +167,88 @@ namespace SimpleReports.Definition
 
             private ReportOptions ReadOptions(XElement? element)
             {
-                if (element == null) return new ReportOptions(false);
-                CheckAttributes(element, "caseInsensitiveStrings");
-                return new ReportOptions(Bool(element, "caseInsensitiveStrings", false));
+                if (element == null) return new ReportOptions(false, false, false);
+                CheckAttributes(element, "caseInsensitiveStrings", "convertNullToDefault", "convertOtherNullsToDefault");
+                return new ReportOptions(
+                    Bool(element, "caseInsensitiveStrings", false),
+                    Bool(element, "convertNullToDefault", false),
+                    Bool(element, "convertOtherNullsToDefault", false));
+            }
+
+            private IReadOnlyList<FormulaDefinition> ReadFormulas(XElement? element)
+            {
+                var result = new List<FormulaDefinition>();
+                if (element == null) return result;
+                foreach (XElement f in Children(element, "Formula"))
+                {
+                    CheckAttributes(f, "name", "type", "status");
+                    string? name = Required(f, "name");
+                    FieldType type = Type(f, "type");
+                    if ((string?)f.Attribute("status") == "untranslated")
+                        _diagnostics.Error("SR2201", "Formula '" + name + "' is marked untranslated; rewrite it in the supported subset.", Location(f));
+                    if (name == null) continue;
+                    if (result.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
+                        Error(f, "Duplicate formula '" + name + "'.");
+                    result.Add(new FormulaDefinition(name, type, new FormulaSource(f.Value, Location(f))));
+                }
+                return result;
+            }
+
+            private IReadOnlyList<RunningTotalDefinition> ReadRunningTotals(XElement? element, IReadOnlyList<GroupDefinition> groups)
+            {
+                var result = new List<RunningTotalDefinition>();
+                if (element == null) return result;
+                foreach (XElement r in Children(element, "RunningTotal"))
+                {
+                    CheckAttributes(r, "name", "fn", "of", "evaluate", "evaluateOn", "evaluateGroup", "evaluateFormula", "reset", "resetOn", "resetGroup", "resetFormula");
+                    string? name = Required(r, "name");
+                    string? of = Required(r, "of");
+                    string fnText = (string?)r.Attribute("fn") ?? "sum";
+                    RunningTotalFunction fn = RunningTotalFunction.Sum;
+                    switch (fnText)
+                    {
+                        case "sum": fn = RunningTotalFunction.Sum; break;
+                        case "count": fn = RunningTotalFunction.Count; break;
+                        case "average": fn = RunningTotalFunction.Average; break;
+                        case "minimum": fn = RunningTotalFunction.Minimum; break;
+                        case "maximum": fn = RunningTotalFunction.Maximum; break;
+                        default: Error(r, "fn must be sum, count, average, minimum or maximum."); break;
+                    }
+                    var (evaluate, evaluateArgument, evaluateGroup) = Condition(r, "evaluate", groups);
+                    var (reset, resetArgument, resetGroup) = Condition(r, "reset", groups);
+                    if (name != null && of != null)
+                        result.Add(new RunningTotalDefinition(name, fn, new FormulaSource(of, Location(r)), evaluate, evaluateArgument, evaluateGroup, reset, resetArgument, resetGroup));
+                }
+                return result;
+            }
+
+            private (RunningTotalCondition, FormulaSource?, string?) Condition(XElement r, string attribute, IReadOnlyList<GroupDefinition> groups)
+            {
+                string kind = (string?)r.Attribute(attribute) ?? "none";
+                switch (kind)
+                {
+                    case "none":
+                        return (RunningTotalCondition.None, null, null);
+                    case "change":
+                        {
+                            string? on = Required(r, attribute + "On");
+                            return (RunningTotalCondition.Change, on == null ? null : new FormulaSource(on, Location(r)), null);
+                        }
+                    case "group":
+                        {
+                            string? group = Required(r, attribute + "Group");
+                            if (group != null && !groups.Any(g => g.Name == group)) Error(r, "Unknown group '" + group + "'.");
+                            return (RunningTotalCondition.Group, null, group);
+                        }
+                    case "formula":
+                        {
+                            string? formula = Required(r, attribute + "Formula");
+                            return (RunningTotalCondition.Formula, formula == null ? null : new FormulaSource(formula, Location(r)), null);
+                        }
+                    default:
+                        Error(r, attribute + " must be none, change, group or formula.");
+                        return (RunningTotalCondition.None, null, null);
+                }
             }
 
             private IReadOnlyList<ParameterDefinition> ReadParameters(XElement? element)
@@ -326,7 +407,8 @@ namespace SimpleReports.Definition
                         continue;
                     }
 
-                    CheckAttributes(s, "name", "group", "height", "suppress", "keepTogether");
+                    CheckAttributes(s, "name", "group", "height", "suppress", "keepTogether", "suppressBlank", "newPageBefore", "newPageAfter",
+                        "resetPageNumberAfter", "printAtBottomOfPage", "repeatOnNewPage", "keepGroupTogether", "underlay", "backColor");
                     counter++;
                     string name = (string?)s.Attribute("name") ?? kind + counter.ToString(CultureInfo.InvariantCulture);
                     string? group = (string?)s.Attribute("group");
@@ -341,25 +423,98 @@ namespace SimpleReports.Definition
                     }
 
                     double height = Length(s, "height", required: true);
-                    bool suppress = Bool(s, "suppress", false);
+                    if (Bool(s, "underlay", false)) Error(s, "underlay is not supported yet (phase 0b).");
+                    bool isGroupHeader = kind == SectionKind.GroupHeader;
+                    if (!isGroupHeader && (s.Attribute("repeatOnNewPage") != null || s.Attribute("keepGroupTogether") != null))
+                        Error(s, "repeatOnNewPage and keepGroupTogether belong to group headers.");
+                    var options = new SectionOptions(
+                        Bool(s, "suppress", false),
+                        Bool(s, "keepTogether", false),
+                        Bool(s, "suppressBlank", false),
+                        Bool(s, "newPageBefore", false),
+                        Bool(s, "newPageAfter", false),
+                        Bool(s, "resetPageNumberAfter", false),
+                        Bool(s, "printAtBottomOfPage", false),
+                        Bool(s, "repeatOnNewPage", false),
+                        Bool(s, "keepGroupTogether", false),
+                        ReadConditionals(s, SectionConditionals));
                     var elements = new List<ReportElement>();
                     foreach (XElement e in s.Elements())
                     {
+                        if (e.Name == Ns + "Conditional") continue;
                         ReportElement? read = ReadElement(e);
                         if (read != null) elements.Add(read);
                     }
-                    result.Add(new SectionDefinition(kind, name, group, height, suppress, elements, Location(s)));
+                    result.Add(new SectionDefinition(kind, name, group, height, options, elements, Location(s)));
                 }
                 return result;
+            }
+
+            private static readonly string[] SectionConditionals = { "suppress", "newPageBefore", "newPageAfter", "resetPageNumberAfter" };
+            private static readonly string[] ElementConditionals = { "suppress" };
+
+            /// <summary>Reads the &lt;Conditional&gt; children; an empty formula (e.g. only a comment) counts as absent.</summary>
+            private Conditionals ReadConditionals(XElement parent, string[] allowed)
+            {
+                var formulas = new Dictionary<string, FormulaSource>(StringComparer.Ordinal);
+                foreach (XElement c in parent.Elements(Ns + "Conditional"))
+                {
+                    CheckAttributes(c, "property");
+                    string? property = Required(c, "property");
+                    if (property == null) continue;
+                    if (Array.IndexOf(allowed, property) < 0)
+                    {
+                        Error(c, "Conditional property '" + property + "' is not supported here (allowed: " + string.Join(", ", allowed) + ").");
+                        continue;
+                    }
+                    if (formulas.ContainsKey(property)) Error(c, "Duplicate conditional '" + property + "'.");
+                    else if (!IsBlankFormula(c.Value)) formulas.Add(property, new FormulaSource(c.Value, Location(c)));
+                }
+                return formulas.Count == 0 ? Conditionals.None : new Conditionals(formulas);
+            }
+
+            private static bool IsBlankFormula(string text)
+            {
+                foreach (string line in text.Split('\n'))
+                {
+                    string t = line.Trim();
+                    if (t.Length > 0 && !t.StartsWith("//", StringComparison.Ordinal)) return false;
+                }
+                return true;
+            }
+
+            private ElementOptions ReadElementOptions(XElement e)
+            {
+                int maxLines = 0;
+                XAttribute? ml = e.Attribute("maxLines");
+                if (ml != null && (!int.TryParse(ml.Value, NumberStyles.None, CultureInfo.InvariantCulture, out maxLines) || maxLines < 0))
+                    Error(ml, "maxLines must be a whole number.");
+                return new ElementOptions(
+                    Bool(e, "suppress", false),
+                    Bool(e, "suppressIfDuplicated", false),
+                    Bool(e, "canGrow", false),
+                    maxLines,
+                    ReadConditionals(e, ElementConditionals));
+            }
+
+            /// <summary>The static text of a Text element: its first text node (Conditional children are not text).</summary>
+            private static string StaticText(XElement e)
+            {
+                XText? first = e.Nodes().OfType<XText>().FirstOrDefault();
+                if (first == null) return "";
+                bool hasChildren = e.Elements().Any();
+                return hasChildren ? first.Value.TrimEnd('\n', '\r') : first.Value;
             }
 
             private ReportElement? ReadElement(XElement e)
             {
                 string? name = (string?)e.Attribute("name");
+                foreach (XElement c in e.Elements())
+                    if (c.Name != Ns + "Conditional") Error(c, "Unknown element <" + c.Name.LocalName + "> in <" + e.Name.LocalName + ">.");
                 if (e.Name == Ns + "Text")
                 {
                     CheckAttributes(e, BoxAttributes);
-                    return new TextElement(name, Location(e), Length(e, "x", true), Length(e, "y", true), Length(e, "w", true), Length(e, "h", true), ElementStyle(e), e.Value);
+                    return new TextElement(name, Location(e), ReadElementOptions(e), Length(e, "x", true), Length(e, "y", true), Length(e, "w", true), Length(e, "h", true), ElementStyle(e), StaticText(e));
                 }
 
                 if (e.Name == Ns + "Field")
@@ -368,20 +523,20 @@ namespace SimpleReports.Definition
                     string value = Required(e, "value") ?? "";
                     XAttribute? valueAttribute = e.Attribute("value");
                     SourceLocation location = valueAttribute == null ? Location(e) : Location(valueAttribute).Offset("value=\"".Length);
-                    return new FieldElement(name, Location(e), Length(e, "x", true), Length(e, "y", true), Length(e, "w", true), Length(e, "h", true),
+                    return new FieldElement(name, Location(e), ReadElementOptions(e), Length(e, "x", true), Length(e, "y", true), Length(e, "w", true), Length(e, "h", true),
                         ElementStyle(e), new FormulaSource(value, location), (string?)e.Attribute("format"));
                 }
 
                 if (e.Name == Ns + "Line")
                 {
-                    CheckAttributes(e, "name", "x1", "y1", "x2", "y2", "width", "color", "style");
+                    CheckAttributes(e, "name", "x1", "y1", "x2", "y2", "width", "color", "style", "suppress");
                     string styleText = (string?)e.Attribute("style") ?? "solid";
                     LineStyle style = LineStyle.Solid;
                     if (styleText == "dash") style = LineStyle.Dash;
                     else if (styleText == "dot") style = LineStyle.Dot;
                     else if (styleText != "solid") Error(e, "Line style must be solid, dash or dot.");
                     double width = e.Attribute("width") == null ? 1 : Length(e, "width", true);
-                    return new LineElement(name, Location(e), Length(e, "x1", true), Length(e, "y1", true), Length(e, "x2", true), Length(e, "y2", true),
+                    return new LineElement(name, Location(e), ReadElementOptions(e), Length(e, "x1", true), Length(e, "y1", true), Length(e, "x2", true), Length(e, "y2", true),
                         width, Color(e, "color") ?? "#000000", style);
                 }
 
@@ -390,7 +545,8 @@ namespace SimpleReports.Definition
             }
 
             private static readonly string[] BoxAttributes =
-                { "name", "x", "y", "w", "h", "style", "font", "size", "bold", "italic", "underline", "color", "align", "keepTogether", "canGrow" };
+                { "name", "x", "y", "w", "h", "style", "font", "size", "bold", "italic", "underline", "color", "align", "keepTogether", "canGrow",
+                  "suppress", "suppressIfDuplicated", "maxLines" };
 
             private TextStyle ElementStyle(XElement e)
             {
@@ -401,7 +557,6 @@ namespace SimpleReports.Definition
                     if (_styles.TryGetValue(styleName, out TextStyle? s)) parent = s!;
                     else Error(e, "Unknown style '" + styleName + "'.");
                 }
-                if (Bool(e, "canGrow", false)) Error(e, "canGrow is not supported yet (phase 0b spike).");
                 TextStyle style = ApplyStyleAttributes(e, parent);
                 if (style.Underline) Error(e, "underline is not supported yet (phase 0b spike).");
                 return style;

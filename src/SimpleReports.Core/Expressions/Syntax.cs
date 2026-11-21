@@ -14,6 +14,7 @@ namespace SimpleReports.Expressions
         Field,
         Parameter,
         Formula,
+        RunningTotal,
         Identifier,
         Operator,
         LeftParen,
@@ -103,6 +104,7 @@ namespace SimpleReports.Expressions
                     i = end + 1;
                     if (inner.StartsWith("?", StringComparison.Ordinal)) tokens.Add(new Token(TokenKind.Parameter, inner.Substring(1), start));
                     else if (inner.StartsWith("@", StringComparison.Ordinal)) tokens.Add(new Token(TokenKind.Formula, inner.Substring(1), start));
+                    else if (inner.StartsWith("#", StringComparison.Ordinal)) tokens.Add(new Token(TokenKind.RunningTotal, inner.Substring(1), start));
                     else tokens.Add(new Token(TokenKind.Field, inner, start));
                     continue;
                 }
@@ -211,6 +213,29 @@ namespace SimpleReports.Expressions
         TotalPageCount,
         PageNofM,
         RecordNumber,
+        CurrentDate,
+        OnFirstRecord,
+        OnLastRecord,
+    }
+
+    internal sealed class FormulaRefNode : Node
+    {
+        public FormulaRefNode(string name, int position) : base(position) { Name = name; }
+
+        public string Name { get; }
+    }
+
+    internal sealed class RunningTotalNode : Node
+    {
+        public RunningTotalNode(string name, int position) : base(position) { Name = name; }
+
+        public string Name { get; }
+    }
+
+    /// <summary>A formula with no expression (empty, or only comments): its value is null.</summary>
+    internal sealed class EmptyNode : Node
+    {
+        public EmptyNode() : base(0) { }
     }
 
     internal sealed class SpecialNode : Node
@@ -297,6 +322,7 @@ namespace SimpleReports.Expressions
         public static Node Parse(string text)
         {
             var parser = new Parser(Lexer.Tokenize(text));
+            if (parser.Current.Kind == TokenKind.End) return new EmptyNode();
             Node node = parser.Expression();
             if (parser.Current.Kind != TokenKind.End)
                 throw new FormulaSyntaxException("Unexpected '" + parser.Current.Text + "'.", parser.Current.Position);
@@ -471,7 +497,9 @@ namespace SimpleReports.Expressions
                 case TokenKind.Parameter:
                     return new ParameterNode(t.Text, t.Position);
                 case TokenKind.Formula:
-                    throw new FormulaSyntaxException("Formula references {@...} are not supported yet (phase 0b spike).", t.Position);
+                    return new FormulaRefNode(t.Text, t.Position);
+                case TokenKind.RunningTotal:
+                    return new RunningTotalNode(t.Text, t.Position);
                 case TokenKind.LeftParen:
                     {
                         Node inner = Expression();
@@ -492,6 +520,7 @@ namespace SimpleReports.Expressions
 
             foreach (SpecialField special in (SpecialField[])Enum.GetValues(typeof(SpecialField)))
                 if (t.Is(special.ToString())) return new SpecialNode(special, t.Position);
+            if (t.Is("Today")) return new SpecialNode(SpecialField.CurrentDate, t.Position);
 
             if (Current.Kind == TokenKind.LeftParen)
             {
