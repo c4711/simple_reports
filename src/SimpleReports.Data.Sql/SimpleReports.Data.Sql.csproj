@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Shared SQL layer (AD11): references only System.Data.Common. -->
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <RootNamespace>SimpleReports.Data.Sql</RootNamespace>
     <IsPackable>true</IsPackable>
     <Description>Shared SQL layer for SimpleReports data providers: join tree, SQL builder, selection translation.</Description>

@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.10** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.9 (the "spec") and [architecture.md](architecture.md) v1.6
+Status: **Draft v0.11** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.10 (the "spec") and [architecture.md](architecture.md) v1.7
+
+Changes from v0.10: the modern-.NET test target is net10.0 instead of net8.0 (.NET 8 support ended).
 
 Changes from v0.9: WP1/WP2 built: the T-DEF tests, T-SEC-01, T-CLI-01/02 (validate, schema) and the architecture tests run in `build.ps1`; `canShrink` dropped (spec v1.9).
 
@@ -44,7 +46,7 @@ This plan defines what is tested, how, with which data, where it runs, and when 
 
 Frameworks: **xUnit** for all automated suites; golden files with a small in-house helper (`Approve` mode via `SR_UPDATE_GOLDEN=1`); **BenchmarkDotNet** for performance. All are test-only dependencies and are not shipped.
 
-**Target frameworks under test.** Core and Pdf tests run on **net48** (consumes the netstandard2.0 build) and **net8.0**, so both builds are covered. CLI tests run on net10.0.
+**Target frameworks under test.** Core and Pdf tests run on **net48** (consumes the netstandard2.0 build) and **net10.0**, so both builds are covered. CLI and architecture tests run on net10.0.
 
 ---
 
@@ -135,7 +137,7 @@ Runs against **SQL Server Express** (a named instance, default `.\SQLEXPRESS`; s
 | T-SQL-05 | Injection resistance: hostile parameter values, hostile `ReplaceTable` names (SR3101), hostile field names in XML; only `SELECT` statements reach the server (verified with a server-side trace or a login without write rights). |
 | T-SQL-06 | Subreport fetch: one query for all instances (`IN` list ≤ 2,000 values and the no-predicate case above that), `perInstance` fallback; instance slices correct. |
 | T-SQL-07 | Errors: unreachable server, missing table, permission denied → SR3001 with useful message; timeout honoured. |
-| T-SQL-08 | Both providers: `System.Data.SqlClient` (net48) and `Microsoft.Data.SqlClient` (net8.0) give identical row sets. |
+| T-SQL-08 | Both providers: `System.Data.SqlClient` (net48) and `Microsoft.Data.SqlClient` (net10.0) give identical row sets. |
 
 T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per dialect (architecture AD11). A new provider (backlog B3) is accepted only when its run of T-SQL-03 (pushdown equivalence) passes against its own test database.
 
@@ -175,7 +177,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | ID | Test |
 |---|---|
 | T-DET-01 | Render every sample twice in one process and in two processes: byte-identical PDF and Page Model JSON. |
-| T-DET-02 | Identical output for all samples rendered with the net48 and the net8.0 builds, compared **after decompressing all PDF streams** (PDFsharp's Deflate output differs between the builds, architecture AD24); the Page Model JSON must be byte-identical; the net8+ test processes use NLS culture data (AD18). |
+| T-DET-02 | Identical output for all samples rendered with the net48 and the net10.0 builds, compared **after decompressing all PDF streams** (PDFsharp's Deflate output differs between the builds, architecture AD24); the Page Model JSON must be byte-identical; the net8+ test processes use NLS culture data (AD18). |
 | T-DET-03 | Output does not depend on the machine's current culture or clock when `Culture` and `Now` are set (run under `de-DE`, `en-US`, `tr-TR`, different time zones). |
 | T-DET-04 | Banned-API analyzer: no `DateTime.Now`, `CultureInfo.CurrentCulture`, `Guid.NewGuid`, `Random`, unordered `Dictionary` iteration, `double.ToString`/`float.ToString` (AD29) and `char.GetUnicodeCategory`/`char.IsLetter`/`IsPunctuation`/`IsSymbol`/`IsSeparator` (AD30) in output paths. |
 | T-DET-05 | Culture regression (from K9): the formatting, parsing, casing, comparison and search calls Core uses, run over K9's synthetic values in `de-DE` and `en-US` on net48 x86 and net8.0 (NLS); results must be identical. |
@@ -186,7 +188,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 |---|---|---|
 | T-PERF-01 | Typical report, ≤ 50 pages, CLI cold start (C7) | < 1 s |
 | T-PERF-02 | 1,000 pages (§9) | < 10 s |
-| T-PERF-03 | Formula evaluation: 100k rows × 30 formulas, on net48 x86 and net8.0 (K13 prototype: 0.32 s / 0.15 s) | < 2 s |
+| T-PERF-03 | Formula evaluation: 100k rows × 30 formulas, on net48 x86 and net10.0 (K13 prototype: 0.32 s on net48 x86, 0.15 s on net8.0) | < 2 s |
 | T-PERF-04 | Peak memory, synthetic report shaped like the largest host report (23k rows × 30 columns, joins, subreport) in an **x86 net48** process | < 400 MB (estimate 100–250 MB, Q25) |
 | T-PERF-05 | Row limit hit at 500,000 rows fails in < 5 s without exceeding 1 GB in x86 | pass/fail |
 
@@ -378,7 +380,7 @@ If the two-run comparison turns out to be unreliable for some reports, a "print 
 
 | Environment | Used for |
 |---|---|
-| Dev PC (Windows, Crystal 13.0.39 SP39 with 64-bit and 32-bit runtime, SQL Server Express) | `build.ps1`: all automated suites on net48, net8.0 and net10.0 incl. x86 smoke; CrystalBridge, conformance expected results, Crystal parity; manual print tests; local package feed (architecture AD22) |
+| Dev PC (Windows, Crystal 13.0.39 SP39 with 64-bit and 32-bit runtime, SQL Server Express) | `build.ps1`: all automated suites on net48 and net10.0 incl. x86 smoke; CrystalBridge, conformance expected results, Crystal parity; manual print tests; local package feed (architecture AD22) |
 | Host test systems | §7 acceptance, M-01..03 |
 
 ### 11.1 Dependency: SQL Server Express

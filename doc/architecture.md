@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.6** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.9
+Status: **Draft v1.7** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.10
+
+Changes from v1.6:
+- .NET 8 support ended on 10 November 2026: every `net8.0` target moved to `net10.0` (LTS until November 2028); `netstandard2.0` and `net48`, which the hosts use, are unchanged. T-DET-02 compares net48 with net10.0 (AD24).
 
 Changes from v1.5:
 - WP1 and WP2 built (implementation plan §4):
@@ -87,7 +90,7 @@ This document turns the feature description (the "spec") into a buildable struct
 
 ```
                 ┌─────────────────────────────┐
-                │ SimpleReports  (facade, AD1)│  net48 + net8.0-windows
+                │ SimpleReports  (facade, AD1)│  net48 + net10.0-windows
                 │  ReportEngine, Report       │  ← the one package hosts reference
                 └──┬─────────┬─────────┬──────┘
                    │         │         │
@@ -104,7 +107,7 @@ This document turns the feature description (the "spec") into a buildable struct
             └────────┬───────┴────────────────────┘
                      ▼
              ┌─────────────────────┐
-             │ SimpleReports.Core  │  netstandard2.0 + net8.0, BCL only
+             │ SimpleReports.Core  │  netstandard2.0 + net10.0, BCL only
              └─────────────────────┘
 
    Further providers (backlog B3) plug in beside .Data.SqlServer: a dialect over .Data.Sql,
@@ -117,12 +120,12 @@ This document turns the feature description (the "spec") into a buildable struct
 
 | Assembly | TFMs | Depends on | Ships as NuGet |
 |---|---|---|---|
-| `SimpleReports.Core` | netstandard2.0, net8.0 | BCL (+ `System.Memory`, `System.Collections.Immutable` polyfills on netstandard2.0 if needed) | yes |
-| `SimpleReports.Pdf` | netstandard2.0, net8.0 | Core, PDFsharp **6.2.4, pinned** (last MIT version, AD23) | yes |
-| `SimpleReports.Data.Sql` | netstandard2.0, net8.0 | Core; `System.Data.Common` only (AD11) | yes |
-| `SimpleReports.Data.SqlServer` | net48, net8.0 | Core, Data.Sql; `System.Data.SqlClient` (in-box, net48) / `Microsoft.Data.SqlClient` (net8.0) | yes |
-| `SimpleReports.WinForms` | net48, net8.0-windows | Core, Pdf (for "Save as PDF") | yes |
-| `SimpleReports` (facade) | net48, net8.0-windows | all four above | yes |
+| `SimpleReports.Core` | netstandard2.0, net10.0 | BCL (+ `System.Memory`, `System.Collections.Immutable` polyfills on netstandard2.0 if needed) | yes |
+| `SimpleReports.Pdf` | netstandard2.0, net10.0 | Core, PDFsharp **6.2.4, pinned** (last MIT version, AD23); `System.Security.Cryptography.Pkcs` 8.0.2 over PDFsharp's vulnerable 8.0.1 | yes |
+| `SimpleReports.Data.Sql` | netstandard2.0, net10.0 | Core; `System.Data.Common` only (AD11) | yes |
+| `SimpleReports.Data.SqlServer` | net48, net10.0 | Core, Data.Sql; `System.Data.SqlClient` (in-box, net48) / `Microsoft.Data.SqlClient` (net10.0) | yes |
+| `SimpleReports.WinForms` | net48, net10.0-windows | Core, Pdf (for "Save as PDF") | yes |
+| `SimpleReports` (facade) | net48, net10.0-windows | all four above | yes |
 | `SimpleReports.Cli` (`sr`) | net10.0 | Core, Pdf, Data.SqlServer | dotnet tool, later |
 | `SimpleReports.Compare` | net10.0 | Core, PdfPig, PDFtoImage | no (dev) |
 | `SimpleReports.CrystalBridge` | net48 | Core, Crystal SDK 13.0.4000.0 (GAC) | no (dev, needs SAP runtime) |
@@ -249,7 +252,7 @@ A (sub)report has exactly one flat row set. Its columns are named `alias.field` 
 
 - `RowSet` = schema (`ImmutableArray<FieldInfo>`) + rows as `Value[]`. Rows are materialized once (Q25) and never mutated after the data phase.
 - Row limit (default 500,000, `ReportEngineOptions.RowLimit`) is checked while reading; exceeding it stops reading and raises diagnostic `SR3010`.
-- Adapters in Core: `DataTable`/`DataSet`, `IDataReader`, `IEnumerable<T>` (reflection over public properties), JSON (array of objects, `System.Text.Json` on net8.0 and a small reader on netstandard2.0, AD5), CSV (RFC 4180).
+- Adapters in Core: `DataTable`/`DataSet`, `IDataReader`, `IEnumerable<T>` (reflection over public properties), JSON (array of objects, `System.Text.Json` on net10.0 and a small reader on netstandard2.0, AD5), CSV (RFC 4180).
 
 **AD5 – JSON on netstandard2.0.** To keep Core free of package dependencies on netstandard2.0, a minimal JSON reader (~300 LOC) handles the sample-data and Page-Model-reading cases. On net8.0 `System.Text.Json` is used. Both are covered by the same tests.
 
@@ -455,7 +458,7 @@ The Page Model is the contract between layout and all outputs. It is specified i
   - **Determinism (G5):** random font subset tags become `SRAAAA`, `SRAAAB`, … in order of appearance; the random XMP UUIDs become UUIDs derived from a hash of the file; the trailer comment naming the runtime becomes a fixed comment. All are same-length replacements in uncompressed parts, so the xref stays valid. The UUIDs derive from the Page Model hash, not from the file: the compressed bytes differ between the net48 and net8 builds (AD24), and a file hash would carry that difference into the XMP (found in S4). Dates are written as strings from `RenderRequest.Now` (PdfDate would add the machine's UTC offset), and the document `/ID` comes from a hash of the Page Model.
   - **Own XMP (for PDF/A-3, backlog B1):** PDFsharp always replaces `/Metadata` with its own template during `Save`. When the report needs our XMP, the layer appends an **incremental update** with our XMP object and a new catalog revision. K1b showed that this passes veraPDF PDF/A-3b with an embedded `factur-x.xml`.
   - Both steps depend on PDFsharp 6.2.4's exact output. Tests fail if that output changes (T-PDF-05). Fallbacks, in this order: vendored 6.2.4 with the needed changes; an own PDF writer (risk RK6).
-- **AD24 – Comparing the net48 and net8 builds.** PDFsharp's Deflate output differs between the two builds (K1); everything else is identical. Byte identity is required **within** each runtime (T-DET-01). Between the runtimes, PDFs are compared after decompressing all streams (T-DET-02).
+- **AD24 – Comparing the net48 and net10 builds.** PDFsharp's Deflate output differs between the two builds (K1); everything else is identical. Byte identity is required **within** each runtime (T-DET-01). Between the runtimes, PDFs are compared after decompressing all streams (T-DET-02).
 - Checked in phase 0 (K1): fonts embedded and subset, PdfPig reads every text line at its exact position, PNG/JPEG/BMP images, the content-addressed resolver with two font folders in parallel, byte-identical output across runs, processes and parallel renders.
 
 ### 9.2 GDI+ (SimpleReports.WinForms)
@@ -637,7 +640,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 - **Where it runs:** manually on the **dev PC** (the Windows PC with Crystal 13.0.39, the corpus and SQL Server Express), before every commit. The Crystal parity runs and `eval-formulas` also run there. There is no hosted CI and no build server until the public release.
 - **Workflow files** (`.github/workflows/ci.yml`) are written from the start, but they only call `build.ps1` and are triggered manually (`workflow_dispatch`), so nothing runs automatically on GitHub. At the public release they get push and pull-request triggers on hosted Windows runners; that switch is decided then.
 - **Package feed:** a local folder on the dev PC (path from the environment variable `SR_LOCAL_FEED`, outside the repository). `build.ps1` packs into it; the host applications restore from it through their `nuget.config`. Each host references a fixed package version (spec §17).
-- **No Linux job:** Linux is not a target. Determinism is checked between the net48 and net8.0 builds on Windows (T-DET-02).
+- **No Linux job:** Linux is not a target. Determinism is checked between the net48 and net10.0 builds on Windows (T-DET-02).
 
 ---
 
@@ -667,7 +670,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 | AD20 | Summary calls in formulas become implicit summaries (AQ8) | Formulas stay 1:1 with Crystal; summaries computed in the data phase |
 | AD21 | `Report.Diagnostics` holds the diagnostics of the last call (AQ9) | Warnings are not lost; simple from VB |
 | AD23 | PDFsharp pinned to 6.2.4 (last MIT version) plus a post-save layer for determinism and own XMP (K1, K1b) | 6.5+ is AGPL; PDFsharp has no API for deterministic subset tags or own XMP |
-| AD24 | net48 vs. net8 PDFs compared after decompression; byte identity within each runtime (K1) | PDFsharp's Deflate output differs between the two builds |
+| AD24 | net48 vs. net10 PDFs compared after decompression; byte identity within each runtime (K1) | PDFsharp's Deflate output differs between the two builds |
 | AD25 | Line height computed like GDI at 600 dpi from `VDMX`/`OS/2`/`hhea` (K2) | Matches Crystal's line pitch within 0.05 pt; unhinted metrics would be off by up to 0.6 pt per line |
 | AD26 | Line breaks with unhinted widths; deviation from Crystal accepted, measured in S3 (K2) | Crystal's breaks depend on printer hinting; one measurement for all outputs (Q27) |
 | AD28 | ~~Crystal reference data from snapshots captured by the host helper module when the host prints~~ **Superseded by AD36** (spec Q40) | Capture mode was ruled out by the owner |
@@ -724,7 +727,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 
 **AQ2 – Where does the orchestration live?** *(blocking: package boundaries)*
 
-AD1 puts `ReportEngine`/`Report` into the facade, which targets net48 and net8.0-windows. The CLI (net10.0) cannot reference it and would have to repeat the orchestration: loading, the definition cache, the data phase, layout and the page-count phase.
+AD1 puts `ReportEngine`/`Report` into the facade, which targets net48 and net8.0-windows (net10.0-windows since WP1). The CLI (net10.0) cannot reference it and would have to repeat the orchestration: loading, the definition cache, the data phase, layout and the page-count phase.
 
 - A: Keep it in the facade and let the CLI duplicate it.
 - B: Move the orchestration into Core (e.g. `ReportProcessor`: load, compile, cache, run → Page Model, plus `RowCount`). The facade's `ReportEngine`/`Report` then only add the outputs (PDF, print, preview) and the VB-friendly API.

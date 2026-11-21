@@ -120,7 +120,7 @@ namespace SimpleReports.Pdf
 
         /// <summary>
         /// SHA-256 of the Page Model JSON. The document /ID and the XMP UUIDs derive from it, so the same
-        /// input gives the same file (AD23) and the net48 and net8 builds agree on them (T-DET-02).
+        /// input gives the same file (AD23) and the net48 and net10 builds agree on them (T-DET-02).
         /// </summary>
         internal static byte[] ModelHash(PageModelDocument model)
         {
@@ -193,7 +193,7 @@ namespace SimpleReports.Pdf
 
         /// <param name="seed">
         /// The Page Model hash. The XMP UUIDs derive from it, not from the file bytes: PDFsharp's Deflate
-        /// output differs between the net48 and net8 builds (AD24), so a hash of the file would differ too.
+        /// output differs between the net48 and net10 builds (AD24), so a hash of the file would differ too.
         /// </param>
         public static byte[] MakeDeterministic(byte[] pdf, byte[] seed)
         {

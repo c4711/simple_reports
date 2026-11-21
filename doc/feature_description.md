@@ -1,6 +1,9 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.9** (2026-11-21) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.10** (2026-11-21) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.9:
+- .NET 8 support ended on 10 November 2026: every `net8.0` target moved to `net10.0` (LTS until November 2028); `netstandard2.0` and `net48`, which the hosts use, are unchanged.
 
 Changes from v1.8:
 - WP2: the **XSD v1** is written and normative: `src/SimpleReports.Core/Definition/simplereports-v1.xsd`, printed by `sr schema`. Decisions it makes on the sketch of §3.2–§3.7:
@@ -127,7 +130,7 @@ SimpleReports is **open source** (Q17). Its main consumers are existing **Visual
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│ SimpleReports.Core (netstandard2.0 + net8.0, no native deps)        │
+│ SimpleReports.Core (netstandard2.0 + net10.0, no native deps)       │
 │  ├─ Definition   XML → object model, XSD validation, diagnostics    │
 │  ├─ Expressions  formula parser + evaluator (Crystal-syntax subset) │
 │  ├─ Data         IDataProvider, materialized rows, sort/filter,     │
@@ -141,18 +144,18 @@ SimpleReports is **open source** (Q17). Its main consumers are existing **Visual
 │  lines, lines, rectangles, images at exact positions (pt)           │
 │  – serializable to JSON (the "layout dump", dev/test artifact)      │
 ├─────────────────────────────────────────────────────────────────────┤
-│ SimpleReports.Pdf (netstandard2.0 + net8.0) → PDF                   │
+│ SimpleReports.Pdf (netstandard2.0 + net10.0) → PDF                  │
 │  backend: PDFsharp 6 (Q19), pure managed, AnyCPU                    │
 ├─────────────────────────────────────────────────────────────────────┤
-│ SimpleReports.WinForms (net48 + net8.0-windows; Q20)                │
+│ SimpleReports.WinForms (net48 + net10.0-windows; Q20)               │
 │  → Print(printer), ShowPreview() via PrintDocument (GDI+)           │
 ├─────────────────────────────────────────────────────────────────────┤
-│ SimpleReports.Data.Sql (netstandard2.0 + net8.0) – shared SQL       │
+│ SimpleReports.Data.Sql (netstandard2.0 + net10.0) – shared SQL      │
 │  layer: SELECT from <Data>, filters → WHERE, one dialect per DB     │
-│ SimpleReports.Data.SqlServer (net48 + net8.0) – ReportConnection,   │
+│ SimpleReports.Data.SqlServer (net48 + net10.0) – ReportConnection,  │
 │  T-SQL dialect (§15)                                                │
 ├─────────────────────────────────────────────────────────────────────┤
-│ SimpleReports (facade, net48 + net8.0-windows) – ReportEngine,      │
+│ SimpleReports (facade, net48 + net10.0-windows) – ReportEngine,     │
 │  Report: the one package the hosts reference                        │
 ├─────────────────────────────────────────────────────────────────────┤
 │ SimpleReports.Cli (net10.0)                                         │
@@ -178,7 +181,7 @@ Key design decisions:
 1. **The Page Model is the central contract.** Layout produces a renderer-independent list of positioned primitives, and the PDF writer and the GDI+ printer are thin serializers over it. All text is measured and broken into lines **once, in Core**, by its own TrueType metrics reader (Q27), so the PDF, the printout and the preview have identical line breaks. Renderers only draw; they never measure or wrap. The JSON dump of the Page Model is a dev and test artifact, not a product output. It lets Claude and the unit tests check a layout without reading pixels.
 2. **The core does not know about databases.** Data comes in through a small interface. Adapters for DataSet/DataTable, `IEnumerable<T>`, JSON and CSV are thin and optional.
 3. **Crystal-specific code is kept apart.** It lives in a separate dev-only tool on .NET Framework 4.8, so the engine never depends on Crystal runtimes. Because the Core targets netstandard2.0, CrystalBridge can also reference the Core directly where that helps (e.g. to validate converted XML right after extraction).
-4. **.NET Framework 4.8 compatibility is a hard constraint.** Core and Pdf target `netstandard2.0` as well as `net8.0`. Data.SqlServer targets `net48` and `net8.0` (§15.1). The public API is VB-friendly (§5.1).
+4. **.NET Framework 4.8 compatibility is a hard constraint.** Core and Pdf target `netstandard2.0` as well as `net10.0`. Data.SqlServer targets `net48` and `net10.0` (§15.1). The public API is VB-friendly (§5.1).
 
 ---
 
@@ -546,7 +549,7 @@ These requirements are the reason the project exists and have the same priority 
 
 | Topic | Requirement |
 |---|---|
-| Platform | Core and Pdf: `netstandard2.0` + `net8.0`, usable from .NET Framework 4.8 (VB.NET) and modern .NET. Data.Sql: `netstandard2.0` + `net8.0`. Data.SqlServer: `net48` + `net8.0`. WinForms (Q20) and the facade `SimpleReports`: `net48` + `net8.0-windows`. CLI: `net10.0`. CrystalBridge: .NET Framework 4.8, Windows. |
+| Platform | Core and Pdf: `netstandard2.0` + `net10.0`, usable from .NET Framework 4.8 (VB.NET) and modern .NET. Data.Sql: `netstandard2.0` + `net10.0`. Data.SqlServer: `net48` + `net10.0`. WinForms (Q20) and the facade `SimpleReports`: `net48` + `net10.0-windows`. CLI: `net10.0`. CrystalBridge: .NET Framework 4.8, Windows. |
 | Bitness | Two of the three host executables are x86 (§15, H9). All shipped packages are pure managed and AnyCPU; no native binaries. |
 | Dependencies | Core: none besides the BCL (plus `System.Memory`-style polyfills for netstandard2.0 if needed). Pdf: one MIT-licensed PDF library. Dev tooling: PdfPig, PDFtoImage (MIT). No copyleft and no commercial licenses in shipped packages. |
 | Size | Core ≤ ~10k LOC as a guideline. |

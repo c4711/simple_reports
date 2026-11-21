@@ -1,5 +1,5 @@
 <Project>
-  <!-- AD18: every net8+ executable and test project we own uses Windows' NLS culture
+  <!-- AD18: every modern .NET executable and test project we own uses Windows' NLS culture
        data, like net48 and Crystal. In .targets so OutputType and IsTestProject are known. -->
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp' and ('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe' or '$(IsTestProject)' == 'true')">
     <RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />

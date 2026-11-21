@@ -2,6 +2,8 @@
 
 Status: **Draft v0.2** (2026-11-21) · Based on: [feature_description.md](feature_description.md) v1.7 (the "spec"), [architecture.md](architecture.md) v1.4, [test_plan.md](test_plan.md) v0.2
 
+Changes after WP2: modern-.NET targets moved from net8.0 to net10.0 (.NET 8 support ended 2026-11-10).
+
 Changes after S4: capture mode dropped (spec Q40); new **WP18** synthetic parity data; RK24 mitigation changed, new RK26.
 
 Changes from v0.1: phase 0 done, **M0 reached with a go** ([checks/S4_gonogo.md](checks/S4_gonogo.md), spec Q39); phase 1 re-estimated (§4.1); risk list reviewed (§6); next steps (§7).
@@ -172,7 +174,7 @@ Severity combines likelihood and impact:
 | RK14 | Print positions drift on the hosts' printer (hard margins, driver) | low | medium | **Low** | **K3 done** on the PDF printer (≤ 0.17 pt, real text); **M-01 passed** on the hosts' only printer (all within 0.5 mm) | K3 ✅, M-01 ✅ |
 | RK15 | Production data larger than the test copy; x86 memory limit hit | low | medium | **Low** | **K11 done:** local data equals production size; worst-case estimate 126 MB of 250 MB; row limit with a clear diagnostic | K11 ✅ |
 | RK16 | Performance targets missed (1,000 pages < 10 s, formulas) | low | low | **Low** | **K13 done:** formulas 6× below the T-PERF-03 limit on net48 x86; WP17 benchmarks for the rest | K13 ✅, WP17 |
-| RK17 | net8 and net48 builds format or sort differently | low | medium | **Low** | **K9 done:** AD18 (`UseNls`) confirmed for culture data and string order; `double` formatting through `decimal` (AD29); explicit character sets instead of Unicode categories (AD30); T-DET-02 | K9 ✅ |
+| RK17 | net10 and net48 builds format or sort differently | low | medium | **Low** | **K9 done:** AD18 (`UseNls`) confirmed for culture data and string order; `double` formatting through `decimal` (AD29); explicit character sets instead of Unicode categories (AD30); T-DET-02 | K9 ✅ |
 | ~~RK23~~ | "Convert Date-Time to Date" (42 host reports): **K10** showed it is stored as each field's type, so converter and snapshots carry it per field. **Closed in S3:** the Date fields over `datetime` columns of a host report printed as in Crystal | – | – | closed | Converter copies stored field types | K10 ✅, S3 ✅ |
 | RK24 | Subreport parity is not measured on host reports: the local test copy has only 4–13 rows for the host reports with subreports (S3) | medium | medium | **Medium** | Rules from K4 (Crystal-generated subreport splits, reproduced exactly); Crystal-generated golden cases in WP8; host-report parity on synthetic data covering the cases SC1–SC10 (test plan §5.1, spec Q40); subreport reports come late in the order (§4.2) | WP8, WP18, WP15 |
 | RK26 | Synthetic parity data misses patterns of real data (value combinations, long texts, special characters, volumes), so a report passes parity but differs on real data | medium | medium | **Medium** | Value domains taken from the report's formulas and the test copy's schema; coverage of every conditional formula; human sign-off with real data on the test system (test plan §7); every difference found there becomes a profile case; per-report fallback to Crystal by deleting one file | WP18, WP15, owner |

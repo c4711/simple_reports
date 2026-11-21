@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- T-SQL dialect and ReportConnection (AD11). net48 uses the in-box System.Data.SqlClient. -->
   <PropertyGroup>
-    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
     <RootNamespace>SimpleReports.Data.SqlServer</RootNamespace>
     <IsPackable>true</IsPackable>
     <Description>SQL Server data provider for SimpleReports (ReportConnection).</Description>

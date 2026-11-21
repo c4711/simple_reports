@@ -16,7 +16,7 @@ namespace SimpleReports.Core.Tests
 #if NETFRAMEWORK
             Assert.Equal(".NETStandard,Version=v2.0", framework);
 #else
-            Assert.Equal(".NETCoreApp,Version=v8.0", framework);
+            Assert.Equal(".NETCoreApp,Version=v10.0", framework);
 #endif
         }
 

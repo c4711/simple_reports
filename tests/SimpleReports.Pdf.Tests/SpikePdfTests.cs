@@ -110,7 +110,7 @@ namespace SimpleReports.Pdf.Tests
         [Fact]
         public void XmpUuidsDeriveFromThePageModel()
         {
-            // T-DET-02 (part): PDFsharp's Deflate output differs between net48 and net8 (AD24), so the XMP
+            // T-DET-02 (part): PDFsharp's Deflate output differs between net48 and net10 (AD24), so the XMP
             // UUIDs must not come from the file bytes. They are the two halves of the Page Model hash, and
             // the Page Model JSON is byte-identical on both runtimes.
             PageModelDocument model = Render().PageModel!;

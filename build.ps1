@@ -7,7 +7,7 @@
       1. install the git hooks and run the corpus check (risk RK12);
       2. check the .NET SDK pinned by global.json;
       3. restore and build every target framework;
-      4. run the automated test suites on every target framework (net48, net8.0, net10.0),
+      4. run the automated test suites on every target framework (net48, net10.0),
          without the long-running "Full" category unless -Full is given;
       5. run the x86 host smoke test against SQL Server Express (T-HOST-01);
       6. pack the product libraries into artifacts\packages (-Pack or -Publish);
@@ -111,7 +111,7 @@ Invoke-Native dotnet (@('build', $solution, '--no-restore', '--nologo', '-c', $C
 if ($SkipTests) {
     Write-Step 'Tests skipped (-SkipTests)'
 } else {
-    # dotnet test runs every target framework of each test project (net48, net8.0, net10.0).
+    # dotnet test runs every target framework of each test project (net48, net10.0).
     Write-Step ($(if ($Full) { 'Test (all, -Full)' } else { 'Test' }))
     $testArgs = @('test', $solution, '--no-build', '--nologo', '-c', $Configuration)
     if (-not $Full) { $testArgs += @('--filter', 'Category!=Full') }

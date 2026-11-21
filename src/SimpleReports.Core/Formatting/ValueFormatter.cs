@@ -6,7 +6,7 @@ namespace SimpleReports.Formatting
 {
     /// <summary>
     /// Value → display text (spec §3.6). Formats use .NET custom syntax. Doubles are formatted
-    /// through <c>decimal</c> so net48 and net8+ give the same text (AD29).
+    /// through <c>decimal</c> so net48 and net10 give the same text (AD29).
     /// </summary>
     public sealed class ValueFormatter
     {

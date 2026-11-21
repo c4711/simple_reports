@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Architecture tests (architecture §12, test plan §3): assembly graph, Core module graph,
-       no static mutable state, banned-API wiring. net8.0-windows so it can reference the facade. -->
+       no static mutable state, banned-API wiring. net10.0-windows so it can reference the facade. -->
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>

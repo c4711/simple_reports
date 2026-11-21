@@ -6,7 +6,7 @@
     Idempotent. Each check prints OK, MISSING or WARN; the script exits with 1 if a required item is missing.
 
     Required for build.ps1:
-      - the .NET SDK pinned in global.json (or a later patch) and the .NET 8 runtime (net8.0 tests);
+      - the .NET SDK pinned in global.json (or a later patch) and the .NET 10 runtime (net10.0 builds and tests);
       - the Liberation fonts in /fonts (tests never use installed fonts);
       - the git hooks (core.hooksPath = tools/git-hooks).
     Required for build.ps1 -RequireSql (T-HOST-01, SQL integration tests):
@@ -86,11 +86,11 @@ if ($matching.Count -gt 0) {
 
 $runtimes = @()
 if (Get-Command dotnet -ErrorAction SilentlyContinue) { $runtimes = @(& dotnet --list-runtimes) }
-$net8 = @($runtimes | Where-Object { $_ -match '^Microsoft\.NETCore\.App 8\.' })
-if ($net8.Count -gt 0) {
-    Write-Result 'OK' '.NET 8 runtime (x64)' (($net8[-1] -split ' ')[1])
+$net10 = @($runtimes | Where-Object { $_ -match '^Microsoft\.NETCore\.App 10\.' })
+if ($net10.Count -gt 0) {
+    Write-Result 'OK' '.NET 10 runtime (x64)' (($net10[-1] -split ' ')[1])
 } else {
-    Write-Result 'MISSING' '.NET 8 runtime (x64)' 'needed for the net8.0 tests: winget install Microsoft.DotNet.Runtime.8'
+    Write-Result 'MISSING' '.NET 10 runtime (x64)' 'needed for the net10.0 tests: it comes with the .NET 10 SDK'
 }
 
 $release = 0

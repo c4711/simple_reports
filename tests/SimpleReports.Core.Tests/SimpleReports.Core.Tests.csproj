@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- net48 consumes Core's netstandard2.0 build, net8.0 its net8.0 build (test plan §3). -->
+  <!-- net48 consumes Core's netstandard2.0 build, net10.0 its net10.0 build (test plan §3). -->
   <PropertyGroup>
-    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>

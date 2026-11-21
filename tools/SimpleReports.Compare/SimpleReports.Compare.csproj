@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Dev tool (architecture §13.3, AD35): compares a Crystal reference PDF with our Page Model.
-       Target net10.0 per §2 once the .NET 10 SDK is on the dev PC; net8.0 until then. -->
+       Target net10.0 per §2 once the .NET 10 SDK is on the dev PC; net10.0 until then. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>SimpleReports.Compare</RootNamespace>
     <AssemblyName>sr-compare</AssemblyName>
     <IsPackable>false</IsPackable>
