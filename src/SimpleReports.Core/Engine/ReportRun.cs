@@ -7,7 +7,6 @@ using SimpleReports.Data;
 using SimpleReports.Definition;
 using SimpleReports.Diagnostics;
 using SimpleReports.Expressions;
-using SimpleReports.Processing;
 using SortKey = SimpleReports.Data.SortKey;
 
 namespace SimpleReports.Engine
@@ -34,6 +33,25 @@ namespace SimpleReports.Engine
 
         /// <summary>For <see cref="FirstOfGroup"/>: index of the group instance's last section instance.</summary>
         public int GroupEnd { get; set; } = -1;
+    }
+
+    /// <summary>The per-render inputs the engine needs (built by Processing from a RenderRequest).</summary>
+    internal sealed class RunRequest
+    {
+        public RunRequest(CultureInfo culture, DateTime now, IDictionary<string, object?> parameters, string? recordSelection, IDictionary<string, string> tableReplacements)
+        {
+            Culture = culture;
+            Now = now;
+            Parameters = parameters;
+            RecordSelection = recordSelection;
+            TableReplacements = tableReplacements;
+        }
+
+        public CultureInfo Culture { get; }
+        public DateTime Now { get; }
+        public IDictionary<string, object?> Parameters { get; }
+        public string? RecordSelection { get; }
+        public IDictionary<string, string> TableReplacements { get; }
     }
 
     /// <summary>A compiled Field element.</summary>
@@ -98,7 +116,7 @@ namespace SimpleReports.Engine
         public int ColumnCount { get; private set; }
 
         /// <summary>Compiles the report for one request and runs the data phase. Returns null on errors.</summary>
-        public static ReportRun? Execute(ReportDefinition definition, RenderRequest request, IDataProvider provider, int rowLimit, DiagnosticBag diagnostics, CancellationToken cancellationToken)
+        public static ReportRun? Execute(ReportDefinition definition, RunRequest request, IDataProvider provider, int rowLimit, DiagnosticBag diagnostics, CancellationToken cancellationToken)
         {
             CultureInfo culture = definition.Culture != null ? CultureInfo.GetCultureInfo(definition.Culture) : request.Culture;
             var run = new ReportRun(definition, diagnostics, new CrystalSemantics(culture, definition.Options.CaseInsensitiveStrings));
@@ -129,7 +147,7 @@ namespace SimpleReports.Engine
 
         // ------------------------------------------------------------------ compile
 
-        private bool Compile(RenderRequest request, int rowLimit)
+        private bool Compile(RunRequest request, int rowLimit)
         {
             BindParameters(request);
             foreach (FormulaDefinition f in _definition.Formulas) _formulaDefinitions[f.Name] = f;
@@ -285,7 +303,7 @@ namespace SimpleReports.Engine
             return node;
         }
 
-        private void BindParameters(RenderRequest request)
+        private void BindParameters(RunRequest request)
         {
             foreach (string name in request.Parameters.Keys)
                 if (!_definition.Parameters.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))

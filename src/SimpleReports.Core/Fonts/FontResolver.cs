@@ -40,7 +40,7 @@ namespace SimpleReports.Fonts
     /// </summary>
     public sealed class FontResolver
     {
-        private static readonly Dictionary<string, string> Substitutes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        private static readonly IReadOnlyDictionary<string, string> Substitutes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "Arial", "Liberation Sans" },
             { "Microsoft Sans Serif", "Liberation Sans" },

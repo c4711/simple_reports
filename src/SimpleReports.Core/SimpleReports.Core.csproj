@@ -2,5 +2,7 @@
   <PropertyGroup>
     <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
     <RootNamespace>SimpleReports</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <Description>SimpleReports engine core: report definition, formulas, data phase, layout and the Page Model. No dependencies besides the BCL.</Description>
   </PropertyGroup>
 </Project>

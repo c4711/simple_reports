@@ -60,7 +60,7 @@ namespace SimpleReports.Processing
         public RenderResult CountRows(ReportDefinition definition, RenderRequest request, IDataProvider provider, CancellationToken cancellationToken)
         {
             var diagnostics = new DiagnosticBag();
-            ReportRun? run = Guard(diagnostics, () => ReportRun.Execute(definition, request, provider, _options.RowLimit, diagnostics, cancellationToken));
+            ReportRun? run = Guard(diagnostics, () => ReportRun.Execute(definition, ToRun(request), provider, _options.RowLimit, diagnostics, cancellationToken));
             return new RenderResult(null, run?.Rows.Count ?? 0, diagnostics.Items);
         }
 
@@ -72,7 +72,7 @@ namespace SimpleReports.Processing
             int rows = 0;
             Guard<object>(diagnostics, () =>
             {
-                ReportRun? run = ReportRun.Execute(definition, request, provider, _options.RowLimit, diagnostics, cancellationToken);
+                ReportRun? run = ReportRun.Execute(definition, ToRun(request), provider, _options.RowLimit, diagnostics, cancellationToken);
                 if (run == null) return null;
                 rows = run.Rows.Count;
                 List<SectionInstance> bands = run.Bands();
@@ -83,6 +83,9 @@ namespace SimpleReports.Processing
             if (diagnostics.HasErrors) model = null;
             return new RenderResult(model, rows, diagnostics.Items);
         }
+
+        private static RunRequest ToRun(RenderRequest request) =>
+            new RunRequest(request.Culture, request.Now, request.Parameters, request.RecordSelection, request.TableReplacements);
 
         private static T? Guard<T>(DiagnosticBag diagnostics, Func<T?> action)
             where T : class

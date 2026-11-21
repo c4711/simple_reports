@@ -1,0 +1,75 @@
+# Banned APIs for the libraries below the facade (architecture §12, AD18, AD29, AD30).
+# Applied by Directory.Build.targets to Core, Pdf, Data.Sql and Data.SqlServer through
+# Microsoft.CodeAnalysis.BannedApiAnalyzers (diagnostic RS0030, an error because warnings are errors).
+# Format: documentation comment ID;message
+
+# --- G5, C4: no clock and no randomness; time is an input (RenderRequest.Now).
+P:System.DateTime.Now;Use RenderRequest.Now (architecture §12)
+P:System.DateTime.UtcNow;Use RenderRequest.Now (architecture §12)
+P:System.DateTime.Today;Use RenderRequest.Now (architecture §12)
+P:System.DateTimeOffset.Now;Use RenderRequest.Now (architecture §12)
+P:System.DateTimeOffset.UtcNow;Use RenderRequest.Now (architecture §12)
+P:System.Environment.TickCount;No clock below the facade (G5)
+T:System.Random;No randomness below the facade (G5)
+M:System.Guid.NewGuid;No random IDs in output (C4)
+
+# --- Q26: culture is an input (RenderRequest.Culture); never the thread's culture.
+P:System.Globalization.CultureInfo.CurrentCulture;Use the culture of the render request (architecture §12)
+P:System.Globalization.CultureInfo.CurrentUICulture;Use the culture of the render request (architecture §12)
+P:System.Threading.Thread.CurrentCulture;Use the culture of the render request (architecture §12)
+P:System.Threading.Thread.CurrentUICulture;Use the culture of the render request (architecture §12)
+M:System.String.ToUpper;Use ToUpperInvariant or ToUpper(CultureInfo)
+M:System.String.ToLower;Use ToLowerInvariant or ToLower(CultureInfo)
+M:System.String.Compare(System.String,System.String);Pass a StringComparison or a CompareInfo
+M:System.String.Compare(System.String,System.String,System.Boolean);Pass a StringComparison or a CompareInfo
+M:System.String.Format(System.String,System.Object);Pass CultureInfo.InvariantCulture or the report culture
+M:System.String.Format(System.String,System.Object,System.Object);Pass CultureInfo.InvariantCulture or the report culture
+M:System.String.Format(System.String,System.Object,System.Object,System.Object);Pass CultureInfo.InvariantCulture or the report culture
+M:System.String.Format(System.String,System.Object[]);Pass CultureInfo.InvariantCulture or the report culture
+M:System.Int32.Parse(System.String);Pass CultureInfo.InvariantCulture
+M:System.Int64.Parse(System.String);Pass CultureInfo.InvariantCulture
+M:System.Decimal.Parse(System.String);Pass CultureInfo.InvariantCulture
+M:System.Double.Parse(System.String);Pass CultureInfo.InvariantCulture
+M:System.DateTime.Parse(System.String);Pass CultureInfo.InvariantCulture
+M:System.Int32.ToString;Pass CultureInfo.InvariantCulture
+M:System.Int64.ToString;Pass CultureInfo.InvariantCulture
+M:System.Decimal.ToString;Pass a culture
+M:System.Decimal.ToString(System.String);Pass a culture
+M:System.DateTime.ToString;Pass a culture
+M:System.DateTime.ToString(System.String);Pass a culture
+M:System.Convert.ToString(System.Object);Pass a culture
+M:System.Convert.ToDouble(System.String);Pass a culture
+M:System.Convert.ToDecimal(System.String);Pass a culture
+M:System.Convert.ToInt32(System.String);Pass a culture
+
+# --- AD29: double and float text differs between net48 and net8+; format through decimal.
+M:System.Double.ToString;Format doubles through decimal (AD29)
+M:System.Double.ToString(System.String);Format doubles through decimal (AD29)
+M:System.Double.ToString(System.IFormatProvider);Format doubles through decimal (AD29)
+M:System.Double.ToString(System.String,System.IFormatProvider);Format doubles through decimal (AD29)
+M:System.Single.ToString;Format through decimal (AD29)
+M:System.Single.ToString(System.String);Format through decimal (AD29)
+M:System.Single.ToString(System.IFormatProvider);Format through decimal (AD29)
+M:System.Single.ToString(System.String,System.IFormatProvider);Format through decimal (AD29)
+
+# --- AD30: the runtimes' Unicode category tables differ; use explicit character sets.
+M:System.Char.GetUnicodeCategory(System.Char);Use explicit character sets (AD30)
+M:System.Char.GetUnicodeCategory(System.String,System.Int32);Use explicit character sets (AD30)
+M:System.Globalization.CharUnicodeInfo.GetUnicodeCategory(System.Char);Use explicit character sets (AD30)
+M:System.Globalization.CharUnicodeInfo.GetUnicodeCategory(System.String,System.Int32);Use explicit character sets (AD30)
+M:System.Char.IsLetter(System.Char);Use explicit character sets (AD30)
+M:System.Char.IsLetter(System.String,System.Int32);Use explicit character sets (AD30)
+M:System.Char.IsLetterOrDigit(System.Char);Use explicit character sets (AD30)
+M:System.Char.IsLetterOrDigit(System.String,System.Int32);Use explicit character sets (AD30)
+M:System.Char.IsDigit(System.Char);Use explicit character sets (AD30)
+M:System.Char.IsDigit(System.String,System.Int32);Use explicit character sets (AD30)
+M:System.Char.IsNumber(System.Char);Use explicit character sets (AD30)
+M:System.Char.IsPunctuation(System.Char);Use explicit character sets (AD30)
+M:System.Char.IsSymbol(System.Char);Use explicit character sets (AD30)
+M:System.Char.IsSeparator(System.Char);Use explicit character sets (AD30)
+M:System.Char.IsUpper(System.Char);Use explicit character sets (AD30)
+M:System.Char.IsLower(System.Char);Use explicit character sets (AD30)
+M:System.Char.IsControl(System.Char);Use explicit character sets (AD30)
+
+# --- Libraries never write to the console.
+T:System.Console;Libraries return diagnostics instead of writing to the console

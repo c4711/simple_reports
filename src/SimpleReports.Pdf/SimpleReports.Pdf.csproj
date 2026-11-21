@@ -2,6 +2,8 @@
   <PropertyGroup>
     <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
     <RootNamespace>SimpleReports.Pdf</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <Description>PDF output for SimpleReports (PDFsharp 6.2.4, deterministic).</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="PDFsharp" />

@@ -3,6 +3,8 @@
   <PropertyGroup>
     <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
     <RootNamespace>SimpleReports.Data.Sql</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <Description>Shared SQL layer for SimpleReports data providers: join tree, SQL builder, selection translation.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SimpleReports.Core\SimpleReports.Core.csproj" />

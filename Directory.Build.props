@@ -15,4 +15,17 @@
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
+
+  <!-- NuGet packages (AD22, spec §17). Only the product libraries under src/ are packable;
+       they opt in with IsPackable=true in their project files. build.ps1 -Version overrides. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>dev</VersionSuffix>
+    <Authors>SimpleReports contributors</Authors>
+    <Copyright>Copyright (c) 2026 SimpleReports contributors</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>reporting;pdf;crystal-reports;printing</PackageTags>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+  </PropertyGroup>
 </Project>

@@ -3,6 +3,8 @@
   <PropertyGroup>
     <TargetFrameworks>net48;net8.0</TargetFrameworks>
     <RootNamespace>SimpleReports.Data.SqlServer</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <Description>SQL Server data provider for SimpleReports (ReportConnection).</Description>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <Reference Include="System.Data" />

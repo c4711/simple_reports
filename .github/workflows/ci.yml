@@ -1,0 +1,41 @@
+# AD22: the workflow only calls build.ps1 and runs on manual trigger only. Push and pull-request
+# triggers on hosted Windows runners are decided at the public release (implementation plan WP23).
+# On a hosted runner there is no SQL Server Express, so the host smoke test is skipped with a warning;
+# the Crystal parity runs never run here (local only, test plan section 5).
+name: ci
+
+on:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Run the Full test category (performance, memory, long fuzzing)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: .NET SDKs
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          dotnet-version: |
+            8.0.x
+
+      - name: Build and test
+        shell: pwsh
+        run: |
+          if ('${{ inputs.full }}' -eq 'true') { ./build.ps1 -Full -Pack } else { ./build.ps1 -Pack }
+
+      - name: Packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: artifacts/packages/*.nupkg

@@ -9,6 +9,7 @@ obj/
 *.suo
 .vs/
 TestResults/
+artifacts/
 
 # Crystal / corpus artifacts anywhere in the tree
 *.rpt

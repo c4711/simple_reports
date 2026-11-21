@@ -1,18 +1,26 @@
 <#
 .SYNOPSIS
-    Single entry point for building and testing SimpleReports (architecture AD22).
+    Single entry point for building, testing and packing SimpleReports (architecture AD22).
 
 .DESCRIPTION
-    Steps: install the git hooks, corpus check, restore, build all target frameworks,
-    run the automated tests on every target framework, run the x86 host smoke test.
-
-    Phase 0b scope (implementation plan S1, S2): build and test only. Packing, -Full
-    and the other suites follow in WP1.
+    Steps:
+      1. install the git hooks and run the corpus check (risk RK12);
+      2. check the .NET SDK pinned by global.json;
+      3. restore and build every target framework;
+      4. run the automated test suites on every target framework (net48, net8.0, net10.0),
+         without the long-running "Full" category unless -Full is given;
+      5. run the x86 host smoke test against SQL Server Express (T-HOST-01);
+      6. pack the product libraries into artifacts\packages (-Pack or -Publish);
+      7. copy the packages to the local feed in SR_LOCAL_FEED (-Publish).
 
     Runs in Windows PowerShell 5.1 and PowerShell 7.
 
 .EXAMPLE
     .\build.ps1
+    .\build.ps1 -RequireSql
+    .\build.ps1 -Full
+    .\build.ps1 -Pack
+    .\build.ps1 -Publish -Version 0.1.0
     .\build.ps1 -Configuration Debug -SkipTests
 #>
 [CmdletBinding()]
@@ -23,7 +31,19 @@ param(
     [switch]$SkipTests,
 
     # Fail instead of skipping when SQL Server Express is not reachable (test plan section 11.1).
-    [switch]$RequireSql
+    [switch]$RequireSql,
+
+    # Also run the tests in the "Full" category: performance, memory and long fuzzing (test plan section 3).
+    [switch]$Full,
+
+    # Pack the product libraries into artifacts\packages.
+    [switch]$Pack,
+
+    # Pack and copy the packages to the local feed (SR_LOCAL_FEED). Needs -Version.
+    [switch]$Publish,
+
+    # Package version, e.g. 0.1.0 or 0.2.0-preview.1. Default: 0.1.0-dev from Directory.Build.props.
+    [string]$Version
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,6 +51,7 @@ Set-StrictMode -Version Latest
 
 $root = $PSScriptRoot
 $solution = Join-Path $root 'SimpleReports.sln'
+$packages = Join-Path $root 'artifacts\packages'
 
 function Invoke-Native {
     param([string]$Exe, [string[]]$Arguments)
@@ -44,6 +65,15 @@ function Write-Step([string]$Name) {
     Write-Host ''
     Write-Host "=== $Name ===" -ForegroundColor Cyan
 }
+
+if ($Publish -and -not $Version) {
+    throw '-Publish needs -Version: the hosts reference fixed package versions (spec section 17).'
+}
+if ($Version -and $Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') {
+    throw "Invalid -Version '$Version'. Use major.minor.patch with an optional suffix, e.g. 0.2.0-preview.1."
+}
+$versionArgs = @()
+if ($Version) { $versionArgs = @("-p:Version=$Version") }
 
 $watch = [System.Diagnostics.Stopwatch]::StartNew()
 
@@ -64,18 +94,28 @@ Write-Step 'Corpus check'
 & (Join-Path $root 'tools\check-corpus.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Corpus check failed.' }
 
+Write-Step '.NET SDK'
+$pinned = (Get-Content (Join-Path $root 'global.json') -Raw | ConvertFrom-Json).sdk.version
+$sdk = & dotnet --version
+if ($LASTEXITCODE -ne 0) {
+    throw "The .NET SDK $pinned pinned in global.json is not installed (or a later patch of it). Run tools\setup-devpc.ps1."
+}
+Write-Host "SDK $sdk (global.json: $pinned)"
+
 Write-Step 'Restore'
-Invoke-Native dotnet @('restore', $solution, '--nologo')
+Invoke-Native dotnet (@('restore', $solution, '--nologo') + $versionArgs)
 
 Write-Step "Build ($Configuration)"
-Invoke-Native dotnet @('build', $solution, '--no-restore', '--nologo', '-c', $Configuration)
+Invoke-Native dotnet (@('build', $solution, '--no-restore', '--nologo', '-c', $Configuration) + $versionArgs)
 
 if ($SkipTests) {
     Write-Step 'Tests skipped (-SkipTests)'
 } else {
-    # dotnet test runs every target framework of each test project (net48 and net8.0).
-    Write-Step 'Test'
-    Invoke-Native dotnet @('test', $solution, '--no-build', '--nologo', '-c', $Configuration)
+    # dotnet test runs every target framework of each test project (net48, net8.0, net10.0).
+    Write-Step ($(if ($Full) { 'Test (all, -Full)' } else { 'Test' }))
+    $testArgs = @('test', $solution, '--no-build', '--nologo', '-c', $Configuration)
+    if (-not $Full) { $testArgs += @('--filter', 'Category!=Full') }
+    Invoke-Native dotnet $testArgs
 
     # T-HOST-01: the x86 VB.NET host app against SQL Server Express (SR_TEST_SQLSERVER, default .\SQLEXPRESS).
     Write-Step 'Host smoke (x86)'
@@ -85,9 +125,38 @@ if ($SkipTests) {
         0 { }
         2 {
             if ($RequireSql) { throw 'Host smoke: SQL Server is not reachable and -RequireSql is set.' }
-            Write-Warning 'Host smoke skipped: SQL Server Express is not reachable (set SR_TEST_SQLSERVER or install it).'
+            Write-Warning 'Host smoke skipped: SQL Server Express is not reachable (set SR_TEST_SQLSERVER or run tools\setup-devpc.ps1).'
         }
         default { throw "Host smoke failed with exit code $LASTEXITCODE." }
+    }
+}
+
+if ($Pack -or $Publish) {
+    Write-Step 'Pack'
+    if (Test-Path $packages) { Remove-Item -Recurse -Force $packages }
+    Invoke-Native dotnet (@('pack', $solution, '--no-build', '--nologo', '-c', $Configuration, '-o', $packages) + $versionArgs)
+    Get-ChildItem $packages -Filter *.nupkg | ForEach-Object { Write-Host "  $($_.Name)" }
+}
+
+if ($Publish) {
+    Write-Step 'Publish to the local feed'
+    $feed = $env:SR_LOCAL_FEED
+    if (-not $feed) { throw 'SR_LOCAL_FEED is not set (architecture AD22). Run tools\setup-devpc.ps1 or set it to the feed folder.' }
+    $feedFull = [System.IO.Path]::GetFullPath($feed)
+    $rootFull = [System.IO.Path]::GetFullPath($root).TrimEnd('\') + '\'
+    if ($feedFull.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "SR_LOCAL_FEED must lie outside the repository: $feedFull"
+    }
+    if (-not (Test-Path $feedFull)) { New-Item -ItemType Directory -Path $feedFull | Out-Null }
+    $nupkgs = @(Get-ChildItem $packages -Filter *.nupkg)
+    # A version in the feed is immutable: hosts and their NuGet caches would never see a changed package.
+    $existing = @($nupkgs | Where-Object { Test-Path (Join-Path $feedFull $_.Name) })
+    if ($existing.Count -gt 0) {
+        throw "Version $Version is already in the feed ($($existing.Name -join ', ')). Choose a new -Version."
+    }
+    foreach ($nupkg in $nupkgs) {
+        Copy-Item $nupkg.FullName $feedFull
+        Write-Host "  $($nupkg.Name) -> $feedFull"
     }
 }
 

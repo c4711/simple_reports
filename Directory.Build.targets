@@ -4,4 +4,14 @@
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp' and ('$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe' or '$(IsTestProject)' == 'true')">
     <RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />
   </ItemGroup>
+
+  <!-- Architecture §12: banned APIs (clock, current culture, double.ToString, Unicode categories)
+       for every library below the facade. The facade, the CLI, tools and tests may use them. -->
+  <PropertyGroup>
+    <SrBannedApis Condition="'$(MSBuildProjectName)' == 'SimpleReports.Core' or '$(MSBuildProjectName)' == 'SimpleReports.Pdf' or '$(MSBuildProjectName)' == 'SimpleReports.Data.Sql' or '$(MSBuildProjectName)' == 'SimpleReports.Data.SqlServer' or '$(MSBuildProjectName)' == 'SimpleReports.WinForms'">true</SrBannedApis>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(SrBannedApis)' == 'true'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)src\BannedSymbols.txt" Link="BannedSymbols.txt" />
+  </ItemGroup>
 </Project>
