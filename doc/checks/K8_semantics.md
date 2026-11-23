@@ -146,3 +146,28 @@ In en-US (data-dependent cases only): `1,234,567.89`, `€1,234.50`, `1/31/2026 
    - K10 must pin its semantics against SQL Server;
    - `CrystalBridge render` from snapshots (AD28) may show DateTime values where the live report shows dates. K6 saw no difference in two reports, but this must be checked on a report that displays such a column without an explicit format.
 7. **en-US** conformance is secondary (the hosts run in German). Locale-dependent en-US cases must read a field (harness lesson 3).
+
+## Addendum: WP3 probes (2026-11-23)
+
+WP3 ran 274 more synthetic cases through the same harness (`K8.Crystal`, template defaults; one set also with `nd1` and `ond1`). They settle the open rules above and the details WP3 needed. All cases and results are in `tests/conformance/wp3-*.cases.json`.
+
+| Topic | Rule found |
+|---|---|
+| **Number pictures** (consequence 5) | The value is **first rounded to the `decimals` argument** (`ToText(x, picture, decimals)`, default 2, half away from zero), **then the picture truncates**. So `ToText(1234.26, "0.0")` = `1234,2` and `ToText(0.126, "0.00")` = `0,13`, and `ToText(1.2345, "0.000")` = `1,230`. Only `0 # , .` are allowed; anything else, `;` sections, a second `.` and `""` are errors. Integer digits fill the placeholders from the right and overflow to the left; an unfilled `0` prints `0`, an unfilled `#` a blank; a `,` is a separator at its position, printed only when a digit stands left of it (`ToText(5, "#,##0")` = `"   5"`, `ToText(1234.5, "#,#")` = `123.4`). `#` after the point prints digits like `0`. The minus sign goes in front of the blanks; its test is the rounded value (`ToText(-0.4, "0")` = `-0`, `ToText(-0.004, "0.00")` = `0,00`). Currency values get the currency pattern around the result. |
+| **Date pictures** | Runs of `d` (1–4), `M` (1–4), `yy`, `yyyy`; for date-times also `h H m s` (1–2) and `t` (1–2). One-letter `d h H m s` are padded with a blank, one-letter `M` is not (`"M/d/yyyy"` → `3/ 1/2026`). For a plain date the time letters print as they are (`"HH:mm"` → `HH:mm`). Text in quotes is literal; other characters print as they are, also letters (`"Datum dd.MM.yyyy"` on a date prints `Datum 01.03.2026`, on a date-time `Dau 5 01.03.2026`). No backslash escape. `y`, `yyy`, `MMMMM`, `ddddd` are errors. |
+| **Decimals limits** | `ToText(x, n)` and `Round(x, n)`: n must be a whole number up to 10 (11 is an error). `Round` and `Truncate` accept negative n (`Round(1250, -2)` = 1300). |
+| **Default display of the default time** | The culture's long time with the picture rules above, the AM/PM designator glued to the seconds (en-US ` 1:05:09PM`); the default date is the culture's short date without padding. |
+| **Currency** | `ToText(CCur(x))` and `&` show the currency pattern (`1.234,50 €`, `-1.234,50 €`); number and currency mixed give currency; currency × number stays currency. |
+| **Formula references and null** | A null formula referenced by another formula makes that formula null too (`{@h01} + 1` with `{@h01}` null), as a null database field does; `IsNull({@f})` is allowed. With `ond1` the referenced formula is its type's default instead (string `""`, number 0). A sequence `{n1}; {nn}; 5` is null; `IIf` evaluates all three arguments, so a null field in the unused branch makes it null. |
+| **`if` without `else`** | The type's default: number 0, string `""`, boolean False; dates and date-times null. `Select` without `Default` likewise. |
+| **Previous/Next** | Outside the records the value is null, and the formula with it; `PreviousIsNull`/`NextIsNull` are True there. |
+| **Summaries** | Nulls are skipped; `Count` of only nulls is 0, `Sum`, `Average`, `Minimum`, `Maximum` of only nulls are null. `Minimum`/`Maximum` also take an array. |
+| **Dates** | `#2026-01-31#` is a **date-time** literal (midnight); `#31.01.2026#` is an error. DateTime ± a fraction moves by hours (`+ 0.5` = 12 h); DateTime − Date counts the date as midnight. |
+| **Strings** | `Trim` also removes tabs. `Left`, `Right`, `Mid`, `ReplicateString`, `Space` need whole numbers ≥ 0 (`Mid` start ≥ 1); `Left("Hallo", 2.6)` is an error. `like` knows only `*` and `?`. `UpperCase("straße")` = `STRAßE`. |
+| **Conversions** | `Val` skips blanks anywhere (`Val("1 2")` = 12) and knows no exponent (`Val("1e3")` = 1); `ToNumber(true)` = 1; `ToNumber("")` is an error; `IsDate` also accepts `31.1.2026`, `2026-1-31`, `31.01.2026 13:05`, `Jan 31, 2026`. |
+| **Arithmetic** | `%` is percent (`7 % 2` = 350); a result that is not finite (`10 ^ 400`, `(-8) ^ (1/3)`, `0 ^ -1`) is an error. |
+
+Two differences stay, both accepted for now and marked in the case files:
+
+- With "convert database null to default" (`nd1`) Crystal gives a null date an empty default that `IsNull` does not see (`IsNull({dn})` = False, display empty). The engine keeps the date null. No host report is known to depend on it.
+- In the en-US run Crystal shows the currency symbol of the Windows region (€), the engine the report culture's ($). The hosts run in German.

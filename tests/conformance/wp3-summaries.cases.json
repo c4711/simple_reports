@@ -1,0 +1,69 @@
+{
+ "description": "WP3: summaries over the one record, Minimum and Maximum of arrays",
+ "source": "Crystal Reports runtime 13.0.4000 (SP 40) via the K8 harness (WP3 probes, 2026-11-23)",
+ "runs": [
+  "base"
+ ],
+ "cases": [
+  {
+   "id": "m01",
+   "type": "number",
+   "formula": "Minimum({T.n1})",
+   "expected": "7,00"
+  },
+  {
+   "id": "m02",
+   "type": "number",
+   "formula": "Minimum({T.nn})",
+   "expected": ""
+  },
+  {
+   "id": "m03",
+   "type": "string",
+   "formula": "Minimum({T.s2})",
+   "expected": "abc"
+  },
+  {
+   "id": "m04",
+   "type": "number",
+   "formula": "Minimum([{T.n1}, 3])",
+   "expected": "3,00"
+  },
+  {
+   "id": "m05",
+   "type": "number",
+   "formula": "Count({T.s1})",
+   "expected": "0,00"
+  },
+  {
+   "id": "m06",
+   "type": "string",
+   "formula": "ToText(Minimum({T.d2}))",
+   "expected": "01.03.2026  13:05:09"
+  },
+  {
+   "id": "m07",
+   "type": "number",
+   "formula": "Maximum([{T.n1}, {T.nn}, 3])",
+   "expected": ""
+  },
+  {
+   "id": "m08",
+   "type": "number",
+   "formula": "Sum({T.n1}) + Count({T.n2})",
+   "expected": "8,00"
+  },
+  {
+   "id": "m09",
+   "type": "number",
+   "formula": "Average({T.c1})",
+   "expected": "1.234,50"
+  },
+  {
+   "id": "m10",
+   "type": "string",
+   "formula": "UCase({T.s2}) + LCase(\"AB\")",
+   "expected": "ABCab"
+  }
+ ]
+}

@@ -1,0 +1,291 @@
+{
+ "description": "K8: null handling (depends on the report options)",
+ "source": "Crystal Reports runtime 13.0.4000 (SP 40) via the K8 harness, spikes/K8_semantics (check K8, 2026-11-18)",
+ "runs": [
+  "base",
+  "ci0",
+  "nd1",
+  "ond1",
+  "enus"
+ ],
+ "cases": [
+  {
+   "id": "n01",
+   "type": "string",
+   "formula": "\"[\" + {T.s1} + \"]\"",
+   "expected": {
+    "base": "",
+    "nd1": "[]"
+   }
+  },
+  {
+   "id": "n02",
+   "type": "boolean",
+   "formula": "IsNull({T.s1})",
+   "expected": {
+    "base": "Wahr",
+    "nd1": "Falsch",
+    "enus": "True"
+   }
+  },
+  {
+   "id": "n03",
+   "type": "boolean",
+   "formula": "IsNull({T.nn})",
+   "expected": {
+    "base": "Wahr",
+    "nd1": "Falsch",
+    "enus": "True"
+   }
+  },
+  {
+   "id": "n04",
+   "type": "number",
+   "formula": "{T.nn} + 1",
+   "expected": {
+    "base": "",
+    "nd1": "1,00",
+    "ond1": "0,00"
+   }
+  },
+  {
+   "id": "n05",
+   "type": "string",
+   "formula": "ToText({T.nn} + 1, 2)",
+   "expected": {
+    "base": "",
+    "nd1": "1,00"
+   }
+  },
+  {
+   "id": "n06",
+   "type": "boolean",
+   "formula": "IsNull({T.nn} + 1)",
+   "expected": {
+    "base": "#ERROR A field is required here.",
+    "enus": "#ERROR A field is required here."
+   }
+  },
+  {
+   "id": "n07",
+   "type": "number",
+   "formula": "Len({T.s1})",
+   "expected": {
+    "base": "",
+    "nd1": "0,00",
+    "ond1": "0,00"
+   }
+  },
+  {
+   "id": "n08",
+   "type": "string",
+   "formula": "\"[\" + Trim({T.s1}) + \"]\"",
+   "expected": {
+    "base": "",
+    "nd1": "[]"
+   }
+  },
+  {
+   "id": "n09",
+   "type": "boolean",
+   "formula": "{T.s1} = \"\"",
+   "expected": {
+    "base": "",
+    "nd1": "Wahr",
+    "ond1": "Falsch"
+   }
+  },
+  {
+   "id": "n10",
+   "type": "boolean",
+   "formula": "{T.nn} = 0",
+   "expected": {
+    "base": "",
+    "nd1": "Wahr",
+    "ond1": "Falsch"
+   }
+  },
+  {
+   "id": "n11",
+   "type": "string",
+   "formula": "if IsNull({T.s1}) then \"null\" else \"notnull\"",
+   "expected": {
+    "base": "null",
+    "nd1": "notnull"
+   }
+  },
+  {
+   "id": "n12",
+   "type": "string",
+   "formula": "if {T.s1} = \"\" then \"empty\" else \"nonempty\"",
+   "expected": {
+    "base": "",
+    "nd1": "empty"
+   }
+  },
+  {
+   "id": "n13",
+   "type": "string",
+   "formula": "if {T.nn} > 0 then \"pos\" else \"notpos\"",
+   "expected": {
+    "base": "",
+    "nd1": "notpos"
+   }
+  },
+  {
+   "id": "n14",
+   "type": "string",
+   "formula": "ToText({T.dn})",
+   "expected": ""
+  },
+  {
+   "id": "n15",
+   "type": "boolean",
+   "formula": "IsNull({T.dn})",
+   "expected": {
+    "base": "Wahr",
+    "nd1": "Falsch",
+    "enus": "True"
+   },
+   "skip": {
+    "nd1": "known difference: with convertNullToDefault Crystal gives a null date an empty default that IsNull does not see; the engine keeps the date null"
+   }
+  },
+  {
+   "id": "n16",
+   "type": "string",
+   "formula": "{T.s2} + {T.s1}",
+   "expected": {
+    "base": "",
+    "nd1": "abc"
+   }
+  },
+  {
+   "id": "n17",
+   "type": "number",
+   "formula": "Len({T.s7})",
+   "expected": {
+    "base": "0,00",
+    "enus": "0.00"
+   }
+  },
+  {
+   "id": "n18",
+   "type": "boolean",
+   "formula": "IsNull({T.s7})",
+   "expected": {
+    "base": "Falsch",
+    "enus": "False"
+   }
+  },
+  {
+   "id": "n19",
+   "type": "boolean",
+   "formula": "IsNull({T.bn})",
+   "expected": {
+    "base": "Wahr",
+    "nd1": "Falsch",
+    "enus": "True"
+   }
+  },
+  {
+   "id": "n20",
+   "type": "string",
+   "formula": "ToText({T.bn})",
+   "expected": {
+    "base": "",
+    "nd1": "Falsch"
+   }
+  },
+  {
+   "id": "n21",
+   "type": "string",
+   "formula": "if {T.bn} then \"t\" else \"f\"",
+   "expected": {
+    "base": "",
+    "nd1": "f"
+   }
+  },
+  {
+   "id": "n22",
+   "type": "number",
+   "formula": "{T.cn} * 2",
+   "expected": {
+    "base": "",
+    "nd1": "0,00",
+    "ond1": "0,00"
+   }
+  },
+  {
+   "id": "n23",
+   "type": "boolean",
+   "formula": "IsNull({T.cn})",
+   "expected": {
+    "base": "Wahr",
+    "nd1": "Falsch",
+    "enus": "True"
+   }
+  },
+  {
+   "id": "n24",
+   "type": "boolean",
+   "formula": "not IsNull({T.s1}) and {T.s1} = \"x\"",
+   "expected": {
+    "base": "Falsch",
+    "enus": "False"
+   }
+  },
+  {
+   "id": "n25",
+   "type": "string",
+   "formula": "if IsNull({T.s1}) or {T.s1} = \"\" then \"a\" else \"b\"",
+   "expected": "a"
+  },
+  {
+   "id": "n26",
+   "type": "boolean",
+   "formula": "{T.s1} = {T.s1}",
+   "expected": {
+    "base": "",
+    "nd1": "Wahr",
+    "ond1": "Falsch"
+   }
+  },
+  {
+   "id": "n27",
+   "type": "string",
+   "formula": "\"[\" & {T.s1} & \"]\"",
+   "expected": {
+    "base": "",
+    "nd1": "[]"
+   }
+  },
+  {
+   "id": "n28",
+   "type": "string",
+   "formula": "if {T.s1} <> \"x\" then \"ne\" else \"eq-or-null\"",
+   "expected": {
+    "base": "",
+    "nd1": "ne"
+   }
+  },
+  {
+   "id": "n29",
+   "type": "string",
+   "formula": "ToText({T.nn}, 2)",
+   "expected": {
+    "base": "",
+    "nd1": "0,00"
+   }
+  },
+  {
+   "id": "n30",
+   "type": "boolean",
+   "formula": "IsNull(ToText({T.nn}, 2))",
+   "expected": {
+    "base": "#ERROR A field is required here.",
+    "enus": "#ERROR A field is required here."
+   }
+  }
+ ]
+}

@@ -1,0 +1,232 @@
+{
+ "description": "K8: dates",
+ "source": "Crystal Reports runtime 13.0.4000 (SP 40) via the K8 harness, spikes/K8_semantics (check K8, 2026-11-18)",
+ "runs": [
+  "base",
+  "ci0",
+  "nd1",
+  "ond1",
+  "enus"
+ ],
+ "cases": [
+  {
+   "id": "g01",
+   "type": "date",
+   "formula": "Date(2026, 1, 31)",
+   "expected": {
+    "base": "31.01.2026",
+    "enus": "1/31/2026"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "g02",
+   "type": "date",
+   "formula": "Date({T.d2})",
+   "expected": {
+    "base": "01.03.2026",
+    "enus": "3/1/2026"
+   }
+  },
+  {
+   "id": "g03",
+   "type": "string",
+   "formula": "ToText(Date(2026, 1, 31) + 1)",
+   "expected": "01.02.2026",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "g04",
+   "type": "number",
+   "formula": "Date(2026, 3, 1) - Date(2026, 1, 31)",
+   "expected": {
+    "base": "29,00",
+    "enus": "29.00"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "g05",
+   "type": "string",
+   "formula": "ToText({T.d2} + 1)",
+   "expected": {
+    "base": "02.03.2026  13:05:09",
+    "enus": "3/2/2026   1:05:09PM"
+   }
+  },
+  {
+   "id": "g06",
+   "type": "string",
+   "formula": "ToText({T.d2} - {T.d1}, 6)",
+   "expected": {
+    "base": "29,545243",
+    "enus": "29.545243"
+   }
+  },
+  {
+   "id": "g07",
+   "type": "boolean",
+   "formula": "Date(2026, 1, 31) < Date(2026, 2, 1)",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "g08",
+   "type": "boolean",
+   "formula": "{T.d1} = Date(2026, 1, 31)",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   }
+  },
+  {
+   "id": "g09",
+   "type": "number",
+   "formula": "Year(Date(2026, 1, 31) + 365)",
+   "expected": {
+    "base": "2.027,00",
+    "enus": "2,027.00"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "g10",
+   "type": "date",
+   "formula": "Date(2026, 2, 30)",
+   "expected": {
+    "base": "#ERROR A day number must be between 1 and the number of days in the month.",
+    "enus": "#ERROR A day number must be between 1 and the number of days in the month."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "g11",
+   "type": "date",
+   "formula": "Date(2026, 13, 1)",
+   "expected": {
+    "base": "#ERROR A month number must be between 1 and 12.",
+    "enus": "#ERROR A month number must be between 1 and 12."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "g12",
+   "type": "string",
+   "formula": "ToText(Date({T.d2}))",
+   "expected": {
+    "base": "01.03.2026",
+    "enus": "3/1/2026"
+   }
+  },
+  {
+   "id": "g13",
+   "type": "number",
+   "formula": "Month(Date(2026, 1, 31) + 1)",
+   "expected": {
+    "base": "2,00",
+    "enus": "2.00"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "g14",
+   "type": "boolean",
+   "formula": "{T.d2} > {T.d1}",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   }
+  },
+  {
+   "id": "g15",
+   "type": "string",
+   "formula": "ToText(Date(2026, 1, 31) - 31)",
+   "expected": "31.12.2025",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "g16",
+   "type": "date",
+   "formula": "{T.d1}",
+   "expected": {
+    "base": "31.01.2026  00:00:00",
+    "enus": "1/31/2026  12:00:00AM"
+   }
+  },
+  {
+   "id": "g17",
+   "type": "datetime",
+   "formula": "{T.d2}",
+   "expected": {
+    "base": "01.03.2026  13:05:09",
+    "enus": "3/1/2026   1:05:09PM"
+   }
+  },
+  {
+   "id": "g18",
+   "type": "boolean",
+   "formula": "Date(2026, 1, 31) in Date(2026, 1, 1) to Date(2026, 12, 31)",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "g19",
+   "type": "number",
+   "formula": "Day(Date(2026, 1, 31) + 30)",
+   "expected": {
+    "base": "2,00",
+    "enus": "2.00"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "g20",
+   "type": "boolean",
+   "formula": "{T.d2} = Date(2026, 3, 1)",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   }
+  },
+  {
+   "id": "g21",
+   "type": "string",
+   "formula": "ToText(Date(2026, 1, 31) + 0.5)",
+   "expected": {
+    "base": "#ERROR The number of days is out of range.",
+    "enus": "#ERROR The number of days is out of range."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  }
+ ]
+}

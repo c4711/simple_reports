@@ -127,6 +127,8 @@ namespace SimpleReports.Cli.Tests
         [InlineData("validate x.report.xml --colour")]
         [InlineData("validate x.report.xml --culture xx-NOPE")]
         [InlineData("schema nope")]
+        [InlineData("functions --format yaml")]
+        [InlineData("functions NoSuchFunction")]
         public void UsageErrorsExitWithTwo(string commandLine)
         {
             var (exit, output, error) = Run(commandLine.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
@@ -140,6 +142,36 @@ namespace SimpleReports.Cli.Tests
             var (exit, output, _) = Run("validate", Path.Combine(TestPaths.Root, "no-such.report.xml"), "--fonts", TestPaths.Fonts);
             Assert.Equal(Program.ExitReportErrors, exit);
             Assert.Contains("SR1002", output);
+        }
+
+        [Fact]
+        public void FunctionsListsTheLanguage()
+        {
+            // T-CLI-01 (sr functions), C5: every function with signature, description and example, plus keywords.
+            var (exit, output, _) = Run("functions");
+            Assert.Equal(Program.ExitOk, exit);
+            foreach (string name in new[] { "ToText (also CStr)", "Round", "Mid", "IsNull", "Sum", "Previous", "IIf", "Date", "Val", "ReplicateString" })
+                Assert.Contains("\n" + name, output.Replace("\r\n", "\n"));
+            Assert.Contains("ToText(x: number|currency[, decimals: number[, thousands: string[, decimalPoint: string]]]) → string", output);
+            Assert.Contains("Round(x: number|currency[, decimals: number]) → same type as x", output);
+            Assert.Contains("== Special fields", output);
+            Assert.Contains("Today → date", output);
+            Assert.Contains("== Operators", output);
+        }
+
+        [Fact]
+        public void FunctionsFiltersByNameAndWritesJson()
+        {
+            var (exit, output, _) = Run("functions", "cstr", "--format", "json");
+            Assert.Equal(Program.ExitOk, exit);
+            using (JsonDocument doc = JsonDocument.Parse(output))
+            {
+                JsonElement f = Assert.Single(doc.RootElement.GetProperty("functions").EnumerateArray());
+                Assert.Equal("ToText", f.GetProperty("name").GetString());
+                Assert.Equal("CStr", f.GetProperty("aliases")[0].GetString());
+                Assert.True(f.GetProperty("signatures").GetArrayLength() >= 3);
+                Assert.False(doc.RootElement.TryGetProperty("operators", out _));
+            }
         }
 
         [Fact]

@@ -78,9 +78,10 @@ namespace SimpleReports.Engine
 
         private readonly Dictionary<string, Value> _parameters = new Dictionary<string, Value>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<FieldRef, int> _columns = new Dictionary<FieldRef, int>();
+        private readonly Dictionary<FieldRef, FieldType> _columnTypes = new Dictionary<FieldRef, FieldType>();
         private readonly Dictionary<string, FormulaDefinition> _formulaDefinitions = new Dictionary<string, FormulaDefinition>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Node?> _formulaNodes = new Dictionary<string, Node?>(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, Evaluator> _formulas = new Dictionary<string, Evaluator>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, CompiledFormula> _formulas = new Dictionary<string, CompiledFormula>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _compiling = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         private readonly List<Evaluator> _groupKeys = new List<Evaluator>();
@@ -101,7 +102,7 @@ namespace SimpleReports.Engine
         /// <summary>Compile only (validation): parameters without a value are null instead of an error.</summary>
         private bool _validationOnly;
 
-        private readonly Dictionary<string, Evaluator> _declaredSummaries = new Dictionary<string, Evaluator>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, CompiledFormula> _declaredSummaries = new Dictionary<string, CompiledFormula>(StringComparer.OrdinalIgnoreCase);
 
         private ReportRun(ReportDefinition definition, DiagnosticBag diagnostics, CrystalSemantics semantics)
         {
@@ -127,7 +128,7 @@ namespace SimpleReports.Engine
         public static void Check(ReportDefinition definition, CultureInfo culture, DiagnosticBag diagnostics)
         {
             CultureInfo effective = definition.Culture != null ? CultureInfo.GetCultureInfo(definition.Culture) : culture;
-            var run = new ReportRun(definition, diagnostics, new CrystalSemantics(effective, definition.Options.CaseInsensitiveStrings)) { _validationOnly = true };
+            var run = new ReportRun(definition, diagnostics, CreateSemantics(effective, definition.Options)) { _validationOnly = true };
             var request = new RunRequest(effective, new DateTime(2000, 1, 1), new Dictionary<string, object?>(), null, new Dictionary<string, string>());
             run.Compile(request, int.MaxValue);
             if (run._compiler != null)
@@ -165,13 +166,16 @@ namespace SimpleReports.Engine
         public static ReportRun? Execute(ReportDefinition definition, RunRequest request, IDataProvider provider, int rowLimit, DiagnosticBag diagnostics, CancellationToken cancellationToken)
         {
             CultureInfo culture = definition.Culture != null ? CultureInfo.GetCultureInfo(definition.Culture) : request.Culture;
-            var run = new ReportRun(definition, diagnostics, new CrystalSemantics(culture, definition.Options.CaseInsensitiveStrings));
+            var run = new ReportRun(definition, diagnostics, CreateSemantics(culture, definition.Options));
             run.Now = request.Now;
             if (!run.Compile(request, rowLimit)) return null;
             if (!run.Fetch(provider, cancellationToken)) return null;
             if (!run.Precompute()) return null;
             return run;
         }
+
+        private static CrystalSemantics CreateSemantics(CultureInfo culture, ReportOptions options) =>
+            new CrystalSemantics(culture, options.CaseInsensitiveStrings, options.ConvertOtherNullsToDefault);
 
         public EvalContext Context(int row, int pageNumber, int totalPages) => new EvalContext
         {
@@ -199,8 +203,8 @@ namespace SimpleReports.Engine
             foreach (FormulaDefinition f in _definition.Formulas) _formulaDefinitions[f.Name] = f;
 
             // Parse every formula first so the used fields are known before columns are assigned.
-            var parsed = new List<(Node Node, FormulaSource Source, Action<Evaluator> Store)>();
-            void Add(FormulaSource source, Action<Evaluator> store)
+            var parsed = new List<(Node Node, FormulaSource Source, Action<CompiledFormula> Store)>();
+            void Add(FormulaSource source, Action<CompiledFormula> store)
             {
                 Node? node = FormulaCompiler.TryParse(source.Text, source.Location, _diagnostics);
                 if (node != null) parsed.Add((node, source, store));
@@ -212,15 +216,29 @@ namespace SimpleReports.Engine
             if (selection != null)
             {
                 _selectionNode = FormulaCompiler.TryParse(selection.Text, selection.Location, _diagnostics);
-                if (_selectionNode != null) parsed.Add((_selectionNode, selection, e => _selection = e));
+                if (_selectionNode != null) parsed.Add((_selectionNode, selection, e => _selection = e.Evaluate));
+            }
+
+            // Running totals first, so formulas that refer to them know their types.
+            foreach (RunningTotalDefinition rt in _definition.RunningTotals)
+            {
+                var spec = new RunningTotalSpec(rt);
+                _runningTotals.Add(spec);
+                Add(rt.Of, e =>
+                {
+                    spec.Of = e.Evaluate;
+                    spec.Type = RunningTotalType(rt.Function, e.Type);
+                });
+                if (rt.EvaluateArgument != null) Add(rt.EvaluateArgument, e => spec.EvaluateBy = e.Evaluate);
+                if (rt.ResetArgument != null) Add(rt.ResetArgument, e => spec.ResetBy = e.Evaluate);
             }
 
             foreach (GroupDefinition group in _definition.Groups)
-                Add(group.On, e => _groupKeys.Add(e));
+                Add(group.On, e => _groupKeys.Add(e.Evaluate));
             foreach (SortDefinition sort in _definition.Sort)
             {
                 bool descending = sort.Descending;
-                Add(sort.Field, e => _sortKeys.Add((e, descending)));
+                Add(sort.Field, e => _sortKeys.Add((e.Evaluate, descending)));
             }
 
             foreach (SectionDefinition section in _definition.Sections)
@@ -228,21 +246,20 @@ namespace SimpleReports.Engine
                 foreach (FormulaSource c in section.Options.Conditionals.Formulas.Values)
                 {
                     FormulaSource source = c;
-                    Add(source, e => Conditions[source] = e);
+                    Add(source, e => Conditions[source] = e.Evaluate);
                 }
                 foreach (ReportElement element in section.Elements)
                 {
                     foreach (FormulaSource c in element.Options.Conditionals.Formulas.Values)
                     {
                         FormulaSource source = c;
-                        Add(source, e => Conditions[source] = e);
+                        Add(source, e => Conditions[source] = e.Evaluate);
                     }
                     if (element is FieldElement field)
                     {
                         Node? node = FormulaCompiler.TryParse(field.Value.Text, field.Value.Location, _diagnostics);
                         if (node == null) continue;
-                        Node n = node;
-                        parsed.Add((node, field.Value, e => Fields.Add(field, new CompiledField(e, UsesTotalPageCount(n)))));
+                        parsed.Add((node, field.Value, e => Fields.Add(field, new CompiledField(e.Evaluate, e.UsesTotalPageCount))));
                     }
                 }
             }
@@ -253,15 +270,6 @@ namespace SimpleReports.Engine
             {
                 Node? node = FormulaCompiler.TryParse(summary.Of.Text, summary.Of.Location, _diagnostics);
                 if (node != null) summaryNodes.Add(node);
-            }
-
-            foreach (RunningTotalDefinition rt in _definition.RunningTotals)
-            {
-                var spec = new RunningTotalSpec(rt);
-                _runningTotals.Add(spec);
-                Add(rt.Of, e => spec.Of = e);
-                if (rt.EvaluateArgument != null) Add(rt.EvaluateArgument, e => spec.EvaluateBy = e);
-                if (rt.ResetArgument != null) Add(rt.ResetArgument, e => spec.ResetBy = e);
             }
 
             if (_diagnostics.HasErrors) return false;
@@ -298,7 +306,10 @@ namespace SimpleReports.Engine
             int index = 0;
             foreach (TableDefinition table in tables)
                 foreach (FieldDefinition f in table.Fields)
+                {
                     _columns.Add(new FieldRef(table.Alias, f.Name), index++);
+                    _columnTypes.Add(new FieldRef(table.Alias, f.Name), f.Type);
+                }
             ColumnCount = index;
 
             foreach (GroupDefinition group in _definition.Groups)
@@ -310,8 +321,8 @@ namespace SimpleReports.Engine
             _compiler = new FormulaCompiler(this, Semantics);
             foreach (var p in parsed)
             {
-                Evaluator? evaluator = _compiler.Compile(p.Node, p.Source.Location, _diagnostics);
-                if (evaluator != null) p.Store(evaluator);
+                CompiledFormula? compiled = _compiler.Compile(p.Node, p.Source.Location, _diagnostics);
+                if (compiled != null) p.Store(compiled);
             }
             if (_diagnostics.HasErrors) return false;
 
@@ -336,21 +347,6 @@ namespace SimpleReports.Engine
             var replacements = new Dictionary<string, string>(request.TableReplacements, StringComparer.OrdinalIgnoreCase);
             _request = new DataRequest(model, replacements, filters, sortKeys, rowLimit);
             return true;
-        }
-
-        private bool UsesTotalPageCount(Node node)
-        {
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var pending = new Stack<Node>();
-            pending.Push(node);
-            while (pending.Count > 0)
-            {
-                Node n = pending.Pop();
-                if (FormulaCompiler.UsesTotalPageCount(n)) return true;
-                foreach (FormulaRefNode r in FormulaCompiler.Descendants(n).OfType<FormulaRefNode>())
-                    if (seen.Add(r.Name) && FormulaNode(r.Name) is Node target) pending.Push(target);
-            }
-            return false;
         }
 
         private Node? FormulaNode(string name)
@@ -405,43 +401,85 @@ namespace SimpleReports.Engine
 
         // ------------------------------------------------------------------ BindScope
 
-        public override bool TryGetColumn(FieldRef field, out int index) => _columns.TryGetValue(field, out index);
-
-        public override bool TryGetParameter(string name, out Value value) => _parameters.TryGetValue(name, out value);
-
-        public override Evaluator? Formula(string name, SourceLocation location, List<Diagnostic> errors)
+        public override bool TryGetColumn(FieldRef field, out int index, out FieldType type)
         {
-            if (_formulas.TryGetValue(name, out Evaluator? done)) return done;
+            type = FieldType.String;
+            return _columns.TryGetValue(field, out index) && _columnTypes.TryGetValue(field, out type);
+        }
+
+        public override bool TryGetParameter(string name, out Value value, out FieldType type)
+        {
+            ParameterDefinition? p = _definition.Parameters.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
+            type = p?.Type ?? FieldType.String;
+            return _parameters.TryGetValue(name, out value);
+        }
+
+        /// <summary>Deepest chain of formula references (T-SEC-02: no stack overflow).</summary>
+        private const int MaxFormulaNesting = 64;
+
+        public override CompiledFormula? Formula(string name, SourceLocation location, List<Diagnostic> errors)
+        {
+            if (_formulas.TryGetValue(name, out CompiledFormula? done)) return done;
             if (!_formulaDefinitions.TryGetValue(name, out FormulaDefinition? def)) return null;
-            if (!_compiling.Add(name))
+            if (_compiling.Contains(name))
             {
-                errors.Add(new Diagnostic("SR2102", DiagnosticSeverity.Error, "Formula {@" + name + "} refers to itself (cycle).", location));
-                return _ => Value.Null;
+                errors.Add(new Diagnostic(DiagnosticCodes.FormulaCycle, DiagnosticSeverity.Error, "Formula {@" + name + "} refers to itself (cycle).", location));
+                return new CompiledFormula(_ => Value.Null, def!.Type, FormulaFlags.None);
+            }
+            if (_compiling.Count >= MaxFormulaNesting)
+            {
+                errors.Add(new Diagnostic(DiagnosticCodes.FormulaCycle, DiagnosticSeverity.Error,
+                    "Formula references are nested more than " + MaxFormulaNesting + " deep at {@" + name + "}.", location));
+                return new CompiledFormula(_ => Value.Null, def!.Type, FormulaFlags.None);
             }
 
+            _compiling.Add(name);
             Node? node = FormulaNode(name);
-            Evaluator body = node == null ? (_ => Value.Null) : _compiler!.Build(node, def!.Text.Location, errors);
+            CompiledFormula result = _compiler!.CompileNamed(def!.Name, def.Type, node, def.Text.Location, errors);
             _compiling.Remove(name);
-
-            Evaluator result = body;
-            if (_definition.Options.ConvertOtherNullsToDefault)
-            {
-                Value fallback = CrystalSemantics.Default(def!.Type);
-                result = c =>
-                {
-                    Value v = body(c);
-                    return v.IsNull ? fallback : v;
-                };
-            }
             _formulas[name] = result;
             return result;
         }
 
-        public override int RunningTotal(string name)
+        public override string? SuggestFormula(string name)
+        {
+            string? best = null;
+            int bestDistance = int.MaxValue;
+            foreach (FormulaDefinition f in _definition.Formulas)
+            {
+                int d = FormulaCompiler.Distance(name.ToLowerInvariant(), f.Name.ToLowerInvariant());
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = f.Name;
+                }
+            }
+            return best != null && bestDistance <= 3 ? "{@" + best + "}" : null;
+        }
+
+        public override bool TryGetRunningTotal(string name, out int id, out FieldType type)
         {
             for (int i = 0; i < _runningTotals.Count; i++)
-                if (string.Equals(_runningTotals[i].Definition.Name, name, StringComparison.OrdinalIgnoreCase)) return i;
-            return -1;
+                if (string.Equals(_runningTotals[i].Definition.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    id = i;
+                    type = _runningTotals[i].Type;
+                    return true;
+                }
+            id = -1;
+            type = FieldType.Number;
+            return false;
+        }
+
+        private static FieldType RunningTotalType(AggregateFunction function, FieldType? of)
+        {
+            switch (function)
+            {
+                case AggregateFunction.Count: return FieldType.Number;
+                case AggregateFunction.Sum:
+                case AggregateFunction.Average: return of == FieldType.Currency ? FieldType.Currency : FieldType.Number;
+                default: return of ?? FieldType.Number;
+            }
         }
 
         public override int Summary(SummaryFunction function, Evaluator argument, string key, FieldRef? group, SourceLocation location, List<Diagnostic> errors)
@@ -483,17 +521,21 @@ namespace SimpleReports.Engine
             return best != null && bestDistance <= 3 ? "{" + best + "}" : null;
         }
 
-        public override Evaluator? DeclaredSummary(string name, SourceLocation location, List<Diagnostic> errors)
+        public override CompiledFormula? DeclaredSummary(string name, SourceLocation location, List<Diagnostic> errors)
         {
-            if (_declaredSummaries.TryGetValue(name, out Evaluator? done)) return done;
+            if (_declaredSummaries.TryGetValue(name, out CompiledFormula? done)) return done;
             SummaryDefinition? summary = _definition.Summaries.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
             if (summary == null) return null;
 
             var bag = new DiagnosticBag();
             Node? node = FormulaCompiler.TryParse(summary.Of.Text, summary.Of.Location, bag);
             errors.AddRange(bag.Items);
-            if (node == null) return _ => Value.Null;
-            Evaluator argument = _compiler!.Build(node, summary.Of.Location, errors);
+            if (node == null) return new CompiledFormula(_ => Value.Null, null, FormulaFlags.Summary);
+            CompiledFormula argument = _compiler!.CompileTopLevel(node, summary.Of.Location, errors);
+            if ((argument.Flags & (FormulaFlags.PrintTime | FormulaFlags.Summary)) != FormulaFlags.None)
+                errors.Add(new Diagnostic(DiagnosticCodes.SummaryOfPrintTimeFormula, DiagnosticSeverity.Error,
+                    "Summary '" + summary.Name + "' cannot summarize a value that is only known while the pages are laid out (page numbers, Previous/Next, running totals, summaries; AD20).",
+                    summary.Of.Location));
 
             FieldRef? group = null;
             if (summary.Group != null)
@@ -504,12 +546,18 @@ namespace SimpleReports.Engine
                 {
                     errors.Add(new Diagnostic(DiagnosticCodes.SummaryGroupMissing, DiagnosticSeverity.Error,
                         "Summary '" + summary.Name + "' is scoped to group '" + summary.Group + "', which is not grouped on a plain field.", summary.Location));
-                    return _ => Value.Null;
+                    return new CompiledFormula(_ => Value.Null, null, FormulaFlags.Summary);
                 }
             }
 
-            int id = Summary(Function(summary.Function), argument, "declared|" + summary.Name.ToLowerInvariant(), group, location, errors);
-            Evaluator result = c => c.State == null || c.RowIndex < 0 || id < 0 ? Value.Null : c.State.Summary(id, c.RowIndex);
+            int id = Summary(Function(summary.Function), argument.Evaluate, "declared|" + summary.Name.ToLowerInvariant(), group, location, errors);
+            Evaluator evaluate = c =>
+            {
+                Value v = c.State == null || c.RowIndex < 0 || id < 0 ? Value.Null : c.State.Summary(id, c.RowIndex);
+                if (v.IsNull) c.NullRead = true;
+                return v;
+            };
+            var result = new CompiledFormula(evaluate, RunningTotalType(summary.Function, argument.Type), FormulaFlags.Summary);
             _declaredSummaries[name] = result;
             return result;
         }
@@ -603,7 +651,7 @@ namespace SimpleReports.Engine
                 }
                 catch (InvalidOperationException ex) when (ex.InnerException is FormulaRuntimeException inner)
                 {
-                    _diagnostics.Error("SR2501", "Sort keys cannot be compared: " + inner.Message, new SourceLocation(_definition.FilePath, 0, 0));
+                    _diagnostics.Error(DiagnosticCodes.FormulaRuntime, "Sort keys cannot be compared: " + inner.Message, new SourceLocation(_definition.FilePath, 0, 0));
                     return false;
                 }
                 rows = keyed.Select(k => k.Row).ToList();
@@ -739,11 +787,18 @@ namespace SimpleReports.Engine
             }
             catch (FormulaRuntimeException ex)
             {
-                _diagnostics.Error("SR2501", ex.Message + " (record " + context.RecordNumber.ToString(CultureInfo.InvariantCulture) + ")",
-                    new SourceLocation(_definition.FilePath, 0, 0));
+                _diagnostics.Add(RuntimeError(ex, context.RecordNumber));
                 value = Value.Null;
                 return false;
             }
+        }
+
+        /// <summary>SR2501 (T-FX-RT): the message with the formula's name, the position in the formula and the record number.</summary>
+        private Diagnostic RuntimeError(FormulaRuntimeException ex, int record)
+        {
+            string where = ex.FormulaName != null ? "Formula {@" + ex.FormulaName + "}: " : "";
+            string message = where + ex.Message + (record > 0 ? " (record " + record.ToString(CultureInfo.InvariantCulture) + ")" : "");
+            return new Diagnostic(DiagnosticCodes.FormulaRuntime, DiagnosticSeverity.Error, message, ex.ErrorLocation ?? new SourceLocation(_definition.FilePath, 0, 0));
         }
 
         /// <summary>Evaluates a boolean conditional; a null or failed result counts as false.</summary>
@@ -828,6 +883,7 @@ namespace SimpleReports.Engine
             public RunningTotalSpec(RunningTotalDefinition definition) { Definition = definition; }
 
             public RunningTotalDefinition Definition { get; }
+            public FieldType Type { get; set; } = FieldType.Number;
             public Evaluator? Of { get; set; }
             public Evaluator? EvaluateBy { get; set; }
             public Evaluator? ResetBy { get; set; }
@@ -870,6 +926,8 @@ namespace SimpleReports.Engine
                     case SummaryFunction.Count:
                         return Value.FromNumber(_count);
                     case SummaryFunction.Sum:
+                        // WP3 probe q69: the sum of no values (all null) is null.
+                        if (_count == 0) return Value.Null;
                         return _currency ? Value.FromCurrency(_sumCurrency + (decimal)_sum) : Value.FromNumber(_sum);
                     case SummaryFunction.Average:
                         if (_count == 0) return Value.Null;

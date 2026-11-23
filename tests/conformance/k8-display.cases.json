@@ -1,0 +1,187 @@
+{
+ "description": "K8: display of typed formula results with Crystal's default field format",
+ "source": "Crystal Reports runtime 13.0.4000 (SP 40) via the K8 harness, spikes/K8_semantics (check K8, 2026-11-18)",
+ "runs": [
+  "base",
+  "ci0",
+  "nd1",
+  "ond1",
+  "enus"
+ ],
+ "cases": [
+  {
+   "id": "v01",
+   "type": "number",
+   "formula": "1234567.891",
+   "expected": {
+    "base": "1.234.567,89",
+    "enus": "1,234,567.89"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "v02",
+   "type": "number",
+   "formula": "-0.004",
+   "expected": {
+    "base": "0,00",
+    "enus": "0.00"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "v03",
+   "type": "number",
+   "formula": "1.005",
+   "expected": {
+    "base": "1,01",
+    "enus": "1.01"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "v04",
+   "type": "number",
+   "formula": "2.675",
+   "expected": {
+    "base": "2,68",
+    "enus": "2.68"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "v05",
+   "type": "number",
+   "formula": "0.125",
+   "expected": {
+    "base": "0,13",
+    "enus": "0.13"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "v06",
+   "type": "currency",
+   "formula": "CCur(1234.5)",
+   "expected": {
+    "base": "1.234,50 €",
+    "enus": "€1,234.50"
+   },
+   "skip": {
+    "enus": "known difference: Crystal takes the currency symbol from the Windows region (EUR), the engine from the report culture ($)"
+   }
+  },
+  {
+   "id": "v07",
+   "type": "currency",
+   "formula": "{T.c2}",
+   "expected": {
+    "base": "0,00",
+    "enus": "0.00"
+   }
+  },
+  {
+   "id": "v08",
+   "type": "number",
+   "formula": "{T.i1}",
+   "expected": {
+    "base": "42,00",
+    "enus": "42.00"
+   }
+  },
+  {
+   "id": "v09",
+   "type": "boolean",
+   "formula": "true",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "v10",
+   "type": "date",
+   "formula": "Date(2026, 3, 1)",
+   "expected": {
+    "base": "01.03.2026",
+    "enus": "3/1/2026"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "v11",
+   "type": "datetime",
+   "formula": "DateTime(2026, 3, 1, 13, 5, 9)",
+   "expected": {
+    "base": "01.03.2026  13:05:09",
+    "enus": "3/1/2026   1:05:09PM"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "v12",
+   "type": "number",
+   "formula": "-1234.5",
+   "expected": {
+    "base": "-1.234,50",
+    "enus": "-1,234.50"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "v13",
+   "type": "number",
+   "formula": "0",
+   "expected": {
+    "base": "0,00",
+    "enus": "0.00"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "v14",
+   "type": "number",
+   "formula": "1e15",
+   "expected": {
+    "base": "#ERROR The remaining text does not appear to be part of the formula.",
+    "enus": "#ERROR The remaining text does not appear to be part of the formula."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "v15",
+   "type": "number",
+   "formula": "1 / 3",
+   "expected": {
+    "base": "0,33",
+    "enus": "0.33"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  }
+ ]
+}

@@ -7,7 +7,7 @@ namespace SimpleReports.Expressions
     /// Translates the record selection into the public filter model the way Crystal pushes it
     /// (AD13, AD33): each top-level <c>and</c> conjunct that consists only of field-vs-constant
     /// comparisons, lists, <c>startswith</c>, <c>IsNull</c> and <c>and</c>/<c>or</c>/<c>not</c> is offered.
-    /// Function calls and arithmetic are not pushed. The engine re-checks the whole selection in memory.
+    /// Function calls, arithmetic and ranges are not pushed. The engine re-checks the whole selection in memory.
     /// </summary>
     internal static class SelectionTranslator
     {
@@ -72,11 +72,11 @@ namespace SimpleReports.Expressions
 
                 case InNode inNode:
                     {
-                        if (!(inNode.Operand is FieldNode f)) return null;
+                        if (!(inNode.Operand is FieldNode f) || !(inNode.Target is ArrayNode array)) return null;
                         var values = new List<Value>();
-                        foreach (Node item in inNode.Items)
+                        foreach (Node item in array.Items)
                         {
-                            if (!TryConstant(item, parameters, out Value v) || v.IsNull) return null;
+                            if (item is RangeNode || !TryConstant(item, parameters, out Value v) || v.IsNull) return null;
                             values.Add(v);
                         }
                         return values.Count == 0 ? null : new InFilter(f.Field, values);

@@ -1,0 +1,218 @@
+{
+ "description": "WP3: formula-level null through formula references, IIf, sequences",
+ "source": "Crystal Reports runtime 13.0.4000 (SP 40) via the K8 harness (WP3 probes, 2026-11-23)",
+ "runs": [
+  "base",
+  "nd1",
+  "ond1"
+ ],
+ "cases": [
+  {
+   "id": "h01",
+   "type": "number",
+   "formula": "{T.nn} + 1",
+   "expected": {
+    "base": "",
+    "nd1": "1,00",
+    "ond1": "0,00"
+   }
+  },
+  {
+   "id": "h02",
+   "type": "string",
+   "formula": "if IsNull({@h01}) then \"null\" else \"notnull\"",
+   "expected": {
+    "base": "null",
+    "nd1": "notnull",
+    "ond1": "notnull"
+   }
+  },
+  {
+   "id": "h03",
+   "type": "number",
+   "formula": "{@h01} + 1",
+   "expected": {
+    "base": "",
+    "nd1": "2,00",
+    "ond1": "1,00"
+   }
+  },
+  {
+   "id": "h04",
+   "type": "string",
+   "formula": "if {@h01} > 0 then \"a\" else \"b\"",
+   "expected": {
+    "base": "",
+    "nd1": "a",
+    "ond1": "b"
+   }
+  },
+  {
+   "id": "h05",
+   "type": "string",
+   "formula": "\"[\" & ToText({@h01}) & \"]\"",
+   "expected": {
+    "base": "",
+    "nd1": "[1,00]",
+    "ond1": "[0,00]"
+   }
+  },
+  {
+   "id": "h06",
+   "type": "boolean",
+   "formula": "true or {@h01} > 0",
+   "expected": "Wahr"
+  },
+  {
+   "id": "h07",
+   "type": "boolean",
+   "formula": "{@h01} > 0 or true",
+   "expected": {
+    "base": "",
+    "nd1": "Wahr",
+    "ond1": "Wahr"
+   }
+  },
+  {
+   "id": "h08",
+   "type": "string",
+   "formula": "\"x\" & {T.s2}",
+   "expected": "xabc"
+  },
+  {
+   "id": "h09",
+   "type": "string",
+   "formula": "{@h08} + \"y\"",
+   "expected": "xabcy"
+  },
+  {
+   "id": "h10",
+   "type": "string",
+   "formula": "if {T.s1} = \"a\" then \"a\" else \"b\"",
+   "expected": {
+    "base": "",
+    "nd1": "b"
+   }
+  },
+  {
+   "id": "h11",
+   "type": "string",
+   "formula": "\"[\" + {@h10} + \"]\"",
+   "expected": {
+    "base": "",
+    "nd1": "[b]",
+    "ond1": "[]"
+   }
+  },
+  {
+   "id": "h12",
+   "type": "string",
+   "formula": "IIf(IsNull({T.s1}), \"n\", {T.s1})",
+   "expected": ""
+  },
+  {
+   "id": "h13",
+   "type": "string",
+   "formula": "IIf(true, \"t\", {T.s1})",
+   "expected": {
+    "base": "",
+    "nd1": "t"
+   }
+  },
+  {
+   "id": "h14",
+   "type": "number",
+   "formula": "Len({T.s1}) + Len({T.s2})",
+   "expected": {
+    "base": "",
+    "nd1": "3,00",
+    "ond1": "0,00"
+   }
+  },
+  {
+   "id": "h15",
+   "type": "string",
+   "formula": "if IsNull({T.nn}) then \"n\" else ToText({T.nn})",
+   "expected": {
+    "base": "n",
+    "nd1": "0,00"
+   }
+  },
+  {
+   "id": "h16",
+   "type": "string",
+   "formula": "if not IsNull({T.nn}) then ToText({T.nn}) else \"n\"",
+   "expected": {
+    "base": "n",
+    "nd1": "0,00"
+   }
+  },
+  {
+   "id": "h17",
+   "type": "number",
+   "formula": "Maximum([{T.n1}, 3])",
+   "expected": "7,00"
+  },
+  {
+   "id": "h18",
+   "type": "string",
+   "formula": "\"[\" + ToText(PreviousIsNull({T.nn})) + \"]\"",
+   "expected": "[Wahr]"
+  },
+  {
+   "id": "h19",
+   "type": "number",
+   "formula": "{T.n1}; {T.nn}; 5",
+   "expected": {
+    "base": "",
+    "nd1": "5,00",
+    "ond1": "0,00"
+   }
+  },
+  {
+   "id": "h20",
+   "type": "string",
+   "formula": "Select {T.nn} Case 1: \"a\" Default: \"d\"",
+   "expected": {
+    "base": "",
+    "nd1": "d"
+   }
+  },
+  {
+   "id": "h21",
+   "type": "boolean",
+   "formula": "{T.nn} in [1, 2]",
+   "expected": {
+    "base": "",
+    "nd1": "Falsch",
+    "ond1": "Falsch"
+   }
+  },
+  {
+   "id": "h22",
+   "type": "boolean",
+   "formula": "IsNull({T.nn}) and {T.nn} = 1",
+   "expected": {
+    "base": "",
+    "nd1": "Falsch",
+    "ond1": "Falsch"
+   }
+  },
+  {
+   "id": "h23",
+   "type": "string",
+   "formula": "\"[\" + {T.s2} + \"]\" + (if IsNull({T.s1}) then \"\" else {T.s1})",
+   "expected": "[abc]"
+  },
+  {
+   "id": "h24",
+   "type": "boolean",
+   "formula": "IsNull({@h10})",
+   "expected": {
+    "base": "Wahr",
+    "nd1": "Falsch",
+    "ond1": "Falsch"
+   }
+  }
+ ]
+}

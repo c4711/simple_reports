@@ -1,0 +1,415 @@
+{
+ "description": "K8: rounding and arithmetic (exact values shown with 6 or more decimals)",
+ "source": "Crystal Reports runtime 13.0.4000 (SP 40) via the K8 harness, spikes/K8_semantics (check K8, 2026-11-18)",
+ "runs": [
+  "base",
+  "ci0",
+  "nd1",
+  "ond1",
+  "enus"
+ ],
+ "cases": [
+  {
+   "id": "r01",
+   "type": "string",
+   "formula": "ToText(Round(2.5), 6)",
+   "expected": "3,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r02",
+   "type": "string",
+   "formula": "ToText(Round(3.5), 6)",
+   "expected": "4,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r03",
+   "type": "string",
+   "formula": "ToText(Round(-2.5), 6)",
+   "expected": "-3,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r04",
+   "type": "string",
+   "formula": "ToText(Round({T.n3}), 6)",
+   "expected": {
+    "base": "-3,000000",
+    "enus": "-3.000000"
+   }
+  },
+  {
+   "id": "r05",
+   "type": "string",
+   "formula": "ToText(Round(1.005, 2), 6)",
+   "expected": "1,010000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r06",
+   "type": "string",
+   "formula": "ToText(Round({T.n4}, 2), 6)",
+   "expected": {
+    "base": "1,010000",
+    "enus": "1.010000"
+   }
+  },
+  {
+   "id": "r07",
+   "type": "string",
+   "formula": "ToText(Round(2.675, 2), 6)",
+   "expected": "2,680000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r08",
+   "type": "string",
+   "formula": "ToText(Round({T.n5}, 2), 6)",
+   "expected": {
+    "base": "2,680000",
+    "enus": "2.680000"
+   }
+  },
+  {
+   "id": "r09",
+   "type": "string",
+   "formula": "ToText(Round(0.125, 2), 6)",
+   "expected": "0,130000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r10",
+   "type": "string",
+   "formula": "ToText(Round(-0.125, 2), 6)",
+   "expected": "-0,130000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r11",
+   "type": "string",
+   "formula": "ToText(Round(1234.5678, -2), 6)",
+   "expected": "1.200,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r12",
+   "type": "string",
+   "formula": "ToText(Round({T.c3}, 2), 6)",
+   "expected": {
+    "base": "2,680000",
+    "enus": "2.680000"
+   }
+  },
+  {
+   "id": "r13",
+   "type": "string",
+   "formula": "ToText(Round(0.5), 6)",
+   "expected": "1,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r14",
+   "type": "string",
+   "formula": "ToText(Round(1.115, 2), 6)",
+   "expected": "1,120000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r15",
+   "type": "string",
+   "formula": "ToText(Round(0.285, 2), 6)",
+   "expected": "0,290000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r16",
+   "type": "string",
+   "formula": "ToText(Truncate(2.7), 6)",
+   "expected": "2,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r17",
+   "type": "string",
+   "formula": "ToText(Truncate(-2.7), 6)",
+   "expected": "-2,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r18",
+   "type": "string",
+   "formula": "ToText(Truncate(1.239, 2), 6)",
+   "expected": "1,230000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r19",
+   "type": "string",
+   "formula": "ToText(Truncate(-1.239, 2), 6)",
+   "expected": "-1,230000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r20",
+   "type": "string",
+   "formula": "ToText(Abs(-3.25), 6)",
+   "expected": "3,250000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r21",
+   "type": "string",
+   "formula": "ToText(Remainder(7, 3), 6)",
+   "expected": "1,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r22",
+   "type": "string",
+   "formula": "ToText(Remainder(-7, 3), 6)",
+   "expected": "-1,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r23",
+   "type": "string",
+   "formula": "ToText(Remainder(7, -3), 6)",
+   "expected": "1,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r24",
+   "type": "string",
+   "formula": "ToText(Remainder(7.5, 2), 6)",
+   "expected": "1,500000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r25",
+   "type": "string",
+   "formula": "ToText(7 \\ 2, 6)",
+   "expected": "3,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r26",
+   "type": "string",
+   "formula": "ToText(-7 \\ 2, 6)",
+   "expected": "-3,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r27",
+   "type": "string",
+   "formula": "ToText(7.9 \\ 2, 6)",
+   "expected": "4,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r28",
+   "type": "string",
+   "formula": "ToText(7 mod 3, 6)",
+   "expected": "1,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r29",
+   "type": "string",
+   "formula": "ToText(-7 mod 3, 6)",
+   "expected": "-1,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r30",
+   "type": "string",
+   "formula": "ToText(7 / 2, 6)",
+   "expected": "3,500000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r31",
+   "type": "string",
+   "formula": "ToText(1 / 3, 15)",
+   "expected": {
+    "base": "#ERROR The number of decimal places is too large or not an integer.",
+    "enus": "#ERROR The number of decimal places is too large or not an integer."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r32",
+   "type": "string",
+   "formula": "ToText(0.1 + 0.2, 17)",
+   "expected": {
+    "base": "#ERROR The number of decimal places is too large or not an integer.",
+    "enus": "#ERROR The number of decimal places is too large or not an integer."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r33",
+   "type": "string",
+   "formula": "ToText(2 ^ 10, 0)",
+   "expected": "1.024",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r34",
+   "type": "string",
+   "formula": "ToText({T.c1} * 3, 6)",
+   "expected": {
+    "base": "3.703,500000",
+    "enus": "3,703.500000"
+   }
+  },
+  {
+   "id": "r35",
+   "type": "string",
+   "formula": "ToText({T.c1} / 7, 10)",
+   "expected": {
+    "base": "176,3571428571",
+    "enus": "176.3571428571"
+   }
+  },
+  {
+   "id": "r36",
+   "type": "string",
+   "formula": "ToText(Round({T.c1} / 7, 2), 6)",
+   "expected": {
+    "base": "176,360000",
+    "enus": "176.360000"
+   }
+  },
+  {
+   "id": "r37",
+   "type": "string",
+   "formula": "ToText(Remainder(7, 0), 6)",
+   "expected": {
+    "base": "#ERROR Division by zero.",
+    "enus": "#ERROR Division by zero."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r38",
+   "type": "string",
+   "formula": "ToText(7 / 0, 2)",
+   "expected": {
+    "base": "#ERROR Division by zero.",
+    "enus": "#ERROR Division by zero."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r39",
+   "type": "string",
+   "formula": "ToText(7 \\ 0, 2)",
+   "expected": {
+    "base": "#ERROR Division by zero.",
+    "enus": "#ERROR Division by zero."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r40",
+   "type": "string",
+   "formula": "ToText(Round(2.5, 0), 6)",
+   "expected": "3,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r41",
+   "type": "string",
+   "formula": "ToText(Round(-0.5), 6)",
+   "expected": "-1,000000",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "r42",
+   "type": "string",
+   "formula": "ToText({T.i2} \\ 2, 6)",
+   "expected": {
+    "base": "-3,000000",
+    "enus": "-3.000000"
+   }
+  },
+  {
+   "id": "r43",
+   "type": "string",
+   "formula": "ToText(Remainder({T.i2}, 2), 6)",
+   "expected": {
+    "base": "-1,000000",
+    "enus": "-1.000000"
+   }
+  }
+ ]
+}

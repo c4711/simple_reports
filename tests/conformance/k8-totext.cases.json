@@ -1,0 +1,442 @@
+{
+ "description": "K8: ToText / CStr defaults and format arguments",
+ "source": "Crystal Reports runtime 13.0.4000 (SP 40) via the K8 harness, spikes/K8_semantics (check K8, 2026-11-18)",
+ "runs": [
+  "base",
+  "ci0",
+  "nd1",
+  "ond1",
+  "enus"
+ ],
+ "cases": [
+  {
+   "id": "t01",
+   "type": "string",
+   "formula": "ToText(1234.5)",
+   "expected": "1.234,50",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t02",
+   "type": "string",
+   "formula": "ToText(1234.5, 0)",
+   "expected": "1.235",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t03",
+   "type": "string",
+   "formula": "ToText(1234.5, 1)",
+   "expected": "1.234,5",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t04",
+   "type": "string",
+   "formula": "ToText(1234.5, 3)",
+   "expected": "1.234,500",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t05",
+   "type": "string",
+   "formula": "ToText(-1234.5)",
+   "expected": "-1.234,50",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t06",
+   "type": "string",
+   "formula": "ToText(1234.5, 2, \"\")",
+   "expected": "1234,50",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t07",
+   "type": "string",
+   "formula": "ToText(1234.5, 2, \".\", \",\")",
+   "expected": "1.234,50",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t08",
+   "type": "string",
+   "formula": "ToText(1234.5, \"#,##0.00\")",
+   "expected": "1.234,50",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t09",
+   "type": "string",
+   "formula": "ToText(1234.5, \"0\")",
+   "expected": "1234",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t10",
+   "type": "string",
+   "formula": "ToText(0.5, \"0.00\")",
+   "expected": "0,50",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t11",
+   "type": "string",
+   "formula": "ToText(-1234.5, \"#,##0.00\")",
+   "expected": "-1.234,50",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t12",
+   "type": "string",
+   "formula": "ToText({T.c1})",
+   "expected": {
+    "base": "1.234,50",
+    "enus": "1,234.50"
+   }
+  },
+  {
+   "id": "t13",
+   "type": "string",
+   "formula": "ToText({T.c1}, 0)",
+   "expected": {
+    "base": "1.235",
+    "enus": "1,235"
+   }
+  },
+  {
+   "id": "t14",
+   "type": "string",
+   "formula": "ToText({T.i1})",
+   "expected": {
+    "base": "42,00",
+    "enus": "42.00"
+   }
+  },
+  {
+   "id": "t15",
+   "type": "string",
+   "formula": "ToText(42)",
+   "expected": "42,00",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t16",
+   "type": "string",
+   "formula": "ToText(0)",
+   "expected": "0,00",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t17",
+   "type": "string",
+   "formula": "ToText(-0)",
+   "expected": "0,00",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t18",
+   "type": "string",
+   "formula": "ToText(true)",
+   "expected": "Wahr",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t19",
+   "type": "string",
+   "formula": "ToText({T.b1})",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   }
+  },
+  {
+   "id": "t20",
+   "type": "string",
+   "formula": "ToText({T.d1})",
+   "expected": {
+    "base": "31.01.2026  00:00:00",
+    "enus": "1/31/2026  12:00:00AM"
+   }
+  },
+  {
+   "id": "t21",
+   "type": "string",
+   "formula": "ToText({T.d2})",
+   "expected": {
+    "base": "01.03.2026  13:05:09",
+    "enus": "3/1/2026   1:05:09PM"
+   }
+  },
+  {
+   "id": "t22",
+   "type": "string",
+   "formula": "ToText(Date(2026, 1, 31))",
+   "expected": "31.01.2026",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t23",
+   "type": "string",
+   "formula": "ToText(Date(2026, 1, 31), \"dd.MM.yyyy\")",
+   "expected": "31.01.2026",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t24",
+   "type": "string",
+   "formula": "ToText(Date(2026, 1, 31), \"d.M.yy\")",
+   "expected": "31.1.26",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t25",
+   "type": "string",
+   "formula": "ToText(Date(2026, 3, 1), \"dd MMM yyyy\")",
+   "expected": "01 Mrz 2026",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t26",
+   "type": "string",
+   "formula": "ToText(Date(2026, 3, 1), \"dddd, d. MMMM yyyy\")",
+   "expected": "Sonntag,  1. März 2026",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t27",
+   "type": "string",
+   "formula": "ToText({T.d2}, \"dd.MM.yyyy HH:mm:ss\")",
+   "expected": "01.03.2026 13:05:09"
+  },
+  {
+   "id": "t28",
+   "type": "string",
+   "formula": "ToText({T.d2}, \"hh:mm tt\")",
+   "expected": {
+    "base": "01:05 ",
+    "enus": "01:05 PM"
+   }
+  },
+  {
+   "id": "t29",
+   "type": "string",
+   "formula": "ToText(DateTime(2026, 1, 31, 13, 5, 9))",
+   "expected": "31.01.2026  13:05:09",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t30",
+   "type": "string",
+   "formula": "CStr(1234.5)",
+   "expected": "1.234,50",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t31",
+   "type": "string",
+   "formula": "CStr(1234.5, 0)",
+   "expected": "1.235",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t32",
+   "type": "string",
+   "formula": "CStr(1 / 3)",
+   "expected": "0,33",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t33",
+   "type": "string",
+   "formula": "CStr({T.i1})",
+   "expected": {
+    "base": "42,00",
+    "enus": "42.00"
+   }
+  },
+  {
+   "id": "t34",
+   "type": "string",
+   "formula": "CStr(true)",
+   "expected": "Wahr",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t35",
+   "type": "string",
+   "formula": "CStr({T.d1})",
+   "expected": {
+    "base": "31.01.2026  00:00:00",
+    "enus": "1/31/2026  12:00:00AM"
+   }
+  },
+  {
+   "id": "t36",
+   "type": "string",
+   "formula": "CStr(Date(2026, 1, 31))",
+   "expected": "31.01.2026",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t37",
+   "type": "string",
+   "formula": "CStr({T.c1})",
+   "expected": {
+    "base": "1.234,50",
+    "enus": "1,234.50"
+   }
+  },
+  {
+   "id": "t38",
+   "type": "string",
+   "formula": "ToText(1234.5, 2, \".\")",
+   "expected": "1.234,50",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t39",
+   "type": "string",
+   "formula": "ToText(12, 0, \"\")",
+   "expected": "12",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t40",
+   "type": "string",
+   "formula": "ToText(1.5e-7, 10)",
+   "expected": {
+    "base": "#ERROR The ) is missing.",
+    "enus": "#ERROR The ) is missing."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t41",
+   "type": "string",
+   "formula": "ToText({T.b2})",
+   "expected": {
+    "base": "Falsch",
+    "enus": "False"
+   }
+  },
+  {
+   "id": "t42",
+   "type": "string",
+   "formula": "ToText(1234567.891, 2)",
+   "expected": "1.234.567,89",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t43",
+   "type": "string",
+   "formula": "ToText(-1234.5, 0)",
+   "expected": "-1.235",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t44",
+   "type": "string",
+   "formula": "CStr(-0.004, 2)",
+   "expected": "0,00",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t45",
+   "type": "string",
+   "formula": "ToText({T.i2})",
+   "expected": {
+    "base": "-7,00",
+    "enus": "-7.00"
+   }
+  },
+  {
+   "id": "t46",
+   "type": "string",
+   "formula": "ToText(1234.5, \"#,##0.00;(#,##0.00)\")",
+   "expected": {
+    "base": "#ERROR Bad number format string.",
+    "enus": "#ERROR Bad number format string."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "t47",
+   "type": "string",
+   "formula": "ToText(-1234.5, \"#,##0.00;(#,##0.00)\")",
+   "expected": {
+    "base": "#ERROR Bad number format string.",
+    "enus": "#ERROR Bad number format string."
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  }
+ ]
+}

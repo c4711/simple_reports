@@ -1,0 +1,175 @@
+{
+ "description": "K8: database fields shown directly (system default formats, Q32)",
+ "source": "Crystal Reports runtime 13.0.4000 (SP 40) via the K8 harness, spikes/K8_semantics (check K8, 2026-11-18)",
+ "runs": [
+  "base",
+  "ci0",
+  "nd1",
+  "ond1",
+  "enus"
+ ],
+ "cases": [
+  {
+   "id": "f01",
+   "field": "T.n1",
+   "expected": {
+    "base": "7,00",
+    "enus": "7.00"
+   }
+  },
+  {
+   "id": "f02",
+   "field": "T.n3",
+   "expected": {
+    "base": "-2,50",
+    "enus": "-2.50"
+   }
+  },
+  {
+   "id": "f03",
+   "field": "T.n4",
+   "expected": {
+    "base": "1,01",
+    "enus": "1.01"
+   }
+  },
+  {
+   "id": "f04",
+   "field": "T.n5",
+   "expected": {
+    "base": "2,68",
+    "enus": "2.68"
+   }
+  },
+  {
+   "id": "f05",
+   "field": "T.n6",
+   "expected": {
+    "base": "0,13",
+    "enus": "0.13"
+   }
+  },
+  {
+   "id": "f06",
+   "field": "T.n7",
+   "expected": {
+    "base": "0,00",
+    "enus": "0.00"
+   }
+  },
+  {
+   "id": "f07",
+   "field": "T.n8",
+   "expected": {
+    "base": "1.234.567,89",
+    "enus": "1,234,567.89"
+   }
+  },
+  {
+   "id": "f08",
+   "field": "T.nz",
+   "expected": {
+    "base": "0,00",
+    "enus": "0.00"
+   }
+  },
+  {
+   "id": "f09",
+   "field": "T.nn",
+   "expected": {
+    "base": "",
+    "nd1": "0,00"
+   }
+  },
+  {
+   "id": "f10",
+   "field": "T.c1",
+   "expected": {
+    "base": "1.234,50",
+    "enus": "1,234.50"
+   }
+  },
+  {
+   "id": "f11",
+   "field": "T.c2",
+   "expected": {
+    "base": "0,00",
+    "enus": "0.00"
+   }
+  },
+  {
+   "id": "f12",
+   "field": "T.c3",
+   "expected": {
+    "base": "2,68",
+    "enus": "2.68"
+   }
+  },
+  {
+   "id": "f13",
+   "field": "T.i1",
+   "expected": "42",
+   "format": "#,##0",
+   "note": "Crystal shows integer database fields without decimals; the converter writes this format (Q32)"
+  },
+  {
+   "id": "f14",
+   "field": "T.i2",
+   "expected": "-7",
+   "format": "#,##0",
+   "note": "Crystal shows integer database fields without decimals; the converter writes this format (Q32)"
+  },
+  {
+   "id": "f15",
+   "field": "T.d1",
+   "expected": {
+    "base": "31.01.2026  00:00:00",
+    "enus": "1/31/2026  12:00:00AM"
+   }
+  },
+  {
+   "id": "f16",
+   "field": "T.d2",
+   "expected": {
+    "base": "01.03.2026  13:05:09",
+    "enus": "3/1/2026   1:05:09PM"
+   }
+  },
+  {
+   "id": "f17",
+   "field": "T.b1",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   }
+  },
+  {
+   "id": "f18",
+   "field": "T.b2",
+   "expected": {
+    "base": "Falsch",
+    "enus": "False"
+   }
+  },
+  {
+   "id": "f19",
+   "field": "T.s2",
+   "expected": "abc"
+  },
+  {
+   "id": "f20",
+   "field": "T.s1",
+   "expected": ""
+  },
+  {
+   "id": "f21",
+   "field": "T.s9",
+   "expected": "é"
+  },
+  {
+   "id": "f22",
+   "field": "T.dn",
+   "expected": ""
+  }
+ ]
+}

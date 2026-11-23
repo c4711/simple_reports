@@ -44,6 +44,7 @@ namespace SimpleReports.Diagnostics
         public const string WrongArguments = "SR2003";
         public const string TypeMismatch = "SR2101";
         public const string FormulaCycle = "SR2102";
+        public const string SummaryOfPrintTimeFormula = "SR2103";
         public const string UntranslatedFormula = "SR2201";
         public const string FormulaRuntime = "SR2501";
 
@@ -103,7 +104,8 @@ namespace SimpleReports.Diagnostics
             [UnknownFunction] = "A formula calls a function that is not in the function library.",
             [WrongArguments] = "A function is called with the wrong number or kind of arguments.",
             [TypeMismatch] = "A formula has the wrong type for its use.",
-            [FormulaCycle] = "Formulas refer to each other in a cycle.",
+            [FormulaCycle] = "Formulas refer to each other in a cycle, or nest more than 64 deep.",
+            [SummaryOfPrintTimeFormula] = "A summary is over a formula that uses page numbers, Previous/Next, running totals or another summary (AD20).",
             [UntranslatedFormula] = "A formula is marked untranslated by the converter and must be rewritten.",
             [FormulaRuntime] = "A formula failed at runtime, e.g. division by zero.",
             [SqlError] = "The database returned an error.",

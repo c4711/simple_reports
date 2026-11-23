@@ -9,6 +9,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using SimpleReports.Definition;
 using SimpleReports.Diagnostics;
+using SimpleReports.Expressions;
 using SimpleReports.Processing;
 
 namespace SimpleReports.Cli
@@ -54,6 +55,7 @@ namespace SimpleReports.Cli
                 {
                     case "validate": return Validate(rest, output, error);
                     case "schema": return Schema(rest, output, error);
+                    case "functions": return Functions(rest, output);
                     default:
                         error.WriteLine("Unknown command '" + command + "'. Run sr --help for the commands.");
                         return ExitUsage;
@@ -85,6 +87,9 @@ Usage:
       --fonts    font folder, searched in order; default: the Windows fonts folder
   sr schema [report|diagnostics]
       Prints the report XSD (default) or the JSON schema of --format json output.
+  sr functions [<name>...] [--format text|json]
+      Lists the formula language: functions with signatures and examples, special
+      fields, operators and syntax. With names, only those functions.
   sr --version
   sr --help
 
@@ -189,6 +194,120 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
                 json.WriteEndObject();
             }
             output.WriteLine(Encoding.UTF8.GetString(buffer.ToArray()));
+        }
+
+        // ------------------------------------------------------------------ functions
+
+        private static int Functions(string[] args, TextWriter output)
+        {
+            string format = "text";
+            var names = new List<string>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "--format")
+                {
+                    format = Value(args, ref i);
+                    if (format != "text" && format != "json") throw new UsageException("--format must be text or json.");
+                }
+                else if (args[i].StartsWith("--", StringComparison.Ordinal)) throw new UsageException("Unknown option '" + args[i] + "' for functions.");
+                else names.Add(args[i]);
+            }
+
+            var functions = FormulaLanguage.Functions.ToList();
+            if (names.Count > 0)
+            {
+                functions = functions.Where(f => names.Any(n => string.Equals(n, f.Name, StringComparison.OrdinalIgnoreCase)
+                    || f.Aliases.Any(a => string.Equals(n, a, StringComparison.OrdinalIgnoreCase)))).ToList();
+                if (functions.Count == 0) throw new UsageException("No function named " + string.Join(", ", names) + ". Run sr functions for the list.");
+            }
+
+            if (format == "json")
+            {
+                WriteFunctionsJson(output, functions, names.Count == 0);
+                return ExitOk;
+            }
+
+            foreach (IGrouping<string, FunctionInfo> category in functions.GroupBy(f => f.Category))
+            {
+                output.WriteLine("== " + category.Key);
+                foreach (FunctionInfo f in category)
+                {
+                    output.WriteLine();
+                    output.WriteLine(f.Name + (f.Aliases.Count > 0 ? " (also " + string.Join(", ", f.Aliases) + ")" : ""));
+                    foreach (string signature in f.Signatures) output.WriteLine("  " + signature);
+                    output.WriteLine("  " + f.Description);
+                    output.WriteLine("  Example: " + f.Example);
+                }
+                output.WriteLine();
+            }
+            if (names.Count == 0)
+            {
+                WriteItems(output, "Special fields", FormulaLanguage.SpecialFields);
+                WriteItems(output, "Operators, tightest binding first", FormulaLanguage.Operators);
+                WriteItems(output, "Syntax", FormulaLanguage.Syntax);
+            }
+            return ExitOk;
+        }
+
+        private static void WriteItems(TextWriter output, string title, IReadOnlyList<LanguageItem> items)
+        {
+            output.WriteLine("== " + title);
+            output.WriteLine();
+            foreach (LanguageItem item in items)
+            {
+                output.WriteLine(item.Name);
+                output.WriteLine("  " + item.Description);
+            }
+            output.WriteLine();
+        }
+
+        private static void WriteFunctionsJson(TextWriter output, IReadOnlyList<FunctionInfo> functions, bool everything)
+        {
+            var buffer = new MemoryStream();
+            var options = new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+            using (var json = new Utf8JsonWriter(buffer, options))
+            {
+                json.WriteStartObject();
+                json.WriteNumber("version", 1);
+                json.WriteStartArray("functions");
+                foreach (FunctionInfo f in functions)
+                {
+                    json.WriteStartObject();
+                    json.WriteString("name", f.Name);
+                    json.WriteStartArray("aliases");
+                    foreach (string a in f.Aliases) json.WriteStringValue(a);
+                    json.WriteEndArray();
+                    json.WriteString("category", f.Category);
+                    json.WriteStartArray("signatures");
+                    foreach (string sig in f.Signatures) json.WriteStringValue(sig);
+                    json.WriteEndArray();
+                    json.WriteString("description", f.Description);
+                    json.WriteString("example", f.Example);
+                    json.WriteEndObject();
+                }
+                json.WriteEndArray();
+                if (everything)
+                {
+                    WriteItemsJson(json, "specialFields", FormulaLanguage.SpecialFields);
+                    WriteItemsJson(json, "operators", FormulaLanguage.Operators);
+                    WriteItemsJson(json, "syntax", FormulaLanguage.Syntax);
+                }
+                json.WriteEndObject();
+            }
+            output.WriteLine(Encoding.UTF8.GetString(buffer.ToArray()));
+        }
+
+        private static void WriteItemsJson(Utf8JsonWriter json, string name, IReadOnlyList<LanguageItem> items)
+        {
+            json.WriteStartArray(name);
+            foreach (LanguageItem item in items)
+            {
+                json.WriteStartObject();
+                json.WriteString("name", item.Name);
+                json.WriteString("description", item.Description);
+                json.WriteEndObject();
+            }
+            json.WriteEndArray();
         }
 
         // ------------------------------------------------------------------ schema

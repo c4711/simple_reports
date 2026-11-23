@@ -1,0 +1,969 @@
+{
+ "description": "WP3: number pictures, ToText arguments, currency, date-time arithmetic, functions",
+ "source": "Crystal Reports runtime 13.0.4000 (SP 40) via the K8 harness (WP3 probes, 2026-11-23)",
+ "runs": [
+  "base"
+ ],
+ "cases": [
+  {
+   "id": "p01",
+   "type": "string",
+   "formula": "ToText(1234.26, \"0.0\")",
+   "expected": "1234,2"
+  },
+  {
+   "id": "p02",
+   "type": "string",
+   "formula": "ToText(123.26, \"0.0\")",
+   "expected": "123,2"
+  },
+  {
+   "id": "p03",
+   "type": "string",
+   "formula": "ToText(12.26, \"0.0\")",
+   "expected": "12,2"
+  },
+  {
+   "id": "p04",
+   "type": "string",
+   "formula": "ToText(1.26, \"0.0\")",
+   "expected": "1,2"
+  },
+  {
+   "id": "p05",
+   "type": "string",
+   "formula": "ToText(0.26, \"0.0\")",
+   "expected": "0,2"
+  },
+  {
+   "id": "p06",
+   "type": "string",
+   "formula": "ToText(1234.76, \"0.0\")",
+   "expected": "1234,7"
+  },
+  {
+   "id": "p07",
+   "type": "string",
+   "formula": "ToText(99.96, \"0.0\")",
+   "expected": "99,9"
+  },
+  {
+   "id": "p08",
+   "type": "string",
+   "formula": "ToText(9.96, \"0.0\")",
+   "expected": "9,9"
+  },
+  {
+   "id": "p09",
+   "type": "string",
+   "formula": "ToText(1.126, \"0.00\")",
+   "expected": "1,13"
+  },
+  {
+   "id": "p10",
+   "type": "string",
+   "formula": "ToText(12.126, \"0.00\")",
+   "expected": "12,13"
+  },
+  {
+   "id": "p11",
+   "type": "string",
+   "formula": "ToText(123.126, \"0.00\")",
+   "expected": "123,13"
+  },
+  {
+   "id": "p12",
+   "type": "string",
+   "formula": "ToText(1234.126, \"0.00\")",
+   "expected": "1234,13"
+  },
+  {
+   "id": "p13",
+   "type": "string",
+   "formula": "ToText(1234.567, \"#,##0.00\")",
+   "expected": "1.234,57"
+  },
+  {
+   "id": "p14",
+   "type": "string",
+   "formula": "ToText(1.126, \"#,##0.00\")",
+   "expected": "   1,13"
+  },
+  {
+   "id": "p15",
+   "type": "string",
+   "formula": "ToText(1.2345, \"0.000\")",
+   "expected": "1,230"
+  },
+  {
+   "id": "p16",
+   "type": "string",
+   "formula": "ToText(1234.5675, \"0.000\")",
+   "expected": "1234,570"
+  },
+  {
+   "id": "p17",
+   "type": "string",
+   "formula": "ToText(0.9, \"0\")",
+   "expected": "0"
+  },
+  {
+   "id": "p18",
+   "type": "string",
+   "formula": "ToText(1.9, \"0\")",
+   "expected": "1"
+  },
+  {
+   "id": "p19",
+   "type": "string",
+   "formula": "ToText(-1.9, \"0\")",
+   "expected": "-1"
+  },
+  {
+   "id": "p20",
+   "type": "string",
+   "formula": "ToText(0, \"#\")",
+   "expected": "0"
+  },
+  {
+   "id": "p21",
+   "type": "string",
+   "formula": "ToText(12, \"#\")",
+   "expected": "12"
+  },
+  {
+   "id": "p22",
+   "type": "string",
+   "formula": "ToText(1.26, \"00.0\")",
+   "expected": "01,2"
+  },
+  {
+   "id": "p23",
+   "type": "string",
+   "formula": "ToText(-1234.26, \"0.0\")",
+   "expected": "-1234,2"
+  },
+  {
+   "id": "p24",
+   "type": "string",
+   "formula": "ToText(-0.126, \"0.00\")",
+   "expected": "-0,13"
+  },
+  {
+   "id": "p25",
+   "type": "string",
+   "formula": "ToText(1234.5, \"0.00 EUR\")",
+   "expected": "#ERROR Fehlerhafte Zeichenfolge für Zahlenformat."
+  },
+  {
+   "id": "p26",
+   "type": "string",
+   "formula": "ToText(1234.5, \"(0)\")",
+   "expected": "#ERROR Fehlerhafte Zeichenfolge für Zahlenformat."
+  },
+  {
+   "id": "p27",
+   "type": "string",
+   "formula": "ToText(1234.5, \"0%\")",
+   "expected": "#ERROR Fehlerhafte Zeichenfolge für Zahlenformat."
+  },
+  {
+   "id": "p28",
+   "type": "string",
+   "formula": "ToText(1234.5, \"#,##0.00 €\")",
+   "expected": "#ERROR Fehlerhafte Zeichenfolge für Zahlenformat."
+  },
+  {
+   "id": "p29",
+   "type": "string",
+   "formula": "ToText(0.126, \"#.##\")",
+   "expected": "0,13"
+  },
+  {
+   "id": "p30",
+   "type": "string",
+   "formula": "ToText(1234.567, \"0.0#\")",
+   "expected": "1234,57"
+  },
+  {
+   "id": "p31",
+   "type": "string",
+   "formula": "ToText(1234.5, \"#,#\")",
+   "expected": "123.4"
+  },
+  {
+   "id": "p32",
+   "type": "string",
+   "formula": "ToText(12345678, \"#,##0\")",
+   "expected": "12345.678"
+  },
+  {
+   "id": "p33",
+   "type": "string",
+   "formula": "ToText(5, \"000\")",
+   "expected": "005"
+  },
+  {
+   "id": "p34",
+   "type": "string",
+   "formula": "ToText(1234.99, \"0.0\")",
+   "expected": "1234,9"
+  },
+  {
+   "id": "p35",
+   "type": "string",
+   "formula": "ToText(12.99, \"0.0\")",
+   "expected": "12,9"
+  },
+  {
+   "id": "p36",
+   "type": "string",
+   "formula": "ToText(0.99, \"0.0\")",
+   "expected": "0,9"
+  },
+  {
+   "id": "p37",
+   "type": "string",
+   "formula": "ToText(1.99, \"0.0\")",
+   "expected": "1,9"
+  },
+  {
+   "id": "p38",
+   "type": "string",
+   "formula": "ToText(99.99, \"0.0\")",
+   "expected": "99,9"
+  },
+  {
+   "id": "p39",
+   "type": "string",
+   "formula": "ToText(999.99, \"0.0\")",
+   "expected": "999,9"
+  },
+  {
+   "id": "p40",
+   "type": "string",
+   "formula": "ToText(1000.26, \"0.0\")",
+   "expected": "1000,2"
+  },
+  {
+   "id": "p41",
+   "type": "string",
+   "formula": "ToText(100.26, \"0.0\")",
+   "expected": "100,2"
+  },
+  {
+   "id": "p42",
+   "type": "string",
+   "formula": "ToText({T.n1} + 0.26, \"0.0\")",
+   "expected": "7,2"
+  },
+  {
+   "id": "p43",
+   "type": "string",
+   "formula": "ToText(1234.26, \"0.00\")",
+   "expected": "1234,26"
+  },
+  {
+   "id": "p44",
+   "type": "string",
+   "formula": "ToText(1234.266, \"0.00\")",
+   "expected": "1234,27"
+  },
+  {
+   "id": "p45",
+   "type": "string",
+   "formula": "ToText(12345.26, \"0.0\")",
+   "expected": "12345,2"
+  },
+  {
+   "id": "p46",
+   "type": "string",
+   "formula": "ToText(0.0026, \"0.000\")",
+   "expected": "0,000"
+  },
+  {
+   "id": "p47",
+   "type": "string",
+   "formula": "ToText(123.456, \"0.0000\")",
+   "expected": "123,4600"
+  },
+  {
+   "id": "p48",
+   "type": "string",
+   "formula": "ToText(1234.5, \"\")",
+   "expected": "#ERROR Fehlerhafte Zeichenfolge für Zahlenformat."
+  },
+  {
+   "id": "p49",
+   "type": "string",
+   "formula": "ToText(CCur(1234.5), \"0.0\")",
+   "expected": "1234,5 €"
+  },
+  {
+   "id": "p50",
+   "type": "string",
+   "formula": "ToText(1234.5, \"x\")",
+   "expected": "#ERROR Fehlerhafte Zeichenfolge für Zahlenformat."
+  },
+  {
+   "id": "p51",
+   "type": "string",
+   "formula": "ToText(1234.56789, \"0.00000\")",
+   "expected": "1234,57000"
+  },
+  {
+   "id": "p52",
+   "type": "string",
+   "formula": "ToText(9999.99, \"0.0\")",
+   "expected": "9999,9"
+  },
+  {
+   "id": "p53",
+   "type": "string",
+   "formula": "ToText(10.26, \"0.0\")",
+   "expected": "10,2"
+  },
+  {
+   "id": "p54",
+   "type": "string",
+   "formula": "ToText(10.96, \"0.0\")",
+   "expected": "10,9"
+  },
+  {
+   "id": "p55",
+   "type": "string",
+   "formula": "ToText(50.26, \"0.0\")",
+   "expected": "50,2"
+  },
+  {
+   "id": "p56",
+   "type": "string",
+   "formula": "ToText(500.26, \"0.0\")",
+   "expected": "500,2"
+  },
+  {
+   "id": "p57",
+   "type": "string",
+   "formula": "ToText(5000.26, \"0.0\")",
+   "expected": "5000,2"
+  },
+  {
+   "id": "p58",
+   "type": "string",
+   "formula": "ToText(0.026, \"0.00\")",
+   "expected": "0,03"
+  },
+  {
+   "id": "p59",
+   "type": "string",
+   "formula": "ToText(10.126, \"0.00\")",
+   "expected": "10,13"
+  },
+  {
+   "id": "p60",
+   "type": "string",
+   "formula": "ToText(100.126, \"0.00\")",
+   "expected": "100,13"
+  },
+  {
+   "id": "p61",
+   "type": "string",
+   "formula": "ToText(1000.126, \"0.00\")",
+   "expected": "1000,13"
+  },
+  {
+   "id": "p62",
+   "type": "string",
+   "formula": "ToText(1.0026, \"0.000\")",
+   "expected": "1,000"
+  },
+  {
+   "id": "p63",
+   "type": "string",
+   "formula": "ToText(10.0026, \"0.000\")",
+   "expected": "10,000"
+  },
+  {
+   "id": "p64",
+   "type": "string",
+   "formula": "ToText(100.0026, \"0.000\")",
+   "expected": "100,000"
+  },
+  {
+   "id": "p65",
+   "type": "string",
+   "formula": "ToText(1.26, \"#.#\")",
+   "expected": "1,2"
+  },
+  {
+   "id": "p66",
+   "type": "string",
+   "formula": "ToText(12.26, \"#,##0.0\")",
+   "expected": "  12,2"
+  },
+  {
+   "id": "p67",
+   "type": "string",
+   "formula": "ToText(1234.26, \"#,##0.0\")",
+   "expected": "1.234,2"
+  },
+  {
+   "id": "p68",
+   "type": "string",
+   "formula": "ToText(-12.26, \"0.0\")",
+   "expected": "-12,2"
+  },
+  {
+   "id": "p69",
+   "type": "string",
+   "formula": "ToText(1234.5, \"0.00\", 0)",
+   "expected": "1235,00"
+  },
+  {
+   "id": "p70",
+   "type": "string",
+   "formula": "ToText(0.5, \"0.0\")",
+   "expected": "0,5"
+  },
+  {
+   "id": "q01",
+   "type": "string",
+   "formula": "ToText(1.5, 11)",
+   "expected": "#ERROR Die Anzahl der Dezimalstellen ist zu groß oder keine ganze Zahl."
+  },
+  {
+   "id": "q02",
+   "type": "string",
+   "formula": "ToText(1.5, 12)",
+   "expected": "#ERROR Die Anzahl der Dezimalstellen ist zu groß oder keine ganze Zahl."
+  },
+  {
+   "id": "q03",
+   "type": "string",
+   "formula": "ToText(1.5, 13)",
+   "expected": "#ERROR Die Anzahl der Dezimalstellen ist zu groß oder keine ganze Zahl."
+  },
+  {
+   "id": "q04",
+   "type": "string",
+   "formula": "ToText(1.5, 14)",
+   "expected": "#ERROR Die Anzahl der Dezimalstellen ist zu groß oder keine ganze Zahl."
+  },
+  {
+   "id": "q05",
+   "type": "string",
+   "formula": "ToText(1234.5, -1)",
+   "expected": "#ERROR Die Anzahl der Dezimalstellen ist zu groß oder keine ganze Zahl."
+  },
+  {
+   "id": "q06",
+   "type": "string",
+   "formula": "ToText(1234.5, 2.5)",
+   "expected": "#ERROR Die Anzahl der Dezimalstellen ist zu groß oder keine ganze Zahl."
+  },
+  {
+   "id": "q07",
+   "type": "string",
+   "formula": "ToText(CCur(1234.5))",
+   "expected": "1.234,50 €"
+  },
+  {
+   "id": "q08",
+   "type": "string",
+   "formula": "ToText(CCur(1234.5), 0)",
+   "expected": "1.235 €"
+  },
+  {
+   "id": "q09",
+   "type": "string",
+   "formula": "CStr(CCur(1234.5))",
+   "expected": "1.234,50 €"
+  },
+  {
+   "id": "q10",
+   "type": "string",
+   "formula": "\"x\" & CCur(1234.5)",
+   "expected": "x1.234,50 €"
+  },
+  {
+   "id": "q11",
+   "type": "currency",
+   "formula": "CCur(1234.5) * 2",
+   "expected": "2.469,00 €"
+  },
+  {
+   "id": "q12",
+   "type": "currency",
+   "formula": "CCur(1234.5) * 1.5",
+   "expected": "1.851,75 €"
+  },
+  {
+   "id": "q13",
+   "type": "string",
+   "formula": "ToText(Round(CCur(2.675), 2), 6)",
+   "expected": "2,680000 €"
+  },
+  {
+   "id": "q14",
+   "type": "string",
+   "formula": "ToText(CCur(1) / 3, 6)",
+   "expected": "0,333333 €"
+  },
+  {
+   "id": "q15",
+   "type": "string",
+   "formula": "ToText({T.d2} + 0.5)",
+   "expected": "02.03.2026  01:05:09"
+  },
+  {
+   "id": "q16",
+   "type": "string",
+   "formula": "ToText({T.d2} - 1)",
+   "expected": "28.02.2026  13:05:09"
+  },
+  {
+   "id": "q17",
+   "type": "string",
+   "formula": "ToText({T.d2} - Date(2026, 1, 31), 6)",
+   "expected": "29,545243"
+  },
+  {
+   "id": "q18",
+   "type": "string",
+   "formula": "ToText(Date(2026, 3, 1) - {T.d2}, 6)",
+   "expected": "-0,545243"
+  },
+  {
+   "id": "q19",
+   "type": "string",
+   "formula": "ToText(DateTime(2026, 3, 1, 13, 5, 9) + 1.25)",
+   "expected": "02.03.2026  19:05:09"
+  },
+  {
+   "id": "q20",
+   "type": "string",
+   "formula": "ToText(Round(1250, -2), 0)",
+   "expected": "1.300"
+  },
+  {
+   "id": "q21",
+   "type": "string",
+   "formula": "ToText(Round(-1250, -2), 0)",
+   "expected": "-1.300"
+  },
+  {
+   "id": "q22",
+   "type": "string",
+   "formula": "ToText(Truncate(1299, -2), 0)",
+   "expected": "1.200"
+  },
+  {
+   "id": "q23",
+   "type": "boolean",
+   "formula": "if false then true",
+   "expected": "Falsch"
+  },
+  {
+   "id": "q24",
+   "type": "datetime",
+   "formula": "if false then {T.d2}",
+   "expected": ""
+  },
+  {
+   "id": "q25",
+   "type": "number",
+   "formula": "Previous({T.n1})",
+   "expected": ""
+  },
+  {
+   "id": "q26",
+   "type": "string",
+   "formula": "\"[\" + Previous({T.s2}) + \"]\"",
+   "expected": ""
+  },
+  {
+   "id": "q27",
+   "type": "boolean",
+   "formula": "PreviousIsNull({T.n1})",
+   "expected": "Wahr"
+  },
+  {
+   "id": "q28",
+   "type": "boolean",
+   "formula": "NextIsNull({T.s2})",
+   "expected": "Wahr"
+  },
+  {
+   "id": "q29",
+   "type": "number",
+   "formula": "Next({T.n1})",
+   "expected": ""
+  },
+  {
+   "id": "q30",
+   "type": "string",
+   "formula": "ToText(Previous({T.d1}))",
+   "expected": ""
+  },
+  {
+   "id": "q31",
+   "type": "boolean",
+   "formula": "5 in [1 to 3, 4 to 6]",
+   "expected": "Wahr"
+  },
+  {
+   "id": "q32",
+   "type": "boolean",
+   "formula": "1 in 1 _to 10",
+   "expected": "Falsch"
+  },
+  {
+   "id": "q33",
+   "type": "boolean",
+   "formula": "1 in 1 _to_ 10",
+   "expected": "Falsch"
+  },
+  {
+   "id": "q34",
+   "type": "string",
+   "formula": "Select 2 Case 1, 2: \"a\" Default: \"b\"",
+   "expected": "a"
+  },
+  {
+   "id": "q35",
+   "type": "string",
+   "formula": "Select \"B\" Case \"a\" to \"c\": \"x\" Default: \"y\"",
+   "expected": "x"
+  },
+  {
+   "id": "q36",
+   "type": "string",
+   "formula": "\"[\" + (Select 5 Case 1: \"a\") + \"]\"",
+   "expected": "[]"
+  },
+  {
+   "id": "q37",
+   "type": "string",
+   "formula": "UpperCase(\"straße\")",
+   "expected": "STRAßE"
+  },
+  {
+   "id": "q38",
+   "type": "string",
+   "formula": "LowerCase(\"ÄB\")",
+   "expected": "äb"
+  },
+  {
+   "id": "q39",
+   "type": "string",
+   "formula": "\"[\" + ReplicateString(\"ab\", 0) + \"]\"",
+   "expected": "[]"
+  },
+  {
+   "id": "q40",
+   "type": "string",
+   "formula": "\"[\" + Space(0) + \"]\"",
+   "expected": "[]"
+  },
+  {
+   "id": "q41",
+   "type": "string",
+   "formula": "\"[\" + Left(\"Hallo\", -1) + \"]\"",
+   "expected": "#ERROR Die Länge der Zeichenfolge ist kleiner als 0 oder keine ganze Zahl."
+  },
+  {
+   "id": "q42",
+   "type": "string",
+   "formula": "\"[\" + Mid(\"Hallo\", 2.7, 2) + \"]\"",
+   "expected": "#ERROR Die Anfangsposition ist kleiner als 1 oder keine ganze Zahl."
+  },
+  {
+   "id": "q43",
+   "type": "string",
+   "formula": "\"[\" + Left(\"Hallo\", 2.6) + \"]\"",
+   "expected": "#ERROR Die Länge der Zeichenfolge ist kleiner als 0 oder keine ganze Zahl."
+  },
+  {
+   "id": "q44",
+   "type": "number",
+   "formula": "ToNumber(true)",
+   "expected": "1,00"
+  },
+  {
+   "id": "q45",
+   "type": "number",
+   "formula": "CDbl(\" 1,5 \")",
+   "expected": "1,50"
+  },
+  {
+   "id": "q46",
+   "type": "number",
+   "formula": "ToNumber(\"\")",
+   "expected": "#ERROR Zeichenfolge ist nicht numerisch."
+  },
+  {
+   "id": "q47",
+   "type": "number",
+   "formula": "Val(\"-1.5\")",
+   "expected": "-1,50"
+  },
+  {
+   "id": "q48",
+   "type": "number",
+   "formula": "Val(\"1 2\")",
+   "expected": "12,00"
+  },
+  {
+   "id": "q49",
+   "type": "boolean",
+   "formula": "IsDate(\"31.1.2026\")",
+   "expected": "Wahr"
+  },
+  {
+   "id": "q50",
+   "type": "boolean",
+   "formula": "IsDate(\"2026-1-31\")",
+   "expected": "Wahr"
+  },
+  {
+   "id": "q51",
+   "type": "boolean",
+   "formula": "IsDate(\"31.01.2026 13:05\")",
+   "expected": "Wahr"
+  },
+  {
+   "id": "q52",
+   "type": "boolean",
+   "formula": "IsDate(\"Jan 31, 2026\")",
+   "expected": "Wahr"
+  },
+  {
+   "id": "q53",
+   "type": "boolean",
+   "formula": "IsDate(\" 31.01.2026\")",
+   "expected": "Wahr"
+  },
+  {
+   "id": "q54",
+   "type": "string",
+   "formula": "ToText(Date(\"31.01.2026\"))",
+   "expected": "31.01.2026"
+  },
+  {
+   "id": "q55",
+   "type": "string",
+   "formula": "ToText(Truncate(1234.5678, -2), 0)",
+   "expected": "1.200"
+  },
+  {
+   "id": "q56",
+   "type": "string",
+   "formula": "ToText(Remainder(7, 2.5), 2)",
+   "expected": "2,00"
+  },
+  {
+   "id": "q57",
+   "type": "string",
+   "formula": "ToText(7 % 2, 2)",
+   "expected": "350,00"
+  },
+  {
+   "id": "q58",
+   "type": "string",
+   "formula": "ToText(Round(2.5, 20), 2)",
+   "expected": "#ERROR Die Anzahl der Dezimalstellen ist zu groß oder keine ganze Zahl."
+  },
+  {
+   "id": "q59",
+   "type": "string",
+   "formula": "ToText(\"abc\")",
+   "expected": "abc"
+  },
+  {
+   "id": "q60",
+   "type": "string",
+   "formula": "ToText(Date(2026, 3, 1), \"yyyy-MM-dd\")",
+   "expected": "2026-03-01"
+  },
+  {
+   "id": "q61",
+   "type": "string",
+   "formula": "ToText({T.d2}, \"HH:mm\")",
+   "expected": "13:05"
+  },
+  {
+   "id": "q62",
+   "type": "string",
+   "formula": "ToText({T.d2}, \"H:mm\")",
+   "expected": "13:05"
+  },
+  {
+   "id": "q63",
+   "type": "string",
+   "formula": "ToText({T.d2}, \"h:mm\")",
+   "expected": " 1:05"
+  },
+  {
+   "id": "q64",
+   "type": "string",
+   "formula": "ToText(Date(2026, 3, 1), \"M/d/yyyy\")",
+   "expected": "3/ 1/2026"
+  },
+  {
+   "id": "q65",
+   "type": "string",
+   "formula": "ToText(Date(2026, 3, 1), \"MMMM\")",
+   "expected": "März"
+  },
+  {
+   "id": "q66",
+   "type": "string",
+   "formula": "ToText(Date(2026, 3, 1), \"d\")",
+   "expected": " 1"
+  },
+  {
+   "id": "q67",
+   "type": "string",
+   "formula": "ToText(Date(2026, 3, 1), \"dd\")",
+   "expected": "01"
+  },
+  {
+   "id": "q68",
+   "type": "number",
+   "formula": "Count({T.nn})",
+   "expected": "0,00"
+  },
+  {
+   "id": "q69",
+   "type": "number",
+   "formula": "Sum({T.nn})",
+   "expected": ""
+  },
+  {
+   "id": "q70",
+   "type": "number",
+   "formula": "Average({T.nn})",
+   "expected": ""
+  },
+  {
+   "id": "q71",
+   "type": "string",
+   "formula": "Maximum({T.s2})",
+   "expected": "abc"
+  },
+  {
+   "id": "q72",
+   "type": "number",
+   "formula": "RecordNumber",
+   "expected": "1,00"
+  },
+  {
+   "id": "q73",
+   "type": "boolean",
+   "formula": "OnFirstRecord",
+   "expected": "Wahr"
+  },
+  {
+   "id": "q74",
+   "type": "boolean",
+   "formula": "OnLastRecord",
+   "expected": "Wahr"
+  },
+  {
+   "id": "q75",
+   "type": "boolean",
+   "formula": "Today = CurrentDate",
+   "expected": "Wahr"
+  },
+  {
+   "id": "q76",
+   "type": "string",
+   "formula": "if true then 1 else \"a\"",
+   "expected": "#ERROR Hier ist eine Zahl erforderlich."
+  },
+  {
+   "id": "q77",
+   "type": "number",
+   "formula": "if true then 1 else CCur(2)",
+   "expected": "1,00 €"
+  },
+  {
+   "id": "q78",
+   "type": "string",
+   "formula": "ToText(if true then 1 else CCur(2))",
+   "expected": "1,00 €"
+  },
+  {
+   "id": "q79",
+   "type": "string",
+   "formula": "ToText(Date(2026, 3, 1), \"dd.MM.yyyy 'x'\")",
+   "expected": "01.03.2026 x"
+  },
+  {
+   "id": "q80",
+   "type": "string",
+   "formula": "ToText({T.d2}, \"dd.MM.yyyy hh:mm:ss tt\")",
+   "expected": "01.03.2026 01:05:09 "
+  },
+  {
+   "id": "q81",
+   "type": "string",
+   "formula": "ToText(Date(2026, 3, 1), \"Datum dd.MM.yyyy\")",
+   "expected": "Datum 01.03.2026"
+  },
+  {
+   "id": "q82",
+   "type": "string",
+   "formula": "ToText(1234.5, 2, \",\", \".\")",
+   "expected": "1,234.50"
+  },
+  {
+   "id": "q83",
+   "type": "string",
+   "formula": "ToText(1234.5, 2, \"'\")",
+   "expected": "1'234,50"
+  },
+  {
+   "id": "q84",
+   "type": "string",
+   "formula": "ToText(-1234.5, 2, \"\")",
+   "expected": "-1234,50"
+  },
+  {
+   "id": "q85",
+   "type": "string",
+   "formula": "ToText({T.d2}, \"d.M.yyyy H:m:s\")",
+   "expected": " 1.3.2026 13: 5: 9"
+  },
+  {
+   "id": "q86",
+   "type": "string",
+   "formula": "ToText(DateTime(2026, 3, 1, 1, 5, 9), \"h:mm tt\")",
+   "expected": " 1:05 "
+  },
+  {
+   "id": "q87",
+   "type": "string",
+   "formula": "ToText(Date(2026, 3, 1), \"yy\")",
+   "expected": "26"
+  },
+  {
+   "id": "q88",
+   "type": "string",
+   "formula": "ToText(true, \"\")",
+   "expected": "#ERROR Für diese Funktion wurden zu viele Argumente angegeben."
+  },
+  {
+   "id": "q89",
+   "type": "string",
+   "formula": "ToText(12, 0, \".\")",
+   "expected": "12"
+  },
+  {
+   "id": "q90",
+   "type": "string",
+   "formula": "ToText(12345, 0)",
+   "expected": "12.345"
+  }
+ ]
+}

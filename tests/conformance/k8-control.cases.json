@@ -1,0 +1,265 @@
+{
+ "description": "K8: control flow, operators, ranges",
+ "source": "Crystal Reports runtime 13.0.4000 (SP 40) via the K8 harness, spikes/K8_semantics (check K8, 2026-11-18)",
+ "runs": [
+  "base",
+  "ci0",
+  "nd1",
+  "ond1",
+  "enus"
+ ],
+ "cases": [
+  {
+   "id": "i01",
+   "type": "string",
+   "formula": "if 5 in 1 to 10 then \"y\" else \"n\"",
+   "expected": "y",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i02",
+   "type": "boolean",
+   "formula": "10 in 1 to 10",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i03",
+   "type": "boolean",
+   "formula": "10 in 1 to_ 10",
+   "expected": {
+    "base": "Falsch",
+    "enus": "False"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i04",
+   "type": "boolean",
+   "formula": "5 in [1, 5, 7]",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i05",
+   "type": "string",
+   "formula": "Select 3 Case 1: \"a\" Case 2 to 4: \"b\" Default: \"c\"",
+   "expected": "b",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i06",
+   "type": "string",
+   "formula": "IIf(1 > 2, \"a\", \"b\")",
+   "expected": "b",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i07",
+   "type": "number",
+   "formula": "if false then 1",
+   "expected": {
+    "base": "0,00",
+    "enus": "0.00"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i08",
+   "type": "string",
+   "formula": "\"[\" + (if false then \"a\") + \"]\"",
+   "expected": "[]",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i09",
+   "type": "boolean",
+   "formula": "not (1 = 2)",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i10",
+   "type": "boolean",
+   "formula": "true and false or true",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i11",
+   "type": "boolean",
+   "formula": "1 = 1.0",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i12",
+   "type": "number",
+   "formula": "if {T.b1} then 1 else 2",
+   "expected": {
+    "base": "1,00",
+    "enus": "1.00"
+   }
+  },
+  {
+   "id": "i13",
+   "type": "string",
+   "formula": "ToText(if {T.n1} > 5 then {T.n1} else {T.n2}, 2)",
+   "expected": {
+    "base": "7,00",
+    "enus": "7.00"
+   }
+  },
+  {
+   "id": "i14",
+   "type": "number",
+   "formula": "1 + 2 * 3 ^ 2",
+   "expected": {
+    "base": "19,00",
+    "enus": "19.00"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i15",
+   "type": "number",
+   "formula": "-2 ^ 2",
+   "expected": {
+    "base": "-4,00",
+    "enus": "-4.00"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i16",
+   "type": "number",
+   "formula": "1; 2; 3",
+   "expected": {
+    "base": "3,00",
+    "enus": "3.00"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i18",
+   "type": "number",
+   "formula": "Abs({T.n3})",
+   "expected": {
+    "base": "2,50",
+    "enus": "2.50"
+   }
+  },
+  {
+   "id": "i19",
+   "type": "boolean",
+   "formula": "{T.n1} in [7, 8]",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   }
+  },
+  {
+   "id": "i20",
+   "type": "boolean",
+   "formula": "2.5 in 1 to 2.5",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i21",
+   "type": "boolean",
+   "formula": "false and (1 / 0 = 1)",
+   "expected": {
+    "base": "Falsch",
+    "enus": "False"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i22",
+   "type": "boolean",
+   "formula": "true or (1 / 0 = 1)",
+   "expected": {
+    "base": "Wahr",
+    "enus": "True"
+   },
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i23",
+   "type": "string",
+   "formula": "if {T.n1} = 7 then \"a\" else if {T.n1} = 8 then \"b\" else \"c\"",
+   "expected": "a"
+  },
+  {
+   "id": "i24",
+   "type": "date",
+   "formula": "if false then Date(2026, 1, 1)",
+   "expected": "",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  },
+  {
+   "id": "i25",
+   "type": "string",
+   "formula": "\"[\" + ToText(if false then Date(2026, 1, 1)) + \"]\"",
+   "expected": "[]",
+   "skip": {
+    "enus": "constant formula: Crystal evaluates it when the report is saved, in the template locale (K8 lesson 3)"
+   }
+  }
+ ]
+}
