@@ -359,7 +359,8 @@ namespace SimpleReports.Core.Tests
             var processor = new ReportProcessor(new ProcessorOptions(new[] { TestPaths.Fonts }));
             ValidationResult result = processor.Validate(AllFeatures, German);
             Assert.True(result.IsValid, string.Join("\n", result.Diagnostics));
-            Assert.Contains(result.Diagnostics, d => d.Code == "SR1901" && d.Severity == DiagnosticSeverity.Warning && d.Message.Contains("Subreport"));
+            Assert.Contains(result.Diagnostics, d => d.Code == "SR1901" && d.Severity == DiagnosticSeverity.Warning && d.Message.Contains("Box"));
+            Assert.DoesNotContain(result.Diagnostics, d => d.Code == "SR1901" && d.Message.Contains("Subreport"));   // WP7 renders subreports
 
             // Rendering turns the same gaps into errors: nothing is silently dropped.
             RenderResult render = processor.Render(result.Definition!, new RenderRequest(German, new DateTime(2026, 11, 21)),

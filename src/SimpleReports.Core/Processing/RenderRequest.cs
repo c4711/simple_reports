@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using SimpleReports.Data;
 using SimpleReports.Diagnostics;
 using SimpleReports.PageModel;
 
@@ -30,8 +31,14 @@ namespace SimpleReports.Processing
         /// <summary>Runtime record selection (H4): null = the report's own, "" = none.</summary>
         public string? RecordSelection { get; set; }
 
-        /// <summary>Table name → replacement (H6).</summary>
+        /// <summary>Table name → replacement (H6); applies to the main report and every subreport.</summary>
         public IDictionary<string, string> TableReplacements { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Data providers for subreports by subreport name (case-insensitive), e.g. host rows from <c>SetSubreportData</c>
+        /// (spec §5.1). A subreport without an entry reads through the render's provider.
+        /// </summary>
+        public IDictionary<string, IDataProvider> SubreportProviders { get; } = new Dictionary<string, IDataProvider>(StringComparer.OrdinalIgnoreCase);
     }
 
     public sealed class RenderResult

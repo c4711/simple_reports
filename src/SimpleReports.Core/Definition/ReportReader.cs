@@ -200,6 +200,7 @@ namespace SimpleReports.Definition
             private readonly RawText _raw;
             private readonly Dictionary<string, TextStyle> _styles = new Dictionary<string, TextStyle>(StringComparer.Ordinal);
             private readonly HashSet<string> _subreportNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            private int _subreportDepth;
             private readonly HashSet<XElement> _entered = new HashSet<XElement>();
 
             public Reader(string? file, string text, DiagnosticBag diagnostics, ISet<string>? accessLog)
@@ -720,9 +721,15 @@ namespace SimpleReports.Definition
                 SubreportFetch fetch = Str(e, "fetch") == "perInstance" ? SubreportFetch.PerInstance : SubreportFetch.Shared;
                 if (name.Length > 0 && !_subreportNames.Add(name)) Error(e, DiagnosticCodes.DuplicateName, "Duplicate subreport name '" + name + "'.");
 
+                // As in Crystal, a subreport cannot contain another subreport.
+                if (_subreportDepth > 0)
+                    Error(e, DiagnosticCodes.NestedSubreport, "Subreport '" + name + "' is inside another subreport. Crystal allows one level of subreports; move it into the main report.");
+
                 // The subreport's sections lie inside its box: its page is the box width with no margins.
                 var subPage = new PageSetup(w, page.Height, page.Landscape, 0, 0, 0, 0);
+                _subreportDepth++;
                 ReportDefinition body = ReadBody(e, name, culture, subPage, options, isSubreport: true);
+                _subreportDepth--;
 
                 var links = new List<SubreportLink>();
                 foreach (XElement link in e.Elements(Ns + "SubreportLink"))

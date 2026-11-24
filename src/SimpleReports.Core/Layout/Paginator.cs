@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using SimpleReports.Data;
 using SimpleReports.Definition;
 using SimpleReports.Diagnostics;
@@ -18,19 +19,26 @@ namespace SimpleReports.Layout
     /// text wraps at word boundaries; growing elements grow their section; conditional suppress,
     /// suppress if blank / duplicated, new page before/after, keep group together, repeated group
     /// headers, print at bottom of page, page number reset, page-count placeholders.
+    /// WP7: each section is evaluated on its own row set (the main report's or a subreport instance's); the section
+    /// properties come resolved from the band processor unless they depend on the page; subreports are laid out in
+    /// place inside their box and grow their section (splitting across pages comes with WP8); conditional color, bold
+    /// and italic of text and color of lines.
     /// </summary>
     internal sealed class Paginator
     {
         private const double Epsilon = 0.001;
+        private static readonly Regex ColorPattern = new Regex(@"\A#[0-9A-Fa-f]{6}\z", RegexOptions.CultureInvariant);
 
         private readonly ReportDefinition _definition;
         private readonly ReportRun _run;
+        private readonly Records _main;
         private readonly FontResolver _fonts;
         private readonly DiagnosticBag _diagnostics;
 
         private readonly List<FontEntry> _fontEntries = new List<FontEntry>();
         private readonly Dictionary<string, FontEntry> _fontByPath = new Dictionary<string, FontEntry>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<TextStyle, FontFace?> _faceByStyle = new Dictionary<TextStyle, FontFace?>();
+        private readonly Dictionary<(TextStyle, string, bool, bool), TextStyle> _derivedStyles = new Dictionary<(TextStyle, string, bool, bool), TextStyle>();
         private readonly Dictionary<ReportElement, string> _lastValue = new Dictionary<ReportElement, string>();
 
         private readonly List<PageBuilder> _pages = new List<PageBuilder>();
@@ -57,6 +65,7 @@ namespace SimpleReports.Layout
         {
             _definition = definition;
             _run = run;
+            _main = run.Main;
             _fonts = fonts;
             _diagnostics = diagnostics;
         }
@@ -93,33 +102,30 @@ namespace SimpleReports.Layout
                         NewPage(instance.Row, index);
                 }
 
-                if (section.Suppress) continue;
+                EvalContext context = Context(instance);
+                if (Flag(instance, SectionFlag.Suppress, context)) continue;
 
-                EvalContext context = Context(instance.Row);
-                if (_run.IsTrue(section.Options.Conditionals.Get("suppress"), context)) continue;
-
-                PreparedSection prepared = Prepare(section, instance.Row);
-                if (section.Options.SuppressBlank && prepared.IsBlank) continue;
+                PreparedSection prepared = Prepare(instance);
+                if (Flag(instance, SectionFlag.SuppressBlank, context) && prepared.IsBlank) continue;
 
                 if (_breakPending && section.Kind != SectionKind.ReportHeader)
                 {
                     NewPage(instance.Row, index);
-                    context = Context(instance.Row);
-                    prepared = Prepare(section, instance.Row);
+                    context = Context(instance);
+                    prepared = Prepare(instance);
                 }
 
                 if (_pageHeaderPending && section.Kind != SectionKind.ReportHeader) PlacePageHeader(instance.Row);
 
-                bool newPageBefore = section.Options.NewPageBefore || _run.IsTrue(section.Options.Conditionals.Get("newPageBefore"), context);
-                if (newPageBefore && PageHasBody)
+                if (Flag(instance, SectionFlag.NewPageBefore, context) && PageHasBody)
                 {
                     NewPage(instance.Row, index);
-                    prepared = Prepare(section, instance.Row);
+                    prepared = Prepare(instance);
                 }
 
-                if (section.Options.PrintAtBottomOfPage)
+                if (Flag(instance, SectionFlag.PrintAtBottomOfPage, context))
                 {
-                    index = PlaceAtBottom(index) ;
+                    index = PlaceAtBottom(index);
                     continue;
                 }
 
@@ -127,10 +133,10 @@ namespace SimpleReports.Layout
                 if (_cursor + prepared.Height > FooterTop + Epsilon && PageHasBody)
                 {
                     double c = FooterTop - _cursor;
-                    if (section.Options.KeepTogether)
+                    if (Flag(instance, SectionFlag.KeepTogether, context))
                     {
                         NewPage(instance.Row, index);
-                        prepared = Prepare(section, instance.Row);
+                        prepared = Prepare(instance);
                     }
                     else if (prepared.ContentBottom <= c + Epsilon)
                     {
@@ -150,7 +156,7 @@ namespace SimpleReports.Layout
                         Func<double, double, bool> stays = (top, bottom) => !straddles && bottom <= c + Epsilon;
                         Place(prepared, _cursor, stays);
                         NewPage(instance.Row, index);
-                        prepared = Prepare(section, instance.Row);   // page-dependent values and duplicates restart on the new page
+                        prepared = Prepare(instance);   // page-dependent values and duplicates restart on the new page
                         Place(prepared, _cursor - shift, (top, bottom) => !stays(top, bottom));
                         _cursor += prepared.Height - shift;
                         split = true;
@@ -164,7 +170,7 @@ namespace SimpleReports.Layout
                 }
                 if (cut && section.Kind == SectionKind.GroupHeader) _headerCut.Add(instance.Level);
                 if (instance.Row >= 0) _lastRow = instance.Row;
-                AfterPlaced(section, context);
+                AfterPlaced(instance, context);
             }
 
             if (_page == null) StartPage();
@@ -178,12 +184,14 @@ namespace SimpleReports.Layout
             return new PageModelDocument(_definition.Name, _fontEntries.ToArray(), pages);
         }
 
-        private void AfterPlaced(SectionDefinition section, EvalContext context)
+        /// <summary>A section property: as the band processor resolved it, or evaluated now when it depends on the page.</summary>
+        private bool Flag(SectionInstance instance, SectionFlag flag, EvalContext? context = null) =>
+            instance.Resolved(flag) ?? instance.Records.Flag(instance.Section, flag, context ?? Context(instance));
+
+        private void AfterPlaced(SectionInstance instance, EvalContext context)
         {
-            if (section.Options.NewPageAfter || _run.IsTrue(section.Options.Conditionals.Get("newPageAfter"), context))
-                _breakPending = true;
-            if (section.Options.ResetPageNumberAfter || _run.IsTrue(section.Options.Conditionals.Get("resetPageNumberAfter"), context))
-                _resetPending = true;
+            if (Flag(instance, SectionFlag.NewPageAfter, context)) _breakPending = true;
+            if (Flag(instance, SectionFlag.ResetPageNumberAfter, context)) _resetPending = true;
         }
 
         /// <summary>
@@ -197,13 +205,12 @@ namespace SimpleReports.Layout
             for (; index < _instances.Count; index++)
             {
                 SectionInstance instance = _instances[index];
-                if (!instance.Section.Options.PrintAtBottomOfPage) break;
+                EvalContext context = Context(instance);
+                if (!Flag(instance, SectionFlag.PrintAtBottomOfPage, context)) break;
                 if (index > first) TrackGroups(instance, index);
-                if (instance.Section.Suppress) continue;
-                EvalContext context = Context(instance.Row);
-                if (_run.IsTrue(instance.Section.Options.Conditionals.Get("suppress"), context)) continue;
-                PreparedSection prepared = Prepare(instance.Section, instance.Row);
-                if (instance.Section.Options.SuppressBlank && prepared.IsBlank) continue;
+                if (Flag(instance, SectionFlag.Suppress, context)) continue;
+                PreparedSection prepared = Prepare(instance);
+                if (Flag(instance, SectionFlag.SuppressBlank, context) && prepared.IsBlank) continue;
                 run.Add((instance, prepared, context));
             }
 
@@ -215,7 +222,7 @@ namespace SimpleReports.Layout
                 Place(r.Prepared, y);
                 y += r.Prepared.Height;
                 if (r.Instance.Row >= 0) _lastRow = r.Instance.Row;
-                AfterPlaced(r.Instance.Section, r.Context);
+                AfterPlaced(r.Instance, r.Context);
             }
             _cursor = Math.Max(_cursor, y);
             if (run.Count > 0) _breakPending = true;
@@ -234,10 +241,10 @@ namespace SimpleReports.Layout
             for (int i = first; i <= last && i < _instances.Count; i++)
             {
                 SectionInstance instance = _instances[i];
-                if (instance.Section.Suppress) continue;
-                if (_run.IsTrue(instance.Section.Options.Conditionals.Get("suppress"), Context(instance.Row))) continue;
-                PreparedSection prepared = Prepare(instance.Section, instance.Row);
-                if (instance.Section.Options.SuppressBlank && prepared.IsBlank) continue;
+                EvalContext context = Context(instance);
+                if (Flag(instance, SectionFlag.Suppress, context)) continue;
+                PreparedSection prepared = Prepare(instance);
+                if (Flag(instance, SectionFlag.SuppressBlank, context) && prepared.IsBlank) continue;
                 prepared.Commit(_lastValue);
                 height += prepared.Height;
             }
@@ -277,11 +284,11 @@ namespace SimpleReports.Layout
                 {
                     SectionInstance h = _instances[i];
                     if (h.Section.Kind != SectionKind.GroupHeader || h.Level != level || (i > first && h.FirstOfGroup)) break;
-                    if (!h.Section.Options.RepeatOnNewPage || h.Section.Suppress) continue;
-                    EvalContext context = Context(h.Row);
-                    if (_run.IsTrue(h.Section.Options.Conditionals.Get("suppress"), context)) continue;
-                    PreparedSection prepared = Prepare(h.Section, h.Row);
-                    if (h.Section.Options.SuppressBlank && prepared.IsBlank) continue;
+                    if (!h.Section.Options.RepeatOnNewPage) continue;
+                    EvalContext context = Context(h);
+                    if (Flag(h, SectionFlag.Suppress, context)) continue;
+                    PreparedSection prepared = Prepare(h);
+                    if (Flag(h, SectionFlag.SuppressBlank, context) && prepared.IsBlank) continue;
                     Place(prepared, _cursor);
                     _cursor += prepared.Height;
                 }
@@ -314,8 +321,8 @@ namespace SimpleReports.Layout
             _pageHeaderPending = false;
             foreach (SectionDefinition s in Sections(SectionKind.PageHeader))
             {
-                if (_run.IsTrue(s.Options.Conditionals.Get("suppress"), Context(row))) continue;
-                PreparedSection prepared = Prepare(s, row);
+                if (_main.IsTrue(s.Options.Conditionals.Get("suppress"), Context(_main, row))) continue;
+                PreparedSection prepared = Prepare(s, _main, row);
                 Place(prepared, _cursor);
                 _cursor += s.Height;
             }
@@ -328,48 +335,54 @@ namespace SimpleReports.Layout
             double y = FooterTop;
             foreach (SectionDefinition s in Sections(SectionKind.PageFooter))
             {
-                if (_run.IsTrue(s.Options.Conditionals.Get("suppress"), Context(_lastRow))) continue;
-                Place(Prepare(s, _lastRow), y);
+                if (_main.IsTrue(s.Options.Conditionals.Get("suppress"), Context(_main, _lastRow))) continue;
+                Place(Prepare(s, _main, _lastRow), y);
                 y += s.Height;
             }
             _page = null;
         }
 
-        private EvalContext Context(int row) => _run.Context(row, _page?.LogicalNumber ?? 1, 0);
+        private EvalContext Context(SectionInstance instance) => Context(instance.Records, instance.Row);
+
+        private EvalContext Context(Records records, int row) => records.Context(row, _page?.LogicalNumber ?? 1, 0);
 
         // ------------------------------------------------------------------ sections and elements
 
-        private PreparedSection Prepare(SectionDefinition section, int row)
+        private PreparedSection Prepare(SectionInstance instance) => Prepare(instance.Section, instance.Records, instance.Row);
+
+        private PreparedSection Prepare(SectionDefinition section, Records records, int row)
         {
             var prepared = new PreparedSection(section);
-            EvalContext context = Context(row);
+            EvalContext context = Context(records, row);
+            CompiledReport report = records.Report;
             double growth = 0;
             foreach (ReportElement element in section.Elements)
             {
-                if (element.Options.Suppress || _run.IsTrue(element.Options.Conditionals.Get("suppress"), context)) continue;
-                string source = "section:" + section.Name + "/elem:" + (element.Name ?? ElementName(element));
+                if (element.Options.Suppress || records.IsTrue(element.Options.Conditionals.Get("suppress"), context)) continue;
+                string source = Source(records, section, element);
                 switch (element)
                 {
                     case TextElement text:
-                        growth = Math.Max(growth, PrepareText(prepared, text, text.Text, source));
+                        growth = Math.Max(growth, PrepareText(prepared, text, Style(text, records, context), text.Text, source));
                         break;
 
                     case FieldElement field:
                         {
-                            CompiledField compiled = _run.Fields[field];
+                            CompiledField compiled = report.Fields[field];
+                            TextStyle style = Style(field, records, context);
                             if (compiled.UsesTotalPageCount)
                             {
                                 // Page-count phase (architecture §8.4): filled in once the total is known.
-                                prepared.Placeholders.Add(new Placeholder(field, row, source));
+                                prepared.Placeholders.Add(new Placeholder(field, style, records, row, source));
                                 prepared.HasContent = true;
                                 break;
                             }
-                            if (!_run.TryEvaluate(compiled.Evaluator, context, out Value value))
+                            if (!report.TryEvaluate(compiled.Evaluator, context, out Value value))
                             {
                                 _failed = true;
                                 break;
                             }
-                            string text = value.IsNull && field.NullText != null ? field.NullText : _run.Semantics.Formatter.Format(value, field.Format);
+                            string text = value.IsNull && field.NullText != null ? field.NullText : report.Semantics.Formatter.Format(value, field.Format);
                             // S3: Crystal applies "suppress if duplicated" in the details; in group footers it printed every value.
                             if (field.Options.SuppressIfDuplicated && section.Kind == SectionKind.Details)
                             {
@@ -379,19 +392,62 @@ namespace SimpleReports.Layout
                             }
                             // S3: a left-aligned or centred number keeps the place of its minus sign free (dx = width of "-",
                             // half of it when centred, in all S3 reports).
-                            bool reserveSign = value.IsNumeric && field.Style.Align != TextAlign.Right && !text.StartsWith("-", StringComparison.Ordinal);
-                            growth = Math.Max(growth, PrepareText(prepared, field, text, source, reserveSign));
+                            bool reserveSign = value.IsNumeric && style.Align != TextAlign.Right && !text.StartsWith("-", StringComparison.Ordinal);
+                            growth = Math.Max(growth, PrepareText(prepared, field, style, text, source, reserveSign));
                             break;
                         }
 
                     case LineElement line:
-                        prepared.Lines.Add((line, source));
-                        prepared.ContentBottom = Math.Max(prepared.ContentBottom, Math.Max(line.Y1, line.Y2));
+                        {
+                            string color = Color(line.Options.Conditionals.Get("color"), line.Color, records, context);
+                            prepared.Lines.Add(new PreparedLine(line.X1, line.Y1, line.X2, line.Y2, line.Width, color, line.Style, source));
+                            prepared.ContentBottom = Math.Max(prepared.ContentBottom, Math.Max(line.Y1, line.Y2));
+                            break;
+                        }
+
+                    case SubreportElement subreport:
+                        growth = Math.Max(growth, PrepareSubreport(prepared, subreport, records, row));
                         break;
                 }
             }
             prepared.Height = section.Height + growth;
             return prepared;
+        }
+
+        private static string Source(Records records, SectionDefinition section, ReportElement element)
+        {
+            string source = "section:" + section.Name + "/elem:" + (element.Name ?? ElementName(element));
+            return records.Report.Definition.IsSubreport ? "subreport:" + records.Report.Definition.Name + "/" + source : source;
+        }
+
+        /// <summary>
+        /// Lays out a subreport instance in place (spec §3.7): its sections one below the other inside the element's box,
+        /// starting at the box's top. A blank instance with "suppress blank subreport" prints nothing. Returns how much it
+        /// grows the parent section. The instance does not split across pages yet (AD19 rule 1 comes with WP8): a
+        /// section with a subreport moves to the next page as a whole, like any section.
+        /// </summary>
+        private double PrepareSubreport(PreparedSection prepared, SubreportElement element, Records records, int row)
+        {
+            if (!records.Report.Subreports.TryGetValue(element, out CompiledSubreport? compiled)) return 0;
+            SubreportInstance? instance = _run.Instance(compiled!, records, row);
+            if (instance == null)
+            {
+                _failed = true;
+                return 0;
+            }
+            if (instance.IsBlank && element.SuppressBlank) return 0;
+
+            double y = 0;
+            foreach (SectionInstance section in instance.Sections)
+            {
+                EvalContext context = Context(section);
+                if (Flag(section, SectionFlag.Suppress, context)) continue;
+                PreparedSection inner = Prepare(section);
+                if (Flag(section, SectionFlag.SuppressBlank, context) && inner.IsBlank) continue;
+                prepared.Add(inner, element.X, element.Y + y);
+                y += inner.Height;
+            }
+            return Math.Max(0, y - element.H);
         }
 
         private static string ElementName(ReportElement element)
@@ -404,11 +460,51 @@ namespace SimpleReports.Layout
             }
         }
 
+        /// <summary>The element's style with its conditional color, bold and italic (spec §3.4) applied.</summary>
+        private TextStyle Style(TextBoxElement element, Records records, EvalContext context)
+        {
+            TextStyle style = element.Style;
+            Conditionals conditionals = element.Options.Conditionals;
+            if (conditionals.Formulas.Count == 0) return style;
+            string color = Color(conditionals.Get("color"), style.Color, records, context);
+            bool bold = Bool(conditionals.Get("bold"), style.Bold, records, context);
+            bool italic = Bool(conditionals.Get("italic"), style.Italic, records, context);
+            if (color == style.Color && bold == style.Bold && italic == style.Italic) return style;
+            var key = (style, color, bold, italic);
+            if (!_derivedStyles.TryGetValue(key, out TextStyle? derived))
+            {
+                derived = new TextStyle(style.Font, style.Size, bold, italic, style.Underline, style.Strike, color, style.BackColor, style.Align, style.VerticalAlign, style.Format);
+                _derivedStyles.Add(key, derived);
+            }
+            return derived!;
+        }
+
+        /// <summary>A conditional boolean element property: its formula's value when it has one (null: false), else the design value.</summary>
+        private static bool Bool(FormulaSource? formula, bool design, Records records, EvalContext context) =>
+            formula == null ? design : records.IsTrue(formula, context);
+
+        /// <summary>A conditional color: the formula's "#RRGGBB" string; null or "" keeps the design color; anything else is SR2501.</summary>
+        private string Color(FormulaSource? formula, string design, Records records, EvalContext context)
+        {
+            if (formula == null || !records.Report.Conditions.TryGetValue(formula, out CompiledCondition? compiled)) return design;
+            if (!records.Report.TryEvaluate(compiled!.Evaluate, context, out Value value))
+            {
+                _failed = true;
+                return design;
+            }
+            string text = value.AsString.Trim();
+            if (value.IsNull || (value.Kind == ValueKind.String && text.Length == 0)) return design;
+            if (value.Kind == ValueKind.String && ColorPattern.IsMatch(text)) return text.ToUpperInvariant();
+            records.Report.Error(DiagnosticCodes.FormulaRuntime, "The color formula gave '" + text + "', which is not a color written #RRGGBB, e.g. '#FF0000'"
+                + (context.RecordNumber > 0 ? " (record " + context.RecordNumber.ToString(CultureInfo.InvariantCulture) + ")" : "") + ".", formula.Location);
+            _failed = true;
+            return design;
+        }
+
         /// <summary>Lays out the lines of a text element relative to its section; returns how much it grows the section.</summary>
-        private double PrepareText(PreparedSection prepared, TextBoxElement element, string text, string source, bool reserveSign = false)
+        private double PrepareText(PreparedSection prepared, TextBoxElement element, TextStyle style, string text, string source, bool reserveSign = false)
         {
             if (text.Length == 0) return 0;
-            TextStyle style = element.Style;
             FontFace? face = Face(style, element.Location);
             if (face == null)
             {
@@ -446,7 +542,7 @@ namespace SimpleReports.Layout
                 else if (style.Align == TextAlign.Center) x = element.X + (element.W - width + sign) / 2;
                 bool overflow = width > element.W + 0.005;
                 prepared.Texts.Add(new PreparedText(x, element.Y + ascent + i * lineHeight, FontId(face), style, lines[i], width,
-                    overflow ? element : null, source)
+                    overflow ? new ClipBox(element.X, element.Y, element.W, element.H) : null, source)
                 {
                     Top = element.Y,
                     Bottom = element.Y + Math.Max(element.H, canGrow ? lines.Count * lineHeight : 0),
@@ -514,22 +610,22 @@ namespace SimpleReports.Layout
             foreach (PreparedText t in prepared.Texts)
             {
                 if (select != null && !select(t.Top, t.Bottom)) continue;
-                Rect? clip = t.ClipTo == null ? null
-                    : new Rect(Points.Round(left + t.ClipTo.X), Points.Round(top + t.ClipTo.Y), t.ClipTo.W, t.ClipTo.H);
+                Rect? clip = t.Clip == null ? null
+                    : new Rect(Points.Round(left + t.Clip.X), Points.Round(top + t.Clip.Y), t.Clip.W, t.Clip.H);
                 page.Items.Add(new TextItem(Points.Round(left + t.X), Points.Round(top + t.Baseline), t.Font, t.Style.Size, t.Style.Color, t.Text,
                     Points.Round(t.Width), false, clip, t.Source));
             }
-            foreach (var (line, source) in prepared.Lines)
+            foreach (PreparedLine line in prepared.Lines)
                 if (select == null || select(Math.Min(line.Y1, line.Y2), Math.Max(line.Y1, line.Y2)))
                     page.Items.Add(new LineItem(
                     Points.Round(left + line.X1), Points.Round(top + line.Y1), Points.Round(left + line.X2), Points.Round(top + line.Y2),
-                    line.Width, line.Color, line.Style.ToString().ToLowerInvariant(), source));
+                    line.Width, line.Color, line.Style.ToString().ToLowerInvariant(), line.Source));
             foreach (Placeholder p in prepared.Placeholders)
             {
-                if (select != null && !select(p.Field.Y, p.Field.Y + p.Field.H)) continue;
+                if (select != null && !select(p.Top, p.Bottom)) continue;
                 p.Index = page.Items.Count;
-                p.Left = left;
-                p.Top = top;
+                p.Left = left + p.DX;
+                p.PageTop = top + p.DY;
                 page.Placeholders.Add(p);
                 page.Items.Add(null);
             }
@@ -543,17 +639,18 @@ namespace SimpleReports.Layout
                 int total = _pages.Count(p => p.Segment == page.Segment);
                 foreach (Placeholder p in page.Placeholders)
                 {
-                    EvalContext context = _run.Context(p.Row, page.LogicalNumber, total);
-                    if (!_run.TryEvaluate(_run.Fields[p.Field].Evaluator, context, out Value value))
+                    EvalContext context = p.Records.Context(p.Row, page.LogicalNumber, total);
+                    CompiledReport report = p.Records.Report;
+                    if (!report.TryEvaluate(report.Fields[p.Field].Evaluator, context, out Value value))
                     {
                         _failed = true;
                         continue;
                     }
                     var prepared = new PreparedSection(null);
-                    PrepareText(prepared, p.Field, _run.Semantics.Formatter.Format(value, p.Field.Format), p.Source);
+                    PrepareText(prepared, p.Field, p.Style, report.Semantics.Formatter.Format(value, p.Field.Format), p.Source);
                     PreparedText? t = prepared.Texts.FirstOrDefault();
                     page.Items[p.Index] = t == null ? null
-                        : new TextItem(Points.Round(p.Left + t.X), Points.Round(p.Top + t.Baseline), t.Font, t.Style.Size, t.Style.Color, t.Text,
+                        : new TextItem(Points.Round(p.Left + t.X), Points.Round(p.PageTop + t.Baseline), t.Font, t.Style.Size, t.Style.Color, t.Text,
                             Points.Round(t.Width), false, null, t.Source);
                 }
             }
@@ -596,13 +693,13 @@ namespace SimpleReports.Layout
             public bool HasContent { get; set; }
             public bool IsBlank => !HasContent && Lines.Count == 0;
             public List<PreparedText> Texts { get; } = new List<PreparedText>();
-            public List<(LineElement Line, string Source)> Lines { get; } = new List<(LineElement, string)>();
+            public List<PreparedLine> Lines { get; } = new List<PreparedLine>();
 
             /// <summary>Top and bottom of every printed element, relative to the section top.</summary>
             public IEnumerable<(double Top, double Bottom)> Extents =>
                 Texts.Select(t => (t.Top, t.Bottom))
-                    .Concat(Lines.Select(l => (Math.Min(l.Line.Y1, l.Line.Y2), Math.Max(l.Line.Y1, l.Line.Y2))))
-                    .Concat(Placeholders.Select(p => (p.Field.Y, p.Field.Y + p.Field.H)));
+                    .Concat(Lines.Select(l => (Math.Min(l.Y1, l.Y2), Math.Max(l.Y1, l.Y2))))
+                    .Concat(Placeholders.Select(p => (p.Top, p.Bottom)));
             public List<Placeholder> Placeholders { get; } = new List<Placeholder>();
 
             /// <summary>Values of "suppress if duplicated" fields, remembered once the section is placed.</summary>
@@ -612,11 +709,51 @@ namespace SimpleReports.Layout
             {
                 foreach (var kv in Duplicates) last[kv.Key] = kv.Value;
             }
+
+            /// <summary>Adds the content of a nested section (a subreport's) at offset (dx, dy) from this section's top left.</summary>
+            public void Add(PreparedSection inner, double dx, double dy)
+            {
+                foreach (PreparedText t in inner.Texts)
+                    Texts.Add(new PreparedText(t.X + dx, t.Baseline + dy, t.Font, t.Style, t.Text, t.Width,
+                        t.Clip == null ? null : new ClipBox(t.Clip.X + dx, t.Clip.Y + dy, t.Clip.W, t.Clip.H), t.Source)
+                    {
+                        Top = t.Top + dy,
+                        Bottom = t.Bottom + dy,
+                    });
+                foreach (PreparedLine l in inner.Lines)
+                    Lines.Add(new PreparedLine(l.X1 + dx, l.Y1 + dy, l.X2 + dx, l.Y2 + dy, l.Width, l.Color, l.Style, l.Source));
+                foreach (Placeholder p in inner.Placeholders)
+                {
+                    p.DX += dx;
+                    p.DY += dy;
+                    Placeholders.Add(p);
+                }
+                foreach (var kv in inner.Duplicates) Duplicates[kv.Key] = kv.Value;
+                HasContent |= inner.HasContent;
+                if (inner.HasContent || inner.Lines.Count > 0) ContentBottom = Math.Max(ContentBottom, dy + inner.ContentBottom);
+            }
+        }
+
+        /// <summary>A clip rectangle relative to the section top left.</summary>
+        private sealed class ClipBox
+        {
+            public ClipBox(double x, double y, double w, double h)
+            {
+                X = x;
+                Y = y;
+                W = w;
+                H = h;
+            }
+
+            public double X { get; }
+            public double Y { get; }
+            public double W { get; }
+            public double H { get; }
         }
 
         private sealed class PreparedText
         {
-            public PreparedText(double x, double baseline, string font, TextStyle style, string text, double width, TextBoxElement? clipTo, string source)
+            public PreparedText(double x, double baseline, string font, TextStyle style, string text, double width, ClipBox? clip, string source)
             {
                 X = x;
                 Baseline = baseline;
@@ -624,7 +761,7 @@ namespace SimpleReports.Layout
                 Style = style;
                 Text = text;
                 Width = width;
-                ClipTo = clipTo;
+                Clip = clip;
                 Source = source;
             }
 
@@ -634,12 +771,36 @@ namespace SimpleReports.Layout
             public TextStyle Style { get; }
             public string Text { get; }
             public double Width { get; }
-            public TextBoxElement? ClipTo { get; }
+            public ClipBox? Clip { get; }
 
             /// <summary>The element's box, relative to the section top (for page cuts).</summary>
             public double Top { get; set; }
 
             public double Bottom { get; set; }
+            public string Source { get; }
+        }
+
+        private sealed class PreparedLine
+        {
+            public PreparedLine(double x1, double y1, double x2, double y2, double width, string color, LineStyle style, string source)
+            {
+                X1 = x1;
+                Y1 = y1;
+                X2 = x2;
+                Y2 = y2;
+                Width = width;
+                Color = color;
+                Style = style;
+                Source = source;
+            }
+
+            public double X1 { get; }
+            public double Y1 { get; }
+            public double X2 { get; }
+            public double Y2 { get; }
+            public double Width { get; }
+            public string Color { get; }
+            public LineStyle Style { get; }
             public string Source { get; }
         }
 
@@ -665,19 +826,34 @@ namespace SimpleReports.Layout
 
         private sealed class Placeholder
         {
-            public Placeholder(FieldElement field, int row, string source)
+            public Placeholder(FieldElement field, TextStyle style, Records records, int row, string source)
             {
                 Field = field;
+                Style = style;
+                Records = records;
                 Row = row;
                 Source = source;
             }
 
             public FieldElement Field { get; }
+            public TextStyle Style { get; }
+            public Records Records { get; }
             public int Row { get; }
             public string Source { get; }
+
+            /// <summary>Offset of the field's section within the placed section (a subreport's sections lie inside its box).</summary>
+            public double DX { get; set; }
+
+            public double DY { get; set; }
+
+            /// <summary>The field's box, relative to the placed section's top.</summary>
+            public double Top => DY + Field.Y;
+
+            public double Bottom => DY + Field.Y + Field.H;
+
             public int Index { get; set; }
             public double Left { get; set; }
-            public double Top { get; set; }
+            public double PageTop { get; set; }
         }
     }
 

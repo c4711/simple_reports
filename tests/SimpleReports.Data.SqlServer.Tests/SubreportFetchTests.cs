@@ -137,6 +137,57 @@ namespace SimpleReports.Data.SqlServer.Tests
             Assert.Equal(lower, InstanceSlices.Create(result.Rows, new[] { article }, CaseSensitive).Slice(new[] { Value.FromString("a1") }).Count);
         }
 
+        /// <summary>A main report over invoices 1..40 with a subreport over their positions (WP7: the band processor's requests).</summary>
+        private static Definition.ReportDefinition InvoicesWithPositions(string fetch)
+        {
+            string xml = @"<Report xmlns=""urn:simplereports:v1"" name=""sqltest""><Page size=""A4"" margins=""20 20 20 20""/>
+  <Data><Table name=""invoice"" alias=""inv""><Field name=""InvNo"" type=""number""/></Table></Data>
+  <RecordSelection>{inv.InvNo} &lt;= 40</RecordSelection>
+  <Sort><By field=""{inv.InvNo}""/></Sort>
+  <Sections><Details height=""12"">
+    <Field x=""0"" y=""0"" w=""50"" h=""12"" font=""Liberation Sans"" value=""{inv.InvNo}""/>
+    <Subreport name=""pos"" x=""60"" y=""0"" w=""300"" h=""12"" fetch=""" + fetch + @""">
+      <SubreportLink parentField=""{inv.InvNo}"" parameter=""Pm-inv.InvNo"" field=""{pos.InvNo}""/>
+      <Parameters><Parameter name=""Pm-inv.InvNo"" type=""number""/></Parameters>
+      <Data><Table name=""position"" alias=""pos"">
+        <Field name=""InvNo"" type=""number""/><Field name=""PosNo"" type=""number""/><Field name=""Article"" type=""string""/>
+      </Table></Data>
+      <RecordSelection>{pos.InvNo} = {?Pm-inv.InvNo} and {pos.Article} startswith 'A'</RecordSelection>
+      <Sort><By field=""{pos.PosNo}""/></Sort>
+      <Sections><Details height=""12""><Field x=""0"" y=""0"" w=""100"" h=""12"" font=""Liberation Sans"" value=""{pos.Article}""/></Details></Sections>
+    </Subreport>
+  </Details></Sections></Report>";
+            var bag = new Diagnostics.DiagnosticBag();
+            Definition.ReportDefinition? definition = Definition.ReportReader.Load(new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml)), "sqltest.report.xml", bag);
+            Assert.True(definition != null && !bag.HasErrors, string.Join("\n", bag.Items));
+            return definition!;
+        }
+
+        private static string Instances(List<SectionInstance> bands) =>
+            string.Join(" | ", bands.Select(b => string.Join(",", b.Subreports.Single().Records.Rows.Select(r => FilterNode.Literal(r[1]) + FilterNode.Literal(r[2])))));
+
+        [Fact]
+        public void TheBandProcessorReadsAllInstancesWithOneQuery()
+        {
+            ReportRun shared = Run(InvoicesWithPositions("shared"), _sql.Connection);
+            List<SectionInstance> bands = shared.Bands();
+            var (name, request, result) = Assert.Single(shared.SubreportFetches);
+            Assert.Equal("pos", name);
+            Assert.True(result.PartitionFilterApplied);
+            Assert.Equal(40, request.PartitionValues.Count);
+            // The rest of the selection is pushed; Crystal's StartsWith is case-sensitive only in memory (K10).
+            Assert.Contains("[pos].[Article] LIKE", SqlOf(request).Text);
+            Assert.Equal(40, bands.Count);
+
+            // The same instances as one query per instance.
+            ReportRun perInstance = Run(InvoicesWithPositions("perInstance"), _sql.Connection);
+            List<SectionInstance> separate = perInstance.Bands();
+            Assert.Equal(40, perInstance.SubreportFetches.Count);
+            Assert.Equal(Instances(separate), Instances(bands));
+            Assert.Equal(_sql.Scalar("SELECT COUNT(*) FROM position WHERE InvNo <= 40 AND Article COLLATE Latin1_General_CS_AS LIKE N'A%'"),
+                bands.Sum(b => b.Subreports.Single().Records.Rows.Count));
+        }
+
         [Fact]
         public void SlicesAreIsolatedLists()
         {

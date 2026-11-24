@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.14** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.10 (the "spec") and [architecture.md](architecture.md) v1.10
+Status: **Draft v0.15** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.10 (the "spec") and [architecture.md](architecture.md) v1.11
+
+Changes from v0.14: WP7 built: T-FX-PN, T-DATA-05 and T-LAY-01/02 (Page Model level) run in `build.ps1` (`SimpleReports.Core.Tests/Engine`), with the subreport instance tests; T-SQL-06 gains the band processor's shared fetch against SQL Server.
 
 Changes from v0.13: WP5 built: T-SQL-01…08 run in `build.ps1` as their own step (`SimpleReports.Data.SqlServer.Tests`, trait `Category=Sql`, §4.5 as built); T-SQL-03 against K10's Crystal row sets with one known difference; T-SQL-07 permission denied not automated on the dev PC; §11.1 updated.
 
@@ -81,7 +83,7 @@ Frameworks: **xUnit** for all automated suites; golden files with a small in-hou
   - **As built (WP3, 2026-11-23):** `tests/conformance/` holds `record.json` (the one record of table `T` and the runs `base`, `ci0`, `nd1`, `ond1`, `enus` with their report options) and 15 `*.cases.json` files: the 337 K8 cases and 274 cases from the WP3 probes (K8 addendum), each with the text Crystal showed per run. `ConformanceTests` evaluates every case as a named formula on that record, as the harness did, and compares the default display; an expected `#ERROR …` must be an error. Cases are skipped per run with a reason: field-free formulas in `enus` (K8 lesson 3), `Chr` (not in the library), and the two accepted differences (K8 addendum). A second test checks that every function of the library has a case. Until `CrystalBridge eval-formulas` exists (WP13), new cases are run through the K8 harness.
   - Growth rule: every formula bug found later adds a case.
 - T-FX-RT: runtime errors (division by zero, bad conversion) produce SR2501 with formula name, position and record number; `TryRenderPdf` returns them without throwing.
-- T-FX-PN: `Previous`/`Next`/`PreviousIsNull`/`NextIsNull` at first and last row, across group boundaries, and inside subreport instances (isolation, §3.7 of the spec).
+- T-FX-PN: `Previous`/`Next`/`PreviousIsNull`/`NextIsNull` at first and last row, across group boundaries, and inside subreport instances (isolation, §3.7 of the spec). **As built (WP7):** `Engine/BandProcessorTests` (main report, incl. `OnFirstRecord`/`OnLastRecord`, `RecordNumber`, group headers seeing the previous group) and `Engine/SubreportTests` (per instance: `Previous`/`Next`, `RecordNumber`, `OnFirstRecord`).
 
 ### 4.3 Data phase (T-DATA)
 
@@ -91,7 +93,7 @@ Frameworks: **xUnit** for all automated suites; golden files with a small in-hou
 | T-DATA-02 | Sorting: group keys before record sort, multiple keys, stable order, nulls position, culture-aware string order as Crystal (conformance cases). |
 | T-DATA-03 | Grouping "on any change", up to 5 nested levels, empty groups, single-row groups. |
 | T-DATA-04 | Group summaries (`sum`, `count`, `avg`, `min`, `max`) shown in group headers equal those in footers. Implicit summaries from formula calls such as `Sum({inv.Amount}, {cust.Name})` (AD20) equal declared ones; a summary over a layout-time formula is a validation error. |
-| T-DATA-05 | Running totals: evaluate and reset conditions, `sum`/`count`/`max`/`avg`, restart per subreport instance (with subreports, WP7). |
+| T-DATA-05 | Running totals: evaluate and reset conditions, `sum`/`count`/`max`/`avg`, restart per subreport instance (with subreports, WP7). **As built (WP7):** all five functions, evaluate on change, group and formula, reset on change, group and formula, the value in group headers and footers, and the restart per instance (`Engine/BandProcessorTests`, `Engine/SubreportTests`). |
 | T-DATA-06 | Record selection: built-in, host override (`RecordSelection`), empty override; residual conjuncts evaluated in memory. |
 | T-DATA-07 | Row limit: exceeding it stops reading and raises SR3010; `RowCount` reports the count without rendering (H8). |
 | T-DATA-08 | Parameters by name and by position (H5; by position is the facade's, run by T-HOST-01); missing required parameter, unknown parameter and a value of the wrong type are errors. |
@@ -105,6 +107,8 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 |---|---|
 | T-LAY-01 | Section order and repetition: report/page header and footer, group headers/footers, details; page header suppressed on first page. |
 | T-LAY-02 | Multiple subsections with individual conditional suppression. |
+
+**As built (WP7), at Page Model level without golden files** (`Engine/BandProcessorTests`): T-LAY-01 checks the texts per page and the stacking for report header, page header suppressed on page 1, group headers and footers, details, report footer and page footer; T-LAY-02 checks four details subsections with section and element suppression and `suppressBlank`. Also covered: the stream order with nested groups and subsections, page-independent section properties resolved by the band processor and page-dependent ones on their page, conditional color, bold and italic (an invalid color is SR2501, a formula of the wrong type SR2101). Subreports (`Engine/SubreportTests`): one shared request with the partition and without the link conjunct, `perInstance`, instances cached by link values, a null link value, case-insensitive link values, providers per subreport, unlinked parameters, the in-place layout with the subreport's page header and footer once, blank instances, SR1027. The golden files of T-LAY come with WP8.
 | T-LAY-03 | `canGrow` text wrapping, `maxLines`, `suppressBlank`. |
 | T-LAY-04 | `keepTogether` (element, section, area and group, AD31), `printAtBottomOfPage` (AD31), `newPageBefore/After` incl. conditional, sections taller than a page. Area keepTogether, group keepTogether and print at bottom of page are compared with Crystal-generated reference cases. Section `keepTogether` is evaluated on the **design height** (a grown section is still split); element `keepTogether` moves the section when the element would split (AD19 rule 6, K4). |
 | T-LAY-05 | Repeat group header on new page. |

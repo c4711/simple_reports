@@ -1,6 +1,13 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.10** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.10
+Status: **Draft v1.11** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.10
+
+Changes from v1.10:
+- WP7 built (§3.1, §8.1):
+  - the S3 `ReportRun` split into `CompiledReport` (compile, per render), `ReportRun` (fetch, data phase, subreports) and `BandProcessor` (section instance stream, running totals, conditional section properties); the data phase is a plan plus a result per row set (§6.3);
+  - running totals, `Previous`/`Next` and record numbers per row set, so each subreport instance is a fresh run (§8.1);
+  - conditional section properties resolved by the band processor unless they depend on the page; conditional color, bold and italic of text and color of lines (§8.1);
+  - subreport instances on the WP5 contract: link parameters as instance parameters, one shared fetch partitioned by the parent's distinct link values, slices, instances cached by their exact link values (**AD42**, §7.4); laid out in place without splitting until WP8 (§8.3); a subreport inside a subreport is **SR1027** (§11).
 
 Changes from v1.9:
 - WP5 built (§7):
@@ -214,7 +221,7 @@ The graph is as built in WP1 and checked by `tests/SimpleReports.Architecture.Te
                                                                      PageModel ──► PdfRenderer / GdiRenderer / JSON dump
 ```
 
-`ReportProcessor` (AD14) runs this pipeline; the facade, the CLI and the tests all call it. Every arrow is a function from immutable input to new output. `CompiledReport` is cached by `ReportProcessor` per file path and last-write time (AD9). Nothing in phases 1–3 touches files, network or the clock except through the request and the providers.
+`ReportProcessor` (AD14) runs this pipeline; the facade, the CLI and the tests all call it. **As built (WP7):** `Engine/CompiledReport` is the `ReportCompiler` step, still once per render (parameters are bound as constants; the cache of AD9 comes with WP11); `Engine/ReportRun` fetches and runs the data phase per (sub)report row set; `Engine/BandProcessor` produces the section instance stream that `Layout/Paginator` consumes. Every arrow is a function from immutable input to new output. `CompiledReport` is cached by `ReportProcessor` per file path and last-write time (AD9). Nothing in phases 1–3 touches files, network or the clock except through the request and the providers.
 
 ---
 
@@ -411,7 +418,7 @@ As built (WP5):
 - `DataRequest` carries `PartitionBy` (fields of the request's model) and `PartitionValues` (one value per field in each tuple); `FetchResult.PartitionFilterApplied` reports what the provider did. `perInstance` is the same request with a single tuple.
 - `Data.Sql` writes the filters first and then the partition with the parameters that are left of the dialect's budget (SQL Server: 2,000): `link IN (…)` for one link field, `(a = … AND b = …) OR …` for several. Tuples with a null are left out, because a null link value matches no row; when only such tuples remain, the condition is `1 = 0`.
 - `Engine/InstanceSlices` splits the fetched rows by the link fields, with `CrystalSemantics` equality and a matching hash (strings by the collation's sort key under the case option, numbers and currency by value, dates by the day), into one list per instance; `DistinctKeys` gives the parent's distinct link tuples for the request. Because the database's `IN` may return more rows than Crystal's equality accepts (case, K10), the slices follow the report's own option.
-- **Left for WP7:** the band processor builds each subreport's request from the parent's rows, passes the render's table replacements on, and runs the subreport's data phase on each slice.
+- **As built (WP7, AD42):** the engine builds each subreport's request from the parent's rows: the subreport's own request (its used fields, filters, sort and the render's table replacements, H6) plus `PartitionBy` = the fields of the links that name one and `PartitionValues` = the distinct link tuples of all parent rows (`InstanceSlices.DistinctKeys`). It is sent once, for the first instance; the rows get "convert null to default" before they are sliced. Each instance then runs the subreport's data phase on its slice with its own parameter values, and has its own running totals. `fetch="perInstance"` sends the same request with the instance's single tuple. A subreport without a `field` on any link reads all rows once and filters per instance in memory. Hosts give a subreport its own rows with `RenderRequest.SubreportProviders` (the facade's `SetSubreportData`, WP11).
 
 ---
 
@@ -429,6 +436,15 @@ For each record it maintains the `EvalContext`:
 - the current group summaries (precomputed in the data phase).
 
 Conditional section properties (`suppress`, `newPageBefore/After`, `resetPageNumberAfter`, …) that do not depend on page numbers are evaluated here. Those that do are marked *deferred* and evaluated by the paginator.
+
+**As built (WP7)** in `Engine/BandProcessor`, `Engine/ReportRun` and `Engine/CompiledReport`:
+- **Row sets.** `Records` is the evaluated state of one row set: the data phase's rows, group starts and summaries, the running totals, and the instance parameters. A main report has one; every subreport instance has its own. An `EvalContext` is always made from one `Records`, so `Previous`/`Next`, `PreviousIsNull`/`NextIsNull`, `OnFirstRecord`/`OnLastRecord`, `RecordNumber` and running totals never see another instance's rows (spec §3.7). A section printed without a record (the report header and footer of an empty report) reads the null row.
+- **Stream.** Report header; then per record the group headers of every level that starts there (outer first) and the details subsections; at the end of a group instance its footers (inner first); report footer last. Subsections of one kind come in file order. The first header subsection of a group instance records the index of its last footer (keep group together, AD31). Each instance carries its `Records` and row: group headers the group's first row, footers its last row, the report header the first and the report footer the last row.
+- **A subreport's own page header and footer** are in its stream once, after its report header and at the very end (K4 finding 5); a main report's are added by the paginator on every page.
+- **Running totals** are computed for each row set in one forward pass in print order: per record the reset condition first, then the evaluate condition; the value on a row includes that row. A group header therefore shows the value after its first record and a footer the value after its last one, as in the S3 reports.
+- **Section properties** `suppress`, `suppressBlank`, `keepTogether`, `newPageBefore`, `newPageAfter`, `resetPageNumberAfter`, `printAtBottomOfPage`: the design value, or with a formula the design value **or** the formula, as the S3 reports were matched. Whether a formula can switch off a property set in the design is open: the host reports have six such cases, to be settled with a Crystal case in WP8. A formula with the flag `PageNumber` or `TotalPageCount` is left to the paginator.
+- **Element properties** are evaluated by the paginator when it prepares the element: `suppress`; `color`, `bold`, `italic` of text and fields; `color` of lines. A color formula gives `#RRGGBB`; null or `""` keeps the design color, any other text is SR2501. The formula's type is checked at compile time (SR2101: booleans for flags, strings for colors). `underline`, `strike` and `backColor` wait for the renderers (SR1901).
+- **Subreport instances** are created for every emitted section that is not suppressed by a page-independent formula, one per subreport element (AD42).
 
 ### 8.2 Text measurement (Q27)
 
@@ -488,7 +504,7 @@ Further rules:
 - **Repeat group headers** (`repeatOnNewPage`) are re-emitted after each page break while the group is open, **except** when the header itself was cut at the bottom of the previous page (AD19 rule 3a): the cut header counts as continuing on the new page (S3).
 - **Underlay sections** are placed at the current cursor without advancing it.
 - **Page number reset** (`resetPageNumberAfter`) keeps a per-page logical page number and a per-segment page count for `PageNofM`.
-- **Subreports**: a subreport element runs its own band processor on its slice and is laid out as a nested flow inside its parent section's box. It is split like a growing element (AD19 rule 1); on continuation pages it continues at the top of the body area at the same x offset. The subreport's own **page header and page footer print once**, as ordinary sections before and after its body (K4 finding 5, spec §3.7). A blank instance can be suppressed.
+- **Subreports**: a subreport element runs its own band processor on its slice and is laid out as a nested flow inside its parent section's box. **As built (WP7):** the instance's sections are stacked from the top of the box, each with its own properties; the subreport grows its section like a growing text (by the content's height minus the box height); a blank instance with `suppressBlank` prints nothing. It does not split across pages yet: the section moves to the next page as a whole (SR1902 until WP8). It is split like a growing element (AD19 rule 1); on continuation pages it continues at the top of the body area at the same x offset. The subreport's own **page header and page footer print once**, as ordinary sections before and after its body (K4 finding 5, spec §3.7). A blank instance can be suppressed.
 - **Multi-column details** are dropped (spec Q10, Q33): no corpus report uses them, so there is no column cursor.
 
 ### 8.4 Page-count phase
@@ -601,7 +617,7 @@ public sealed class Report                           // one thread at a time
 
 | Range | Area | Examples |
 |---|---|---|
-| SR1xxx | Definition, XSD, references, layout rules, capabilities | SR1001 schema violation, SR1003 DTD, SR1004 file too large, SR1020 duplicate name, SR1101 unknown field (with suggestion), SR1201 element outside its section, SR1202 overlap, SR1901 not supported by this engine version yet |
+| SR1xxx | Definition, XSD, references, layout rules, capabilities | SR1001 schema violation, SR1003 DTD, SR1004 file too large, SR1020 duplicate name, SR1027 subreport inside a subreport, SR1101 unknown field (with suggestion), SR1201 element outside its section, SR1202 overlap, SR1901 not supported by this engine version yet |
 | SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2104 data-phase formula uses a later value, SR2201 untranslated formula, SR2501 runtime error |
 | SR3xxx | Data | SR3001 database error (server, database, kind of error), SR3010 row limit exceeded, SR3020 host data without a column, SR3021 value does not convert, SR3022 malformed JSON/CSV, SR3023 column type does not fit the field type, SR3101 invalid identifier |
 | SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4010 image outside base folder, SR4020 page count not stable, SR4030 block cut without a valid break position |
@@ -749,6 +765,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 | AD39 | Formula-level null as a flag in the evaluation context: a null read outside `IsNull` makes the formula null at its entry point (WP3) | Reproduces Crystal exactly (K8, WP3 probe), including reads whose value is not needed, without exceptions on the hot path |
 | AD40 | Binder and closure compiler in one pass: each node becomes evaluator, static type and dependency flags at once (WP3) | The closure tree is the only consumer of a bound tree; one pass keeps the checks and the code in one place |
 | AD41 | `<Link enforced="false">` leaves a table without used fields out of the query, as Crystal's "Not Enforced" link; default `true` (WP5) | Crystal's RAS model does not expose the flag, so the safe default joins every declared table, as the S3 parity runs did |
+| AD42 | Subreport link parameters are **instance parameters**: compiled once, read from the evaluation context per instance; the selection conjuncts that use them are not pushed, the partition (`PartitionBy`/`PartitionValues`) stands for them; instances are cached by their exact link values (WP7) | One compile and one fetch per subreport and render; "ABC" and "abc" share a slice in a case-insensitive report, but each instance prints its own parameter value |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
 ## 16. Risks and spike checks (phase 0)

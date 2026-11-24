@@ -22,9 +22,30 @@ namespace SimpleReports.Engine
         public SummaryFunction Function { get; }
         public Evaluator Argument { get; }
         public int Level { get; }
+    }
 
-        /// <summary>The summary's value for each row: the value of the group instance (or report) the row belongs to.</summary>
-        public Value[] Values { get; set; } = Array.Empty<Value>();
+    /// <summary>The result of the data phase on one row set: the main report's, or one subreport instance's slice.</summary>
+    internal sealed class DataPhaseResult
+    {
+        public DataPhaseResult(IReadOnlyList<Value[]> rows, bool[][] groupStart, Value[][] summaries, Value[] nullRow)
+        {
+            Rows = rows;
+            GroupStart = groupStart;
+            Summaries = summaries;
+            NullRow = nullRow;
+        }
+
+        /// <summary>The selected rows in print order.</summary>
+        public IReadOnlyList<Value[]> Rows { get; }
+
+        /// <summary>GroupStart[level][row]: the row starts a new instance of the group at that level (and of all inner levels).</summary>
+        public bool[][] GroupStart { get; }
+
+        /// <summary>Summaries[id][row]: the value of summary <c>id</c> for the group instance (or report) the row belongs to.</summary>
+        public Value[][] Summaries { get; }
+
+        /// <summary>The values of a row printed without a record: nulls, or the defaults with "convert null to default".</summary>
+        public Value[] NullRow { get; }
     }
 
     /// <summary>
@@ -36,19 +57,18 @@ namespace SimpleReports.Engine
     /// <item>group boundaries "on any change" for all levels;</item>
     /// <item>group and report summaries, declared and implicit (AD20), so group headers can show them.</item>
     /// </list>
-    /// Running totals, <c>Previous</c>/<c>Next</c> and page numbers belong to the layout phase; formulas of this phase
-    /// cannot use them (SR2104, checked by the compiler).
+    /// The plan (the formulas) is compiled once per (sub)report; <see cref="Run"/> runs it on one row set, so a subreport
+    /// runs it once per instance on that instance's slice (spec §3.7). Running totals, <c>Previous</c>/<c>Next</c> and
+    /// page numbers belong to the band processor and the layout; formulas of this phase cannot use them (SR2104).
     /// </summary>
     internal sealed class DataPhase
     {
         private readonly CrystalSemantics _semantics;
-        private readonly Func<EvalContext> _newContext;
         private readonly TryEvaluate _tryEvaluate;
 
-        public DataPhase(CrystalSemantics semantics, Func<EvalContext> newContext, TryEvaluate tryEvaluate)
+        public DataPhase(CrystalSemantics semantics, TryEvaluate tryEvaluate)
         {
             _semantics = semantics;
-            _newContext = newContext;
             _tryEvaluate = tryEvaluate;
         }
 
@@ -64,41 +84,42 @@ namespace SimpleReports.Engine
 
         public List<SummarySpec> Summaries { get; } = new List<SummarySpec>();
 
-        // ------------------------------------------------------------------ results
+        // ------------------------------------------------------------------ run
 
-        /// <summary>The selected rows in print order.</summary>
-        public IReadOnlyList<Value[]> Rows { get; private set; } = Array.Empty<Value[]>();
-
-        /// <summary>GroupStart[level][row]: the row starts a new instance of the group at that level (and of all inner levels).</summary>
-        public bool[][] GroupStart { get; private set; } = Array.Empty<bool[]>();
-
-        /// <summary>The values of a row printed without a record: nulls, or the defaults with "convert null to default".</summary>
-        public Value[] NullRow { get; private set; } = Array.Empty<Value>();
-
-        /// <summary>Runs the phase on the fetched rows. False when a formula failed (the diagnostics say which).</summary>
-        public bool Run(RowSet fetched)
+        /// <summary>
+        /// "Convert null to default" (Q31, K8): null field values become their type's default (dates and times stay null).
+        /// Done in place on the fetched rows, and for a subreport before its rows are sliced, because Crystal converts them
+        /// on read. Returns the row printed without a record. Converting twice changes nothing.
+        /// </summary>
+        public Value[] ConvertNulls(RowSet fetched)
         {
-            IReadOnlyList<Value[]> source = fetched.Rows;
-            NullRow = new Value[fetched.Fields.Count];
-            if (ConvertNullToDefault)
-            {
-                // Q31/K8: null field values become their type's default (dates and times stay null).
-                Value[] defaults = fetched.Fields.Select(f => CrystalSemantics.Default(f.Type)).ToArray();
-                foreach (Value[] row in source)
-                    for (int i = 0; i < row.Length; i++)
-                        if (row[i].IsNull) row[i] = defaults[i];
-                NullRow = defaults;
-            }
-
-            List<Value[]>? selected = Select(source);
-            if (selected == null) return false;
-            List<Value[]>? sorted = Sort(selected);
-            if (sorted == null) return false;
-            Rows = sorted;
-            return Group() && Summarize();
+            if (!ConvertNullToDefault) return new Value[fetched.Fields.Count];
+            Value[] defaults = fetched.Fields.Select(f => CrystalSemantics.Default(f.Type)).ToArray();
+            foreach (Value[] row in fetched.Rows)
+                for (int i = 0; i < row.Length; i++)
+                    if (row[i].IsNull) row[i] = defaults[i];
+            return defaults;
         }
 
-        private List<Value[]>? Select(IReadOnlyList<Value[]> source)
+        /// <summary>
+        /// Runs the phase on <paramref name="fetched"/>; <paramref name="newContext"/> gives a context with the run's
+        /// parameters and clock. Null when a formula failed (the diagnostics say which).
+        /// </summary>
+        public DataPhaseResult? Run(RowSet fetched, Func<EvalContext> newContext)
+        {
+            Value[] nullRow = ConvertNulls(fetched);
+            List<Value[]>? selected = Select(fetched.Rows, newContext);
+            if (selected == null) return null;
+            List<Value[]>? rows = Sort(selected, newContext);
+            if (rows == null) return null;
+            bool[][]? groupStart = Group(rows, newContext);
+            if (groupStart == null) return null;
+            Value[][]? summaries = Summarize(rows, groupStart, newContext);
+            if (summaries == null) return null;
+            return new DataPhaseResult(rows, groupStart, summaries, nullRow);
+        }
+
+        private List<Value[]>? Select(IReadOnlyList<Value[]> source, Func<EvalContext> newContext)
         {
             var rows = new List<Value[]>(source.Count);
             if (Selection == null)
@@ -107,7 +128,7 @@ namespace SimpleReports.Engine
                 return rows;
             }
 
-            EvalContext context = Context(source);
+            EvalContext context = Context(source, newContext);
             for (int i = 0; i < source.Count; i++)
             {
                 SetRow(context, source, i);
@@ -117,12 +138,12 @@ namespace SimpleReports.Engine
             return rows;
         }
 
-        private List<Value[]>? Sort(List<Value[]> rows)
+        private List<Value[]>? Sort(List<Value[]> rows, Func<EvalContext> newContext)
         {
             var keys = GroupKeys.Concat(SortKeys).ToArray();
             if (keys.Length == 0 || rows.Count < 2) return rows;
 
-            EvalContext context = Context(rows);
+            EvalContext context = Context(rows, newContext);
             var keyed = new (Value[] Row, Value[] Keys, int Index)[rows.Count];
             for (int i = 0; i < rows.Count; i++)
             {
@@ -153,22 +174,22 @@ namespace SimpleReports.Engine
             return keyed.Select(k => k.Row).ToList();
         }
 
-        private bool Group()
+        private bool[][]? Group(IReadOnlyList<Value[]> rows, Func<EvalContext> newContext)
         {
-            int count = Rows.Count, levels = GroupKeys.Count;
-            EvalContext context = Context(Rows);
+            int count = rows.Count, levels = GroupKeys.Count;
+            EvalContext context = Context(rows, newContext);
             var keys = new Value[count][];
             for (int i = 0; i < count; i++)
             {
-                SetRow(context, Rows, i);
+                SetRow(context, rows, i);
                 keys[i] = new Value[levels];
                 for (int g = 0; g < levels; g++)
-                    if (!_tryEvaluate(GroupKeys[g].Key, context, out keys[i][g])) return false;
+                    if (!_tryEvaluate(GroupKeys[g].Key, context, out keys[i][g])) return null;
             }
 
             // "On any change": a change at a level starts new instances at that level and at all inner ones.
-            GroupStart = new bool[levels][];
-            for (int g = 0; g < levels; g++) GroupStart[g] = new bool[count];
+            var groupStart = new bool[levels][];
+            for (int g = 0; g < levels; g++) groupStart[g] = new bool[count];
             for (int i = 0; i < count; i++)
             {
                 int changed = i == 0 ? 0 : levels;
@@ -178,42 +199,44 @@ namespace SimpleReports.Engine
                         changed = g;
                         break;
                     }
-                for (int g = changed; g < levels; g++) GroupStart[g][i] = true;
+                for (int g = changed; g < levels; g++) groupStart[g][i] = true;
             }
-            return true;
+            return groupStart;
         }
 
-        private bool Summarize()
+        private Value[][]? Summarize(IReadOnlyList<Value[]> rows, bool[][] groupStart, Func<EvalContext> newContext)
         {
-            int count = Rows.Count;
-            EvalContext context = Context(Rows);
-            foreach (SummarySpec s in Summaries)
+            int count = rows.Count;
+            EvalContext context = Context(rows, newContext);
+            var result = new Value[Summaries.Count][];
+            for (int id = 0; id < Summaries.Count; id++)
             {
-                s.Values = new Value[count];
+                SummarySpec s = Summaries[id];
+                Value[] values = result[id] = new Value[count];
                 int start = 0;
                 while (start < count)
                 {
                     int end = start + 1;
                     if (s.Level < 0) end = count;
-                    else while (end < count && !GroupStart[s.Level][end]) end++;
+                    else while (end < count && !groupStart[s.Level][end]) end++;
                     var aggregate = new Aggregate(_semantics);
                     for (int i = start; i < end; i++)
                     {
-                        SetRow(context, Rows, i);
-                        if (!_tryEvaluate(s.Argument, context, out Value v)) return false;
+                        SetRow(context, rows, i);
+                        if (!_tryEvaluate(s.Argument, context, out Value v)) return null;
                         aggregate.Add(v);
                     }
-                    Value result = aggregate.Result(s.Function);
-                    for (int i = start; i < end; i++) s.Values[i] = result;
+                    Value value = aggregate.Result(s.Function);
+                    for (int i = start; i < end; i++) values[i] = value;
                     start = end;
                 }
             }
-            return true;
+            return result;
         }
 
-        private EvalContext Context(IReadOnlyList<Value[]> rows)
+        private static EvalContext Context(IReadOnlyList<Value[]> rows, Func<EvalContext> newContext)
         {
-            EvalContext context = _newContext();
+            EvalContext context = newContext();
             context.Rows = rows;
             return context;
         }

@@ -24,6 +24,7 @@ namespace SimpleReports.Diagnostics
         public const string LinkFieldNotDeclared = "SR1024";
         public const string InvalidSubreportLink = "SR1025";
         public const string TextNotAllowed = "SR1026";
+        public const string NestedSubreport = "SR1027";
         public const string UnknownField = "SR1101";
         public const string UnknownParameter = "SR1102";
         public const string UnknownFormula = "SR1103";
@@ -92,6 +93,7 @@ namespace SimpleReports.Diagnostics
             [LinkFieldNotDeclared] = "A table link uses a field that is not declared in <Data>.",
             [InvalidSubreportLink] = "A subreport link refers to a parameter the subreport does not declare, or is not a plain field.",
             [TextNotAllowed] = "The element takes no text content.",
+            [NestedSubreport] = "A subreport contains another subreport; Crystal allows one level.",
             [UnknownField] = "A formula refers to a field that is not declared in <Data>.",
             [UnknownParameter] = "A formula refers to a parameter that is not declared.",
             [UnknownFormula] = "A formula refers to a formula that is not declared.",

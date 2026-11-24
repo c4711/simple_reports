@@ -151,7 +151,10 @@ namespace SimpleReports.Processing
         }
 
         private static RunRequest ToRun(RenderRequest request) =>
-            new RunRequest(request.Culture, request.Now, request.Parameters, request.RecordSelection, request.TableReplacements);
+            new RunRequest(request.Culture, request.Now, request.Parameters, request.RecordSelection, request.TableReplacements)
+            {
+                SubreportProvider = name => request.SubreportProviders.TryGetValue(name, out IDataProvider? provider) ? provider : null,
+            };
 
         private static T? Guard<T>(DiagnosticBag diagnostics, Func<T?> action)
             where T : class

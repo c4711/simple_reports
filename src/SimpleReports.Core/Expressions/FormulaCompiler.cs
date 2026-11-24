@@ -30,6 +30,12 @@ namespace SimpleReports.Expressions
         public DateTime Now;
         public IRunState? State;
 
+        /// <summary>
+        /// The values of the parameters that change per subreport instance (the link parameters, spec §3.7), by the slot the
+        /// scope gave them (<see cref="BindScope.TryGetInstanceParameter"/>). Empty for a main report.
+        /// </summary>
+        public Value[] Parameters = Array.Empty<Value>();
+
         /// <summary>The text of the PageNofM special field.</summary>
         public string PageNofMFormat = "Page {0} of {1}";
 
@@ -124,6 +130,17 @@ namespace SimpleReports.Expressions
         public abstract bool TryGetColumn(FieldRef field, out int index, out FieldType type);
 
         public abstract bool TryGetParameter(string name, out Value value, out FieldType type);
+
+        /// <summary>
+        /// A parameter whose value changes per subreport instance (a link parameter, spec §3.7): read at run time from
+        /// <see cref="EvalContext.Parameters"/>[<paramref name="slot"/>] instead of being bound as a constant.
+        /// </summary>
+        public virtual bool TryGetInstanceParameter(string name, out int slot, out FieldType type)
+        {
+            slot = -1;
+            type = FieldType.String;
+            return false;
+        }
 
         /// <summary>A named formula, compiled with <see cref="FormulaCompiler.CompileNamed"/>; null if unknown (the scope reports cycles).</summary>
         public abstract CompiledFormula? Formula(string name, SourceLocation location, List<Diagnostic> errors);
@@ -342,6 +359,13 @@ namespace SimpleReports.Expressions
 
                 case ParameterNode parameter:
                     {
+                        if (_scope.TryGetInstanceParameter(parameter.Name, out int slot, out FieldType slotType))
+                            return new Bound(c =>
+                            {
+                                Value p = c.Parameters[slot];
+                                if (p.IsNull) c.NullRead = true;
+                                return p;
+                            }, slotType);
                         if (!_scope.TryGetParameter(parameter.Name, out Value v, out FieldType type))
                         {
                             site.Error(DiagnosticCodes.UnknownParameter, "Unknown parameter {?" + parameter.Name + "}.", parameter.Position);
