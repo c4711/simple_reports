@@ -1,0 +1,6 @@
+[
+  { "T.id": 1, "T.g": "A", "T.n": "1", "T.txt": "first" },
+  { "T.id": 2, "T.g": "A", "T.n": "2", "T.txt": "second, number underlined" },
+  { "T.id": 3, "T.g": "A", "T.n": "3", "T.txt": "third, with a background" },
+  { "T.id": 4, "T.g": "A", "T.n": "4", "T.txt": "fourth, struck through" }
+]

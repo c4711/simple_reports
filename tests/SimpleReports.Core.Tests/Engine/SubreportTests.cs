@@ -184,12 +184,12 @@ namespace SimpleReports.Core.Tests.Engine
         }
 
         [Fact]
-        public void RenderingWarnsThatSubreportsDoNotSplitYet()
+        public void SubreportsRenderWithoutCapabilityWarnings()
         {
+            // WP8 splits subreports across pages (AD19 rule 1): nothing about them is ignored any more.
             RenderResult result = TryRender(MainWith(Subreport(Fields, RunningTotal)), new Provider(Orders, Positions));
             Assert.NotNull(result.PageModel);
-            Assert.DoesNotContain(result.Diagnostics, d => d.Code == DiagnosticCodes.NotSupportedYet);
-            Assert.Contains(result.Diagnostics, d => d.Code == DiagnosticCodes.IgnoredYet && d.Message.Contains("splitting subreports"));
+            Assert.DoesNotContain(result.Diagnostics, d => d.Code == DiagnosticCodes.NotSupportedYet || d.Code == DiagnosticCodes.IgnoredYet);
         }
 
         // ------------------------------------------------------------------ definition

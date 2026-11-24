@@ -1,0 +1,26 @@
+{
+  "pageModelVersion": "1.1",
+  "report": "lay12_images",
+  "fonts": [
+    { "id": "f1", "family": "Liberation Sans", "bold": false, "italic": false, "file": "LiberationSans-Regular.ttf", "hash": "sha256:76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8" }
+  ],
+  "images": [
+    { "id": "i1", "source": "logo.png", "hash": "sha256:0ed1caf014c0b57a077c5f640513b9399c5c8dfacfd2656ceb3ac24f42996a28", "pixelWidth": 8, "pixelHeight": 4 },
+    { "id": "i2", "source": "mark.bmp", "hash": "sha256:96339e4ba9857abc6c56aa18fd3ec8d7d7b54880150a54ba0fac961f4e0dccda", "pixelWidth": 6, "pixelHeight": 6 }
+  ],
+  "pages": [
+    {
+      "number": 1, "logicalNumber": 1, "width": 595.28, "height": 841.89, "orientation": "portrait",
+      "items": [
+        { "kind": "image", "x": 20, "y": 20, "w": 120, "h": 40, "image": "i1", "fit": "stretch", "src": "section:RH/elem:Fill" },
+        { "kind": "image", "x": 150, "y": 20, "w": 80, "h": 40, "image": "i1", "fit": "contain", "src": "section:RH/elem:Contain" },
+        { "kind": "image", "x": 280, "y": 20, "w": 6, "h": 3, "image": "i1", "fit": "none", "clip": [280, 20, 4, 40], "src": "section:RH/elem:None" },
+        { "kind": "image", "x": 20, "y": 70, "w": 6, "h": 6, "image": "i2", "fit": "none", "src": "section:RH/elem:Bitmap" },
+        { "kind": "image", "x": 60, "y": 70, "w": 60, "h": 60, "image": "i2", "fit": "stretch", "src": "section:RH/elem:BitmapAgain" },
+        { "kind": "text", "x": 130, "baseline": 79.12, "font": "f1", "size": 10, "color": "#000000", "text": "images from the report folder", "width": 128.39, "src": "section:RH/elem:Caption" },
+        { "kind": "rect", "x": 20, "y": 20, "w": 120, "h": 40, "stroke": "#000000", "strokeWidth": 0.25, "src": "section:RH/elem:FillFrame" },
+        { "kind": "rect", "x": 150, "y": 20, "w": 120, "h": 40, "stroke": "#000000", "strokeWidth": 0.25, "src": "section:RH/elem:ContainFrame" }
+      ]
+    }
+  ]
+}

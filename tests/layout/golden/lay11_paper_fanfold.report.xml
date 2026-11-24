@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T-LAY-11: German fanfold (8.5 x 12 in); details fill two pages. -->
+<Report xmlns="urn:simplereports:v1" name="lay11_paper_fanfold">
+  <Page size="FanfoldGerman" margins="18 18 18 18"/>
+  <Data>
+    <Table name="T" alias="T">
+      <Field name="id" type="number"/>
+      <Field name="g" type="string"/>
+      <Field name="txt" type="string"/>
+      <Field name="n" type="string"/>
+    </Table>
+  </Data>
+  <Sections>
+    <PageHeader name="PH" height="20">
+      <Text name="Title" x="0" y="0" w="300" h="14" font="Liberation Sans" size="12" bold="true">German fanfold</Text>
+    </PageHeader>
+    <Details name="D" height="400">
+      <Field name="No" x="0" y="0" w="100" h="12" font="Liberation Sans" size="10" value="'Record ' &amp; {T.n}"/>
+      <Line name="Mark" x1="0" y1="398" x2="576" y2="398" width="0.25" style="dot"/>
+    </Details>
+    <PageFooter name="PF" height="14">
+      <Field name="Page" x="0" y="0" w="200" h="12" font="Liberation Sans" size="8" value="PageNofM"/>
+    </PageFooter>
+  </Sections>
+</Report>

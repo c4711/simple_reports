@@ -16,9 +16,13 @@ namespace SimpleReports.Engine
     internal static class Capabilities
     {
         private static readonly string[] SectionConditionals =
-            { "suppress", "suppressBlank", "keepTogether", "newPageBefore", "newPageAfter", "resetPageNumberAfter", "printAtBottomOfPage" };
-        private static readonly string[] TextConditionals = { "suppress", "color", "bold", "italic" };
+        {
+            "suppress", "suppressBlank", "keepTogether", "newPageBefore", "newPageAfter", "resetPageNumberAfter", "printAtBottomOfPage",
+            "underlay", "backColor",
+        };
+        private static readonly string[] TextConditionals = { "suppress", "color", "bold", "italic", "underline", "strike", "backColor" };
         private static readonly string[] LineConditionals = { "suppress", "color" };
+        private static readonly string[] BoxConditionals = { "suppress", "color", "backColor" };
         private static readonly string[] ElementConditionals = { "suppress" };
 
         public static void Check(ReportDefinition report, DiagnosticBag diagnostics, DiagnosticSeverity notSupported)
@@ -52,42 +56,29 @@ namespace SimpleReports.Engine
         {
             foreach (SectionDefinition section in report.Sections)
             {
-                if (section.Options.Underlay) missing("underlay sections", section.Location);
-                if (section.Options.BackColor != null) missing("section backColor", section.Location);
-                if (section.Options.AreaKeepTogether) missing("areaKeepTogether", section.Location);
                 foreach (string property in section.Options.Conditionals.Formulas.Keys.Where(p => Array.IndexOf(SectionConditionals, p) < 0))
                     missing("conditional section property '" + property + "'", section.Options.Conditionals.Formulas[property].Location);
 
                 foreach (ReportElement element in section.Elements)
                 {
-                    string[] supported = element is TextBoxElement ? TextConditionals : element is LineElement ? LineConditionals : ElementConditionals;
+                    string[] supported = element is TextBoxElement ? TextConditionals : element is LineElement ? LineConditionals
+                        : element is BoxElement ? BoxConditionals : ElementConditionals;
                     foreach (string property in element.Options.Conditionals.Formulas.Keys.Where(p => Array.IndexOf(supported, p) < 0))
                         missing("conditional element property '" + property + "'", element.Options.Conditionals.Formulas[property].Location);
 
                     switch (element)
                     {
                         case TextBoxElement text:
-                            if (text.Style.Underline) missing("underline", text.Location);
-                            if (text.Style.Strike) missing("strike", text.Location);
-                            if (text.Style.BackColor != null) missing("element backColor", text.Location);
-                            if (text.Style.VerticalAlign != VerticalAlign.Top) missing("vAlign other than top", text.Location);
-                            if (!text.Border.IsNone) missing("text borders", text.Location);
-                            if (!text.Padding.IsZero) missing("padding", text.Location);
+                            // Text rotation is not used anywhere in the corpus (K7); it waits for a report that needs it.
                             if (text.Rotation != 0) missing("rotated text", text.Location);
-                            if (text.Options.CanGrow && text.Options.KeepTogether) ignored("keepTogether on growing elements (they split across pages)", text.Location);
                             break;
                         case LineElement line:
-                            if (line.ToSection != null) missing("lines spanning sections (toSection)", line.Location);
+                            if (line.ToSection != null && report.IsSubreport) missing("lines spanning sections inside a subreport", line.Location);
                             break;
                         case BoxElement box:
-                            missing("Box", box.Location);
-                            break;
-                        case ImageElement image:
-                            missing("Image", image.Location);
+                            if (box.ToSection != null && report.IsSubreport) missing("boxes spanning sections inside a subreport", box.Location);
                             break;
                         case SubreportElement subreport:
-                            // WP7 lays subreports out in place; splitting one across pages (AD19 rule 1) comes with WP8.
-                            ignored("splitting subreports across pages (a section with a subreport moves to the next page as a whole)", subreport.Location);
                             Walk(subreport.Report, missing, ignored);
                             break;
                     }

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T-LAY-10: alignment, vAlign, padding, borders, backColor, underline, strike; boxes with fill and rounded corners;
+     section backColor; conditional backColor, underline and box color. -->
+<Report xmlns="urn:simplereports:v1" name="lay10_text_and_boxes">
+  <Page size="A4" margins="20 20 20 20"/>
+  <Data>
+    <Table name="T" alias="T">
+      <Field name="id" type="number"/>
+      <Field name="g" type="string"/>
+      <Field name="txt" type="string"/>
+      <Field name="n" type="string"/>
+    </Table>
+  </Data>
+  <Sections>
+    <ReportHeader name="RH" height="130" backColor="#F0F0F0">
+      <Text name="Left" x="0" y="0" w="150" h="14" font="Liberation Sans" size="10" border="solid">left</Text>
+      <Text name="Center" x="160" y="0" w="150" h="14" font="Liberation Sans" size="10" align="center" border="dash">center</Text>
+      <Text name="Right" x="320" y="0" w="150" h="14" font="Liberation Sans" size="10" align="right" border="dot" borderColor="#0000FF">right</Text>
+      <Text name="Top" x="0" y="20" w="100" h="40" font="Liberation Sans" size="10" border="solid">top</Text>
+      <Text name="Middle" x="110" y="20" w="100" h="40" font="Liberation Sans" size="10" vAlign="middle" border="solid">middle</Text>
+      <Text name="Bottom" x="220" y="20" w="100" h="40" font="Liberation Sans" size="10" vAlign="bottom" border="solid">bottom</Text>
+      <Text name="Padded" x="330" y="20" w="140" h="40" font="Liberation Sans" size="10" padding="4 6 4 6" align="right" border="double" backColor="#FFFF00">padded</Text>
+      <Text name="Under" x="0" y="66" w="120" h="14" font="Liberation Serif" size="12" underline="true">underlined</Text>
+      <Text name="Strike" x="130" y="66" w="120" h="14" font="Liberation Serif" size="12" strike="true">struck through</Text>
+      <Text name="Sides" x="260" y="66" w="210" h="14" font="Liberation Sans" size="10" border="none solid none solid" color="#C00000">left and right border</Text>
+      <Box name="Plain" x="0" y="88" w="150" h="36"/>
+      <Box name="Filled" x="160" y="88" w="150" h="36" width="2" color="#008000" backColor="#E0FFE0" cornerRadius="6"/>
+      <Box name="FillOnly" x="320" y="88" w="150" h="36" width="0" backColor="#E0E0FF" style="dash"/>
+    </ReportHeader>
+    <Details name="D" height="18">
+      <Conditional property="backColor">if {T.id} mod 2 = 0 then '#EEEEEE' else ''</Conditional>
+      <Field name="No" x="0" y="2" w="40" h="14" font="Liberation Sans" size="10" align="right" value="{T.id}" format="0">
+        <Conditional property="underline">{T.id} = 2</Conditional>
+      </Field>
+      <Field name="Txt" x="50" y="2" w="200" h="14" font="Liberation Sans" size="10" value="{T.txt}">
+        <Conditional property="backColor">if {T.id} = 3 then '#FFC0C0' else ''</Conditional>
+        <Conditional property="strike">{T.id} = 4</Conditional>
+      </Field>
+      <Box name="Mark" x="260" y="3" w="12" h="12">
+        <Conditional property="color">if {T.id} = 1 then '#FF0000' else ''</Conditional>
+        <Conditional property="backColor">if {T.id} = 1 then '#FFD0D0' else ''</Conditional>
+      </Box>
+    </Details>
+  </Sections>
+</Report>

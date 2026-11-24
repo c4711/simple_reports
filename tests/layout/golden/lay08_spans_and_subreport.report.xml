@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T-LAY-08 and T-LAY-09: a line and a box spanning from the group header to the group footer across a page break
+     (the box is closed on every page); a page-header-to-page-footer frame line; a subreport per group that splits across
+     the page (AD19 rule 1, continuation 2.16 pt lower). -->
+<Report xmlns="urn:simplereports:v1" name="lay08_spans_and_subreport">
+  <Page size="A5" margins="20 20 20 20"/>
+  <Data>
+    <Table name="T" alias="T">
+      <Field name="id" type="number"/>
+      <Field name="g" type="string"/>
+      <Field name="txt" type="string"/>
+      <Field name="n" type="string"/>
+    </Table>
+  </Data>
+  <Groups>
+    <Group name="G" on="{T.g}"/>
+  </Groups>
+  <Sections>
+    <PageHeader name="PH" height="20">
+      <Text name="Title" x="0" y="0" w="200" h="14" font="Liberation Sans" size="12" bold="true">Spans and subreports</Text>
+      <Line name="Frame" x1="370" y1="0" x2="370" y2="10" width="0.5" toSection="PF"/>
+    </PageHeader>
+    <GroupHeader name="GH" group="G" height="16">
+      <Field name="Group" x="10" y="2" w="100" h="12" font="Liberation Sans" size="10" bold="true" value="'Group ' &amp; {T.g}"/>
+      <Line name="Bar" x1="2" y1="2" x2="2" y2="10" width="1" toSection="GF"/>
+      <Box name="Around" x="200" y="1" w="160" h="12" width="0.5" color="#0000C0" toSection="GF"/>
+    </GroupHeader>
+    <Details name="D" height="14">
+      <Field name="Txt" x="10" y="0" w="180" h="12" font="Liberation Sans" size="10" value="{T.txt}"/>
+    </Details>
+    <GroupFooter name="GF" group="G" height="40">
+      <Text name="End" x="10" y="0" w="100" h="12" font="Liberation Sans" size="9" italic="true">end of group</Text>
+      <Subreport name="Notes" x="205" y="0" w="150" h="14" keepTogether="false">
+        <SubreportLink parentField="{T.g}" parameter="Pm-T.g" field="{N.g}"/>
+        <Parameters>
+          <Parameter name="Pm-T.g" type="string"/>
+        </Parameters>
+        <Data>
+          <Table name="N" alias="N">
+            <Field name="g" type="string"/>
+            <Field name="line" type="string"/>
+          </Table>
+        </Data>
+        <RecordSelection>{N.g} = {?Pm-T.g}</RecordSelection>
+        <Sections>
+          <ReportHeader name="NRH" height="13">
+            <Text name="NTitle" x="0" y="0" w="150" h="12" font="Liberation Sans" size="9" bold="true">Notes</Text>
+          </ReportHeader>
+          <Details name="ND" height="12">
+            <Field name="NLine" x="0" y="0" w="150" h="11" font="Liberation Serif" size="9" value="{N.line}"/>
+          </Details>
+        </Sections>
+      </Subreport>
+    </GroupFooter>
+    <PageFooter name="PF" height="16">
+      <Field name="Page" x="0" y="2" w="200" h="12" font="Liberation Sans" size="8" value="PageNofM"/>
+    </PageFooter>
+  </Sections>
+</Report>

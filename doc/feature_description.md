@@ -1,6 +1,12 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.10** (2026-11-21) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.11** (2026-11-24) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.10 (WP8, Crystal cases in [checks/WP8_layout.md](checks/WP8_layout.md)):
+- a conditional formula **replaces** the design value of a section or element property; an empty or comment-only formula counts as none (§3.3, §3.4);
+- keep group together starts the group on a new page whenever it does not fit the rest of the page, also when it is taller than a page (§3.3);
+- pages filled by the report header have no page header and no page footer; an element with keepTogether that is taller than a page moves to a new page and splits there (§3.3);
+- a subreport continues 2.16 pt below the top of the body on the next page (§3.7); text rotation waits for a report that needs it (§3.4, not in the corpus).
 
 Changes from v1.9:
 - .NET 8 support ended on 10 November 2026: every `net8.0` target moved to `net10.0` (LTS until November 2028); `netstandard2.0` and `net48`, which the hosts use, are unchanged.
@@ -296,12 +302,13 @@ Key design decisions:
 - Section properties: `name`, `height`, `keepTogether`, `areaKeepTogether`, `newPageBefore`, `newPageAfter`, `suppress`, `suppressBlank`, `underlay`, `backColor`, `resetPageNumberAfter`, `printAtBottomOfPage`; group headers also `repeatOnNewPage`. Sections grow with their growing elements; there is no section `canGrow` or `canShrink` (Crystal has neither, WP2).
 - **Area and group properties (Q30):**
   - `areaKeepTogether` on a subsection (Crystal: Keep Together of the area) keeps all subsections of one instance on the same page, e.g. Details a/b/c of one record;
-  - `keepTogether` on a `<Group>` (Crystal: "Keep Group Together") starts the group on a new page when the whole group does not fit on the rest of the page but fits on an empty one;
+  - `keepTogether` on a `<Group>` (Crystal: "Keep Group Together") starts the group on a new page when the whole group does not fit on the rest of the page, also when it is taller than a page (WP8);
   - `printAtBottomOfPage` (used on group footers) places the section at the bottom of the page body; the following content starts on the next page.
 
   The exact Crystal behaviour of each is pinned with a Crystal-generated case in WP8, as for K4.
 - **Page splitting (as in Crystal, check K4):** when a section does not fit into the rest of the page, each growing element keeps as many whole lines on the page as fit and continues at the top of the next page; there is no common break line across elements. Fixed elements are cut at the bottom of the page body and keep their offset from the cut on the next page. Section `keepTogether` is checked against the section's **design height**: a section whose design height does not fit moves to the next page, and a section taller than a page starts on a new page and is then split.
-- Any of them can be a formula (§3.4 `Conditional`). The corpus uses conditional `suppress` very heavily (1,598 section formulas), plus conditional `newPageAfter` (64) and `resetPageNumberAfter` (15).
+- **Report header pages (WP8, as in Crystal):** while the report header prints, pages have no page header and no page footer; the page header follows the report header on the page where it ends. An element with `keepTogether` that is taller than a page moves to a new page and splits there (warning SR4030).
+- Any of them can be a formula (§3.4 `Conditional`). The formula **replaces** the design value, also when the design value is set; a formula that is empty or only a comment counts as no formula (WP8, measured in Crystal). The corpus uses conditional `suppress` very heavily (1,598 section formulas), plus conditional `newPageAfter` (64) and `resetPageNumberAfter` (15).
 
 ### 3.4 Report elements
 
@@ -317,7 +324,7 @@ Key design decisions:
 | `Barcode`, `RichText` | not planned | 0 | add only if a new report needs it |
 | `Chart`, `CrossTab` | dropped | 0 | Q8, Q9 |
 
-Common properties of `Text` and `Field`: `name`, `x`, `y`, `w`, `h`, `style`, font properties (`font`, `size`, `bold`, `italic`, `underline`, `strike`, `color`), `align` (left, center, right; `justify` dropped, Q33), `vAlign`, `canGrow` (254 reports), `maxLines`, `border` and `borderColor`, `backColor`, `padding`, `suppress`, `rotation` (0, 90 or 270), `keepTogether` (default true, as in Crystal). `Field` adds `value`, `format`, `nullText` and `suppressIfDuplicated`. The XSD lists the attributes of `Line`, `Box`, `Image` and `Subreport`.
+Common properties of `Text` and `Field`: `name`, `x`, `y`, `w`, `h`, `style`, font properties (`font`, `size`, `bold`, `italic`, `underline`, `strike`, `color`), `align` (left, center, right; `justify` dropped, Q33), `vAlign`, `canGrow` (254 reports), `maxLines`, `border` and `borderColor`, `backColor`, `padding`, `suppress`, `rotation` (0, 90 or 270; not rendered yet, SR1901: no corpus report rotates text, K7), `keepTogether` (default true, as in Crystal). `Field` adds `value`, `format`, `nullText` and `suppressIfDuplicated`. The XSD lists the attributes of `Line`, `Box`, `Image` and `Subreport`.
 
 **Fields and text objects (S3).** A `Field` without `canGrow` prints its value on one line, clipped at its box. A `Text` object, and every element with `canGrow`, wraps its text at spaces only: never after a hyphen, and a word wider than the box stays whole on its line.
 
@@ -382,7 +389,7 @@ Crystal's evaluation-time model (`WhilePrintingRecords`, global and shared varia
   - Running totals and `RecordNumber` restart with each instance.
 - **Layout.**
   - A subreport prints its report header/footer, group and details sections. Its own **page header and page footer print once**, as ordinary sections before and after its body (Crystal behaviour confirmed in K4); they do not repeat on every page.
-  - It can grow and break across pages inside its parent section.
+  - It can grow and break across pages inside its parent section, section by section like a growing text; on the next page it continues 2.16 pt below the top of the body (WP8).
   - An instance without rows can be suppressed ("suppress blank subreport").
 
 ---

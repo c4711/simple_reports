@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T-LAY-11: a custom paper size (a label, 100 x 50 mm) and German fanfold is in lay11_paper_fanfold. -->
+<Report xmlns="urn:simplereports:v1" name="lay11_paper_custom">
+  <Page width="100mm" height="50mm" margins="3mm 3mm 3mm 3mm"/>
+  <Sections>
+    <ReportHeader name="RH" height="124">
+      <Box name="Frame" x="0" y="0" w="266.46" h="124" width="0.5"/>
+      <Text name="Label" x="6" y="6" w="250" h="14" font="Liberation Sans" size="12" bold="true">100 x 50 mm label</Text>
+    </ReportHeader>
+  </Sections>
+</Report>

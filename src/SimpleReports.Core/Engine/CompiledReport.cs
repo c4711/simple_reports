@@ -437,6 +437,8 @@ namespace SimpleReports.Engine
 
         private void AddCondition(string property, FormulaSource source, Action<FormulaSource, Action<CompiledFormula>> add, DiagnosticBag bag)
         {
+            // Crystal ignores a condition formula that is empty or only a comment: the design value applies (WP8 case w09).
+            if (FormulaCompiler.TryParse(source.Text, source.Location, new DiagnosticBag()) is EmptyNode) return;
             add(source, e =>
             {
                 bool boolean = IsBooleanProperty(property);

@@ -16,6 +16,7 @@ namespace SimpleReports.Engine
         NewPageAfter,
         ResetPageNumberAfter,
         PrintAtBottomOfPage,
+        Underlay,
     }
 
     /// <summary>
@@ -24,7 +25,7 @@ namespace SimpleReports.Engine
     /// </summary>
     internal sealed class SectionInstance
     {
-        private const int FlagCount = (int)SectionFlag.PrintAtBottomOfPage + 1;
+        private const int FlagCount = (int)SectionFlag.Underlay + 1;
         private readonly bool?[] _flags = new bool?[FlagCount];
 
         public SectionInstance(SectionDefinition section, Records records, int row, int level, bool firstOfGroup)
@@ -141,12 +142,19 @@ namespace SimpleReports.Engine
             return !v.IsNull && v.Kind == ValueKind.Boolean && v.AsBoolean;
         }
 
+        /// <summary>The formula exists and is not empty: a formula that is empty or only a comment counts as none (WP8 case w09).</summary>
+        public bool HasFormula(FormulaSource? formula) => formula != null && Report.Conditions.ContainsKey(formula);
+
         /// <summary>
-        /// A section property: the design value, or true when its formula is true (as the S3 reports were matched; the
-        /// formula cannot switch off a property that is set in the design).
+        /// A section property: with a formula, the formula's value (null: false); without one, the design value. The
+        /// formula replaces the design value, also when the design value is set (WP8 case w09: suppress and new page
+        /// after ticked in the design, with a formula, follow the formula).
         /// </summary>
-        public bool Flag(SectionDefinition section, SectionFlag flag, EvalContext context) =>
-            Design(section.Options, flag) || IsTrue(section.Options.Conditionals.Get(Property(flag)), context);
+        public bool Flag(SectionDefinition section, SectionFlag flag, EvalContext context)
+        {
+            FormulaSource? formula = section.Options.Conditionals.Get(Property(flag));
+            return HasFormula(formula) ? IsTrue(formula, context) : Design(section.Options, flag);
+        }
 
         internal static bool Design(SectionOptions options, SectionFlag flag)
         {
@@ -158,6 +166,7 @@ namespace SimpleReports.Engine
                 case SectionFlag.NewPageBefore: return options.NewPageBefore;
                 case SectionFlag.NewPageAfter: return options.NewPageAfter;
                 case SectionFlag.ResetPageNumberAfter: return options.ResetPageNumberAfter;
+                case SectionFlag.Underlay: return options.Underlay;
                 default: return options.PrintAtBottomOfPage;
             }
         }
@@ -172,6 +181,7 @@ namespace SimpleReports.Engine
                 case SectionFlag.NewPageBefore: return "newPageBefore";
                 case SectionFlag.NewPageAfter: return "newPageAfter";
                 case SectionFlag.ResetPageNumberAfter: return "resetPageNumberAfter";
+                case SectionFlag.Underlay: return "underlay";
                 default: return "printAtBottomOfPage";
             }
         }
@@ -189,7 +199,7 @@ namespace SimpleReports.Engine
         private static readonly SectionFlag[] AllFlags =
         {
             SectionFlag.Suppress, SectionFlag.SuppressBlank, SectionFlag.KeepTogether, SectionFlag.NewPageBefore,
-            SectionFlag.NewPageAfter, SectionFlag.ResetPageNumberAfter, SectionFlag.PrintAtBottomOfPage,
+            SectionFlag.NewPageAfter, SectionFlag.ResetPageNumberAfter, SectionFlag.PrintAtBottomOfPage, SectionFlag.Underlay,
         };
 
         private readonly ReportRun _run;
@@ -343,12 +353,12 @@ namespace SimpleReports.Engine
             foreach (SectionFlag flag in AllFlags)
             {
                 FormulaSource? formula = section.Options.Conditionals.Get(Records.Property(flag));
-                if (formula == null)
+                if (!_records.HasFormula(formula))
                 {
                     instance.Resolve(flag, Records.Design(section.Options, flag));
                     continue;
                 }
-                if (_report.Conditions.TryGetValue(formula, out CompiledCondition? compiled) && compiled!.DependsOnPage) continue;
+                if (_report.Conditions[formula!].DependsOnPage) continue;
                 context = context ?? _records.Context(instance.Row, 0, 0);
                 instance.Resolve(flag, _records.Flag(section, flag, context));
             }

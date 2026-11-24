@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T-LAY-12: images next to the report, fit fill, contain and none (clipped at the box); PNG at 96 dpi, BMP at 72 dpi. -->
+<Report xmlns="urn:simplereports:v1" name="lay12_images">
+  <Page size="A4" margins="20 20 20 20"/>
+  <Sections>
+    <ReportHeader name="RH" height="120">
+      <Image name="Fill" x="0" y="0" w="120" h="40" src="logo.png"/>
+      <Box name="FillFrame" x="0" y="0" w="120" h="40" width="0.25"/>
+      <Image name="Contain" x="130" y="0" w="120" h="40" src="logo.png" fit="contain"/>
+      <Box name="ContainFrame" x="130" y="0" w="120" h="40" width="0.25"/>
+      <Image name="None" x="260" y="0" w="4" h="40" src="logo.png" fit="none"/>
+      <Image name="Bitmap" x="0" y="50" w="30" h="30" src="mark.bmp" fit="none"/>
+      <Image name="BitmapAgain" x="40" y="50" w="60" h="60" src="mark.bmp"/>
+      <Text name="Caption" x="110" y="50" w="200" h="14" font="Liberation Sans" size="10">images from the report folder</Text>
+    </ReportHeader>
+  </Sections>
+</Report>

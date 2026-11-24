@@ -53,7 +53,10 @@ namespace SimpleReports.Pdf
             document.Internals.FirstDocumentID = id;
             document.Internals.SecondDocumentID = id;
 
-            var fonts = new Dictionary<(string, double), XFont>();
+            var fonts = new Dictionary<(string, double, XFontStyleEx), XFont>();
+            var images = new Dictionary<string, XImage>(StringComparer.Ordinal);
+            var imagePaths = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (ImageEntry image in model.Images) imagePaths[image.Id] = image.Path;
             foreach (Page page in model.Pages)
             {
                 PdfPage pdfPage = document.AddPage();
@@ -69,12 +72,19 @@ namespace SimpleReports.Pdf
                                 DrawText(g, text, keys, fonts);
                                 break;
                             case LineItem line:
-                                g.DrawLine(Pen(line), line.X1, line.Y1, line.X2, line.Y2);
+                                g.DrawLine(Pen(line.Color, line.Width, line.Style), line.X1, line.Y1, line.X2, line.Y2);
+                                break;
+                            case RectItem rect:
+                                DrawRect(g, rect);
+                                break;
+                            case ImageItem image:
+                                DrawImage(g, image, imagePaths, images);
                                 break;
                         }
                     }
                 }
             }
+            foreach (XImage image in images.Values) image.Dispose();
 
             byte[] bytes;
             using (var buffer = new MemoryStream())
@@ -86,12 +96,14 @@ namespace SimpleReports.Pdf
             output.Write(bytes, 0, bytes.Length);
         }
 
-        private static void DrawText(XGraphics g, TextItem text, Dictionary<string, string> keys, Dictionary<(string, double), XFont> fonts)
+        private static void DrawText(XGraphics g, TextItem text, Dictionary<string, string> keys, Dictionary<(string, double, XFontStyleEx), XFont> fonts)
         {
-            if (!fonts.TryGetValue((text.Font, text.Size), out XFont? font))
+            // Underline and strike-through are drawn by PDFsharp from the font's own metrics.
+            XFontStyleEx style = (text.Underline ? XFontStyleEx.Underline : XFontStyleEx.Regular) | (text.Strike ? XFontStyleEx.Strikeout : XFontStyleEx.Regular);
+            if (!fonts.TryGetValue((text.Font, text.Size, style), out XFont? font))
             {
-                font = new XFont(keys[text.Font], text.Size, XFontStyleEx.Regular, new XPdfFontOptions(PdfFontEncoding.Unicode));
-                fonts.Add((text.Font, text.Size), font);
+                font = new XFont(keys[text.Font], text.Size, style, new XPdfFontOptions(PdfFontEncoding.Unicode));
+                fonts.Add((text.Font, text.Size, style), font);
             }
 
             XGraphicsState? state = null;
@@ -104,12 +116,47 @@ namespace SimpleReports.Pdf
             if (state != null) g.Restore(state);
         }
 
-        private static XPen Pen(LineItem line)
+        private static XPen Pen(string color, double width, string style)
         {
-            var pen = new XPen(Color(line.Color), line.Width);
-            if (line.Style == "dash") pen.DashStyle = XDashStyle.Dash;
-            else if (line.Style == "dot") pen.DashStyle = XDashStyle.Dot;
+            var pen = new XPen(Color(color), width);
+            if (style == "dash") pen.DashStyle = XDashStyle.Dash;
+            else if (style == "dot") pen.DashStyle = XDashStyle.Dot;
             return pen;
+        }
+
+        private static void DrawRect(XGraphics g, RectItem rect)
+        {
+            XPen? pen = rect.Stroke == null ? null : Pen(rect.Stroke, rect.StrokeWidth, rect.StrokeStyle);
+            XBrush? brush = rect.Fill == null ? null : new XSolidBrush(Color(rect.Fill));
+            if (pen == null && brush == null) return;
+            if (rect.Radius > 0)
+            {
+                double d = 2 * rect.Radius;
+                if (pen != null && brush != null) g.DrawRoundedRectangle(pen, brush, rect.X, rect.Y, rect.W, rect.H, d, d);
+                else if (pen != null) g.DrawRoundedRectangle(pen, rect.X, rect.Y, rect.W, rect.H, d, d);
+                else g.DrawRoundedRectangle(brush!, rect.X, rect.Y, rect.W, rect.H, d, d);
+                return;
+            }
+            if (pen != null && brush != null) g.DrawRectangle(pen, brush, rect.X, rect.Y, rect.W, rect.H);
+            else if (pen != null) g.DrawRectangle(pen, rect.X, rect.Y, rect.W, rect.H);
+            else g.DrawRectangle(brush!, rect.X, rect.Y, rect.W, rect.H);
+        }
+
+        private static void DrawImage(XGraphics g, ImageItem item, Dictionary<string, string> paths, Dictionary<string, XImage> images)
+        {
+            if (!images.TryGetValue(item.Image, out XImage? image))
+            {
+                image = XImage.FromFile(paths[item.Image]);
+                images.Add(item.Image, image);
+            }
+            XGraphicsState? state = null;
+            if (item.Clip != null)
+            {
+                state = g.Save();
+                g.IntersectClip(new XRect(item.Clip.X, item.Clip.Y, item.Clip.W, item.Clip.H));
+            }
+            g.DrawImage(image!, item.X, item.Y, item.W, item.H);
+            if (state != null) g.Restore(state);
         }
 
         private static XColor Color(string rgb)

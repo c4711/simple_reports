@@ -1,6 +1,15 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.11** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.10
+Status: **Draft v1.12** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.11
+
+Changes from v1.11:
+- WP8 built (§8.3–§8.5, [checks/WP8_layout.md](checks/WP8_layout.md)): 18 Crystal-generated cases settle the open details of AD19 and AD31:
+  - the paginator works on **blocks** (`Layout/Blocks`, `BlockBuilder`, `Splitter`, `Paginator`): fixed pieces and growing flows (text lines, subreport sections), split by the AD19 rules;
+  - AD19: after a split growing element the next section follows its tallest continuation; a keepTogether element taller than a page moves, then splits (SR4030); report-header pages have no page header and footer; a subreport continuation starts 2.16 pt lower;
+  - AD31: keep group together moves a group that does not fit, also one taller than a page;
+  - a formula **replaces** the design value of a section or element property; an empty or comment-only formula counts as none (§8.1);
+  - underlay, spanning lines and boxes (closed per page), page-count passes with SR4020 (§8.4, §8.5);
+  - boxes, images, borders, padding, `vAlign`, backgrounds, underline and strike-through in the Page Model, contract **1.1** (Appendix A); rotated text stays SR1901 (not used in the corpus, K7); **SR4011** for an unreadable image (§11).
 
 Changes from v1.10:
 - WP7 built (§3.1, §8.1):
@@ -240,7 +249,7 @@ The graph is as built in WP1 and checked by `tests/SimpleReports.Architecture.Te
   4. fonts (SR4001, SR4002) and the engine's capabilities (AD37).
 
   When stage 1 finds only reference errors, not structure errors, the remaining stages still run on the partial definition, so one run lists everything. A definition with errors is never rendered.
-- **AD37 – Capability guard.** The definition holds the whole MVP feature set from WP2 on; the engine grows into it work package by work package. `Engine/Capabilities` lists what the engine cannot render yet (boxes, images, subreports, underlay, borders, rotation, conditional properties other than suppress and page breaks, …) and reports each feature once per report: SR1901, a warning in validation and an **error when rendering**, so nothing is silently dropped; SR1902 (a warning) for features that are ignored with a small effect (element `keepTogether` on growing elements). Each work package that implements a feature removes it from the list.
+- **AD37 – Capability guard.** The definition holds the whole MVP feature set from WP2 on; the engine grows into it work package by work package. `Engine/Capabilities` lists what the engine cannot render yet (after WP8: rotated text, and spanning lines and boxes inside subreports) and reports each feature once per report: SR1901, a warning in validation and an **error when rendering**, so nothing is silently dropped; SR1902 (a warning) for features that are ignored with a small effect (element `keepTogether` on growing elements). Each work package that implements a feature removes it from the list.
 
 ### 4.1 Field naming and row shape (Q22)
 
@@ -442,8 +451,8 @@ Conditional section properties (`suppress`, `newPageBefore/After`, `resetPageNum
 - **Stream.** Report header; then per record the group headers of every level that starts there (outer first) and the details subsections; at the end of a group instance its footers (inner first); report footer last. Subsections of one kind come in file order. The first header subsection of a group instance records the index of its last footer (keep group together, AD31). Each instance carries its `Records` and row: group headers the group's first row, footers its last row, the report header the first and the report footer the last row.
 - **A subreport's own page header and footer** are in its stream once, after its report header and at the very end (K4 finding 5); a main report's are added by the paginator on every page.
 - **Running totals** are computed for each row set in one forward pass in print order: per record the reset condition first, then the evaluate condition; the value on a row includes that row. A group header therefore shows the value after its first record and a footer the value after its last one, as in the S3 reports.
-- **Section properties** `suppress`, `suppressBlank`, `keepTogether`, `newPageBefore`, `newPageAfter`, `resetPageNumberAfter`, `printAtBottomOfPage`: the design value, or with a formula the design value **or** the formula, as the S3 reports were matched. Whether a formula can switch off a property set in the design is open: the host reports have six such cases, to be settled with a Crystal case in WP8. A formula with the flag `PageNumber` or `TotalPageCount` is left to the paginator.
-- **Element properties** are evaluated by the paginator when it prepares the element: `suppress`; `color`, `bold`, `italic` of text and fields; `color` of lines. A color formula gives `#RRGGBB`; null or `""` keeps the design color, any other text is SR2501. The formula's type is checked at compile time (SR2101: booleans for flags, strings for colors). `underline`, `strike` and `backColor` wait for the renderers (SR1901).
+- **Section properties** `suppress`, `suppressBlank`, `keepTogether`, `newPageBefore`, `newPageAfter`, `resetPageNumberAfter`, `printAtBottomOfPage`, `underlay`: the design value, or with a formula **the formula's value**; the formula replaces the design value, also when the design value is set (**WP8 case w09**: suppress ticked with the formula `id mod 2 = 0` prints the odd records). A formula that is empty or only a comment counts as no formula and is not compiled. A formula with the flag `PageNumber` or `TotalPageCount` is left to the paginator. (WP7 matched the S3 reports with "design or formula"; none of their sections had both, so they render the same.)
+- **Element properties** are evaluated by the block builder when it prepares the element: `suppress`; `color`, `bold`, `italic`, `underline`, `strike`, `backColor` of text and fields; `color` of lines; `color` and `backColor` of boxes; the section's `backColor`. As for sections, a formula replaces the design value (w09: an object with suppress ticked prints when its formula is false). A color formula gives `#RRGGBB`; null or `""` keeps the design color, any other text is SR2501. The formula's type is checked at compile time (SR2101: booleans for flags, strings for colors).
 - **Subreport instances** are created for every emitted section that is not suppressed by a page-independent formula, one per subreport element (AD42).
 
 ### 8.2 Text measurement (Q27)
@@ -451,6 +460,7 @@ Conditional section properties (`suppress`, `newPageBefore/After`, `resetPageNum
 - **Font resolution** (`IFontSource`): family + bold/italic → font file, from the configured folder, then `%WINDIR%\Fonts`, then the Liberation fonts in `/fonts` for tests (§6 of the spec). Test runs configure `/fonts` as the only font folder, so results do not depend on the fonts installed on the machine. The result carries a stable font id (`family|style|file hash`). A missing font yields a warning naming the fallback (`SR4001`).
 - **TrueType reader**: reads `head`, `hhea`, `hmtx`, `cmap` (format 4 and 12), `OS/2`, `name`, and `post` from TTF/TTC. Advance widths only, no kerning, no shaping (Latin text). Metrics are cached per font id in an immutable, thread-safe cache.
 - **Line breaking (S3):** text objects and growing elements break at spaces only, never after a hyphen; a word wider than the box stays whole on its line and overflows it; `maxLines` truncates; `canGrow` increases height. **K14:** Crystal also wraps a text object that is wider than its box when `canGrow` is off (seen at 12 and 14 pt); how far the extra lines print (clipped at the box height or not) is settled with a Crystal-generated case in WP6.
+- **Box properties (WP8):** `padding` narrows the text area inside the element's box; `vAlign` moves the lines of a fixed element inside it (a growing element always starts at the top); `backColor` fills the box and the border lines (1 pt, a double border as two lines 2 pt apart) follow its edges, around each fragment when a growing element splits. Crystal's border widths are not measured yet (its subreport frame printed 1.08 pt). Underline and strike-through are flags of the text item; the renderers draw them from the font's metrics.
 - **Fields do not wrap (S3):** a `Field` without `canGrow` emits one line with a clip rectangle at its box. Crystal draws the whole string under a clip, so the reference PDF contains the clipped glyphs too.
 - **Number alignment (S3):** a non-negative number keeps the place of its minus sign. Left-aligned, it starts one width of "-" to the right of the box edge (3.17 pt for Arial 10 pt); centred, it moves by half of that; a negative number starts at the edge. Right-aligned numbers are not shifted. Positions are computed in font units and converted to pt with `double`, then rounded to 0.01 pt in the Page Model. Justified lines are emitted as one item per word at its final x (AD17); the last line of a paragraph is not justified.
 - **Widths (confirmed by K2):** Crystal's layout widths equal the unhinted TrueType widths within ±0.35 pt for all corpus fonts and sizes, so no correction factor is needed.
@@ -474,37 +484,39 @@ Consumes section instances and produces pages.
 3. **Fixed content is cut at the body bottom** (S3, three cases, for a section without `keepTogether`):
    - (a) all elements lie above the cut: the section prints; only empty space would continue, so the next section starts on the next page;
    - (b) elements lie wholly below the cut: they move to the next page and keep their offset from the cut;
-   - (c) an element straddles the cut: the **whole section** moves to the next page, shifted so that its highest element starts at the top of the body. This explains the 1.5 pt shift Crystal shows on every second page of an invoice report in S3.
-4. **The continuation of the section** on the next page is as tall as its tallest continuation (open detail, see below).
+   - (c) an element straddles the cut: the **whole section** moves to the next page, shifted so that its highest element starts at the top of the body. This explains the 1.5 pt shift Crystal shows on every second page of an invoice report in S3. A growing element whose first line does not fit, or whose lines all fit but whose box crosses the cut, straddles in the same way (as the S3 reports were matched).
+4. **The continuation of the section** on the next page is as tall as its tallest continuation: after a split growing element the next section starts directly below its last line (**w01**); the design space below the element is not repeated. Without a split growing element the continuation keeps the rest of the section, its empty space included (S3).
 5. **No pushing.** A growing element never moves other elements; elements below it keep their design position and may overlap it (K4 finding 3).
 6. **Keep Together:**
    - section `keepTogether` is checked against the section's **design height**, not its grown height. A section whose design height does not fit the rest of the page moves to the next page. If it is taller than a page, it starts on a new page and is then cut by rules 1–3;
-   - element `keepTogether` (Crystal's "Keep Object Together") moves the whole section to the next page when that element would be split and fits on an empty page.
+   - element `keepTogether` (Crystal's "Keep Object Together") moves the whole section to the next page when that element would be split.
 
    Both flags are in the XSD with Crystal's defaults. RAS creates sections and text objects with both switched on. **K7:** element `keepTogether` is on for every object in the corpus, so the XSD default is `true`; section `keepTogether` varies per report (details: on in 324, off in 373 corpus reports). The converter writes both flags from each report.
-7. If an element with `keepTogether` does not fit even on an empty page, it is split by rule 1 and warning SR4030 is emitted.
+7. An element with `keepTogether` that does not fit even on an empty page **still moves** its section to a new page and is then split there by rule 1, with warning SR4030 (**w03**).
+8. **At the top of a page nothing moves:** what does not fit is split, and a single line or piece taller than the body overflows it.
 
-**Open details** (each is settled with a Crystal-generated golden case when WP8 implements it, K4 recommendation P5):
-- where the next section starts after a section with a **growing** element was split (rule 3 settles sections with fixed elements only);
-- a `keepTogether` element taller than a page;
-- report-header pages, where K4's first run showed no page header and no page footer on a page filled by the report header;
-- a subreport continuation that starts about 2 pt lower than a text continuation.
+**Open details settled in WP8** ([checks/WP8_layout.md](checks/WP8_layout.md)): the next section after a split growing element (rule 4, w01); a `keepTogether` element taller than a page (rule 7, w03); report-header pages (below, w04); the subreport continuation (below, w05).
+
+**As built (WP8)** in `Layout/`:
+- `BlockBuilder` measures a section instance into a `Block`: **pieces** (fixed elements: text, fields, lines, boxes, images, placeholders, each with its extent) and **flows** (a `canGrow` text with one row per line; a subreport with one row per printed section, each row a block of its own). Prims are positioned relative to the section and carry their element order.
+- `Splitter` applies rules 1–8 to a block and a cut and returns *fits*, *move* (with the shift of rule 3c) or *split* (head and tail; no tail for rule 3a). A subreport's section that does not fit is split by the same rules, recursively.
+- `Paginator` places blocks. A continuation is **built again on its new page** and cut the same way, so page-dependent values and "suppress if duplicated" restart there, as S3 found. Items are emitted per placed block in layers: fills and images, text, strokes, placeholders.
+- The five S3 host reports render byte-identical Page Models; `ParityRuleTests` stay green.
 
 Further rules:
 
 - A **page cursor** tracks the remaining body height between page header and page footer. Page header and footer heights are evaluated per page (they can grow and have conditional suppression).
 - **Section placement**: measure the section (elements with `canGrow` grow, `suppressBlank` removes empty sections), then place it or break the page.
 - **KeepTogether**: section and element level as in AD19 rule 6. **No orphan control (S3):** Crystal does not move a group header to the next page when its first details line does not fit after it; a group header can be the last thing on a page. The paginator does the same.
-- **AD31 – Area keepTogether, group keepTogether, print at bottom of page (spec Q30, K7).**
-  - **Area `keepTogether`:** the subsections of one instance (e.g. Details a/b/c of a record) are measured as one unit and treated like a section with `keepTogether` (rule 6, on design heights).
-  - **Group `keepTogether`:** at the start of the group, before its header is placed, the paginator measures the whole group instance (header, all details, footer). If it does not fit the rest of the page but fits an empty page, the group starts on a new page; otherwise it flows normally. **S3:** the check runs at the group's start also when the group header is suppressed.
-  - **`printAtBottomOfPage`:** the section is placed so that its bottom touches the page-body bottom; the next section starts on a new page.
-
-  Each rule gets a Crystal-generated reference case in WP8 (as in K4) before it is implemented.
+- **AD31 – Area keepTogether, group keepTogether, print at bottom of page (spec Q30, K7).** Each rule is pinned by a Crystal case (WP8):
+  - **Area `keepTogether`:** the subsections of one instance (e.g. Details a/b/c of a record) are measured as one unit on their design heights; when they do not fit the rest of the page, they start on a new page together (**w06**). Without it the subsections split between pages.
+  - **Group `keepTogether`:** at the start of the group, before its header is placed, the paginator measures the whole group instance (header, all details, footer). If it does not fit the rest of the page, the group starts on a new page, **also when it is taller than a page** (**w07**; the first draft's "if it fits an empty page" was wrong). **S3:** the check runs at the group's start also when the group header is suppressed.
+  - **`printAtBottomOfPage`:** the section is placed so that its bottom touches the page-body bottom; the next section starts on a new page, the report footer included (**w08**).
 - **Repeat group headers** (`repeatOnNewPage`) are re-emitted after each page break while the group is open, **except** when the header itself was cut at the bottom of the previous page (AD19 rule 3a): the cut header counts as continuing on the new page (S3).
-- **Underlay sections** are placed at the current cursor without advancing it.
-- **Page number reset** (`resetPageNumberAfter`) keeps a per-page logical page number and a per-segment page count for `PageNofM`.
-- **Subreports**: a subreport element runs its own band processor on its slice and is laid out as a nested flow inside its parent section's box. **As built (WP7):** the instance's sections are stacked from the top of the box, each with its own properties; the subreport grows its section like a growing text (by the content's height minus the box height); a blank instance with `suppressBlank` prints nothing. It does not split across pages yet: the section moves to the next page as a whole (SR1902 until WP8). It is split like a growing element (AD19 rule 1); on continuation pages it continues at the top of the body area at the same x offset. The subreport's own **page header and page footer print once**, as ordinary sections before and after its body (K4 finding 5, spec §3.7). A blank instance can be suppressed.
+- **Report-header pages (w04, K4 finding 6):** while the report header prints, a page has **no page header and no page footer**; the footer's space stays reserved. The page header prints directly after the report header ends, on the same page. The page footer prints on exactly the pages that have a page header.
+- **Underlay sections** are placed at the current cursor without advancing it; the following sections print over them (**w10**).
+- **Page number reset** (`resetPageNumberAfter`) keeps a per-page logical page number and a per-segment page count for `PageNofM` (**w13**).
+- **Subreports**: a subreport element runs its own band processor on its slice and is laid out as a nested flow inside its parent section's box. The instance's sections are stacked from the top of the box, each with its own properties; the subreport grows its section like a growing text (by the content's height minus the box height); a blank instance with `suppressBlank` prints nothing. **WP8:** it splits like a growing element (AD19 rule 1), section by section, a section that does not fit being split itself; on continuation pages it continues **2.16 pt below the top of the body** at the same x offset, and its section ends 2.16 pt below its last row (**w05**: 2.16 and 1.92 pt; K4 d5: 1.96 pt). The subreport's own **page header and page footer print once**, as ordinary sections before and after its body (K4 finding 5, spec §3.7).
 - **Multi-column details** are dropped (spec Q10, Q33): no corpus report uses them, so there is no column cursor.
 
 ### 8.4 Page-count phase
@@ -513,9 +525,13 @@ Placeholders: `PageNofM`, `TotalPageCount` and formulas that use them in *displa
 
 If any **layout-affecting** formula (section/element suppression, page breaks, `canGrow` content) depends on `TotalPageCount` (dependency flags, §5.1), the paginator runs again with the total from the first pass. If the second pass gives a different page count, it runs once more; after the third pass the engine accepts the result and emits warning `SR4020` (Crystal has the same fixed-point issue).
 
+**As built (WP8)** in `Layout/LayoutPhase`: when a condition of the report or a subreport uses `TotalPageCount`, each pass is a fresh paginator; the first evaluates `TotalPageCount` as 0, each further one with the totals per page of the pass before. The layout has settled when a pass gives the totals it was run with; the diagnostics of the last pass are kept. Crystal reaches the same fixed point in **w14** (a section suppressed when `TotalPageCount > 1`: two pages, the section never printed).
+
 ### 8.5 Spanning lines and boxes (Q11)
 
 Elements with `toSection` are recorded with their start position during pagination. When the target section is placed, the element is emitted with the final coordinates; if a page break lies in between, it is drawn to the bottom of the body on the first page and from the top of the body on the following pages, as in Crystal.
+
+**As built (WP8):** a span starts when its section is placed and ends at the next instance of the target section on the same row set, printed or suppressed (at the place it would have printed). A box is **closed on every page** it covers (**w11**, Crystal's "close at page break"); a line is one segment per page. Spans from the page header end at the page footer of the same page. The segments are drawn under the body's content. A spanning line or box inside a subreport is SR1901 (not in the host reports); a span whose target never prints ends at the bottom of the body.
 
 ---
 
@@ -620,7 +636,7 @@ public sealed class Report                           // one thread at a time
 | SR1xxx | Definition, XSD, references, layout rules, capabilities | SR1001 schema violation, SR1003 DTD, SR1004 file too large, SR1020 duplicate name, SR1027 subreport inside a subreport, SR1101 unknown field (with suggestion), SR1201 element outside its section, SR1202 overlap, SR1901 not supported by this engine version yet |
 | SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2104 data-phase formula uses a later value, SR2201 untranslated formula, SR2501 runtime error |
 | SR3xxx | Data | SR3001 database error (server, database, kind of error), SR3010 row limit exceeded, SR3020 host data without a column, SR3021 value does not convert, SR3022 malformed JSON/CSV, SR3023 column type does not fit the field type, SR3101 invalid identifier |
-| SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4010 image outside base folder, SR4020 page count not stable, SR4030 block cut without a valid break position |
+| SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4010 image outside base folder, SR4011 image missing or not BMP/JPEG/PNG, SR4020 page count not stable, SR4030 keepTogether element taller than the page body |
 | SR5xxx | Output, printing | SR5001 printer not valid, SR5010 unknown Page Model major version, SR5020 foreign PDFsharp font resolver set, SR5030 printer font does not match the Page Model's font file |
 | SR9xxx | Internal errors | SR9000 unexpected exception (bug) |
 
@@ -743,7 +759,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 | AD16 | Print and preview draw text with GDI `ExtTextOutW`, per-glyph advances from the Page Model and process-private fonts from the Page Model's files; GDI+ for lines, boxes and images (AQ4, revised after K3) | The only tested method with exact positions **and** real text on the printer; GDI+ with private fonts rasterises, and GDI+ with installed fonts drifts |
 | AD17 | Justified lines as one text item per word; no `wordSpacing` (AQ5). `justify` is dropped from the MVP (spec Q33); the Page Model rule stays for later use | Neither PDFsharp's encoding nor GDI+ supports word spacing |
 | AD18 | net8+ executables we own use NLS culture data (AQ6) | Same formats and string order as the net48 hosts and Crystal |
-| AD19 | Layout with fragmentable blocks (AQ7), **per-element fragmentation** as in Crystal; keepTogether on design height; no pushing (revised after K4) | Reproduces Crystal's page splits exactly in K4; the common-break-line model would not |
+| AD19 | Layout with fragmentable blocks (AQ7), **per-element fragmentation** as in Crystal; keepTogether on design height; no pushing (revised after K4; open details settled by the WP8 Crystal cases) | Reproduces Crystal's page splits exactly in K4 and WP8; the common-break-line model would not |
 | AD20 | Summary calls in formulas become implicit summaries (AQ8) | Formulas stay 1:1 with Crystal; summaries computed in the data phase |
 | AD21 | `Report.Diagnostics` holds the diagnostics of the last call (AQ9) | Warnings are not lost; simple from VB |
 | AD23 | PDFsharp pinned to 6.2.4 (last MIT version) plus a post-save layer for determinism and own XMP (K1, K1b) | 6.5+ is AGPL; PDFsharp has no API for deterministic subset tags or own XMP |
@@ -757,7 +773,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 | AD27 | Crystal reference rendered through the print path to a fixed 600 dpi PDF printer (K2) | Crystal's PDF export draws fonts 10–14 % too small; a fixed printer fixes Crystal's printer-dependent layout |
 | AD29 | Core formats `double` values by converting them to `decimal` first; no `double.ToString` (K9) | .NET's `double` formatting differs between net48 and net8+; `decimal` formatting is identical and equals net48's output |
 | AD30 | No `char.GetUnicodeCategory`-based classification in output paths; explicit character sets (K9) | The runtimes' Unicode tables differ (soft hyphen, §, ª, …) |
-| AD31 | Area and group `keepTogether`, `printAtBottomOfPage` in the paginator, each pinned by a Crystal case (spec Q30) | Used by 27, 4 and 10 host reports (K7) |
+| AD31 | Area and group `keepTogether`, `printAtBottomOfPage` in the paginator, each pinned by a Crystal case (spec Q30; WP8 cases w06–w08) | Used by 27, 4 and 10 host reports (K7) |
 | AD32 | Report options `convertOtherNullsToDefault` and `caseInsensitiveStrings` in `CrystalSemantics`; Date-Time to Date as the stored type of each field in `<Data>` (spec Q31, revised after K10) | Change null handling and string comparison in 16 and 18 host reports; 42 host reports store Date fields over `datetime` columns (K7, K10) |
 | AD33 | Selection pushed as Crystal pushes it, in the database's semantics, and always re-evaluated in memory; replaces AD7 (K10) | Reproduces Crystal's rows in all 63 × 4 K10 runs, including the effects of a case-sensitive report on a case-insensitive database and of "convert null to default" |
 | AD34 | Host API additions from K12: `SetData` also accepts a DataTable named like a table alias with plain column names (as Crystal's `SetDataSource`); `Print()` without a printer shows the print dialog; `ShowPreview(allowPrint)` | Every Crystal call site in the three hosts maps to the API; these three were the only gaps |
@@ -781,7 +797,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 | CrystalBridge cannot generate the one-line formula reports for `eval-formulas` through in-process RAS with CR for VS | **Done (K5):** generated through RAS from SAP's template |
 | The corpus uses link types or link operators beyond inner/left outer with `=` | **Done (K7, K15):** "Advance" links, phase 2 (spec Q34) |
 | Justified text is more common than expected (AD17) | **Done (K7):** 0 host reports, 1 corpus report; `justify` dropped (spec Q33) |
-| The fragmentable-block layout (AD19) splits differently from Crystal | **Done (K4):** rule found and reproduced (line counts exact, continuation within 0.1 pt); open details listed under AD19 |
+| The fragmentable-block layout (AD19) splits differently from Crystal | **Done (K4, WP8):** rule found and reproduced (line counts exact, continuation within 0.1 pt); the open details settled by 18 Crystal cases in WP8 |
 | Another component in a host process sets its own PDFsharp font resolver (AD15) | **Done (K12):** no PDF library in any host |
 | The whole chain fails on real host reports | **Done (S3, S4):** level 1 passes on five host reports, level 2 88.8–100 %; go for phase 1 |
 
@@ -943,7 +959,9 @@ No remote exists yet (spec §14). The test plan assumes hosted Windows CI runner
 
 ---
 
-## Appendix A – Page Model contract, version 1.0
+## Appendix A – Page Model contract, version 1.1
+
+Version 1.1 (WP8) adds two optional fields: `strokeStyle` on `rect` and `clip` on `image`. The document's `images` list is written only when a page has an image.
 
 ### A.1 General
 
@@ -975,8 +993,8 @@ No remote exists yet (spec §14). The test plan assumes hosted Windows CI runner
 |---|---|---|
 | `text` | `x`, `baseline`, `font`, `size`, `color`, `text`, `width`, optional `underline`, `strike`, `rotation` (0/90/270), `clip` (`[x,y,w,h]`) | `x` is the start of the line (or word) after alignment; `width` is the measured advance; justified lines are split into one item per word (AD17) |
 | `line` | `x1`, `y1`, `x2`, `y2`, `width`, `color`, `style` (`solid`, `dash`, `dot`) | |
-| `rect` | `x`, `y`, `w`, `h`, optional `stroke`, `strokeWidth`, `fill`, `radius` | Box element and section background |
-| `image` | `x`, `y`, `w`, `h`, `image`, `fit` (`stretch`, `contain`, `none`) | Fit already resolved into `w`/`h` except for clipping |
+| `rect` | `x`, `y`, `w`, `h`, optional `stroke`, `strokeWidth`, `strokeStyle` (`dash`, `dot`; default solid), `fill`, `radius` | Box element, section and element background |
+| `image` | `x`, `y`, `w`, `h`, `image`, `fit` (`stretch`, `contain`, `none`), optional `clip` | Fit already resolved into `w`/`h`; `none` keeps the image's size at its stored resolution (96 dpi when it has none) and clips it at the element's box |
 
 Each item may carry `src` (`"section:Details a/elem:InvoiceNo"`) for diagnostics and `--overlay`; renderers ignore it.
 

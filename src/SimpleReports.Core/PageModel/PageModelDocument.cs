@@ -3,24 +3,53 @@ using System.Collections.Generic;
 namespace SimpleReports.PageModel
 {
     /// <summary>
-    /// The Page Model (architecture Appendix A, version 1.0): positioned primitives in pt, origin at
+    /// The Page Model (architecture Appendix A, version 1.1): positioned primitives in pt, origin at
     /// the top-left page corner, y downward. Renderers draw it and never measure or wrap.
     /// </summary>
     public sealed class PageModelDocument
     {
-        public const string CurrentVersion = "1.0";
+        public const string CurrentVersion = "1.1";
 
         public PageModelDocument(string report, IReadOnlyList<FontEntry> fonts, IReadOnlyList<Page> pages)
+            : this(report, fonts, System.Array.Empty<ImageEntry>(), pages)
+        {
+        }
+
+        public PageModelDocument(string report, IReadOnlyList<FontEntry> fonts, IReadOnlyList<ImageEntry> images, IReadOnlyList<Page> pages)
         {
             Report = report;
             Fonts = fonts;
+            Images = images;
             Pages = pages;
         }
 
         public string Version => CurrentVersion;
         public string Report { get; }
         public IReadOnlyList<FontEntry> Fonts { get; }
+
+        /// <summary>The image files the pages refer to; serialized only when there are any.</summary>
+        public IReadOnlyList<ImageEntry> Images { get; }
+
         public IReadOnlyList<Page> Pages { get; }
+    }
+
+    /// <summary>An image file (Appendix A.2). Renderers load it from <see cref="Path"/>; only its file name is serialized.</summary>
+    public sealed class ImageEntry
+    {
+        public ImageEntry(string id, string path, string hash, int pixelWidth, int pixelHeight)
+        {
+            Id = id;
+            Path = path;
+            Hash = hash;
+            PixelWidth = pixelWidth;
+            PixelHeight = pixelHeight;
+        }
+
+        public string Id { get; }
+        public string Path { get; }
+        public string Hash { get; }
+        public int PixelWidth { get; }
+        public int PixelHeight { get; }
     }
 
     public sealed class FontEntry
@@ -81,8 +110,14 @@ namespace SimpleReports.PageModel
     public sealed class TextItem : PageItem
     {
         public TextItem(double x, double baseline, string font, double size, string color, string text, double width, bool underline, Rect? clip, string? source)
+            : this(x, baseline, font, size, color, text, width, underline, false, clip, source)
+        {
+        }
+
+        public TextItem(double x, double baseline, string font, double size, string color, string text, double width, bool underline, bool strike, Rect? clip, string? source)
             : base(source)
         {
+            Strike = strike;
             X = x;
             Baseline = baseline;
             Font = font;
@@ -108,6 +143,73 @@ namespace SimpleReports.PageModel
         public double Width { get; }
 
         public bool Underline { get; }
+        public bool Strike { get; }
+        public Rect? Clip { get; }
+    }
+
+    /// <summary>A rectangle: a box element, a fill (section or element background) or both (Appendix A.3).</summary>
+    public sealed class RectItem : PageItem
+    {
+        public RectItem(double x, double y, double w, double h, string? stroke, double strokeWidth, string strokeStyle, string? fill, double radius, string? source)
+            : base(source)
+        {
+            X = x;
+            Y = y;
+            W = w;
+            H = h;
+            Stroke = stroke;
+            StrokeWidth = strokeWidth;
+            StrokeStyle = strokeStyle;
+            Fill = fill;
+            Radius = radius;
+        }
+
+        public double X { get; }
+        public double Y { get; }
+        public double W { get; }
+        public double H { get; }
+
+        /// <summary>Outline color, or null for none.</summary>
+        public string? Stroke { get; }
+
+        public double StrokeWidth { get; }
+
+        /// <summary><c>solid</c>, <c>dash</c> or <c>dot</c>.</summary>
+        public string StrokeStyle { get; }
+
+        /// <summary>Fill color, or null for none.</summary>
+        public string? Fill { get; }
+
+        public double Radius { get; }
+    }
+
+    /// <summary>An image drawn into a box; the fit mode is already resolved into the box (Appendix A.3).</summary>
+    public sealed class ImageItem : PageItem
+    {
+        public ImageItem(double x, double y, double w, double h, string image, string fit, Rect? clip, string? source)
+            : base(source)
+        {
+            X = x;
+            Y = y;
+            W = w;
+            H = h;
+            Image = image;
+            Fit = fit;
+            Clip = clip;
+        }
+
+        public double X { get; }
+        public double Y { get; }
+        public double W { get; }
+        public double H { get; }
+
+        /// <summary>Image id in <see cref="PageModelDocument.Images"/>.</summary>
+        public string Image { get; }
+
+        /// <summary><c>stretch</c>, <c>contain</c> or <c>none</c>.</summary>
+        public string Fit { get; }
+
+        /// <summary>The element's box when the image is larger than it (fit none), else null.</summary>
         public Rect? Clip { get; }
     }
 

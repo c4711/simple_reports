@@ -1,0 +1,3359 @@
+# Crystal reference for the WP8 layout cases (spikes/WP8_layout) and the K4 cases (spikes/K4_pagination, prefix k4_): text lines
+# and vector drawings of Crystal's printout through "Microsoft Print to PDF" (AD27), extracted with PyMuPDF. Synthetic content only.
+case	page	kind	y	x	x2	y2	text
+w01_next_after_growing	1	text	54.36	17.88			PAGEHEADER
+w01_next_after_growing	1	text	84.36	17.88			SPACER
+w01_next_after_growing	1	text	536.04	17.88			A01 Zeile 1 von 40
+w01_next_after_growing	1	text	536.04	269.88			FIXED-TOP
+w01_next_after_growing	1	text	547.44	17.88			A02 Zeile 2 von 40
+w01_next_after_growing	1	text	558.84	17.88			A03 Zeile 3 von 40
+w01_next_after_growing	1	text	570.24	17.88			A04 Zeile 4 von 40
+w01_next_after_growing	1	text	581.64	17.88			A05 Zeile 5 von 40
+w01_next_after_growing	1	text	593.04	17.88			A06 Zeile 6 von 40
+w01_next_after_growing	1	text	604.44	17.88			A07 Zeile 7 von 40
+w01_next_after_growing	1	text	615.84	17.88			A08 Zeile 8 von 40
+w01_next_after_growing	1	text	627.24	17.88			A09 Zeile 9 von 40
+w01_next_after_growing	1	text	638.64	17.88			A10 Zeile 10 von 40
+w01_next_after_growing	1	text	650.04	17.88			A11 Zeile 11 von 40
+w01_next_after_growing	1	text	661.44	17.88			A12 Zeile 12 von 40
+w01_next_after_growing	1	text	672.84	17.88			A13 Zeile 13 von 40
+w01_next_after_growing	1	text	684.24	17.88			A14 Zeile 14 von 40
+w01_next_after_growing	1	text	695.64	17.88			A15 Zeile 15 von 40
+w01_next_after_growing	1	text	707.04	17.88			A16 Zeile 16 von 40
+w01_next_after_growing	1	text	718.44	17.88			A17 Zeile 17 von 40
+w01_next_after_growing	1	text	729.84	17.88			A18 Zeile 18 von 40
+w01_next_after_growing	1	text	741.24	17.88			A19 Zeile 19 von 40
+w01_next_after_growing	1	text	751.08	17.88			PAGEFOOTER
+w01_next_after_growing	2	text	25.08	17.88			PAGEHEADER
+w01_next_after_growing	2	text	56.76	17.88			A20 Zeile 20 von 40
+w01_next_after_growing	2	text	68.16	17.88			A21 Zeile 21 von 40
+w01_next_after_growing	2	text	79.56	17.88			A22 Zeile 22 von 40
+w01_next_after_growing	2	text	90.96	17.88			A23 Zeile 23 von 40
+w01_next_after_growing	2	text	102.36	17.88			A24 Zeile 24 von 40
+w01_next_after_growing	2	text	113.76	17.88			A25 Zeile 25 von 40
+w01_next_after_growing	2	text	125.16	17.88			A26 Zeile 26 von 40
+w01_next_after_growing	2	text	136.56	17.88			A27 Zeile 27 von 40
+w01_next_after_growing	2	text	147.96	17.88			A28 Zeile 28 von 40
+w01_next_after_growing	2	text	159.36	17.88			A29 Zeile 29 von 40
+w01_next_after_growing	2	text	170.76	17.88			A30 Zeile 30 von 40
+w01_next_after_growing	2	text	182.16	17.88			A31 Zeile 31 von 40
+w01_next_after_growing	2	text	193.56	17.88			A32 Zeile 32 von 40
+w01_next_after_growing	2	text	204.96	17.88			A33 Zeile 33 von 40
+w01_next_after_growing	2	text	216.36	17.88			A34 Zeile 34 von 40
+w01_next_after_growing	2	text	227.76	17.88			A35 Zeile 35 von 40
+w01_next_after_growing	2	text	239.16	17.88			A36 Zeile 36 von 40
+w01_next_after_growing	2	text	250.56	17.88			A37 Zeile 37 von 40
+w01_next_after_growing	2	text	261.96	17.88			A38 Zeile 38 von 40
+w01_next_after_growing	2	text	273.36	17.88			A39 Zeile 39 von 40
+w01_next_after_growing	2	text	284.76	17.88			A40 Zeile 40 von 40
+w01_next_after_growing	2	text	296.16	17.88			NEXT-SECTION
+w01_next_after_growing	2	text	751.08	17.88			PAGEFOOTER
+w02_fixed_straddle	1	text	54.36	17.88			PAGEHEADER
+w02_fixed_straddle	1	text	84.36	17.88			SPACER
+w02_fixed_straddle	1	text	751.08	17.88			PAGEFOOTER
+w02_fixed_straddle	2	text	25.08	17.88			PAGEHEADER
+w02_fixed_straddle	2	text	56.76	17.88			STRADDLE-TOP
+w02_fixed_straddle	2	text	86.76	17.88			STRADDLE-MID
+w02_fixed_straddle	2	text	111.84	17.88			STRADDLE-LOW
+w02_fixed_straddle	2	text	126.84	17.88			NEXT-SECTION
+w02_fixed_straddle	2	text	751.08	17.88			PAGEFOOTER
+w02b_tall_straddle	1	text	54.36	17.88			PAGEHEADER
+w02b_tall_straddle	1	text	84.36	17.88			SPACER
+w02b_tall_straddle	1	text	186.12	17.88			M00 fixed at 0 tw
+w02b_tall_straddle	1	text	236.16	17.88			M01 fixed at 1000 tw
+w02b_tall_straddle	1	text	286.2	17.88			M02 fixed at 2000 tw
+w02b_tall_straddle	1	text	336.12	17.88			M03 fixed at 3000 tw
+w02b_tall_straddle	1	text	386.16	17.88			M04 fixed at 4000 tw
+w02b_tall_straddle	1	text	436.2	17.88			M05 fixed at 5000 tw
+w02b_tall_straddle	1	text	486.12	17.88			M06 fixed at 6000 tw
+w02b_tall_straddle	1	text	536.16	17.88			M07 fixed at 7000 tw
+w02b_tall_straddle	1	text	586.2	17.88			M08 fixed at 8000 tw
+w02b_tall_straddle	1	text	636.12	17.88			M09 fixed at 9000 tw
+w02b_tall_straddle	1	text	686.16	17.88			M10 fixed at 10000 tw
+w02b_tall_straddle	1	text	736.2	17.88			M11 fixed at 11000 tw
+w02b_tall_straddle	1	text	751.08	17.88			PAGEFOOTER
+w02b_tall_straddle	2	text	25.08	17.88			PAGEHEADER
+w02b_tall_straddle	2	text	80.04	269.88			MX straddles at 11800 tw
+w02b_tall_straddle	2	text	90.0	17.88			M12 fixed at 12000 tw
+w02b_tall_straddle	2	text	140.04	17.88			M13 fixed at 13000 tw
+w02b_tall_straddle	2	text	190.08	17.88			M14 fixed at 14000 tw
+w02b_tall_straddle	2	text	240.0	17.88			M15 fixed at 15000 tw
+w02b_tall_straddle	2	text	290.04	17.88			M16 fixed at 16000 tw
+w02b_tall_straddle	2	text	340.08	17.88			M17 fixed at 17000 tw
+w02b_tall_straddle	2	text	390.0	17.88			M18 fixed at 18000 tw
+w02b_tall_straddle	2	text	440.04	17.88			M19 fixed at 19000 tw
+w02b_tall_straddle	2	text	751.08	17.88			PAGEFOOTER
+w03_okt_taller	1	text	54.36	17.88			PAGEHEADER
+w03_okt_taller	1	text	84.36	17.88			SPACER
+w03_okt_taller	1	text	751.08	17.88			PAGEFOOTER
+w03_okt_taller	2	text	25.08	17.88			PAGEHEADER
+w03_okt_taller	2	text	56.76	17.88			A01 Zeile 1 von 80
+w03_okt_taller	2	text	68.16	17.88			A02 Zeile 2 von 80
+w03_okt_taller	2	text	79.56	17.88			A03 Zeile 3 von 80
+w03_okt_taller	2	text	90.96	17.88			A04 Zeile 4 von 80
+w03_okt_taller	2	text	102.36	17.88			A05 Zeile 5 von 80
+w03_okt_taller	2	text	113.76	17.88			A06 Zeile 6 von 80
+w03_okt_taller	2	text	125.16	17.88			A07 Zeile 7 von 80
+w03_okt_taller	2	text	136.56	17.88			A08 Zeile 8 von 80
+w03_okt_taller	2	text	147.96	17.88			A09 Zeile 9 von 80
+w03_okt_taller	2	text	159.36	17.88			A10 Zeile 10 von 80
+w03_okt_taller	2	text	170.76	17.88			A11 Zeile 11 von 80
+w03_okt_taller	2	text	182.16	17.88			A12 Zeile 12 von 80
+w03_okt_taller	2	text	193.56	17.88			A13 Zeile 13 von 80
+w03_okt_taller	2	text	204.96	17.88			A14 Zeile 14 von 80
+w03_okt_taller	2	text	216.36	17.88			A15 Zeile 15 von 80
+w03_okt_taller	2	text	227.76	17.88			A16 Zeile 16 von 80
+w03_okt_taller	2	text	239.16	17.88			A17 Zeile 17 von 80
+w03_okt_taller	2	text	250.56	17.88			A18 Zeile 18 von 80
+w03_okt_taller	2	text	261.96	17.88			A19 Zeile 19 von 80
+w03_okt_taller	2	text	273.36	17.88			A20 Zeile 20 von 80
+w03_okt_taller	2	text	284.76	17.88			A21 Zeile 21 von 80
+w03_okt_taller	2	text	296.16	17.88			A22 Zeile 22 von 80
+w03_okt_taller	2	text	307.56	17.88			A23 Zeile 23 von 80
+w03_okt_taller	2	text	318.96	17.88			A24 Zeile 24 von 80
+w03_okt_taller	2	text	330.36	17.88			A25 Zeile 25 von 80
+w03_okt_taller	2	text	341.76	17.88			A26 Zeile 26 von 80
+w03_okt_taller	2	text	353.16	17.88			A27 Zeile 27 von 80
+w03_okt_taller	2	text	364.56	17.88			A28 Zeile 28 von 80
+w03_okt_taller	2	text	375.96	17.88			A29 Zeile 29 von 80
+w03_okt_taller	2	text	387.36	17.88			A30 Zeile 30 von 80
+w03_okt_taller	2	text	398.76	17.88			A31 Zeile 31 von 80
+w03_okt_taller	2	text	410.16	17.88			A32 Zeile 32 von 80
+w03_okt_taller	2	text	421.56	17.88			A33 Zeile 33 von 80
+w03_okt_taller	2	text	432.96	17.88			A34 Zeile 34 von 80
+w03_okt_taller	2	text	444.36	17.88			A35 Zeile 35 von 80
+w03_okt_taller	2	text	455.76	17.88			A36 Zeile 36 von 80
+w03_okt_taller	2	text	467.16	17.88			A37 Zeile 37 von 80
+w03_okt_taller	2	text	478.56	17.88			A38 Zeile 38 von 80
+w03_okt_taller	2	text	489.96	17.88			A39 Zeile 39 von 80
+w03_okt_taller	2	text	501.36	17.88			A40 Zeile 40 von 80
+w03_okt_taller	2	text	512.76	17.88			A41 Zeile 41 von 80
+w03_okt_taller	2	text	524.16	17.88			A42 Zeile 42 von 80
+w03_okt_taller	2	text	535.56	17.88			A43 Zeile 43 von 80
+w03_okt_taller	2	text	546.96	17.88			A44 Zeile 44 von 80
+w03_okt_taller	2	text	558.36	17.88			A45 Zeile 45 von 80
+w03_okt_taller	2	text	569.76	17.88			A46 Zeile 46 von 80
+w03_okt_taller	2	text	581.16	17.88			A47 Zeile 47 von 80
+w03_okt_taller	2	text	592.56	17.88			A48 Zeile 48 von 80
+w03_okt_taller	2	text	603.96	17.88			A49 Zeile 49 von 80
+w03_okt_taller	2	text	615.36	17.88			A50 Zeile 50 von 80
+w03_okt_taller	2	text	626.76	17.88			A51 Zeile 51 von 80
+w03_okt_taller	2	text	638.16	17.88			A52 Zeile 52 von 80
+w03_okt_taller	2	text	649.56	17.88			A53 Zeile 53 von 80
+w03_okt_taller	2	text	660.96	17.88			A54 Zeile 54 von 80
+w03_okt_taller	2	text	672.36	17.88			A55 Zeile 55 von 80
+w03_okt_taller	2	text	683.76	17.88			A56 Zeile 56 von 80
+w03_okt_taller	2	text	695.16	17.88			A57 Zeile 57 von 80
+w03_okt_taller	2	text	706.56	17.88			A58 Zeile 58 von 80
+w03_okt_taller	2	text	717.96	17.88			A59 Zeile 59 von 80
+w03_okt_taller	2	text	729.36	17.88			A60 Zeile 60 von 80
+w03_okt_taller	2	text	740.76	17.88			A61 Zeile 61 von 80
+w03_okt_taller	2	text	751.08	17.88			PAGEFOOTER
+w03_okt_taller	3	text	25.08	17.88			PAGEHEADER
+w03_okt_taller	3	text	56.76	17.88			A62 Zeile 62 von 80
+w03_okt_taller	3	text	68.16	17.88			A63 Zeile 63 von 80
+w03_okt_taller	3	text	79.56	17.88			A64 Zeile 64 von 80
+w03_okt_taller	3	text	90.96	17.88			A65 Zeile 65 von 80
+w03_okt_taller	3	text	102.36	17.88			A66 Zeile 66 von 80
+w03_okt_taller	3	text	113.76	17.88			A67 Zeile 67 von 80
+w03_okt_taller	3	text	125.16	17.88			A68 Zeile 68 von 80
+w03_okt_taller	3	text	136.56	17.88			A69 Zeile 69 von 80
+w03_okt_taller	3	text	147.96	17.88			A70 Zeile 70 von 80
+w03_okt_taller	3	text	159.36	17.88			A71 Zeile 71 von 80
+w03_okt_taller	3	text	170.76	17.88			A72 Zeile 72 von 80
+w03_okt_taller	3	text	182.16	17.88			A73 Zeile 73 von 80
+w03_okt_taller	3	text	193.56	17.88			A74 Zeile 74 von 80
+w03_okt_taller	3	text	204.96	17.88			A75 Zeile 75 von 80
+w03_okt_taller	3	text	216.36	17.88			A76 Zeile 76 von 80
+w03_okt_taller	3	text	227.76	17.88			A77 Zeile 77 von 80
+w03_okt_taller	3	text	239.16	17.88			A78 Zeile 78 von 80
+w03_okt_taller	3	text	250.56	17.88			A79 Zeile 79 von 80
+w03_okt_taller	3	text	261.96	17.88			A80 Zeile 80 von 80
+w03_okt_taller	3	text	273.36	17.88			NEXT-SECTION
+w03_okt_taller	3	text	751.08	17.88			PAGEFOOTER
+w04_rh_pages	1	text	26.76	17.88			A01 Zeile 1 von 80
+w04_rh_pages	1	text	38.16	17.88			A02 Zeile 2 von 80
+w04_rh_pages	1	text	49.56	17.88			A03 Zeile 3 von 80
+w04_rh_pages	1	text	60.96	17.88			A04 Zeile 4 von 80
+w04_rh_pages	1	text	72.36	17.88			A05 Zeile 5 von 80
+w04_rh_pages	1	text	83.76	17.88			A06 Zeile 6 von 80
+w04_rh_pages	1	text	95.16	17.88			A07 Zeile 7 von 80
+w04_rh_pages	1	text	106.56	17.88			A08 Zeile 8 von 80
+w04_rh_pages	1	text	117.96	17.88			A09 Zeile 9 von 80
+w04_rh_pages	1	text	129.36	17.88			A10 Zeile 10 von 80
+w04_rh_pages	1	text	140.76	17.88			A11 Zeile 11 von 80
+w04_rh_pages	1	text	152.16	17.88			A12 Zeile 12 von 80
+w04_rh_pages	1	text	163.56	17.88			A13 Zeile 13 von 80
+w04_rh_pages	1	text	174.96	17.88			A14 Zeile 14 von 80
+w04_rh_pages	1	text	186.36	17.88			A15 Zeile 15 von 80
+w04_rh_pages	1	text	197.76	17.88			A16 Zeile 16 von 80
+w04_rh_pages	1	text	209.16	17.88			A17 Zeile 17 von 80
+w04_rh_pages	1	text	220.56	17.88			A18 Zeile 18 von 80
+w04_rh_pages	1	text	231.96	17.88			A19 Zeile 19 von 80
+w04_rh_pages	1	text	243.36	17.88			A20 Zeile 20 von 80
+w04_rh_pages	1	text	254.76	17.88			A21 Zeile 21 von 80
+w04_rh_pages	1	text	266.16	17.88			A22 Zeile 22 von 80
+w04_rh_pages	1	text	277.56	17.88			A23 Zeile 23 von 80
+w04_rh_pages	1	text	288.96	17.88			A24 Zeile 24 von 80
+w04_rh_pages	1	text	300.36	17.88			A25 Zeile 25 von 80
+w04_rh_pages	1	text	311.76	17.88			A26 Zeile 26 von 80
+w04_rh_pages	1	text	323.16	17.88			A27 Zeile 27 von 80
+w04_rh_pages	1	text	334.56	17.88			A28 Zeile 28 von 80
+w04_rh_pages	1	text	345.96	17.88			A29 Zeile 29 von 80
+w04_rh_pages	1	text	357.36	17.88			A30 Zeile 30 von 80
+w04_rh_pages	1	text	368.76	17.88			A31 Zeile 31 von 80
+w04_rh_pages	1	text	380.16	17.88			A32 Zeile 32 von 80
+w04_rh_pages	1	text	391.56	17.88			A33 Zeile 33 von 80
+w04_rh_pages	1	text	402.96	17.88			A34 Zeile 34 von 80
+w04_rh_pages	1	text	414.36	17.88			A35 Zeile 35 von 80
+w04_rh_pages	1	text	425.76	17.88			A36 Zeile 36 von 80
+w04_rh_pages	1	text	437.16	17.88			A37 Zeile 37 von 80
+w04_rh_pages	1	text	448.56	17.88			A38 Zeile 38 von 80
+w04_rh_pages	1	text	459.96	17.88			A39 Zeile 39 von 80
+w04_rh_pages	1	text	471.36	17.88			A40 Zeile 40 von 80
+w04_rh_pages	1	text	482.76	17.88			A41 Zeile 41 von 80
+w04_rh_pages	1	text	494.16	17.88			A42 Zeile 42 von 80
+w04_rh_pages	1	text	505.56	17.88			A43 Zeile 43 von 80
+w04_rh_pages	1	text	516.96	17.88			A44 Zeile 44 von 80
+w04_rh_pages	1	text	528.36	17.88			A45 Zeile 45 von 80
+w04_rh_pages	1	text	539.76	17.88			A46 Zeile 46 von 80
+w04_rh_pages	1	text	551.16	17.88			A47 Zeile 47 von 80
+w04_rh_pages	1	text	562.56	17.88			A48 Zeile 48 von 80
+w04_rh_pages	1	text	573.96	17.88			A49 Zeile 49 von 80
+w04_rh_pages	1	text	585.36	17.88			A50 Zeile 50 von 80
+w04_rh_pages	1	text	596.76	17.88			A51 Zeile 51 von 80
+w04_rh_pages	1	text	608.16	17.88			A52 Zeile 52 von 80
+w04_rh_pages	1	text	619.56	17.88			A53 Zeile 53 von 80
+w04_rh_pages	1	text	630.96	17.88			A54 Zeile 54 von 80
+w04_rh_pages	1	text	642.36	17.88			A55 Zeile 55 von 80
+w04_rh_pages	1	text	653.76	17.88			A56 Zeile 56 von 80
+w04_rh_pages	1	text	665.16	17.88			A57 Zeile 57 von 80
+w04_rh_pages	1	text	676.56	17.88			A58 Zeile 58 von 80
+w04_rh_pages	1	text	687.96	17.88			A59 Zeile 59 von 80
+w04_rh_pages	1	text	699.36	17.88			A60 Zeile 60 von 80
+w04_rh_pages	1	text	710.76	17.88			A61 Zeile 61 von 80
+w04_rh_pages	1	text	722.16	17.88			A62 Zeile 62 von 80
+w04_rh_pages	1	text	733.56	17.88			A63 Zeile 63 von 80
+w04_rh_pages	2	text	26.76	17.88			A64 Zeile 64 von 80
+w04_rh_pages	2	text	38.16	17.88			A65 Zeile 65 von 80
+w04_rh_pages	2	text	49.56	17.88			A66 Zeile 66 von 80
+w04_rh_pages	2	text	60.96	17.88			A67 Zeile 67 von 80
+w04_rh_pages	2	text	72.36	17.88			A68 Zeile 68 von 80
+w04_rh_pages	2	text	83.76	17.88			A69 Zeile 69 von 80
+w04_rh_pages	2	text	95.16	17.88			A70 Zeile 70 von 80
+w04_rh_pages	2	text	106.56	17.88			A71 Zeile 71 von 80
+w04_rh_pages	2	text	117.96	17.88			A72 Zeile 72 von 80
+w04_rh_pages	2	text	129.36	17.88			A73 Zeile 73 von 80
+w04_rh_pages	2	text	140.76	17.88			A74 Zeile 74 von 80
+w04_rh_pages	2	text	152.16	17.88			A75 Zeile 75 von 80
+w04_rh_pages	2	text	163.56	17.88			A76 Zeile 76 von 80
+w04_rh_pages	2	text	174.96	17.88			A77 Zeile 77 von 80
+w04_rh_pages	2	text	186.36	17.88			A78 Zeile 78 von 80
+w04_rh_pages	2	text	197.76	17.88			A79 Zeile 79 von 80
+w04_rh_pages	2	text	209.16	17.88			A80 Zeile 80 von 80
+w04_rh_pages	2	text	218.88	17.88			PAGEHEADER
+w04_rh_pages	2	text	250.68	17.88			DETAIL 1
+w04_rh_pages	2	text	265.68	17.88			DETAIL 2
+w04_rh_pages	2	text	751.08	17.88			PAGEFOOTER
+w04b_rh_newpage	1	text	26.76	17.88			TITLE-PAGE
+w04b_rh_newpage	2	text	25.08	17.88			PAGEHEADER
+w04b_rh_newpage	2	text	56.88	17.88			DETAIL 1
+w04b_rh_newpage	2	text	71.88	17.88			DETAIL 2
+w04b_rh_newpage	2	text	751.08	17.88			PAGEFOOTER
+w05_sub_offset	1	text	54.36	17.88			PAGEHEADER
+w05_sub_offset	1	text	84.36	17.88			SPACER
+w05_sub_offset	1	rect	527.28	267.96	269.04	739.2	f
+w05_sub_offset	1	rect	527.28	486.96	488.04	739.2	f
+w05_sub_offset	1	text	536.04	17.88			A01 Zeile 1 von 40
+w05_sub_offset	1	text	536.04	269.88			SUB-RH
+w05_sub_offset	1	text	547.44	17.88			A02 Zeile 2 von 40
+w05_sub_offset	1	text	558.84	17.88			A03 Zeile 3 von 40
+w05_sub_offset	1	text	570.24	17.88			A04 Zeile 4 von 40
+w05_sub_offset	1	text	578.16	269.88			S01 Zeile 1 von 50
+w05_sub_offset	1	text	581.64	17.88			A05 Zeile 5 von 40
+w05_sub_offset	1	text	590.16	269.88			S02 Zeile 2 von 50
+w05_sub_offset	1	text	593.04	17.88			A06 Zeile 6 von 40
+w05_sub_offset	1	text	602.16	269.88			S03 Zeile 3 von 50
+w05_sub_offset	1	text	604.44	17.88			A07 Zeile 7 von 40
+w05_sub_offset	1	text	614.16	269.88			S04 Zeile 4 von 50
+w05_sub_offset	1	text	615.84	17.88			A08 Zeile 8 von 40
+w05_sub_offset	1	text	626.16	269.88			S05 Zeile 5 von 50
+w05_sub_offset	1	text	627.24	17.88			A09 Zeile 9 von 40
+w05_sub_offset	1	text	638.16	269.88			S06 Zeile 6 von 50
+w05_sub_offset	1	text	638.64	17.88			A10 Zeile 10 von 40
+w05_sub_offset	1	text	650.04	17.88			A11 Zeile 11 von 40
+w05_sub_offset	1	text	650.16	269.88			S07 Zeile 7 von 50
+w05_sub_offset	1	text	661.44	17.88			A12 Zeile 12 von 40
+w05_sub_offset	1	text	662.16	269.88			S08 Zeile 8 von 50
+w05_sub_offset	1	text	672.84	17.88			A13 Zeile 13 von 40
+w05_sub_offset	1	text	674.16	269.88			S09 Zeile 9 von 50
+w05_sub_offset	1	text	684.24	17.88			A14 Zeile 14 von 40
+w05_sub_offset	1	text	686.16	269.88			S10 Zeile 10 von 50
+w05_sub_offset	1	text	695.64	17.88			A15 Zeile 15 von 40
+w05_sub_offset	1	text	698.16	269.88			S11 Zeile 11 von 50
+w05_sub_offset	1	text	707.04	17.88			A16 Zeile 16 von 40
+w05_sub_offset	1	text	710.16	269.88			S12 Zeile 12 von 50
+w05_sub_offset	1	text	718.44	17.88			A17 Zeile 17 von 40
+w05_sub_offset	1	text	722.16	269.88			S13 Zeile 13 von 50
+w05_sub_offset	1	text	729.84	17.88			A18 Zeile 18 von 40
+w05_sub_offset	1	text	734.16	269.88			S14 Zeile 14 von 50
+w05_sub_offset	1	rect	738.24	267.96	488.04	739.2	f
+w05_sub_offset	1	text	741.24	17.88			A19 Zeile 19 von 40
+w05_sub_offset	1	text	751.08	17.88			PAGEFOOTER
+w05_sub_offset	2	text	25.08	17.88			PAGEHEADER
+w05_sub_offset	2	rect	48.0	267.96	269.04	543.96	f
+w05_sub_offset	2	rect	48.0	267.96	488.04	48.96	f
+w05_sub_offset	2	rect	48.0	486.96	488.04	543.96	f
+w05_sub_offset	2	text	56.76	17.88			A20 Zeile 20 von 40
+w05_sub_offset	2	text	58.92	269.88			S15 Zeile 15 von 50
+w05_sub_offset	2	text	68.16	17.88			A21 Zeile 21 von 40
+w05_sub_offset	2	text	70.92	269.88			S16 Zeile 16 von 50
+w05_sub_offset	2	text	79.56	17.88			A22 Zeile 22 von 40
+w05_sub_offset	2	text	82.92	269.88			S17 Zeile 17 von 50
+w05_sub_offset	2	text	90.96	17.88			A23 Zeile 23 von 40
+w05_sub_offset	2	text	94.92	269.88			S18 Zeile 18 von 50
+w05_sub_offset	2	text	102.36	17.88			A24 Zeile 24 von 40
+w05_sub_offset	2	text	106.92	269.88			S19 Zeile 19 von 50
+w05_sub_offset	2	text	113.76	17.88			A25 Zeile 25 von 40
+w05_sub_offset	2	text	118.92	269.88			S20 Zeile 20 von 50
+w05_sub_offset	2	text	125.16	17.88			A26 Zeile 26 von 40
+w05_sub_offset	2	text	130.92	269.88			S21 Zeile 21 von 50
+w05_sub_offset	2	text	136.56	17.88			A27 Zeile 27 von 40
+w05_sub_offset	2	text	142.92	269.88			S22 Zeile 22 von 50
+w05_sub_offset	2	text	147.96	17.88			A28 Zeile 28 von 40
+w05_sub_offset	2	text	154.92	269.88			S23 Zeile 23 von 50
+w05_sub_offset	2	text	159.36	17.88			A29 Zeile 29 von 40
+w05_sub_offset	2	text	166.92	269.88			S24 Zeile 24 von 50
+w05_sub_offset	2	text	170.76	17.88			A30 Zeile 30 von 40
+w05_sub_offset	2	text	178.92	269.88			S25 Zeile 25 von 50
+w05_sub_offset	2	text	182.16	17.88			A31 Zeile 31 von 40
+w05_sub_offset	2	text	190.92	269.88			S26 Zeile 26 von 50
+w05_sub_offset	2	text	193.56	17.88			A32 Zeile 32 von 40
+w05_sub_offset	2	text	202.92	269.88			S27 Zeile 27 von 50
+w05_sub_offset	2	text	204.96	17.88			A33 Zeile 33 von 40
+w05_sub_offset	2	text	214.92	269.88			S28 Zeile 28 von 50
+w05_sub_offset	2	text	216.36	17.88			A34 Zeile 34 von 40
+w05_sub_offset	2	text	226.92	269.88			S29 Zeile 29 von 50
+w05_sub_offset	2	text	227.76	17.88			A35 Zeile 35 von 40
+w05_sub_offset	2	text	238.92	269.88			S30 Zeile 30 von 50
+w05_sub_offset	2	text	239.16	17.88			A36 Zeile 36 von 40
+w05_sub_offset	2	text	250.56	17.88			A37 Zeile 37 von 40
+w05_sub_offset	2	text	250.92	269.88			S31 Zeile 31 von 50
+w05_sub_offset	2	text	261.96	17.88			A38 Zeile 38 von 40
+w05_sub_offset	2	text	262.92	269.88			S32 Zeile 32 von 50
+w05_sub_offset	2	text	273.36	17.88			A39 Zeile 39 von 40
+w05_sub_offset	2	text	274.92	269.88			S33 Zeile 33 von 50
+w05_sub_offset	2	text	284.76	17.88			A40 Zeile 40 von 40
+w05_sub_offset	2	text	286.92	269.88			S34 Zeile 34 von 50
+w05_sub_offset	2	text	298.92	269.88			S35 Zeile 35 von 50
+w05_sub_offset	2	text	310.92	269.88			S36 Zeile 36 von 50
+w05_sub_offset	2	text	322.92	269.88			S37 Zeile 37 von 50
+w05_sub_offset	2	text	334.92	269.88			S38 Zeile 38 von 50
+w05_sub_offset	2	text	346.92	269.88			S39 Zeile 39 von 50
+w05_sub_offset	2	text	358.92	269.88			S40 Zeile 40 von 50
+w05_sub_offset	2	text	370.92	269.88			S41 Zeile 41 von 50
+w05_sub_offset	2	text	382.92	269.88			S42 Zeile 42 von 50
+w05_sub_offset	2	text	394.92	269.88			S43 Zeile 43 von 50
+w05_sub_offset	2	text	406.92	269.88			S44 Zeile 44 von 50
+w05_sub_offset	2	text	418.92	269.88			S45 Zeile 45 von 50
+w05_sub_offset	2	text	430.92	269.88			S46 Zeile 46 von 50
+w05_sub_offset	2	text	442.92	269.88			S47 Zeile 47 von 50
+w05_sub_offset	2	text	454.92	269.88			S48 Zeile 48 von 50
+w05_sub_offset	2	text	466.92	269.88			S49 Zeile 49 von 50
+w05_sub_offset	2	text	478.92	269.88			S50 Zeile 50 von 50
+w05_sub_offset	2	rect	543.0	267.96	488.04	543.96	f
+w05_sub_offset	2	text	552.84	17.88			NEXT-SECTION
+w05_sub_offset	2	text	751.08	17.88			PAGEFOOTER
+w06a_area_free	1	text	54.36	17.88			PAGEHEADER
+w06a_area_free	1	text	86.16	17.88			Ra1
+w06a_area_free	1	text	101.16	17.88			Rb1
+w06a_area_free	1	text	116.16	17.88			Rc1
+w06a_area_free	1	text	131.16	17.88			Ra2
+w06a_area_free	1	text	146.16	17.88			Rb2
+w06a_area_free	1	text	161.16	17.88			Rc2
+w06a_area_free	1	text	176.16	17.88			Ra3
+w06a_area_free	1	text	191.16	17.88			Rb3
+w06a_area_free	1	text	206.16	17.88			Rc3
+w06a_area_free	1	text	221.16	17.88			Ra4
+w06a_area_free	1	text	236.16	17.88			Rb4
+w06a_area_free	1	text	251.16	17.88			Rc4
+w06a_area_free	1	text	266.16	17.88			Ra5
+w06a_area_free	1	text	281.16	17.88			Rb5
+w06a_area_free	1	text	296.16	17.88			Rc5
+w06a_area_free	1	text	311.16	17.88			Ra6
+w06a_area_free	1	text	326.16	17.88			Rb6
+w06a_area_free	1	text	341.16	17.88			Rc6
+w06a_area_free	1	text	356.16	17.88			Ra7
+w06a_area_free	1	text	371.16	17.88			Rb7
+w06a_area_free	1	text	386.16	17.88			Rc7
+w06a_area_free	1	text	401.16	17.88			Ra8
+w06a_area_free	1	text	416.16	17.88			Rb8
+w06a_area_free	1	text	431.16	17.88			Rc8
+w06a_area_free	1	text	446.16	17.88			Ra9
+w06a_area_free	1	text	461.16	17.88			Rb9
+w06a_area_free	1	text	476.16	17.88			Rc9
+w06a_area_free	1	text	491.16	17.88			Ra10
+w06a_area_free	1	text	506.16	17.88			Rb10
+w06a_area_free	1	text	521.16	17.88			Rc10
+w06a_area_free	1	text	536.16	17.88			Ra11
+w06a_area_free	1	text	551.16	17.88			Rb11
+w06a_area_free	1	text	566.16	17.88			Rc11
+w06a_area_free	1	text	581.16	17.88			Ra12
+w06a_area_free	1	text	596.16	17.88			Rb12
+w06a_area_free	1	text	611.16	17.88			Rc12
+w06a_area_free	1	text	626.16	17.88			Ra13
+w06a_area_free	1	text	641.16	17.88			Rb13
+w06a_area_free	1	text	656.16	17.88			Rc13
+w06a_area_free	1	text	671.16	17.88			Ra14
+w06a_area_free	1	text	686.16	17.88			Rb14
+w06a_area_free	1	text	701.16	17.88			Rc14
+w06a_area_free	1	text	716.16	17.88			Ra15
+w06a_area_free	1	text	731.16	17.88			Rb15
+w06a_area_free	1	text	751.08	17.88			PAGEFOOTER
+w06a_area_free	2	text	25.08	17.88			PAGEHEADER
+w06a_area_free	2	text	56.88	17.88			Rc15
+w06a_area_free	2	text	71.88	17.88			Ra16
+w06a_area_free	2	text	86.88	17.88			Rb16
+w06a_area_free	2	text	101.88	17.88			Rc16
+w06a_area_free	2	text	116.88	17.88			Ra17
+w06a_area_free	2	text	131.88	17.88			Rb17
+w06a_area_free	2	text	146.88	17.88			Rc17
+w06a_area_free	2	text	161.88	17.88			Ra18
+w06a_area_free	2	text	176.88	17.88			Rb18
+w06a_area_free	2	text	191.88	17.88			Rc18
+w06a_area_free	2	text	206.88	17.88			Ra19
+w06a_area_free	2	text	221.88	17.88			Rb19
+w06a_area_free	2	text	236.88	17.88			Rc19
+w06a_area_free	2	text	251.88	17.88			Ra20
+w06a_area_free	2	text	266.88	17.88			Rb20
+w06a_area_free	2	text	281.88	17.88			Rc20
+w06a_area_free	2	text	296.88	17.88			Ra21
+w06a_area_free	2	text	311.88	17.88			Rb21
+w06a_area_free	2	text	326.88	17.88			Rc21
+w06a_area_free	2	text	341.88	17.88			Ra22
+w06a_area_free	2	text	356.88	17.88			Rb22
+w06a_area_free	2	text	371.88	17.88			Rc22
+w06a_area_free	2	text	386.88	17.88			Ra23
+w06a_area_free	2	text	401.88	17.88			Rb23
+w06a_area_free	2	text	416.88	17.88			Rc23
+w06a_area_free	2	text	431.88	17.88			Ra24
+w06a_area_free	2	text	446.88	17.88			Rb24
+w06a_area_free	2	text	461.88	17.88			Rc24
+w06a_area_free	2	text	476.88	17.88			Ra25
+w06a_area_free	2	text	491.88	17.88			Rb25
+w06a_area_free	2	text	506.88	17.88			Rc25
+w06a_area_free	2	text	521.88	17.88			Ra26
+w06a_area_free	2	text	536.88	17.88			Rb26
+w06a_area_free	2	text	551.88	17.88			Rc26
+w06a_area_free	2	text	566.88	17.88			Ra27
+w06a_area_free	2	text	581.88	17.88			Rb27
+w06a_area_free	2	text	596.88	17.88			Rc27
+w06a_area_free	2	text	611.88	17.88			Ra28
+w06a_area_free	2	text	626.88	17.88			Rb28
+w06a_area_free	2	text	641.88	17.88			Rc28
+w06a_area_free	2	text	656.88	17.88			Ra29
+w06a_area_free	2	text	671.88	17.88			Rb29
+w06a_area_free	2	text	686.88	17.88			Rc29
+w06a_area_free	2	text	701.88	17.88			Ra30
+w06a_area_free	2	text	716.88	17.88			Rb30
+w06a_area_free	2	text	731.88	17.88			Rc30
+w06a_area_free	2	text	751.08	17.88			PAGEFOOTER
+w06a_area_free	3	text	25.08	17.88			PAGEHEADER
+w06a_area_free	3	text	56.88	17.88			Ra31
+w06a_area_free	3	text	71.88	17.88			Rb31
+w06a_area_free	3	text	86.88	17.88			Rc31
+w06a_area_free	3	text	101.88	17.88			Ra32
+w06a_area_free	3	text	116.88	17.88			Rb32
+w06a_area_free	3	text	131.88	17.88			Rc32
+w06a_area_free	3	text	146.88	17.88			Ra33
+w06a_area_free	3	text	161.88	17.88			Rb33
+w06a_area_free	3	text	176.88	17.88			Rc33
+w06a_area_free	3	text	191.88	17.88			Ra34
+w06a_area_free	3	text	206.88	17.88			Rb34
+w06a_area_free	3	text	221.88	17.88			Rc34
+w06a_area_free	3	text	236.88	17.88			Ra35
+w06a_area_free	3	text	251.88	17.88			Rb35
+w06a_area_free	3	text	266.88	17.88			Rc35
+w06a_area_free	3	text	281.88	17.88			Ra36
+w06a_area_free	3	text	296.88	17.88			Rb36
+w06a_area_free	3	text	311.88	17.88			Rc36
+w06a_area_free	3	text	326.88	17.88			Ra37
+w06a_area_free	3	text	341.88	17.88			Rb37
+w06a_area_free	3	text	356.88	17.88			Rc37
+w06a_area_free	3	text	371.88	17.88			Ra38
+w06a_area_free	3	text	386.88	17.88			Rb38
+w06a_area_free	3	text	401.88	17.88			Rc38
+w06a_area_free	3	text	416.88	17.88			Ra39
+w06a_area_free	3	text	431.88	17.88			Rb39
+w06a_area_free	3	text	446.88	17.88			Rc39
+w06a_area_free	3	text	461.88	17.88			Ra40
+w06a_area_free	3	text	476.88	17.88			Rb40
+w06a_area_free	3	text	491.88	17.88			Rc40
+w06a_area_free	3	text	751.08	17.88			PAGEFOOTER
+w06b_area_kt	1	text	54.36	17.88			PAGEHEADER
+w06b_area_kt	1	text	86.16	17.88			Ra1
+w06b_area_kt	1	text	101.16	17.88			Rb1
+w06b_area_kt	1	text	116.16	17.88			Rc1
+w06b_area_kt	1	text	131.16	17.88			Ra2
+w06b_area_kt	1	text	146.16	17.88			Rb2
+w06b_area_kt	1	text	161.16	17.88			Rc2
+w06b_area_kt	1	text	176.16	17.88			Ra3
+w06b_area_kt	1	text	191.16	17.88			Rb3
+w06b_area_kt	1	text	206.16	17.88			Rc3
+w06b_area_kt	1	text	221.16	17.88			Ra4
+w06b_area_kt	1	text	236.16	17.88			Rb4
+w06b_area_kt	1	text	251.16	17.88			Rc4
+w06b_area_kt	1	text	266.16	17.88			Ra5
+w06b_area_kt	1	text	281.16	17.88			Rb5
+w06b_area_kt	1	text	296.16	17.88			Rc5
+w06b_area_kt	1	text	311.16	17.88			Ra6
+w06b_area_kt	1	text	326.16	17.88			Rb6
+w06b_area_kt	1	text	341.16	17.88			Rc6
+w06b_area_kt	1	text	356.16	17.88			Ra7
+w06b_area_kt	1	text	371.16	17.88			Rb7
+w06b_area_kt	1	text	386.16	17.88			Rc7
+w06b_area_kt	1	text	401.16	17.88			Ra8
+w06b_area_kt	1	text	416.16	17.88			Rb8
+w06b_area_kt	1	text	431.16	17.88			Rc8
+w06b_area_kt	1	text	446.16	17.88			Ra9
+w06b_area_kt	1	text	461.16	17.88			Rb9
+w06b_area_kt	1	text	476.16	17.88			Rc9
+w06b_area_kt	1	text	491.16	17.88			Ra10
+w06b_area_kt	1	text	506.16	17.88			Rb10
+w06b_area_kt	1	text	521.16	17.88			Rc10
+w06b_area_kt	1	text	536.16	17.88			Ra11
+w06b_area_kt	1	text	551.16	17.88			Rb11
+w06b_area_kt	1	text	566.16	17.88			Rc11
+w06b_area_kt	1	text	581.16	17.88			Ra12
+w06b_area_kt	1	text	596.16	17.88			Rb12
+w06b_area_kt	1	text	611.16	17.88			Rc12
+w06b_area_kt	1	text	626.16	17.88			Ra13
+w06b_area_kt	1	text	641.16	17.88			Rb13
+w06b_area_kt	1	text	656.16	17.88			Rc13
+w06b_area_kt	1	text	671.16	17.88			Ra14
+w06b_area_kt	1	text	686.16	17.88			Rb14
+w06b_area_kt	1	text	701.16	17.88			Rc14
+w06b_area_kt	1	text	751.08	17.88			PAGEFOOTER
+w06b_area_kt	2	text	25.08	17.88			PAGEHEADER
+w06b_area_kt	2	text	56.88	17.88			Ra15
+w06b_area_kt	2	text	71.88	17.88			Rb15
+w06b_area_kt	2	text	86.88	17.88			Rc15
+w06b_area_kt	2	text	101.88	17.88			Ra16
+w06b_area_kt	2	text	116.88	17.88			Rb16
+w06b_area_kt	2	text	131.88	17.88			Rc16
+w06b_area_kt	2	text	146.88	17.88			Ra17
+w06b_area_kt	2	text	161.88	17.88			Rb17
+w06b_area_kt	2	text	176.88	17.88			Rc17
+w06b_area_kt	2	text	191.88	17.88			Ra18
+w06b_area_kt	2	text	206.88	17.88			Rb18
+w06b_area_kt	2	text	221.88	17.88			Rc18
+w06b_area_kt	2	text	236.88	17.88			Ra19
+w06b_area_kt	2	text	251.88	17.88			Rb19
+w06b_area_kt	2	text	266.88	17.88			Rc19
+w06b_area_kt	2	text	281.88	17.88			Ra20
+w06b_area_kt	2	text	296.88	17.88			Rb20
+w06b_area_kt	2	text	311.88	17.88			Rc20
+w06b_area_kt	2	text	326.88	17.88			Ra21
+w06b_area_kt	2	text	341.88	17.88			Rb21
+w06b_area_kt	2	text	356.88	17.88			Rc21
+w06b_area_kt	2	text	371.88	17.88			Ra22
+w06b_area_kt	2	text	386.88	17.88			Rb22
+w06b_area_kt	2	text	401.88	17.88			Rc22
+w06b_area_kt	2	text	416.88	17.88			Ra23
+w06b_area_kt	2	text	431.88	17.88			Rb23
+w06b_area_kt	2	text	446.88	17.88			Rc23
+w06b_area_kt	2	text	461.88	17.88			Ra24
+w06b_area_kt	2	text	476.88	17.88			Rb24
+w06b_area_kt	2	text	491.88	17.88			Rc24
+w06b_area_kt	2	text	506.88	17.88			Ra25
+w06b_area_kt	2	text	521.88	17.88			Rb25
+w06b_area_kt	2	text	536.88	17.88			Rc25
+w06b_area_kt	2	text	551.88	17.88			Ra26
+w06b_area_kt	2	text	566.88	17.88			Rb26
+w06b_area_kt	2	text	581.88	17.88			Rc26
+w06b_area_kt	2	text	596.88	17.88			Ra27
+w06b_area_kt	2	text	611.88	17.88			Rb27
+w06b_area_kt	2	text	626.88	17.88			Rc27
+w06b_area_kt	2	text	641.88	17.88			Ra28
+w06b_area_kt	2	text	656.88	17.88			Rb28
+w06b_area_kt	2	text	671.88	17.88			Rc28
+w06b_area_kt	2	text	686.88	17.88			Ra29
+w06b_area_kt	2	text	701.88	17.88			Rb29
+w06b_area_kt	2	text	716.88	17.88			Rc29
+w06b_area_kt	2	text	751.08	17.88			PAGEFOOTER
+w06b_area_kt	3	text	25.08	17.88			PAGEHEADER
+w06b_area_kt	3	text	56.88	17.88			Ra30
+w06b_area_kt	3	text	71.88	17.88			Rb30
+w06b_area_kt	3	text	86.88	17.88			Rc30
+w06b_area_kt	3	text	101.88	17.88			Ra31
+w06b_area_kt	3	text	116.88	17.88			Rb31
+w06b_area_kt	3	text	131.88	17.88			Rc31
+w06b_area_kt	3	text	146.88	17.88			Ra32
+w06b_area_kt	3	text	161.88	17.88			Rb32
+w06b_area_kt	3	text	176.88	17.88			Rc32
+w06b_area_kt	3	text	191.88	17.88			Ra33
+w06b_area_kt	3	text	206.88	17.88			Rb33
+w06b_area_kt	3	text	221.88	17.88			Rc33
+w06b_area_kt	3	text	236.88	17.88			Ra34
+w06b_area_kt	3	text	251.88	17.88			Rb34
+w06b_area_kt	3	text	266.88	17.88			Rc34
+w06b_area_kt	3	text	281.88	17.88			Ra35
+w06b_area_kt	3	text	296.88	17.88			Rb35
+w06b_area_kt	3	text	311.88	17.88			Rc35
+w06b_area_kt	3	text	326.88	17.88			Ra36
+w06b_area_kt	3	text	341.88	17.88			Rb36
+w06b_area_kt	3	text	356.88	17.88			Rc36
+w06b_area_kt	3	text	371.88	17.88			Ra37
+w06b_area_kt	3	text	386.88	17.88			Rb37
+w06b_area_kt	3	text	401.88	17.88			Rc37
+w06b_area_kt	3	text	416.88	17.88			Ra38
+w06b_area_kt	3	text	431.88	17.88			Rb38
+w06b_area_kt	3	text	446.88	17.88			Rc38
+w06b_area_kt	3	text	461.88	17.88			Ra39
+w06b_area_kt	3	text	476.88	17.88			Rb39
+w06b_area_kt	3	text	491.88	17.88			Rc39
+w06b_area_kt	3	text	506.88	17.88			Ra40
+w06b_area_kt	3	text	521.88	17.88			Rb40
+w06b_area_kt	3	text	536.88	17.88			Rc40
+w06b_area_kt	3	text	751.08	17.88			PAGEFOOTER
+w07_group_kt	1	text	54.36	17.88			PAGEHEADER
+w07_group_kt	1	text	86.16	17.88			GH GA
+w07_group_kt	1	text	101.16	17.88			R001
+w07_group_kt	1	text	116.16	17.88			R002
+w07_group_kt	1	text	131.16	17.88			R003
+w07_group_kt	1	text	146.16	17.88			GF GA
+w07_group_kt	1	text	161.16	17.88			GH GB
+w07_group_kt	1	text	176.16	17.88			R004
+w07_group_kt	1	text	191.16	17.88			R005
+w07_group_kt	1	text	206.16	17.88			R006
+w07_group_kt	1	text	221.16	17.88			R007
+w07_group_kt	1	text	236.16	17.88			R008
+w07_group_kt	1	text	251.16	17.88			R009
+w07_group_kt	1	text	266.16	17.88			R010
+w07_group_kt	1	text	281.16	17.88			R011
+w07_group_kt	1	text	296.16	17.88			R012
+w07_group_kt	1	text	311.16	17.88			R013
+w07_group_kt	1	text	326.16	17.88			R014
+w07_group_kt	1	text	341.16	17.88			R015
+w07_group_kt	1	text	356.16	17.88			R016
+w07_group_kt	1	text	371.16	17.88			R017
+w07_group_kt	1	text	386.16	17.88			R018
+w07_group_kt	1	text	401.16	17.88			R019
+w07_group_kt	1	text	416.16	17.88			R020
+w07_group_kt	1	text	431.16	17.88			R021
+w07_group_kt	1	text	446.16	17.88			R022
+w07_group_kt	1	text	461.16	17.88			R023
+w07_group_kt	1	text	476.16	17.88			GF GB
+w07_group_kt	1	text	491.16	17.88			GH GC
+w07_group_kt	1	text	506.16	17.88			R024
+w07_group_kt	1	text	521.16	17.88			R025
+w07_group_kt	1	text	536.16	17.88			R026
+w07_group_kt	1	text	551.16	17.88			R027
+w07_group_kt	1	text	566.16	17.88			R028
+w07_group_kt	1	text	581.16	17.88			R029
+w07_group_kt	1	text	596.16	17.88			R030
+w07_group_kt	1	text	611.16	17.88			R031
+w07_group_kt	1	text	626.16	17.88			R032
+w07_group_kt	1	text	641.16	17.88			R033
+w07_group_kt	1	text	656.16	17.88			R034
+w07_group_kt	1	text	671.16	17.88			R035
+w07_group_kt	1	text	686.16	17.88			GF GC
+w07_group_kt	1	text	751.08	17.88			PAGEFOOTER
+w07_group_kt	2	text	25.08	17.88			PAGEHEADER
+w07_group_kt	2	text	56.88	17.88			GH GD
+w07_group_kt	2	text	71.88	17.88			R036
+w07_group_kt	2	text	86.88	17.88			R037
+w07_group_kt	2	text	101.88	17.88			R038
+w07_group_kt	2	text	116.88	17.88			R039
+w07_group_kt	2	text	131.88	17.88			R040
+w07_group_kt	2	text	146.88	17.88			GF GD
+w07_group_kt	2	text	751.08	17.88			PAGEFOOTER
+w07_group_kt	3	text	25.08	17.88			PAGEHEADER
+w07_group_kt	3	text	56.88	17.88			GH GE
+w07_group_kt	3	text	71.88	17.88			R041
+w07_group_kt	3	text	86.88	17.88			R042
+w07_group_kt	3	text	101.88	17.88			R043
+w07_group_kt	3	text	116.88	17.88			R044
+w07_group_kt	3	text	131.88	17.88			R045
+w07_group_kt	3	text	146.88	17.88			R046
+w07_group_kt	3	text	161.88	17.88			R047
+w07_group_kt	3	text	176.88	17.88			R048
+w07_group_kt	3	text	191.88	17.88			R049
+w07_group_kt	3	text	206.88	17.88			R050
+w07_group_kt	3	text	221.88	17.88			R051
+w07_group_kt	3	text	236.88	17.88			R052
+w07_group_kt	3	text	251.88	17.88			R053
+w07_group_kt	3	text	266.88	17.88			R054
+w07_group_kt	3	text	281.88	17.88			R055
+w07_group_kt	3	text	296.88	17.88			R056
+w07_group_kt	3	text	311.88	17.88			R057
+w07_group_kt	3	text	326.88	17.88			R058
+w07_group_kt	3	text	341.88	17.88			R059
+w07_group_kt	3	text	356.88	17.88			R060
+w07_group_kt	3	text	371.88	17.88			R061
+w07_group_kt	3	text	386.88	17.88			R062
+w07_group_kt	3	text	401.88	17.88			R063
+w07_group_kt	3	text	416.88	17.88			R064
+w07_group_kt	3	text	431.88	17.88			R065
+w07_group_kt	3	text	446.88	17.88			R066
+w07_group_kt	3	text	461.88	17.88			R067
+w07_group_kt	3	text	476.88	17.88			R068
+w07_group_kt	3	text	491.88	17.88			R069
+w07_group_kt	3	text	506.88	17.88			R070
+w07_group_kt	3	text	521.88	17.88			R071
+w07_group_kt	3	text	536.88	17.88			R072
+w07_group_kt	3	text	551.88	17.88			R073
+w07_group_kt	3	text	566.88	17.88			R074
+w07_group_kt	3	text	581.88	17.88			R075
+w07_group_kt	3	text	596.88	17.88			R076
+w07_group_kt	3	text	611.88	17.88			R077
+w07_group_kt	3	text	626.88	17.88			R078
+w07_group_kt	3	text	641.88	17.88			R079
+w07_group_kt	3	text	656.88	17.88			R080
+w07_group_kt	3	text	671.88	17.88			R081
+w07_group_kt	3	text	686.88	17.88			R082
+w07_group_kt	3	text	701.88	17.88			R083
+w07_group_kt	3	text	716.88	17.88			R084
+w07_group_kt	3	text	731.88	17.88			R085
+w07_group_kt	3	text	751.08	17.88			PAGEFOOTER
+w07_group_kt	4	text	25.08	17.88			PAGEHEADER
+w07_group_kt	4	text	56.88	17.88			R086
+w07_group_kt	4	text	71.88	17.88			R087
+w07_group_kt	4	text	86.88	17.88			R088
+w07_group_kt	4	text	101.88	17.88			R089
+w07_group_kt	4	text	116.88	17.88			R090
+w07_group_kt	4	text	131.88	17.88			R091
+w07_group_kt	4	text	146.88	17.88			R092
+w07_group_kt	4	text	161.88	17.88			R093
+w07_group_kt	4	text	176.88	17.88			R094
+w07_group_kt	4	text	191.88	17.88			R095
+w07_group_kt	4	text	206.88	17.88			R096
+w07_group_kt	4	text	221.88	17.88			R097
+w07_group_kt	4	text	236.88	17.88			R098
+w07_group_kt	4	text	251.88	17.88			R099
+w07_group_kt	4	text	266.88	17.88			R100
+w07_group_kt	4	text	281.88	17.88			GF GE
+w07_group_kt	4	text	296.88	17.88			GH GF
+w07_group_kt	4	text	311.88	17.88			R101
+w07_group_kt	4	text	326.88	17.88			R102
+w07_group_kt	4	text	341.88	17.88			R103
+w07_group_kt	4	text	356.88	17.88			R104
+w07_group_kt	4	text	371.88	17.88			GF GF
+w07_group_kt	4	text	751.08	17.88			PAGEFOOTER
+w08_print_bottom	1	text	54.36	17.88			PAGEHEADER
+w08_print_bottom	1	text	86.16	17.88			GH GA
+w08_print_bottom	1	text	101.16	17.88			R001
+w08_print_bottom	1	text	116.16	17.88			R002
+w08_print_bottom	1	text	131.16	17.88			R003
+w08_print_bottom	1	text	737.88	17.88			GF GA
+w08_print_bottom	1	text	751.08	17.88			PAGEFOOTER
+w08_print_bottom	2	text	25.08	17.88			PAGEHEADER
+w08_print_bottom	2	text	56.88	17.88			GH GB
+w08_print_bottom	2	text	71.88	17.88			R004
+w08_print_bottom	2	text	86.88	17.88			R005
+w08_print_bottom	2	text	101.88	17.88			R006
+w08_print_bottom	2	text	116.88	17.88			R007
+w08_print_bottom	2	text	131.88	17.88			R008
+w08_print_bottom	2	text	146.88	17.88			R009
+w08_print_bottom	2	text	161.88	17.88			R010
+w08_print_bottom	2	text	176.88	17.88			R011
+w08_print_bottom	2	text	191.88	17.88			R012
+w08_print_bottom	2	text	206.88	17.88			R013
+w08_print_bottom	2	text	221.88	17.88			R014
+w08_print_bottom	2	text	236.88	17.88			R015
+w08_print_bottom	2	text	251.88	17.88			R016
+w08_print_bottom	2	text	266.88	17.88			R017
+w08_print_bottom	2	text	281.88	17.88			R018
+w08_print_bottom	2	text	296.88	17.88			R019
+w08_print_bottom	2	text	311.88	17.88			R020
+w08_print_bottom	2	text	326.88	17.88			R021
+w08_print_bottom	2	text	341.88	17.88			R022
+w08_print_bottom	2	text	356.88	17.88			R023
+w08_print_bottom	2	text	371.88	17.88			R024
+w08_print_bottom	2	text	386.88	17.88			R025
+w08_print_bottom	2	text	401.88	17.88			R026
+w08_print_bottom	2	text	416.88	17.88			R027
+w08_print_bottom	2	text	431.88	17.88			R028
+w08_print_bottom	2	text	446.88	17.88			R029
+w08_print_bottom	2	text	461.88	17.88			R030
+w08_print_bottom	2	text	476.88	17.88			R031
+w08_print_bottom	2	text	491.88	17.88			R032
+w08_print_bottom	2	text	506.88	17.88			R033
+w08_print_bottom	2	text	521.88	17.88			R034
+w08_print_bottom	2	text	536.88	17.88			R035
+w08_print_bottom	2	text	551.88	17.88			R036
+w08_print_bottom	2	text	566.88	17.88			R037
+w08_print_bottom	2	text	581.88	17.88			R038
+w08_print_bottom	2	text	596.88	17.88			R039
+w08_print_bottom	2	text	611.88	17.88			R040
+w08_print_bottom	2	text	626.88	17.88			R041
+w08_print_bottom	2	text	641.88	17.88			R042
+w08_print_bottom	2	text	656.88	17.88			R043
+w08_print_bottom	2	text	671.88	17.88			R044
+w08_print_bottom	2	text	686.88	17.88			R045
+w08_print_bottom	2	text	701.88	17.88			R046
+w08_print_bottom	2	text	716.88	17.88			R047
+w08_print_bottom	2	text	731.88	17.88			R048
+w08_print_bottom	2	text	751.08	17.88			PAGEFOOTER
+w08_print_bottom	3	text	25.08	17.88			PAGEHEADER
+w08_print_bottom	3	text	56.88	17.88			R049
+w08_print_bottom	3	text	71.88	17.88			R050
+w08_print_bottom	3	text	86.88	17.88			R051
+w08_print_bottom	3	text	101.88	17.88			R052
+w08_print_bottom	3	text	116.88	17.88			R053
+w08_print_bottom	3	text	737.88	17.88			GF GB
+w08_print_bottom	3	text	751.08	17.88			PAGEFOOTER
+w08_print_bottom	4	text	25.08	17.88			PAGEHEADER
+w08_print_bottom	4	text	56.88	17.88			GH GC
+w08_print_bottom	4	text	71.88	17.88			R054
+w08_print_bottom	4	text	86.88	17.88			R055
+w08_print_bottom	4	text	101.88	17.88			R056
+w08_print_bottom	4	text	116.88	17.88			R057
+w08_print_bottom	4	text	131.88	17.88			R058
+w08_print_bottom	4	text	737.88	17.88			GF GC
+w08_print_bottom	4	text	751.08	17.88			PAGEFOOTER
+w08_print_bottom	5	text	25.08	17.88			PAGEHEADER
+w08_print_bottom	5	text	56.76	17.88			REPORT-FOOTER
+w08_print_bottom	5	text	751.08	17.88			PAGEFOOTER
+w09_design_vs_formula	1	text	54.36	17.88			PAGEHEADER
+w09_design_vs_formula	1	text	86.16	17.88			SUPP-DESIGN-ON 1
+w09_design_vs_formula	1	text	101.16	17.88			NPA-DESIGN-ON 1
+w09_design_vs_formula	1	text	116.04	267.84			OBJ-DESIGN-ON
+w09_design_vs_formula	1	text	116.16	17.88			SUPP-DESIGN-OFF 1
+w09_design_vs_formula	1	text	131.16	17.88			NPA-DESIGN-ON 2
+w09_design_vs_formula	1	text	146.16	17.88			SUPP-DESIGN-OFF 2
+w09_design_vs_formula	1	text	161.16	17.88			SUPP-DESIGN-ON 3
+w09_design_vs_formula	1	text	176.16	17.88			NPA-DESIGN-ON 3
+w09_design_vs_formula	1	text	751.08	17.88			PAGEFOOTER
+w09_design_vs_formula	2	text	25.08	17.88			PAGEHEADER
+w09_design_vs_formula	2	text	56.76	267.84			OBJ-DESIGN-ON
+w09_design_vs_formula	2	text	56.88	17.88			SUPP-DESIGN-OFF 3
+w09_design_vs_formula	2	text	71.88	17.88			NPA-DESIGN-ON 4
+w09_design_vs_formula	2	text	86.76	267.84			OBJ-DESIGN-ON
+w09_design_vs_formula	2	text	86.88	17.88			SUPP-DESIGN-OFF 4
+w09_design_vs_formula	2	text	101.88	17.88			SUPP-DESIGN-ON 5
+w09_design_vs_formula	2	text	116.88	17.88			NPA-DESIGN-ON 5
+w09_design_vs_formula	2	text	131.88	17.88			NPA-DESIGN-ON 6
+w09_design_vs_formula	2	text	146.76	267.84			OBJ-DESIGN-ON
+w09_design_vs_formula	2	text	146.88	17.88			SUPP-DESIGN-OFF 6
+w09_design_vs_formula	2	text	161.88	17.88			SUPP-DESIGN-ON 7
+w09_design_vs_formula	2	text	176.88	17.88			NPA-DESIGN-ON 7
+w09_design_vs_formula	2	text	191.76	267.84			OBJ-DESIGN-ON
+w09_design_vs_formula	2	text	191.88	17.88			SUPP-DESIGN-OFF 7
+w09_design_vs_formula	2	text	206.88	17.88			NPA-DESIGN-ON 8
+w09_design_vs_formula	2	text	221.76	267.84			OBJ-DESIGN-ON
+w09_design_vs_formula	2	text	221.88	17.88			SUPP-DESIGN-OFF 8
+w09_design_vs_formula	2	text	751.08	17.88			PAGEFOOTER
+w10_underlay	1	text	54.36	17.88			PAGEHEADER
+w10_underlay	1	text	86.16	17.88			DETAIL 1
+w10_underlay	1	text	86.16	167.88			UNDER GA
+w10_underlay	1	text	101.16	17.88			DETAIL 2
+w10_underlay	1	text	106.08	167.88			UNDER-LOW
+w10_underlay	1	text	116.16	17.88			DETAIL 3
+w10_underlay	1	text	131.04	17.88			GROUP-FOOTER
+w10_underlay	1	text	146.16	17.88			DETAIL 4
+w10_underlay	1	text	146.16	167.88			UNDER GB
+w10_underlay	1	text	161.16	17.88			DETAIL 5
+w10_underlay	1	text	166.08	167.88			UNDER-LOW
+w10_underlay	1	text	176.16	17.88			DETAIL 6
+w10_underlay	1	text	191.16	17.88			DETAIL 7
+w10_underlay	1	text	206.04	17.88			GROUP-FOOTER
+w10_underlay	1	text	751.08	17.88			PAGEFOOTER
+w11_span	1	text	54.36	17.88			PAGEHEADER
+w11_span	1	rect	80.28	318.0	319.08	173.28	f
+w11_span	1	line	80.52	368.76	368.76	177.0	
+w11_span	1	line	80.52	467.28	467.28	177.0	
+w11_span	1	line	80.76	368.52	467.52	80.76	
+w11_span	1	text	86.16	17.88			GH GA
+w11_span	1	text	101.16	17.88			R001
+w11_span	1	text	116.16	17.88			R002
+w11_span	1	text	131.16	17.88			R003
+w11_span	1	text	146.16	17.88			R004
+w11_span	1	text	161.16	17.88			R005
+w11_span	1	text	176.16	17.88			GF GA
+w11_span	1	line	176.52	467.52	368.52	176.52	
+w11_span	1	rect	185.28	318.0	319.08	744.0	f
+w11_span	1	line	185.52	368.76	368.76	743.76	
+w11_span	1	line	185.52	467.28	467.28	743.76	
+w11_span	1	line	185.76	368.52	467.52	185.76	
+w11_span	1	text	191.16	17.88			GH GB
+w11_span	1	text	206.16	17.88			R006
+w11_span	1	text	221.16	17.88			R007
+w11_span	1	text	236.16	17.88			R008
+w11_span	1	text	251.16	17.88			R009
+w11_span	1	text	266.16	17.88			R010
+w11_span	1	text	281.16	17.88			R011
+w11_span	1	text	296.16	17.88			R012
+w11_span	1	text	311.16	17.88			R013
+w11_span	1	text	326.16	17.88			R014
+w11_span	1	text	341.16	17.88			R015
+w11_span	1	text	356.16	17.88			R016
+w11_span	1	text	371.16	17.88			R017
+w11_span	1	text	386.16	17.88			R018
+w11_span	1	text	401.16	17.88			R019
+w11_span	1	text	416.16	17.88			R020
+w11_span	1	text	431.16	17.88			R021
+w11_span	1	text	446.16	17.88			R022
+w11_span	1	text	461.16	17.88			R023
+w11_span	1	text	476.16	17.88			R024
+w11_span	1	text	491.16	17.88			R025
+w11_span	1	text	506.16	17.88			R026
+w11_span	1	text	521.16	17.88			R027
+w11_span	1	text	536.16	17.88			R028
+w11_span	1	text	551.16	17.88			R029
+w11_span	1	text	566.16	17.88			R030
+w11_span	1	text	581.16	17.88			R031
+w11_span	1	text	596.16	17.88			R032
+w11_span	1	text	611.16	17.88			R033
+w11_span	1	text	626.16	17.88			R034
+w11_span	1	text	641.16	17.88			R035
+w11_span	1	text	656.16	17.88			R036
+w11_span	1	text	671.16	17.88			R037
+w11_span	1	text	686.16	17.88			R038
+w11_span	1	text	701.16	17.88			R039
+w11_span	1	text	716.16	17.88			R040
+w11_span	1	text	731.16	17.88			R041
+w11_span	1	line	743.28	467.52	368.52	743.28	
+w11_span	1	text	751.08	17.88			PAGEFOOTER
+w11_span	2	text	25.08	17.88			PAGEHEADER
+w11_span	2	rect	48.0	318.0	319.08	564.0	f
+w11_span	2	line	48.36	368.76	368.76	567.84	
+w11_span	2	line	48.36	467.28	467.28	567.84	
+w11_span	2	line	48.6	368.52	467.52	48.6	
+w11_span	2	text	56.88	17.88			R042
+w11_span	2	text	71.88	17.88			R043
+w11_span	2	text	86.88	17.88			R044
+w11_span	2	text	101.88	17.88			R045
+w11_span	2	text	116.88	17.88			R046
+w11_span	2	text	131.88	17.88			R047
+w11_span	2	text	146.88	17.88			R048
+w11_span	2	text	161.88	17.88			R049
+w11_span	2	text	176.88	17.88			R050
+w11_span	2	text	191.88	17.88			R051
+w11_span	2	text	206.88	17.88			R052
+w11_span	2	text	221.88	17.88			R053
+w11_span	2	text	236.88	17.88			R054
+w11_span	2	text	251.88	17.88			R055
+w11_span	2	text	266.88	17.88			R056
+w11_span	2	text	281.88	17.88			R057
+w11_span	2	text	296.88	17.88			R058
+w11_span	2	text	311.88	17.88			R059
+w11_span	2	text	326.88	17.88			R060
+w11_span	2	text	341.88	17.88			R061
+w11_span	2	text	356.88	17.88			R062
+w11_span	2	text	371.88	17.88			R063
+w11_span	2	text	386.88	17.88			R064
+w11_span	2	text	401.88	17.88			R065
+w11_span	2	text	416.88	17.88			R066
+w11_span	2	text	431.88	17.88			R067
+w11_span	2	text	446.88	17.88			R068
+w11_span	2	text	461.88	17.88			R069
+w11_span	2	text	476.88	17.88			R070
+w11_span	2	text	491.88	17.88			R071
+w11_span	2	text	506.88	17.88			R072
+w11_span	2	text	521.88	17.88			R073
+w11_span	2	text	536.88	17.88			R074
+w11_span	2	text	551.88	17.88			R075
+w11_span	2	text	566.88	17.88			GF GB
+w11_span	2	line	567.36	467.52	368.52	567.36	
+w11_span	2	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	1	text	54.36	17.88			PAGEHEADER
+w12_paragraphs	1	text	86.04	17.88			P001 gemäß die Versicherung und die
+w12_paragraphs	1	text	87.96	237.84			P001 gemäß die Versicherung
+w12_paragraphs	1	text	97.44	17.88			innerhalb Ersatzteil Gutachten von
+w12_paragraphs	1	text	102.24	237.84			und die innerhalb Ersatzteil
+w12_paragraphs	1	text	108.84	17.88			Versicherung Mehrwertsteuer Menge
+w12_paragraphs	1	text	116.4	237.84			Gutachten von Versicherung
+w12_paragraphs	1	text	120.24	17.88			Gutachten Menge Hinweis Wartung, ohne
+w12_paragraphs	1	text	130.56	237.84			Mehrwertsteuer Menge
+w12_paragraphs	1	text	131.64	17.88			gemäß Abzug Termin brutto Preis Tagen.
+w12_paragraphs	1	text	144.84	237.84			Gutachten Menge Hinweis
+w12_paragraphs	1	text	159.0	237.84			Wartung, ohne gemäß Abzug
+w12_paragraphs	1	text	173.16	237.84			Termin brutto Preis Tagen.
+w12_paragraphs	1	text	185.52	17.88			P002 Fahrzeug das von bitte,
+w12_paragraphs	1	text	187.44	237.84			P002 Fahrzeug das von bitte,
+w12_paragraphs	1	text	196.92	17.88			Mehrwertsteuer Betrag innerhalb
+w12_paragraphs	1	text	201.72	237.84			Mehrwertsteuer Betrag
+w12_paragraphs	1	text	208.32	17.88			Mehrwertsteuer Versicherung
+w12_paragraphs	1	text	215.88	237.84			innerhalb Mehrwertsteuer
+w12_paragraphs	1	text	219.72	17.88			Mehrwertsteuer Gutachten, Versicherung
+w12_paragraphs	1	text	230.04	237.84			Versicherung Mehrwertsteuer
+w12_paragraphs	1	text	231.12	17.88			Lieferung Anlage Schaden
+w12_paragraphs	1	text	242.52	17.88			Straßenverkehrsordnung und, netto.
+w12_paragraphs	1	text	244.32	237.84			Gutachten, Versicherung
+w12_paragraphs	1	text	258.48	237.84			Lieferung Anlage Schaden
+w12_paragraphs	1	text	272.64	237.84			Straßenverkehrsordnung und,
+w12_paragraphs	1	text	286.92	237.84			netto.
+w12_paragraphs	1	text	299.04	17.88			P003 bitte Hinweis Abzug bitte ohne die der
+w12_paragraphs	1	text	300.96	237.84			P003 bitte Hinweis Abzug
+w12_paragraphs	1	text	310.44	17.88			der Preis in Kennzeichen das, Schaden
+w12_paragraphs	1	text	315.24	237.96			bitte ohne die der der Preis in
+w12_paragraphs	1	text	321.84	17.88			Werkstatt, Preis Fahrzeug, Hinweis
+w12_paragraphs	1	text	329.4	237.84			Kennzeichen das, Schaden
+w12_paragraphs	1	text	333.24	17.88			vereinbart Tagen vereinbart Rechnung
+w12_paragraphs	1	text	343.56	237.84			Werkstatt, Preis Fahrzeug,
+w12_paragraphs	1	text	344.64	17.88			Zahlung Halter Fahrzeug, Abholung Preis
+w12_paragraphs	1	text	356.04	17.88			Kennzeichen Kennzeichen Halter Hinweis
+w12_paragraphs	1	text	357.84	237.84			Hinweis vereinbart Tagen
+w12_paragraphs	1	text	367.44	17.88			vereinbart innerhalb.
+w12_paragraphs	1	text	372.0	237.84			vereinbart Rechnung Zahlung
+w12_paragraphs	1	text	386.16	237.84			Halter Fahrzeug, Abholung
+w12_paragraphs	1	text	400.44	237.84			Preis Kennzeichen
+w12_paragraphs	1	text	414.6	237.84			Kennzeichen Halter Hinweis
+w12_paragraphs	1	text	428.76	237.84			vereinbart innerhalb.
+w12_paragraphs	1	text	441.12	17.88			P004 Zahlung Termin von
+w12_paragraphs	1	text	443.04	237.84			P004 Zahlung Termin von
+w12_paragraphs	1	text	452.52	17.88			Straßenverkehrsordnung Position von, netto
+w12_paragraphs	1	text	457.32	237.84			Straßenverkehrsordnung
+w12_paragraphs	1	text	463.92	17.88			Werkstatt Lieferung Kennzeichen, Position
+w12_paragraphs	1	text	471.48	237.84			Position von, netto Werkstatt
+w12_paragraphs	1	text	475.32	17.88			Betrag Reparatur Fahrzeug bitte, Anlage,
+w12_paragraphs	1	text	485.64	237.84			Lieferung Kennzeichen,
+w12_paragraphs	1	text	486.72	17.88			netto brutto bitte Zahlung Preis Vertrag der
+w12_paragraphs	1	text	498.12	17.88			Mehrwertsteuer Versicherung Kunde
+w12_paragraphs	1	text	499.92	237.84			Position Betrag Reparatur
+w12_paragraphs	1	text	509.52	17.88			Ersatzteil.
+w12_paragraphs	1	text	514.08	237.84			Fahrzeug bitte, Anlage, netto
+w12_paragraphs	1	text	528.24	237.96			brutto bitte Zahlung Preis
+w12_paragraphs	1	text	542.52	237.84			Vertrag der Mehrwertsteuer
+w12_paragraphs	1	text	556.68	237.84			Versicherung Kunde Ersatzteil.
+w12_paragraphs	1	text	568.92	17.88			P005 Fahrzeug Kennzeichen Position
+w12_paragraphs	1	text	570.84	237.84			P005 Fahrzeug Kennzeichen
+w12_paragraphs	1	text	580.32	17.88			Reparatur Abzug Abzug die
+w12_paragraphs	1	text	585.12	237.84			Position Reparatur Abzug
+w12_paragraphs	1	text	591.72	17.88			Straßenverkehrsordnung, Reparatur, Anlage
+w12_paragraphs	1	text	599.28	237.84			Abzug die
+w12_paragraphs	1	text	603.12	17.88			Schaden Hinweis Anlage Reparatur und
+w12_paragraphs	1	text	613.44	237.84			Straßenverkehrsordnung,
+w12_paragraphs	1	text	614.52	17.88			Schaden mit Hinweis Hinweis das Kunde,
+w12_paragraphs	1	text	625.92	17.88			Position, Zahlung innerhalb Position Wartung
+w12_paragraphs	1	text	627.72	237.84			Reparatur, Anlage Schaden
+w12_paragraphs	1	text	637.32	17.88			Preis der, mit Fahrzeug Hinweis.
+w12_paragraphs	1	text	641.88	237.84			Hinweis Anlage Reparatur und
+w12_paragraphs	1	text	656.04	237.84			Schaden mit Hinweis Hinweis
+w12_paragraphs	1	text	670.32	237.84			das Kunde, Position, Zahlung
+w12_paragraphs	1	text	684.48	237.84			innerhalb Position Wartung
+w12_paragraphs	1	text	698.64	237.84			Preis der, mit Fahrzeug
+w12_paragraphs	1	text	712.92	237.84			Hinweis.
+w12_paragraphs	1	text	725.04	17.88			P006 a Mehrwertsteuer Reparatur Schaden
+w12_paragraphs	1	text	726.96	237.84			P006 a Mehrwertsteuer
+w12_paragraphs	1	text	736.44	17.88			Straßenverkehrsordnung Rechnung
+w12_paragraphs	1	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	2	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	2	text	56.76	17.88			Rechnung Reparatur netto Tagen Lieferung
+w12_paragraphs	2	text	58.68	237.84			Reparatur Schaden
+w12_paragraphs	2	text	68.16	17.88			Gutachten, innerhalb.
+w12_paragraphs	2	text	72.96	237.84			Straßenverkehrsordnung
+w12_paragraphs	2	text	87.12	237.84			Rechnung Rechnung
+w12_paragraphs	2	text	101.28	237.84			Reparatur netto Tagen
+w12_paragraphs	2	text	115.56	237.84			Lieferung Gutachten,
+w12_paragraphs	2	text	129.72	237.84			innerhalb.
+w12_paragraphs	2	text	141.96	17.88			P007 Schaden Lieferung Kunde Preis
+w12_paragraphs	2	text	143.88	237.84			P007 Schaden Lieferung
+w12_paragraphs	2	text	153.36	17.88			Straßenverkehrsordnung.
+w12_paragraphs	2	text	158.16	237.84			Kunde Preis
+w12_paragraphs	2	text	172.32	237.84			Straßenverkehrsordnung.
+w12_paragraphs	2	text	184.56	17.88			P008 offen offen Hinweis die a, Kunde
+w12_paragraphs	2	text	186.48	237.84			P008 offen offen Hinweis die
+w12_paragraphs	2	text	195.96	17.88			Schaden Lieferung Lieferung mit Tagen
+w12_paragraphs	2	text	200.76	237.84			a, Kunde Schaden Lieferung
+w12_paragraphs	2	text	207.36	17.88			Fahrzeug Versicherung in Tagen Zahlung
+w12_paragraphs	2	text	214.92	237.84			Lieferung mit Tagen Fahrzeug
+w12_paragraphs	2	text	218.76	17.88			Vertrag Reparatur.
+w12_paragraphs	2	text	229.08	237.84			Versicherung in Tagen Zahlung
+w12_paragraphs	2	text	243.36	237.84			Vertrag Reparatur.
+w12_paragraphs	2	text	255.6	17.88			P009 offen Menge Fahrzeug a Termin, Tagen
+w12_paragraphs	2	text	257.52	237.84			P009 offen Menge Fahrzeug a
+w12_paragraphs	2	text	267.0	17.88			Abholung Lieferung Reparatur Gutachten
+w12_paragraphs	2	text	271.8	237.84			Termin, Tagen Abholung
+w12_paragraphs	2	text	278.4	17.88			gemäß in in.
+w12_paragraphs	2	text	285.96	237.84			Lieferung Reparatur Gutachten
+w12_paragraphs	2	text	300.12	237.84			gemäß in in.
+w12_paragraphs	2	text	312.36	17.88			P010 die das brutto Ersatzteil Abzug Position
+w12_paragraphs	2	text	314.28	237.84			P010 die das brutto Ersatzteil
+w12_paragraphs	2	text	323.76	17.88			innerhalb gemäß, Kunde Anlage Menge in
+w12_paragraphs	2	text	328.56	237.84			Abzug Position innerhalb
+w12_paragraphs	2	text	335.16	17.88			netto in.
+w12_paragraphs	2	text	342.72	237.84			gemäß, Kunde Anlage Menge
+w12_paragraphs	2	text	356.88	237.84			in netto in.
+w12_paragraphs	2	text	369.24	17.88			P011 vereinbart Anlage die Tagen, Werkstatt
+w12_paragraphs	2	text	371.16	237.84			P011 vereinbart Anlage die
+w12_paragraphs	2	text	380.64	17.88			gemäß, Versicherung.
+w12_paragraphs	2	text	385.44	237.84			Tagen, Werkstatt gemäß,
+w12_paragraphs	2	text	399.6	237.84			Versicherung.
+w12_paragraphs	2	text	411.84	17.88			P012 Position Rechnung Abholung Schaden,
+w12_paragraphs	2	text	413.76	237.84			P012 Position Rechnung
+w12_paragraphs	2	text	423.24	17.88			Kunde Preis, mit netto, Versicherung offen
+w12_paragraphs	2	text	428.04	237.84			Abholung Schaden, Kunde
+w12_paragraphs	2	text	434.64	17.88			Preis ohne, Lieferung, Werkstatt brutto
+w12_paragraphs	2	text	442.2	237.84			Preis, mit netto, Versicherung
+w12_paragraphs	2	text	446.04	17.88			Reparatur Vertrag, Rechnung, Preis
+w12_paragraphs	2	text	456.36	237.84			offen Preis ohne, Lieferung,
+w12_paragraphs	2	text	457.44	17.88			Versicherung offen Mehrwertsteuer Betrag
+w12_paragraphs	2	text	468.84	17.88			Straßenverkehrsordnung Menge, Betrag
+w12_paragraphs	2	text	470.64	237.84			Werkstatt brutto Reparatur
+w12_paragraphs	2	text	480.24	17.88			Abholung mit.
+w12_paragraphs	2	text	484.8	237.84			Vertrag, Rechnung, Preis
+w12_paragraphs	2	text	498.96	237.84			Versicherung offen
+w12_paragraphs	2	text	513.24	237.84			Mehrwertsteuer Betrag
+w12_paragraphs	2	text	527.4	237.84			Straßenverkehrsordnung
+w12_paragraphs	2	text	541.56	237.84			Menge, Betrag Abholung mit.
+w12_paragraphs	2	text	553.92	17.88			P013 Termin Termin Betrag Fahrzeug.
+w12_paragraphs	2	text	555.72	237.84			P013 Termin Termin Betrag
+w12_paragraphs	2	text	570.0	237.84			Fahrzeug.
+w12_paragraphs	2	text	582.24	17.88			P014 Lieferung und, Lieferung, Vertrag
+w12_paragraphs	2	text	584.16	237.84			P014 Lieferung und,
+w12_paragraphs	2	text	593.64	17.88			Abholung netto Termin Ersatzteil gemäß,
+w12_paragraphs	2	text	598.44	237.84			Lieferung, Vertrag Abholung
+w12_paragraphs	2	text	605.04	17.88			Schaden Hinweis Abzug Lieferung Preis
+w12_paragraphs	2	text	612.6	237.84			netto Termin Ersatzteil gemäß,
+w12_paragraphs	2	text	616.44	17.88			Hinweis Zahlung und Kunde offen netto.
+w12_paragraphs	2	text	626.76	237.84			Schaden Hinweis Abzug
+w12_paragraphs	2	text	641.04	237.84			Lieferung Preis Hinweis
+w12_paragraphs	2	text	655.2	237.84			Zahlung und Kunde offen
+w12_paragraphs	2	text	669.36	237.84			netto.
+w12_paragraphs	2	text	681.6	17.88			P015 Fahrzeug Fahrzeug brutto netto mit
+w12_paragraphs	2	text	683.52	237.84			P015 Fahrzeug Fahrzeug
+w12_paragraphs	2	text	693.0	17.88			Werkstatt Werkstatt, in Tagen ohne Vertrag
+w12_paragraphs	2	text	697.8	237.96			brutto netto mit Werkstatt
+w12_paragraphs	2	text	704.4	17.88			Vertrag Ersatzteil mit Wartung Termin
+w12_paragraphs	2	text	711.96	237.84			Werkstatt, in Tagen ohne
+w12_paragraphs	2	text	715.8	17.88			vereinbart, der, von bitte Lieferung, Fahrzeug
+w12_paragraphs	2	text	726.12	237.84			Vertrag Vertrag Ersatzteil mit
+w12_paragraphs	2	text	727.2	17.88			Preis Position Rechnung,.
+w12_paragraphs	2	text	740.4	237.84			Wartung Termin vereinbart,
+w12_paragraphs	2	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	3	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	3	text	58.68	237.84			der, von bitte Lieferung,
+w12_paragraphs	3	text	72.96	237.84			Fahrzeug Preis Position
+w12_paragraphs	3	text	87.12	237.84			Rechnung,.
+w12_paragraphs	3	text	99.36	17.88			P016 von Betrag die offen Reparatur
+w12_paragraphs	3	text	101.28	237.84			P016 von Betrag die offen
+w12_paragraphs	3	text	110.76	17.88			Zahlung Zahlung die vereinbart von Vertrag a
+w12_paragraphs	3	text	115.56	237.84			Reparatur Zahlung Zahlung
+w12_paragraphs	3	text	122.16	17.88			vereinbart Reparatur Rechnung Zahlung
+w12_paragraphs	3	text	129.72	237.84			die vereinbart von Vertrag a
+w12_paragraphs	3	text	133.56	17.88			Preis brutto Kennzeichen die a von Werkstatt
+w12_paragraphs	3	text	143.88	237.84			vereinbart Reparatur
+w12_paragraphs	3	text	144.96	17.88			Betrag, Abholung a Rechnung, von der
+w12_paragraphs	3	text	156.36	17.88			Kunde Straßenverkehrsordnung Termin
+w12_paragraphs	3	text	158.16	237.84			Rechnung Zahlung Preis brutto
+w12_paragraphs	3	text	167.76	17.88			Kennzeichen a Reparatur vereinbart
+w12_paragraphs	3	text	172.32	237.84			Kennzeichen die a von
+w12_paragraphs	3	text	179.16	17.88			Ersatzteil Ersatzteil Menge.
+w12_paragraphs	3	text	186.48	237.84			Werkstatt Betrag, Abholung a
+w12_paragraphs	3	text	200.76	237.84			Rechnung, von der Kunde
+w12_paragraphs	3	text	214.92	237.84			Straßenverkehrsordnung
+w12_paragraphs	3	text	229.08	237.84			Termin Kennzeichen a
+w12_paragraphs	3	text	243.36	237.84			Reparatur vereinbart Ersatzteil
+w12_paragraphs	3	text	257.52	237.84			Ersatzteil Menge.
+w12_paragraphs	3	text	269.76	17.88			P017 Abholung netto, offen
+w12_paragraphs	3	text	271.68	237.84			P017 Abholung netto, offen
+w12_paragraphs	3	text	281.16	17.88			Straßenverkehrsordnung Menge,
+w12_paragraphs	3	text	285.96	237.84			Straßenverkehrsordnung
+w12_paragraphs	3	text	292.56	17.88			Mehrwertsteuer der.
+w12_paragraphs	3	text	300.12	237.84			Menge, Mehrwertsteuer der.
+w12_paragraphs	3	text	312.36	17.88			P018 Wartung Rechnung Versicherung
+w12_paragraphs	3	text	314.28	237.84			P018 Wartung Rechnung
+w12_paragraphs	3	text	323.76	17.88			Abholung Werkstatt der, Wartung Fahrzeug
+w12_paragraphs	3	text	328.56	237.84			Versicherung Abholung
+w12_paragraphs	3	text	335.16	17.88			offen Hinweis Hinweis Anlage
+w12_paragraphs	3	text	342.72	237.84			Werkstatt der, Wartung
+w12_paragraphs	3	text	346.56	17.88			Mehrwertsteuer, Schaden Anlage Halter
+w12_paragraphs	3	text	356.88	237.84			Fahrzeug offen Hinweis
+w12_paragraphs	3	text	357.96	17.88			Fahrzeug, vereinbart Lieferung ohne
+w12_paragraphs	3	text	369.36	17.88			Mehrwertsteuer Preis Ersatzteil
+w12_paragraphs	3	text	371.16	237.84			Hinweis Anlage
+w12_paragraphs	3	text	380.76	17.88			Mehrwertsteuer Abzug.
+w12_paragraphs	3	text	385.32	237.84			Mehrwertsteuer, Schaden
+w12_paragraphs	3	text	399.48	237.84			Anlage Halter Fahrzeug,
+w12_paragraphs	3	text	413.76	237.84			vereinbart Lieferung ohne
+w12_paragraphs	3	text	427.92	237.84			Mehrwertsteuer Preis
+w12_paragraphs	3	text	442.08	237.84			Ersatzteil Mehrwertsteuer
+w12_paragraphs	3	text	456.36	237.84			Abzug.
+w12_paragraphs	3	text	468.6	17.88			P019 Kunde brutto Anlage mit Hinweis Preis
+w12_paragraphs	3	text	470.52	237.84			P019 Kunde brutto Anlage mit
+w12_paragraphs	3	text	480.0	17.88			Wartung Straßenverkehrsordnung Vertrag.
+w12_paragraphs	3	text	484.8	237.84			Hinweis Preis Wartung
+w12_paragraphs	3	text	498.96	237.84			Straßenverkehrsordnung
+w12_paragraphs	3	text	513.12	237.84			Vertrag.
+w12_paragraphs	3	text	525.48	17.88			P020 in Gutachten Tagen vereinbart Hinweis.
+w12_paragraphs	3	text	527.28	237.84			P020 in Gutachten Tagen
+w12_paragraphs	3	text	541.56	237.84			vereinbart Hinweis.
+w12_paragraphs	3	text	553.8	17.88			P021 Preis Termin in
+w12_paragraphs	3	text	555.72	237.84			P021 Preis Termin in
+w12_paragraphs	3	text	565.2	17.88			Straßenverkehrsordnung netto innerhalb die
+w12_paragraphs	3	text	570.0	237.84			Straßenverkehrsordnung netto
+w12_paragraphs	3	text	576.6	17.88			von vereinbart Betrag und, Betrag Fahrzeug,
+w12_paragraphs	3	text	584.16	237.84			innerhalb die von vereinbart
+w12_paragraphs	3	text	588.0	17.88			und das Menge Position gemäß.
+w12_paragraphs	3	text	598.32	237.84			Betrag und, Betrag Fahrzeug,
+w12_paragraphs	3	text	612.6	237.84			und das Menge Position
+w12_paragraphs	3	text	626.76	237.84			gemäß.
+w12_paragraphs	3	text	639.12	17.88			P022 Wartung Menge Vertrag offen.
+w12_paragraphs	3	text	640.92	237.84			P022 Wartung Menge Vertrag
+w12_paragraphs	3	text	655.2	237.84			offen.
+w12_paragraphs	3	text	667.44	17.88			P023 Halter Ersatzteil von Mehrwertsteuer
+w12_paragraphs	3	text	669.36	237.84			P023 Halter Ersatzteil von
+w12_paragraphs	3	text	678.84	17.88			brutto,.
+w12_paragraphs	3	text	683.64	237.84			Mehrwertsteuer brutto,.
+w12_paragraphs	3	text	695.76	17.88			P024 brutto Kunde Halter Preis gemäß
+w12_paragraphs	3	text	697.68	237.84			P024 brutto Kunde Halter
+w12_paragraphs	3	text	707.16	17.88			Rechnung, Termin, das das Preis Fahrzeug
+w12_paragraphs	3	text	711.96	237.84			Preis gemäß Rechnung,
+w12_paragraphs	3	text	718.56	17.88			offen, brutto Zahlung Reparatur in das
+w12_paragraphs	3	text	726.12	237.84			Termin, das das Preis Fahrzeug
+w12_paragraphs	3	text	729.96	17.88			Lieferung Reparatur, Werkstatt Fahrzeug
+w12_paragraphs	3	text	740.28	237.84			offen, brutto Zahlung
+w12_paragraphs	3	text	741.36	17.88			Versicherung Schaden Betrag Werkstatt mit
+w12_paragraphs	3	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	4	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	4	text	56.76	17.88			der.
+w12_paragraphs	4	text	58.68	237.84			Reparatur in das Lieferung
+w12_paragraphs	4	text	72.96	237.84			Reparatur, Werkstatt Fahrzeug
+w12_paragraphs	4	text	87.12	237.84			Versicherung Schaden Betrag
+w12_paragraphs	4	text	101.28	237.84			Werkstatt mit der.
+w12_paragraphs	4	text	113.64	17.88			P025 Mehrwertsteuer Zahlung in Fahrzeug a
+w12_paragraphs	4	text	115.56	237.84			P025 Mehrwertsteuer Zahlung
+w12_paragraphs	4	text	125.04	17.88			Kennzeichen vereinbart, die Gutachten
+w12_paragraphs	4	text	129.84	237.84			in Fahrzeug a Kennzeichen
+w12_paragraphs	4	text	136.44	17.88			Betrag, a das Preis Abzug Schaden Zahlung
+w12_paragraphs	4	text	144.0	237.84			vereinbart, die Gutachten
+w12_paragraphs	4	text	147.84	17.88			offen Hinweis Ersatzteil Mehrwertsteuer
+w12_paragraphs	4	text	158.16	237.84			Betrag, a das Preis Abzug
+w12_paragraphs	4	text	159.24	17.88			Anlage Position Kunde bitte das.
+w12_paragraphs	4	text	172.44	237.84			Schaden Zahlung offen
+w12_paragraphs	4	text	186.6	237.84			Hinweis Ersatzteil
+w12_paragraphs	4	text	200.76	237.84			Mehrwertsteuer Anlage
+w12_paragraphs	4	text	215.04	237.84			Position Kunde bitte das.
+w12_paragraphs	4	text	227.16	17.88			P026 Lieferung Betrag das Lieferung offen,
+w12_paragraphs	4	text	229.08	237.84			P026 Lieferung Betrag das
+w12_paragraphs	4	text	238.56	17.88			netto.
+w12_paragraphs	4	text	243.36	237.84			Lieferung offen, netto.
+w12_paragraphs	4	text	255.6	17.88			P027 Versicherung die und ohne Abholung
+w12_paragraphs	4	text	257.52	237.84			P027 Versicherung die und
+w12_paragraphs	4	text	267.0	17.88			das Vertrag a Anlage Reparatur Halter
+w12_paragraphs	4	text	271.8	237.84			ohne Abholung das Vertrag a
+w12_paragraphs	4	text	278.4	17.88			Wartung der Schaden, Schaden Halter.
+w12_paragraphs	4	text	285.96	237.84			Anlage Reparatur Halter
+w12_paragraphs	4	text	300.12	237.84			Wartung der Schaden, Schaden
+w12_paragraphs	4	text	314.4	237.84			Halter.
+w12_paragraphs	4	text	326.64	17.88			P028 Schaden Betrag und Termin Termin,
+w12_paragraphs	4	text	328.56	237.84			P028 Schaden Betrag und
+w12_paragraphs	4	text	338.04	17.88			Wartung, Termin Hinweis Rechnung Wartung
+w12_paragraphs	4	text	342.84	237.84			Termin Termin, Wartung,
+w12_paragraphs	4	text	349.44	17.88			Zahlung Zahlung netto ohne Hinweis
+w12_paragraphs	4	text	357.0	237.84			Termin Hinweis Rechnung
+w12_paragraphs	4	text	360.84	17.88			Fahrzeug gemäß und, Wartung gemäß
+w12_paragraphs	4	text	371.16	237.84			Wartung Zahlung Zahlung
+w12_paragraphs	4	text	372.24	17.88			Kunde Gutachten Hinweis Menge Betrag
+w12_paragraphs	4	text	383.64	17.88			Lieferung Termin ohne Werkstatt, offen
+w12_paragraphs	4	text	385.44	237.84			netto ohne Hinweis Fahrzeug
+w12_paragraphs	4	text	395.04	17.88			gemäß, in brutto, Straßenverkehrsordnung
+w12_paragraphs	4	text	399.6	237.84			gemäß und, Wartung gemäß
+w12_paragraphs	4	text	406.44	17.88			der Wartung,.
+w12_paragraphs	4	text	413.76	237.84			Kunde Gutachten Hinweis
+w12_paragraphs	4	text	428.04	237.84			Menge Betrag Lieferung
+w12_paragraphs	4	text	442.2	237.84			Termin ohne Werkstatt, offen
+w12_paragraphs	4	text	456.36	237.84			gemäß, in brutto,
+w12_paragraphs	4	text	470.64	237.84			Straßenverkehrsordnung der
+w12_paragraphs	4	text	484.8	237.84			Wartung,.
+w12_paragraphs	4	text	497.04	17.88			P029 Ersatzteil Fahrzeug Lieferung mit
+w12_paragraphs	4	text	498.96	237.84			P029 Ersatzteil Fahrzeug
+w12_paragraphs	4	text	508.44	17.88			Menge Gutachten in ohne Preis Abholung
+w12_paragraphs	4	text	513.24	237.84			Lieferung mit Menge
+w12_paragraphs	4	text	519.84	17.88			Halter Abzug, netto Anlage bitte Preis
+w12_paragraphs	4	text	527.4	237.84			Gutachten in ohne Preis
+w12_paragraphs	4	text	531.24	17.88			Mehrwertsteuer Zahlung die bitte der offen,
+w12_paragraphs	4	text	541.56	237.84			Abholung Halter Abzug, netto
+w12_paragraphs	4	text	542.64	17.88			Straßenverkehrsordnung Halter.
+w12_paragraphs	4	text	555.84	237.84			Anlage bitte Preis
+w12_paragraphs	4	text	570.0	237.84			Mehrwertsteuer Zahlung die
+w12_paragraphs	4	text	584.16	237.96			bitte der offen,
+w12_paragraphs	4	text	598.44	237.84			Straßenverkehrsordnung
+w12_paragraphs	4	text	612.6	237.84			Halter.
+w12_paragraphs	4	text	624.84	17.88			P030 Schaden der Gutachten, Lieferung von,
+w12_paragraphs	4	text	626.76	237.84			P030 Schaden der Gutachten,
+w12_paragraphs	4	text	636.24	17.88			Betrag Tagen Werkstatt bitte Schaden
+w12_paragraphs	4	text	641.04	237.84			Lieferung von, Betrag Tagen
+w12_paragraphs	4	text	647.64	17.88			Termin der, vereinbart Menge.
+w12_paragraphs	4	text	655.2	237.84			Werkstatt bitte Schaden
+w12_paragraphs	4	text	669.36	237.84			Termin der, vereinbart Menge.
+w12_paragraphs	4	text	681.6	17.88			P031 Rechnung Schaden ohne Position
+w12_paragraphs	4	text	683.52	237.84			P031 Rechnung Schaden ohne
+w12_paragraphs	4	text	693.0	17.88			Preis von brutto, innerhalb netto Menge
+w12_paragraphs	4	text	697.8	237.84			Position Preis von brutto,
+w12_paragraphs	4	text	704.4	17.88			Straßenverkehrsordnung mit, brutto, Halter
+w12_paragraphs	4	text	711.96	237.84			innerhalb netto Menge
+w12_paragraphs	4	text	715.8	17.88			der die Fahrzeug Abholung in Versicherung
+w12_paragraphs	4	text	726.12	237.84			Straßenverkehrsordnung mit,
+w12_paragraphs	4	text	727.2	17.88			bitte Position Abzug Rechnung, Rechnung
+w12_paragraphs	4	text	738.6	17.88			das die Position das Lieferung Abholung
+w12_paragraphs	4	text	740.4	237.96			brutto, Halter der die Fahrzeug
+w12_paragraphs	4	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	5	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	5	text	56.76	17.88			Ersatzteil Werkstatt Hinweis gemäß die,
+w12_paragraphs	5	text	58.68	237.84			Abholung in Versicherung
+w12_paragraphs	5	text	68.16	17.88			Ersatzteil und Position bitte Abholung
+w12_paragraphs	5	text	72.96	237.96			bitte Position Abzug
+w12_paragraphs	5	text	79.56	17.88			Ersatzteil.
+w12_paragraphs	5	text	87.12	237.84			Rechnung, Rechnung das die
+w12_paragraphs	5	text	101.28	237.84			Position das Lieferung
+w12_paragraphs	5	text	115.56	237.84			Abholung Ersatzteil Werkstatt
+w12_paragraphs	5	text	129.72	237.84			Hinweis gemäß die, Ersatzteil
+w12_paragraphs	5	text	143.88	237.84			und Position bitte Abholung
+w12_paragraphs	5	text	158.16	237.84			Ersatzteil.
+w12_paragraphs	5	text	170.4	17.88			P032 Versicherung Schaden Kennzeichen
+w12_paragraphs	5	text	172.32	237.84			P032 Versicherung Schaden
+w12_paragraphs	5	text	181.8	17.88			Schaden und bitte Halter Vertrag von offen
+w12_paragraphs	5	text	186.6	237.84			Kennzeichen Schaden und
+w12_paragraphs	5	text	193.2	17.88			Preis Werkstatt bitte Zahlung Gutachten,.
+w12_paragraphs	5	text	200.76	237.96			bitte Halter Vertrag von offen
+w12_paragraphs	5	text	214.92	237.84			Preis Werkstatt bitte Zahlung
+w12_paragraphs	5	text	229.2	237.84			Gutachten,.
+w12_paragraphs	5	text	241.44	17.88			P033 a brutto Termin, Reparatur Position
+w12_paragraphs	5	text	243.36	237.84			P033 a brutto Termin,
+w12_paragraphs	5	text	252.84	17.88			Fahrzeug Zahlung Abholung Abzug in mit
+w12_paragraphs	5	text	257.64	237.84			Reparatur Position Fahrzeug
+w12_paragraphs	5	text	264.24	17.88			Kennzeichen Position, Ersatzteil Schaden mit
+w12_paragraphs	5	text	271.8	237.84			Zahlung Abholung Abzug in
+w12_paragraphs	5	text	275.64	17.88			Termin Schaden Kunde gemäß Halter der
+w12_paragraphs	5	text	285.96	237.84			mit Kennzeichen Position,
+w12_paragraphs	5	text	287.04	17.88			Mehrwertsteuer und Betrag Termin offen,
+w12_paragraphs	5	text	298.44	17.88			Termin vereinbart netto ohne Halter Menge
+w12_paragraphs	5	text	300.24	237.84			Ersatzteil Schaden mit Termin
+w12_paragraphs	5	text	309.84	17.88			Betrag Gutachten Anlage.
+w12_paragraphs	5	text	314.4	237.84			Schaden Kunde gemäß Halter
+w12_paragraphs	5	text	328.56	237.84			der Mehrwertsteuer und Betrag
+w12_paragraphs	5	text	342.84	237.84			Termin offen, Termin
+w12_paragraphs	5	text	357.0	237.84			vereinbart netto ohne Halter
+w12_paragraphs	5	text	371.16	237.84			Menge Betrag Gutachten
+w12_paragraphs	5	text	385.44	237.84			Anlage.
+w12_paragraphs	5	text	397.56	17.88			P034 in Termin in Menge Anlage Abholung
+w12_paragraphs	5	text	399.48	237.84			P034 in Termin in Menge
+w12_paragraphs	5	text	408.96	17.88			Lieferung Betrag Betrag gemäß Ersatzteil
+w12_paragraphs	5	text	413.76	237.84			Anlage Abholung Lieferung
+w12_paragraphs	5	text	420.36	17.88			Anlage bitte netto.
+w12_paragraphs	5	text	427.92	237.84			Betrag Betrag gemäß Ersatzteil
+w12_paragraphs	5	text	442.08	237.84			Anlage bitte netto.
+w12_paragraphs	5	text	454.44	17.88			P035 Zahlung, Reparatur Tagen Zahlung
+w12_paragraphs	5	text	456.36	237.84			P035 Zahlung, Reparatur
+w12_paragraphs	5	text	465.84	17.88			Kunde gemäß Halter, Abzug Hinweis.
+w12_paragraphs	5	text	470.64	237.84			Tagen Zahlung Kunde gemäß
+w12_paragraphs	5	text	484.8	237.84			Halter, Abzug Hinweis.
+w12_paragraphs	5	text	497.04	17.88			P036 und Werkstatt Ersatzteil netto Anlage
+w12_paragraphs	5	text	498.96	237.84			P036 und Werkstatt Ersatzteil
+w12_paragraphs	5	text	508.44	17.88			vereinbart Preis Preis Tagen die.
+w12_paragraphs	5	text	513.24	237.84			netto Anlage vereinbart Preis
+w12_paragraphs	5	text	527.4	237.84			Preis Tagen die.
+w12_paragraphs	5	text	539.64	17.88			P037 der vereinbart Lieferung Termin netto
+w12_paragraphs	5	text	541.56	237.84			P037 der vereinbart Lieferung
+w12_paragraphs	5	text	551.04	17.88			Termin mit bitte Rechnung Schaden bitte
+w12_paragraphs	5	text	555.84	237.84			Termin netto Termin mit bitte
+w12_paragraphs	5	text	562.44	17.88			Mehrwertsteuer Kunde Abholung Rechnung
+w12_paragraphs	5	text	570.0	237.84			Rechnung Schaden bitte
+w12_paragraphs	5	text	573.84	17.88			Position Rechnung, Menge Fahrzeug offen
+w12_paragraphs	5	text	584.16	237.84			Mehrwertsteuer Kunde
+w12_paragraphs	5	text	585.24	17.88			Werkstatt, der Schaden Abzug Schaden
+w12_paragraphs	5	text	596.64	17.88			Kennzeichen Reparatur Vertrag Versicherung
+w12_paragraphs	5	text	598.44	237.84			Abholung Rechnung Position
+w12_paragraphs	5	text	608.04	17.88			Menge Betrag und mit, in bitte Rechnung
+w12_paragraphs	5	text	612.6	237.84			Rechnung, Menge Fahrzeug
+w12_paragraphs	5	text	619.44	17.88			Mehrwertsteuer Straßenverkehrsordnung
+w12_paragraphs	5	text	626.76	237.84			offen Werkstatt, der Schaden
+w12_paragraphs	5	text	630.84	17.88			Halter Gutachten, in.
+w12_paragraphs	5	text	641.04	237.84			Abzug Schaden Kennzeichen
+w12_paragraphs	5	text	655.2	237.84			Reparatur Vertrag
+w12_paragraphs	5	text	669.36	237.84			Versicherung Menge Betrag
+w12_paragraphs	5	text	683.64	237.84			und mit, in bitte Rechnung
+w12_paragraphs	5	text	697.8	237.84			Mehrwertsteuer
+w12_paragraphs	5	text	711.96	237.84			Straßenverkehrsordnung
+w12_paragraphs	5	text	726.24	237.84			Halter Gutachten, in.
+w12_paragraphs	5	text	738.36	17.88			P038 netto vereinbart die, Anlage netto
+w12_paragraphs	5	text	740.28	237.84			P038 netto vereinbart die,
+w12_paragraphs	5	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	6	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	6	text	56.76	17.88			Ersatzteil Preis Fahrzeug Preis Abzug
+w12_paragraphs	6	text	58.68	237.84			Anlage netto Ersatzteil Preis
+w12_paragraphs	6	text	68.16	17.88			Kennzeichen das Fahrzeug Schaden
+w12_paragraphs	6	text	72.96	237.84			Fahrzeug Preis Abzug
+w12_paragraphs	6	text	79.56	17.88			Kennzeichen und Vertrag Wartung Halter
+w12_paragraphs	6	text	87.12	237.84			Kennzeichen das Fahrzeug
+w12_paragraphs	6	text	90.96	17.88			Lieferung Schaden der gemäß Hinweis.
+w12_paragraphs	6	text	101.28	237.84			Schaden Kennzeichen und
+w12_paragraphs	6	text	115.56	237.84			Vertrag Wartung Halter
+w12_paragraphs	6	text	129.72	237.84			Lieferung Schaden der gemäß
+w12_paragraphs	6	text	143.88	237.84			Hinweis.
+w12_paragraphs	6	text	156.24	17.88			P039 Mehrwertsteuer Kennzeichen
+w12_paragraphs	6	text	158.16	237.84			P039 Mehrwertsteuer
+w12_paragraphs	6	text	167.64	17.88			Reparatur in in innerhalb Versicherung Abzug
+w12_paragraphs	6	text	172.44	237.84			Kennzeichen Reparatur in in
+w12_paragraphs	6	text	179.04	17.88			Gutachten von Termin, Betrag Hinweis das
+w12_paragraphs	6	text	186.6	237.84			innerhalb Versicherung Abzug
+w12_paragraphs	6	text	190.44	17.88			gemäß, Hinweis, Abholung die vereinbart
+w12_paragraphs	6	text	200.76	237.84			Gutachten von Termin, Betrag
+w12_paragraphs	6	text	201.84	17.88			Menge Menge Wartung, Schaden vereinbart
+w12_paragraphs	6	text	213.24	17.88			Kunde in Mehrwertsteuer Schaden der
+w12_paragraphs	6	text	215.04	237.84			Hinweis das gemäß, Hinweis,
+w12_paragraphs	6	text	224.64	17.88			Schaden, innerhalb.
+w12_paragraphs	6	text	229.2	237.84			Abholung die vereinbart
+w12_paragraphs	6	text	243.36	237.84			Menge Menge Wartung,
+w12_paragraphs	6	text	257.64	237.84			Schaden vereinbart Kunde in
+w12_paragraphs	6	text	271.8	237.84			Mehrwertsteuer Schaden der
+w12_paragraphs	6	text	285.96	237.84			Schaden, innerhalb.
+w12_paragraphs	6	text	298.2	17.88			P040 die Anlage Gutachten und gemäß offen
+w12_paragraphs	6	text	300.12	237.84			P040 die Anlage Gutachten
+w12_paragraphs	6	text	309.6	17.88			von in.
+w12_paragraphs	6	text	314.4	237.84			und gemäß offen von in.
+w12_paragraphs	6	text	326.64	17.88			P041 in Position, Hinweis Abholung, der die
+w12_paragraphs	6	text	328.56	237.84			P041 in Position, Hinweis
+w12_paragraphs	6	text	338.04	17.88			vereinbart a Ersatzteil bitte Zahlung
+w12_paragraphs	6	text	342.84	237.84			Abholung, der die vereinbart a
+w12_paragraphs	6	text	349.44	17.88			Rechnung gemäß Tagen Gutachten bitte von
+w12_paragraphs	6	text	357.0	237.84			Ersatzteil bitte Zahlung
+w12_paragraphs	6	text	360.84	17.88			a Versicherung von Versicherung Abzug
+w12_paragraphs	6	text	371.16	237.84			Rechnung gemäß Tagen
+w12_paragraphs	6	text	372.24	17.88			Wartung Kunde Termin Mehrwertsteuer
+w12_paragraphs	6	text	383.64	17.88			Anlage Termin in Anlage und in.
+w12_paragraphs	6	text	385.44	237.84			Gutachten bitte von a
+w12_paragraphs	6	text	399.6	237.84			Versicherung von Versicherung
+w12_paragraphs	6	text	413.76	237.84			Abzug Wartung Kunde Termin
+w12_paragraphs	6	text	428.04	237.84			Mehrwertsteuer Anlage Termin
+w12_paragraphs	6	text	442.2	237.84			in Anlage und in.
+w12_paragraphs	6	text	454.44	17.88			P042 Abzug Mehrwertsteuer, Werkstatt
+w12_paragraphs	6	text	456.36	237.84			P042 Abzug Mehrwertsteuer,
+w12_paragraphs	6	text	465.84	17.88			Rechnung.
+w12_paragraphs	6	text	470.64	237.84			Werkstatt Rechnung.
+w12_paragraphs	6	text	482.76	17.88			P043 Werkstatt in in Versicherung netto
+w12_paragraphs	6	text	484.68	237.84			P043 Werkstatt in in
+w12_paragraphs	6	text	494.16	17.88			Zahlung Anlage bitte Gutachten Preis,
+w12_paragraphs	6	text	498.96	237.84			Versicherung netto Zahlung
+w12_paragraphs	6	text	505.56	17.88			Fahrzeug, brutto, von Ersatzteil a gemäß
+w12_paragraphs	6	text	513.12	237.84			Anlage bitte Gutachten Preis,
+w12_paragraphs	6	text	516.96	17.88			Fahrzeug, Termin ohne gemäß offen das
+w12_paragraphs	6	text	527.28	237.84			Fahrzeug, brutto, von
+w12_paragraphs	6	text	528.36	17.88			Preis, Werkstatt Betrag, Wartung, Betrag
+w12_paragraphs	6	text	539.76	17.88			Tagen Preis, netto Kunde Lieferung
+w12_paragraphs	6	text	541.56	237.84			Ersatzteil a gemäß Fahrzeug,
+w12_paragraphs	6	text	551.16	17.88			Reparatur, Betrag Schaden,.
+w12_paragraphs	6	text	555.72	237.84			Termin ohne gemäß offen das
+w12_paragraphs	6	text	569.88	237.84			Preis, Werkstatt Betrag,
+w12_paragraphs	6	text	584.16	237.84			Wartung, Betrag Tagen Preis,
+w12_paragraphs	6	text	598.32	237.84			netto Kunde Lieferung
+w12_paragraphs	6	text	612.48	237.84			Reparatur, Betrag Schaden,.
+w12_paragraphs	6	text	624.84	17.88			P044 Anlage bitte offen Gutachten offen
+w12_paragraphs	6	text	626.76	237.84			P044 Anlage bitte offen
+w12_paragraphs	6	text	636.24	17.88			Rechnung innerhalb,.
+w12_paragraphs	6	text	641.04	237.84			Gutachten offen Rechnung
+w12_paragraphs	6	text	655.2	237.84			innerhalb,.
+w12_paragraphs	6	text	667.44	17.88			P045 Zahlung gemäß Versicherung
+w12_paragraphs	6	text	669.36	237.84			P045 Zahlung gemäß
+w12_paragraphs	6	text	678.84	17.88			vereinbart brutto von mit Lieferung bitte das
+w12_paragraphs	6	text	683.64	237.84			Versicherung vereinbart brutto
+w12_paragraphs	6	text	690.24	17.88			bitte, Versicherung Position Schaden
+w12_paragraphs	6	text	697.8	237.84			von mit Lieferung bitte das
+w12_paragraphs	6	text	701.64	17.88			Mehrwertsteuer netto das Abzug Abzug
+w12_paragraphs	6	text	711.96	237.96			bitte, Versicherung Position
+w12_paragraphs	6	text	713.04	17.88			Werkstatt ohne.
+w12_paragraphs	6	text	726.24	237.84			Schaden Mehrwertsteuer netto
+w12_paragraphs	6	text	740.4	237.84			das Abzug Abzug Werkstatt
+w12_paragraphs	6	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	7	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	7	text	58.68	237.84			ohne.
+w12_paragraphs	7	text	71.04	17.88			P046 Zahlung Reparatur bitte, Werkstatt
+w12_paragraphs	7	text	72.96	237.84			P046 Zahlung Reparatur bitte,
+w12_paragraphs	7	text	82.44	17.88			Position Tagen ohne und Wartung bitte
+w12_paragraphs	7	text	87.24	237.84			Werkstatt Position Tagen ohne
+w12_paragraphs	7	text	93.84	17.88			Rechnung vereinbart Ersatzteil Kunde, bitte,
+w12_paragraphs	7	text	101.4	237.84			und Wartung bitte Rechnung
+w12_paragraphs	7	text	105.24	17.88			Preis der die Rechnung vereinbart Lieferung
+w12_paragraphs	7	text	115.56	237.84			vereinbart Ersatzteil Kunde,
+w12_paragraphs	7	text	116.64	17.88			Kunde ohne in.
+w12_paragraphs	7	text	129.84	237.96			bitte, Preis der die Rechnung
+w12_paragraphs	7	text	144.0	237.84			vereinbart Lieferung Kunde
+w12_paragraphs	7	text	158.16	237.84			ohne in.
+w12_paragraphs	7	text	170.4	17.88			P047 Versicherung in Anlage, die Rechnung
+w12_paragraphs	7	text	172.32	237.84			P047 Versicherung in Anlage,
+w12_paragraphs	7	text	181.8	17.88			Anlage gemäß Kennzeichen Gutachten a
+w12_paragraphs	7	text	186.6	237.84			die Rechnung Anlage gemäß
+w12_paragraphs	7	text	193.2	17.88			netto netto Werkstatt Anlage gemäß
+w12_paragraphs	7	text	200.76	237.84			Kennzeichen Gutachten a netto
+w12_paragraphs	7	text	204.6	17.88			Lieferung Rechnung in bitte Reparatur netto
+w12_paragraphs	7	text	214.92	237.84			netto Werkstatt Anlage gemäß
+w12_paragraphs	7	text	216.0	17.88			Fahrzeug Tagen Abzug.
+w12_paragraphs	7	text	229.2	237.84			Lieferung Rechnung in bitte
+w12_paragraphs	7	text	243.36	237.84			Reparatur netto Fahrzeug
+w12_paragraphs	7	text	257.52	237.84			Tagen Abzug.
+w12_paragraphs	7	text	269.76	17.88			P048 das, Menge Lieferung Kennzeichen
+w12_paragraphs	7	text	271.68	237.84			P048 das, Menge Lieferung
+w12_paragraphs	7	text	281.16	17.88			netto Rechnung Menge Schaden Lieferung
+w12_paragraphs	7	text	285.96	237.84			Kennzeichen netto Rechnung
+w12_paragraphs	7	text	292.56	17.88			Lieferung bitte Hinweis das Mehrwertsteuer
+w12_paragraphs	7	text	300.12	237.84			Menge Schaden Lieferung
+w12_paragraphs	7	text	303.96	17.88			Termin, die die Straßenverkehrsordnung
+w12_paragraphs	7	text	314.28	237.84			Lieferung bitte Hinweis das
+w12_paragraphs	7	text	315.36	17.88			Tagen Kennzeichen Mehrwertsteuer
+w12_paragraphs	7	text	326.76	17.88			Werkstatt Vertrag Abholung Rechnung
+w12_paragraphs	7	text	328.56	237.84			Mehrwertsteuer Termin, die
+w12_paragraphs	7	text	338.16	17.88			Zahlung der Gutachten die Preis innerhalb
+w12_paragraphs	7	text	342.72	237.84			die Straßenverkehrsordnung
+w12_paragraphs	7	text	349.56	17.88			Preis Abzug Reparatur.
+w12_paragraphs	7	text	356.88	237.84			Tagen Kennzeichen
+w12_paragraphs	7	text	371.16	237.84			Mehrwertsteuer Werkstatt
+w12_paragraphs	7	text	385.32	237.84			Vertrag Abholung Rechnung
+w12_paragraphs	7	text	399.48	237.84			Zahlung der Gutachten die
+w12_paragraphs	7	text	413.76	237.84			Preis innerhalb Preis Abzug
+w12_paragraphs	7	text	427.92	237.84			Reparatur.
+w12_paragraphs	7	text	440.16	17.88			P049 der gemäß a Abholung Versicherung
+w12_paragraphs	7	text	442.08	237.84			P049 der gemäß a Abholung
+w12_paragraphs	7	text	451.56	17.88			Werkstatt Position von und gemäß innerhalb
+w12_paragraphs	7	text	456.36	237.84			Versicherung Werkstatt
+w12_paragraphs	7	text	462.96	17.88			bitte von und Rechnung Vertrag bitte gemäß
+w12_paragraphs	7	text	470.52	237.84			Position von und gemäß
+w12_paragraphs	7	text	474.36	17.88			Lieferung mit mit Werkstatt von, die
+w12_paragraphs	7	text	484.68	237.84			innerhalb bitte von und
+w12_paragraphs	7	text	485.76	17.88			Straßenverkehrsordnung Kunde Position
+w12_paragraphs	7	text	497.16	17.88			gemäß.
+w12_paragraphs	7	text	498.96	237.84			Rechnung Vertrag bitte gemäß
+w12_paragraphs	7	text	513.12	237.84			Lieferung mit mit Werkstatt
+w12_paragraphs	7	text	527.28	237.84			von, die
+w12_paragraphs	7	text	541.56	237.84			Straßenverkehrsordnung
+w12_paragraphs	7	text	555.72	237.84			Kunde Position gemäß.
+w12_paragraphs	7	text	567.96	17.88			P050 Wartung, Anlage, mit Schaden Preis
+w12_paragraphs	7	text	569.88	237.84			P050 Wartung, Anlage, mit
+w12_paragraphs	7	text	579.36	17.88			Werkstatt, Tagen, Schaden Rechnung, Preis
+w12_paragraphs	7	text	584.16	237.84			Schaden Preis Werkstatt,
+w12_paragraphs	7	text	590.76	17.88			die Preis Kennzeichen, Tagen, Termin Termin
+w12_paragraphs	7	text	598.32	237.84			Tagen, Schaden Rechnung,
+w12_paragraphs	7	text	602.16	17.88			das offen mit a Schaden Menge offen
+w12_paragraphs	7	text	612.48	237.84			Preis die Preis Kennzeichen,
+w12_paragraphs	7	text	613.56	17.88			Hinweis Vertrag, Lieferung Anlage Werkstatt
+w12_paragraphs	7	text	624.96	17.88			mit Versicherung,.
+w12_paragraphs	7	text	626.76	237.84			Tagen, Termin Termin das
+w12_paragraphs	7	text	640.92	237.84			offen mit a Schaden Menge
+w12_paragraphs	7	text	655.08	237.84			offen Hinweis Vertrag,
+w12_paragraphs	7	text	669.36	237.84			Lieferung Anlage Werkstatt
+w12_paragraphs	7	text	683.52	237.84			mit Versicherung,.
+w12_paragraphs	7	text	695.76	17.88			P051 ohne Straßenverkehrsordnung
+w12_paragraphs	7	text	697.68	237.84			P051 ohne
+w12_paragraphs	7	text	707.16	17.88			Rechnung ohne.
+w12_paragraphs	7	text	711.96	237.84			Straßenverkehrsordnung
+w12_paragraphs	7	text	726.12	237.84			Rechnung ohne.
+w12_paragraphs	7	text	738.36	17.88			P052 Menge Mehrwertsteuer a bitte Halter
+w12_paragraphs	7	text	740.28	237.84			P052 Menge Mehrwertsteuer a
+w12_paragraphs	7	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	8	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	8	text	56.76	17.88			Hinweis Anlage innerhalb vereinbart ohne
+w12_paragraphs	8	text	58.68	237.96			bitte Halter Hinweis Anlage
+w12_paragraphs	8	text	68.16	17.88			Gutachten, Versicherung vereinbart
+w12_paragraphs	8	text	72.96	237.84			innerhalb vereinbart ohne
+w12_paragraphs	8	text	79.56	17.88			Kennzeichen mit das und Tagen, Gutachten
+w12_paragraphs	8	text	87.12	237.84			Gutachten, Versicherung
+w12_paragraphs	8	text	90.96	17.88			Wartung der das.
+w12_paragraphs	8	text	101.28	237.84			vereinbart Kennzeichen mit
+w12_paragraphs	8	text	115.56	237.84			das und Tagen, Gutachten
+w12_paragraphs	8	text	129.72	237.84			Wartung der das.
+w12_paragraphs	8	text	141.96	17.88			P053 offen Anlage Lieferung Ersatzteil Tagen
+w12_paragraphs	8	text	143.88	237.84			P053 offen Anlage Lieferung
+w12_paragraphs	8	text	153.36	17.88			das Abholung das Anlage Preis Fahrzeug,
+w12_paragraphs	8	text	158.16	237.84			Ersatzteil Tagen das Abholung
+w12_paragraphs	8	text	164.76	17.88			Hinweis Tagen, mit Wartung Termin,
+w12_paragraphs	8	text	172.32	237.84			das Anlage Preis Fahrzeug,
+w12_paragraphs	8	text	176.16	17.88			Gutachten Versicherung gemäß
+w12_paragraphs	8	text	186.48	237.84			Hinweis Tagen, mit Wartung
+w12_paragraphs	8	text	187.56	17.88			Kennzeichen Schaden der in Tagen Hinweis.
+w12_paragraphs	8	text	200.76	237.84			Termin, Gutachten
+w12_paragraphs	8	text	214.92	237.84			Versicherung gemäß
+w12_paragraphs	8	text	229.08	237.84			Kennzeichen Schaden der in
+w12_paragraphs	8	text	243.36	237.84			Tagen Hinweis.
+w12_paragraphs	8	text	255.6	17.88			P054 Preis, Position Tagen Wartung
+w12_paragraphs	8	text	257.52	237.84			P054 Preis, Position Tagen
+w12_paragraphs	8	text	267.0	17.88			Gutachten Lieferung gemäß Reparatur ohne,
+w12_paragraphs	8	text	271.8	237.84			Wartung Gutachten Lieferung
+w12_paragraphs	8	text	278.4	17.88			offen Mehrwertsteuer, Position Schaden
+w12_paragraphs	8	text	285.96	237.84			gemäß Reparatur ohne, offen
+w12_paragraphs	8	text	289.8	17.88			innerhalb Zahlung brutto Wartung,
+w12_paragraphs	8	text	300.12	237.84			Mehrwertsteuer, Position
+w12_paragraphs	8	text	301.2	17.88			Kennzeichen Abholung von, Abzug Schaden
+w12_paragraphs	8	text	312.6	17.88			Ersatzteil, Gutachten von Ersatzteil, Hinweis,
+w12_paragraphs	8	text	314.4	237.84			Schaden innerhalb Zahlung
+w12_paragraphs	8	text	324.0	17.88			Vertrag Abholung.
+w12_paragraphs	8	text	328.56	237.96			brutto Wartung, Kennzeichen
+w12_paragraphs	8	text	342.72	237.84			Abholung von, Abzug
+w12_paragraphs	8	text	357.0	237.84			Schaden Ersatzteil, Gutachten
+w12_paragraphs	8	text	371.16	237.84			von Ersatzteil, Hinweis,
+w12_paragraphs	8	text	385.32	237.84			Vertrag Abholung.
+w12_paragraphs	8	text	397.56	17.88			P055 Straßenverkehrsordnung Betrag
+w12_paragraphs	8	text	399.48	237.84			P055 Straßenverkehrsordnung
+w12_paragraphs	8	text	408.96	17.88			Versicherung Kunde Anlage, offen
+w12_paragraphs	8	text	413.76	237.84			Betrag Versicherung Kunde
+w12_paragraphs	8	text	420.36	17.88			Straßenverkehrsordnung, und vereinbart
+w12_paragraphs	8	text	427.92	237.84			Anlage, offen
+w12_paragraphs	8	text	431.76	17.88			Kennzeichen der das gemäß der Preis
+w12_paragraphs	8	text	442.08	237.84			Straßenverkehrsordnung, und
+w12_paragraphs	8	text	443.16	17.88			Kunde Menge Abholung, Tagen Position bitte
+w12_paragraphs	8	text	454.56	17.88			Wartung, und Versicherung mit a Tagen
+w12_paragraphs	8	text	456.36	237.84			vereinbart Kennzeichen der
+w12_paragraphs	8	text	465.96	17.88			Position in Werkstatt vereinbart Zahlung
+w12_paragraphs	8	text	470.52	237.84			das gemäß der Preis Kunde
+w12_paragraphs	8	text	477.36	17.88			Ersatzteil, Preis.
+w12_paragraphs	8	text	484.68	237.84			Menge Abholung, Tagen
+w12_paragraphs	8	text	498.96	237.84			Position bitte Wartung, und
+w12_paragraphs	8	text	513.12	237.84			Versicherung mit a Tagen
+w12_paragraphs	8	text	527.28	237.84			Position in Werkstatt
+w12_paragraphs	8	text	541.56	237.84			vereinbart Zahlung Ersatzteil,
+w12_paragraphs	8	text	555.72	237.84			Preis.
+w12_paragraphs	8	text	567.96	17.88			P056 bitte, ohne Position Termin in Tagen
+w12_paragraphs	8	text	569.88	237.84			P056 bitte, ohne Position
+w12_paragraphs	8	text	579.36	17.88			Straßenverkehrsordnung Zahlung Halter
+w12_paragraphs	8	text	584.16	237.84			Termin in Tagen
+w12_paragraphs	8	text	590.76	17.88			und, in a Werkstatt Vertrag Abholung netto in
+w12_paragraphs	8	text	598.32	237.84			Straßenverkehrsordnung
+w12_paragraphs	8	text	602.16	17.88			Rechnung Position Preis Fahrzeug, brutto
+w12_paragraphs	8	text	612.48	237.84			Zahlung Halter und, in a
+w12_paragraphs	8	text	613.56	17.88			Straßenverkehrsordnung bitte Werkstatt die
+w12_paragraphs	8	text	624.96	17.88			ohne von netto und Zahlung Menge Abzug
+w12_paragraphs	8	text	626.76	237.84			Werkstatt Vertrag Abholung
+w12_paragraphs	8	text	636.36	17.88			Position Versicherung netto Schaden.
+w12_paragraphs	8	text	640.92	237.84			netto in Rechnung Position
+w12_paragraphs	8	text	655.08	237.84			Preis Fahrzeug, brutto
+w12_paragraphs	8	text	669.36	237.84			Straßenverkehrsordnung bitte
+w12_paragraphs	8	text	683.52	237.84			Werkstatt die ohne von netto
+w12_paragraphs	8	text	697.68	237.84			und Zahlung Menge Abzug
+w12_paragraphs	8	text	711.96	237.84			Position Versicherung netto
+w12_paragraphs	8	text	726.12	237.84			Schaden.
+w12_paragraphs	8	text	738.36	17.88			P057 vereinbart und gemäß und, Halter ohne
+w12_paragraphs	8	text	740.28	237.84			P057 vereinbart und gemäß
+w12_paragraphs	8	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	9	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	9	text	56.76	17.88			Fahrzeug ohne, der Kennzeichen.
+w12_paragraphs	9	text	58.68	237.84			und, Halter ohne Fahrzeug
+w12_paragraphs	9	text	72.96	237.84			ohne, der Kennzeichen.
+w12_paragraphs	9	text	85.2	17.88			P058 Menge Kennzeichen und Versicherung
+w12_paragraphs	9	text	87.12	237.84			P058 Menge Kennzeichen und
+w12_paragraphs	9	text	96.6	17.88			offen Zahlung a Abholung a, Reparatur mit
+w12_paragraphs	9	text	101.4	237.84			Versicherung offen Zahlung a
+w12_paragraphs	9	text	108.0	17.88			Kunde Abzug a Termin bitte Tagen brutto
+w12_paragraphs	9	text	115.56	237.84			Abholung a, Reparatur mit
+w12_paragraphs	9	text	119.4	17.88			Abzug Kennzeichen brutto Zahlung Termin,
+w12_paragraphs	9	text	129.72	237.84			Kunde Abzug a Termin bitte
+w12_paragraphs	9	text	130.8	17.88			Hinweis, in Abholung Wartung Termin.
+w12_paragraphs	9	text	144.0	237.84			Tagen brutto Abzug
+w12_paragraphs	9	text	158.16	237.84			Kennzeichen brutto Zahlung
+w12_paragraphs	9	text	172.32	237.84			Termin, Hinweis, in Abholung
+w12_paragraphs	9	text	186.6	237.84			Wartung Termin.
+w12_paragraphs	9	text	198.84	17.88			P059 Tagen, Termin Position a der Wartung,
+w12_paragraphs	9	text	200.76	237.84			P059 Tagen, Termin Position a
+w12_paragraphs	9	text	210.24	17.88			Fahrzeug vereinbart, Vertrag Hinweis
+w12_paragraphs	9	text	215.04	237.84			der Wartung, Fahrzeug
+w12_paragraphs	9	text	221.64	17.88			Straßenverkehrsordnung der Werkstatt
+w12_paragraphs	9	text	229.2	237.84			vereinbart, Vertrag Hinweis
+w12_paragraphs	9	text	233.04	17.88			Tagen Abholung, Schaden Vertrag
+w12_paragraphs	9	text	243.36	237.84			Straßenverkehrsordnung der
+w12_paragraphs	9	text	244.44	17.88			Versicherung Tagen, Zahlung Kunde Zahlung
+w12_paragraphs	9	text	255.84	17.88			Rechnung Anlage das Versicherung.
+w12_paragraphs	9	text	257.64	237.84			Werkstatt Tagen Abholung,
+w12_paragraphs	9	text	271.8	237.84			Schaden Vertrag Versicherung
+w12_paragraphs	9	text	285.96	237.84			Tagen, Zahlung Kunde
+w12_paragraphs	9	text	300.24	237.84			Zahlung Rechnung Anlage das
+w12_paragraphs	9	text	314.4	237.84			Versicherung.
+w12_paragraphs	9	text	326.64	17.88			P060 innerhalb Lieferung Rechnung
+w12_paragraphs	9	text	328.56	237.84			P060 innerhalb Lieferung
+w12_paragraphs	9	text	338.04	17.88			Werkstatt, Position offen ohne Gutachten
+w12_paragraphs	9	text	342.84	237.84			Rechnung Werkstatt, Position
+w12_paragraphs	9	text	349.44	17.88			Rechnung Anlage die Preis Abholung
+w12_paragraphs	9	text	357.0	237.84			offen ohne Gutachten
+w12_paragraphs	9	text	360.84	17.88			innerhalb Rechnung, Preis Fahrzeug a
+w12_paragraphs	9	text	371.16	237.84			Rechnung Anlage die Preis
+w12_paragraphs	9	text	372.24	17.88			Rechnung Anlage bitte Wartung Schaden,
+w12_paragraphs	9	text	383.64	17.88			Betrag netto.
+w12_paragraphs	9	text	385.44	237.84			Abholung innerhalb
+w12_paragraphs	9	text	399.6	237.84			Rechnung, Preis Fahrzeug a
+w12_paragraphs	9	text	413.76	237.84			Rechnung Anlage bitte
+w12_paragraphs	9	text	428.04	237.84			Wartung Schaden, Betrag
+w12_paragraphs	9	text	442.2	237.84			netto.
+w12_paragraphs	9	text	454.44	17.88			P061 innerhalb Straßenverkehrsordnung
+w12_paragraphs	9	text	456.36	237.84			P061 innerhalb
+w12_paragraphs	9	text	465.84	17.88			Zahlung Reparatur Wartung gemäß netto
+w12_paragraphs	9	text	470.64	237.84			Straßenverkehrsordnung
+w12_paragraphs	9	text	477.24	17.88			Versicherung Zahlung Tagen von, innerhalb
+w12_paragraphs	9	text	484.8	237.84			Zahlung Reparatur Wartung
+w12_paragraphs	9	text	488.64	17.88			der das bitte Betrag die,.
+w12_paragraphs	9	text	498.96	237.84			gemäß netto Versicherung
+w12_paragraphs	9	text	513.24	237.84			Zahlung Tagen von, innerhalb
+w12_paragraphs	9	text	527.4	237.84			der das bitte Betrag die,.
+w12_paragraphs	9	text	539.64	17.88			P062 Fahrzeug Rechnung Betrag,
+w12_paragraphs	9	text	541.56	237.84			P062 Fahrzeug Rechnung
+w12_paragraphs	9	text	551.04	17.88			Versicherung Tagen a Gutachten Werkstatt
+w12_paragraphs	9	text	555.84	237.84			Betrag, Versicherung Tagen a
+w12_paragraphs	9	text	562.44	17.88			Ersatzteil Termin Preis das Termin Hinweis,
+w12_paragraphs	9	text	570.0	237.84			Gutachten Werkstatt Ersatzteil
+w12_paragraphs	9	text	573.84	17.88			a, Lieferung Kennzeichen Abzug Reparatur
+w12_paragraphs	9	text	584.16	237.84			Termin Preis das Termin
+w12_paragraphs	9	text	585.24	17.88			und Lieferung mit die Versicherung Tagen
+w12_paragraphs	9	text	596.64	17.88			Straßenverkehrsordnung Betrag
+w12_paragraphs	9	text	598.44	237.84			Hinweis, a, Lieferung
+w12_paragraphs	9	text	608.04	17.88			Versicherung, Lieferung,.
+w12_paragraphs	9	text	612.6	237.84			Kennzeichen Abzug Reparatur
+w12_paragraphs	9	text	626.76	237.84			und Lieferung mit die
+w12_paragraphs	9	text	641.04	237.84			Versicherung Tagen
+w12_paragraphs	9	text	655.2	237.84			Straßenverkehrsordnung
+w12_paragraphs	9	text	669.36	237.84			Betrag Versicherung,
+w12_paragraphs	9	text	683.64	237.84			Lieferung,.
+w12_paragraphs	9	text	695.88	17.88			P063 a Reparatur Preis vereinbart die.
+w12_paragraphs	9	text	697.68	237.84			P063 a Reparatur Preis
+w12_paragraphs	9	text	711.96	237.84			vereinbart die.
+w12_paragraphs	9	text	724.2	17.88			P064 Anlage Betrag offen Tagen Reparatur
+w12_paragraphs	9	text	726.12	237.84			P064 Anlage Betrag offen
+w12_paragraphs	9	text	735.6	17.88			Versicherung a Preis Rechnung
+w12_paragraphs	9	text	740.4	237.84			Tagen Reparatur Versicherung
+w12_paragraphs	9	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	10	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	10	text	56.76	17.88			Straßenverkehrsordnung Tagen die das
+w12_paragraphs	10	text	58.68	237.84			a Preis Rechnung
+w12_paragraphs	10	text	68.16	17.88			Anlage Fahrzeug Reparatur Ersatzteil bitte
+w12_paragraphs	10	text	72.96	237.84			Straßenverkehrsordnung Tagen
+w12_paragraphs	10	text	79.56	17.88			Versicherung das Fahrzeug und Preis
+w12_paragraphs	10	text	87.12	237.84			die das Anlage Fahrzeug
+w12_paragraphs	10	text	90.96	17.88			Wartung.
+w12_paragraphs	10	text	101.28	237.84			Reparatur Ersatzteil bitte
+w12_paragraphs	10	text	115.56	237.84			Versicherung das Fahrzeug
+w12_paragraphs	10	text	129.72	237.84			und Preis Wartung.
+w12_paragraphs	10	text	141.96	17.88			P065 Abzug innerhalb Lieferung Abzug
+w12_paragraphs	10	text	143.88	237.84			P065 Abzug innerhalb
+w12_paragraphs	10	text	153.36	17.88			Wartung Anlage Kennzeichen Tagen das
+w12_paragraphs	10	text	158.16	237.84			Lieferung Abzug Wartung
+w12_paragraphs	10	text	164.76	17.88			Menge und von Tagen Ersatzteil bitte der
+w12_paragraphs	10	text	172.32	237.84			Anlage Kennzeichen Tagen
+w12_paragraphs	10	text	176.16	17.88			offen brutto die Abholung ohne Abholung
+w12_paragraphs	10	text	186.48	237.84			das Menge und von Tagen
+w12_paragraphs	10	text	187.56	17.88			netto Gutachten mit Hinweis Werkstatt der
+w12_paragraphs	10	text	198.96	17.88			brutto Abholung in Ersatzteil Tagen offen in.
+w12_paragraphs	10	text	200.76	237.84			Ersatzteil bitte der offen brutto
+w12_paragraphs	10	text	214.92	237.84			die Abholung ohne Abholung
+w12_paragraphs	10	text	229.08	237.84			netto Gutachten mit Hinweis
+w12_paragraphs	10	text	243.36	237.84			Werkstatt der brutto Abholung
+w12_paragraphs	10	text	257.52	237.84			in Ersatzteil Tagen offen in.
+w12_paragraphs	10	text	269.76	17.88			P066 Reparatur Halter netto die in
+w12_paragraphs	10	text	271.68	237.84			P066 Reparatur Halter netto
+w12_paragraphs	10	text	281.16	17.88			Mehrwertsteuer, Schaden Fahrzeug
+w12_paragraphs	10	text	285.96	237.84			die in Mehrwertsteuer,
+w12_paragraphs	10	text	292.56	17.88			vereinbart Kunde a Rechnung, Versicherung
+w12_paragraphs	10	text	300.12	237.84			Schaden Fahrzeug vereinbart
+w12_paragraphs	10	text	303.96	17.88			a, bitte Ersatzteil Betrag Zahlung gemäß,.
+w12_paragraphs	10	text	314.28	237.84			Kunde a Rechnung,
+w12_paragraphs	10	text	328.56	237.84			Versicherung a, bitte Ersatzteil
+w12_paragraphs	10	text	342.72	237.84			Betrag Zahlung gemäß,.
+w12_paragraphs	10	text	354.96	17.88			P067 Werkstatt Fahrzeug
+w12_paragraphs	10	text	356.88	237.84			P067 Werkstatt Fahrzeug
+w12_paragraphs	10	text	366.36	17.88			Straßenverkehrsordnung Kennzeichen
+w12_paragraphs	10	text	371.16	237.84			Straßenverkehrsordnung
+w12_paragraphs	10	text	377.76	17.88			Betrag der, Mehrwertsteuer offen und
+w12_paragraphs	10	text	385.32	237.84			Kennzeichen Betrag der,
+w12_paragraphs	10	text	389.16	17.88			Wartung bitte Ersatzteil Abzug Hinweis der
+w12_paragraphs	10	text	399.48	237.84			Mehrwertsteuer offen und
+w12_paragraphs	10	text	400.56	17.88			Tagen Halter Kennzeichen Versicherung
+w12_paragraphs	10	text	411.96	17.88			Anlage.
+w12_paragraphs	10	text	413.76	237.84			Wartung bitte Ersatzteil Abzug
+w12_paragraphs	10	text	427.92	237.84			Hinweis der Tagen Halter
+w12_paragraphs	10	text	442.08	237.84			Kennzeichen Versicherung
+w12_paragraphs	10	text	456.36	237.84			Anlage.
+w12_paragraphs	10	text	468.6	17.88			P068 Betrag ohne Vertrag Gutachten
+w12_paragraphs	10	text	470.52	237.84			P068 Betrag ohne Vertrag
+w12_paragraphs	10	text	480.0	17.88			Ersatzteil Ersatzteil Reparatur Werkstatt
+w12_paragraphs	10	text	484.8	237.84			Gutachten Ersatzteil Ersatzteil
+w12_paragraphs	10	text	491.4	17.88			Tagen ohne vereinbart Halter Menge gemäß
+w12_paragraphs	10	text	498.96	237.84			Reparatur Werkstatt Tagen
+w12_paragraphs	10	text	502.8	17.88			innerhalb innerhalb Betrag Vertrag Fahrzeug
+w12_paragraphs	10	text	513.12	237.84			ohne vereinbart Halter Menge
+w12_paragraphs	10	text	514.2	17.88			Schaden Gutachten, Wartung.
+w12_paragraphs	10	text	527.4	237.84			gemäß innerhalb innerhalb
+w12_paragraphs	10	text	541.56	237.84			Betrag Vertrag Fahrzeug
+w12_paragraphs	10	text	555.72	237.84			Schaden Gutachten, Wartung.
+w12_paragraphs	10	text	567.96	17.88			P069 Zahlung die vereinbart Abholung der
+w12_paragraphs	10	text	569.88	237.84			P069 Zahlung die vereinbart
+w12_paragraphs	10	text	579.36	17.88			Position Tagen Position Abzug netto Preis
+w12_paragraphs	10	text	584.16	237.84			Abholung der Position Tagen
+w12_paragraphs	10	text	590.76	17.88			Anlage bitte, Wartung Fahrzeug
+w12_paragraphs	10	text	598.32	237.84			Position Abzug netto Preis
+w12_paragraphs	10	text	602.16	17.88			Mehrwertsteuer und Fahrzeug vereinbart,
+w12_paragraphs	10	text	612.48	237.84			Anlage bitte, Wartung
+w12_paragraphs	10	text	613.56	17.88			bitte das Schaden Anlage Tagen Wartung
+w12_paragraphs	10	text	624.96	17.88			Werkstatt Straßenverkehrsordnung
+w12_paragraphs	10	text	626.76	237.84			Fahrzeug Mehrwertsteuer und
+w12_paragraphs	10	text	636.36	17.88			Rechnung, Position Menge innerhalb,
+w12_paragraphs	10	text	640.92	237.84			Fahrzeug vereinbart, bitte das
+w12_paragraphs	10	text	647.76	17.88			Straßenverkehrsordnung offen der.
+w12_paragraphs	10	text	655.08	237.84			Schaden Anlage Tagen
+w12_paragraphs	10	text	669.36	237.84			Wartung Werkstatt
+w12_paragraphs	10	text	683.52	237.84			Straßenverkehrsordnung
+w12_paragraphs	10	text	697.68	237.84			Rechnung, Position Menge
+w12_paragraphs	10	text	711.96	237.84			innerhalb,
+w12_paragraphs	10	text	726.12	237.84			Straßenverkehrsordnung offen
+w12_paragraphs	10	text	740.28	237.84			der.
+w12_paragraphs	10	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	11	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	11	text	56.76	17.88			P070 Termin Versicherung in Schaden, bitte
+w12_paragraphs	11	text	58.68	237.84			P070 Termin Versicherung in
+w12_paragraphs	11	text	68.16	17.88			Preis Hinweis Gutachten in Zahlung
+w12_paragraphs	11	text	72.96	237.84			Schaden, bitte Preis Hinweis
+w12_paragraphs	11	text	79.56	17.88			Ersatzteil ohne Versicherung, bitte brutto
+w12_paragraphs	11	text	87.12	237.84			Gutachten in Zahlung
+w12_paragraphs	11	text	90.96	17.88			Rechnung der Zahlung ohne offen Vertrag,
+w12_paragraphs	11	text	101.28	237.84			Ersatzteil ohne Versicherung,
+w12_paragraphs	11	text	102.36	17.88			gemäß und bitte a Tagen Menge
+w12_paragraphs	11	text	113.76	17.88			Mehrwertsteuer Lieferung, gemäß,.
+w12_paragraphs	11	text	115.56	237.96			bitte brutto Rechnung der
+w12_paragraphs	11	text	129.72	237.84			Zahlung ohne offen Vertrag,
+w12_paragraphs	11	text	143.88	237.84			gemäß und bitte a Tagen
+w12_paragraphs	11	text	158.16	237.84			Menge Mehrwertsteuer
+w12_paragraphs	11	text	172.32	237.84			Lieferung, gemäß,.
+w12_paragraphs	11	text	184.56	17.88			P071 Versicherung Hinweis die und Wartung
+w12_paragraphs	11	text	186.48	237.84			P071 Versicherung Hinweis
+w12_paragraphs	11	text	195.96	17.88			Tagen von innerhalb.
+w12_paragraphs	11	text	200.76	237.84			die und Wartung Tagen von
+w12_paragraphs	11	text	214.92	237.84			innerhalb.
+w12_paragraphs	11	text	227.16	17.88			P072 Position gemäß, Tagen vereinbart
+w12_paragraphs	11	text	229.08	237.84			P072 Position gemäß, Tagen
+w12_paragraphs	11	text	238.56	17.88			Kennzeichen Hinweis Menge a vereinbart.
+w12_paragraphs	11	text	243.36	237.84			vereinbart Kennzeichen
+w12_paragraphs	11	text	257.52	237.84			Hinweis Menge a vereinbart.
+w12_paragraphs	11	text	269.76	17.88			P073 das Abholung Mehrwertsteuer
+w12_paragraphs	11	text	271.68	237.84			P073 das Abholung
+w12_paragraphs	11	text	281.16	17.88			Lieferung brutto Abholung, Versicherung mit
+w12_paragraphs	11	text	285.96	237.84			Mehrwertsteuer Lieferung
+w12_paragraphs	11	text	292.56	17.88			Preis mit vereinbart, bitte Position Reparatur
+w12_paragraphs	11	text	300.12	237.96			brutto Abholung, Versicherung
+w12_paragraphs	11	text	303.96	17.88			Lieferung Mehrwertsteuer Rechnung bitte.
+w12_paragraphs	11	text	314.28	237.84			mit Preis mit vereinbart, bitte
+w12_paragraphs	11	text	328.56	237.84			Position Reparatur Lieferung
+w12_paragraphs	11	text	342.72	237.84			Mehrwertsteuer Rechnung
+w12_paragraphs	11	text	356.88	237.96			bitte.
+w12_paragraphs	11	text	369.24	17.88			P074 Schaden Werkstatt innerhalb das
+w12_paragraphs	11	text	371.16	237.84			P074 Schaden Werkstatt
+w12_paragraphs	11	text	380.64	17.88			Abzug Fahrzeug ohne Mehrwertsteuer,
+w12_paragraphs	11	text	385.44	237.84			innerhalb das Abzug Fahrzeug
+w12_paragraphs	11	text	392.04	17.88			Betrag Schaden Versicherung netto die
+w12_paragraphs	11	text	399.6	237.84			ohne Mehrwertsteuer, Betrag
+w12_paragraphs	11	text	403.44	17.88			Versicherung, Ersatzteil Halter Anlage der,
+w12_paragraphs	11	text	413.76	237.84			Schaden Versicherung netto
+w12_paragraphs	11	text	414.84	17.88			Betrag ohne.
+w12_paragraphs	11	text	428.04	237.84			die Versicherung, Ersatzteil
+w12_paragraphs	11	text	442.2	237.84			Halter Anlage der, Betrag
+w12_paragraphs	11	text	456.36	237.84			ohne.
+w12_paragraphs	11	text	468.6	17.88			P075 Vertrag, Halter Reparatur gemäß
+w12_paragraphs	11	text	470.52	237.84			P075 Vertrag, Halter Reparatur
+w12_paragraphs	11	text	480.0	17.88			Lieferung, Zahlung Ersatzteil offen.
+w12_paragraphs	11	text	484.8	237.84			gemäß Lieferung, Zahlung
+w12_paragraphs	11	text	498.96	237.84			Ersatzteil offen.
+w12_paragraphs	11	text	511.2	17.88			P076 Lieferung, Menge von Betrag Abholung
+w12_paragraphs	11	text	513.12	237.84			P076 Lieferung, Menge von
+w12_paragraphs	11	text	522.6	17.88			Werkstatt Preis Rechnung Wartung Halter
+w12_paragraphs	11	text	527.4	237.84			Betrag Abholung Werkstatt
+w12_paragraphs	11	text	534.0	17.88			Position Kennzeichen, gemäß Schaden
+w12_paragraphs	11	text	541.56	237.84			Preis Rechnung Wartung
+w12_paragraphs	11	text	545.4	17.88			Gutachten Werkstatt bitte und Abzug, bitte
+w12_paragraphs	11	text	555.72	237.84			Halter Position Kennzeichen,
+w12_paragraphs	11	text	556.8	17.88			offen mit Gutachten Mehrwertsteuer mit
+w12_paragraphs	11	text	568.2	17.88			Gutachten bitte Tagen Versicherung netto
+w12_paragraphs	11	text	570.0	237.84			gemäß Schaden Gutachten
+w12_paragraphs	11	text	579.6	17.88			Menge Betrag Tagen
+w12_paragraphs	11	text	584.16	237.84			Werkstatt bitte und Abzug,
+w12_paragraphs	11	text	591.0	17.88			Straßenverkehrsordnung, Gutachten Termin
+w12_paragraphs	11	text	598.32	237.96			bitte offen mit Gutachten
+w12_paragraphs	11	text	602.4	17.88			Halter Betrag Mehrwertsteuer.
+w12_paragraphs	11	text	612.6	237.84			Mehrwertsteuer mit Gutachten
+w12_paragraphs	11	text	626.76	237.96			bitte Tagen Versicherung netto
+w12_paragraphs	11	text	640.92	237.84			Menge Betrag Tagen
+w12_paragraphs	11	text	655.2	237.84			Straßenverkehrsordnung,
+w12_paragraphs	11	text	669.36	237.84			Gutachten Termin Halter
+w12_paragraphs	11	text	683.52	237.84			Betrag Mehrwertsteuer.
+w12_paragraphs	11	text	695.76	17.88			P077 Kennzeichen ohne Reparatur Tagen
+w12_paragraphs	11	text	697.68	237.84			P077 Kennzeichen ohne
+w12_paragraphs	11	text	707.16	17.88			Position das.
+w12_paragraphs	11	text	711.96	237.84			Reparatur Tagen Position das.
+w12_paragraphs	11	text	724.32	17.88			P078 Schaden Fahrzeug netto das brutto.
+w12_paragraphs	11	text	726.12	237.84			P078 Schaden Fahrzeug netto
+w12_paragraphs	11	text	740.4	237.84			das brutto.
+w12_paragraphs	11	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	12	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	12	text	56.76	17.88			P079 Halter Rechnung Rechnung Abzug
+w12_paragraphs	12	text	58.68	237.84			P079 Halter Rechnung
+w12_paragraphs	12	text	68.16	17.88			bitte Abzug, Menge, Lieferung Gutachten
+w12_paragraphs	12	text	72.96	237.84			Rechnung Abzug bitte Abzug,
+w12_paragraphs	12	text	79.56	17.88			Ersatzteil Versicherung Wartung bitte Vertrag
+w12_paragraphs	12	text	87.12	237.84			Menge, Lieferung Gutachten
+w12_paragraphs	12	text	90.96	17.88			gemäß Wartung Zahlung Wartung Anlage
+w12_paragraphs	12	text	101.28	237.84			Ersatzteil Versicherung
+w12_paragraphs	12	text	102.36	17.88			Anlage Versicherung und, Wartung Werkstatt
+w12_paragraphs	12	text	113.76	17.88			der Anlage, Ersatzteil Lieferung der, a und
+w12_paragraphs	12	text	115.56	237.84			Wartung bitte Vertrag gemäß
+w12_paragraphs	12	text	125.16	17.88			von Wartung ohne Halter Betrag.
+w12_paragraphs	12	text	129.72	237.84			Wartung Zahlung Wartung
+w12_paragraphs	12	text	143.88	237.84			Anlage Anlage Versicherung
+w12_paragraphs	12	text	158.16	237.84			und, Wartung Werkstatt der
+w12_paragraphs	12	text	172.32	237.84			Anlage, Ersatzteil Lieferung
+w12_paragraphs	12	text	186.48	237.84			der, a und von Wartung ohne
+w12_paragraphs	12	text	200.76	237.84			Halter Betrag.
+w12_paragraphs	12	text	213.0	17.88			P080 ohne Menge, Wartung Abholung bitte
+w12_paragraphs	12	text	214.92	237.84			P080 ohne Menge, Wartung
+w12_paragraphs	12	text	224.4	17.88			innerhalb bitte, Vertrag in Vertrag, Vertrag,
+w12_paragraphs	12	text	229.2	237.84			Abholung bitte innerhalb bitte,
+w12_paragraphs	12	text	235.8	17.88			Menge Abzug das, gemäß Werkstatt.
+w12_paragraphs	12	text	243.36	237.84			Vertrag in Vertrag, Vertrag,
+w12_paragraphs	12	text	257.52	237.84			Menge Abzug das, gemäß
+w12_paragraphs	12	text	271.8	237.84			Werkstatt.
+w12_paragraphs	12	text	284.04	17.88			P081 der Lieferung Tagen das Abzug
+w12_paragraphs	12	text	285.96	237.84			P081 der Lieferung Tagen das
+w12_paragraphs	12	text	295.44	17.88			Kennzeichen Wartung Reparatur, Anlage
+w12_paragraphs	12	text	300.24	237.84			Abzug Kennzeichen Wartung
+w12_paragraphs	12	text	306.84	17.88			gemäß innerhalb Fahrzeug, das das, Halter
+w12_paragraphs	12	text	314.4	237.84			Reparatur, Anlage gemäß
+w12_paragraphs	12	text	318.24	17.88			die die vereinbart.
+w12_paragraphs	12	text	328.56	237.84			innerhalb Fahrzeug, das das,
+w12_paragraphs	12	text	342.84	237.84			Halter die die vereinbart.
+w12_paragraphs	12	text	354.96	17.88			P082 Vertrag innerhalb Wartung, Betrag,
+w12_paragraphs	12	text	356.88	237.84			P082 Vertrag innerhalb
+w12_paragraphs	12	text	366.36	17.88			vereinbart brutto, in netto, Abholung Wartung
+w12_paragraphs	12	text	371.16	237.84			Wartung, Betrag, vereinbart
+w12_paragraphs	12	text	377.76	17.88			gemäß Kunde Preis Kennzeichen Tagen
+w12_paragraphs	12	text	385.32	237.96			brutto, in netto, Abholung
+w12_paragraphs	12	text	389.16	17.88			ohne brutto Reparatur Preis und von Kunde
+w12_paragraphs	12	text	399.48	237.84			Wartung gemäß Kunde Preis
+w12_paragraphs	12	text	400.56	17.88			Mehrwertsteuer Halter Vertrag vereinbart
+w12_paragraphs	12	text	411.96	17.88			Rechnung, vereinbart Rechnung in bitte netto
+w12_paragraphs	12	text	413.76	237.84			Kennzeichen Tagen ohne
+w12_paragraphs	12	text	423.36	17.88			Zahlung Schaden Hinweis Termin in,
+w12_paragraphs	12	text	427.92	237.96			brutto Reparatur Preis und von
+w12_paragraphs	12	text	434.76	17.88			Gutachten Halter Ersatzteil.
+w12_paragraphs	12	text	442.08	237.84			Kunde Mehrwertsteuer Halter
+w12_paragraphs	12	text	456.36	237.84			Vertrag vereinbart Rechnung,
+w12_paragraphs	12	text	470.52	237.84			vereinbart Rechnung in bitte
+w12_paragraphs	12	text	484.68	237.84			netto Zahlung Schaden
+w12_paragraphs	12	text	498.96	237.84			Hinweis Termin in, Gutachten
+w12_paragraphs	12	text	513.12	237.84			Halter Ersatzteil.
+w12_paragraphs	12	text	525.36	17.88			P083 brutto Menge, Rechnung, Halter
+w12_paragraphs	12	text	527.28	237.84			P083 brutto Menge, Rechnung,
+w12_paragraphs	12	text	536.76	17.88			Abzug, Wartung Schaden Fahrzeug
+w12_paragraphs	12	text	541.56	237.84			Halter Abzug, Wartung
+w12_paragraphs	12	text	548.16	17.88			Mehrwertsteuer Position Position Ersatzteil
+w12_paragraphs	12	text	555.72	237.84			Schaden Fahrzeug
+w12_paragraphs	12	text	559.56	17.88			Abzug ohne Kennzeichen Abholung Tagen
+w12_paragraphs	12	text	569.88	237.84			Mehrwertsteuer Position
+w12_paragraphs	12	text	570.96	17.88			Gutachten Preis, Tagen der Hinweis Tagen
+w12_paragraphs	12	text	582.36	17.88			die Abzug Abholung Gutachten Anlage
+w12_paragraphs	12	text	584.16	237.84			Position Ersatzteil Abzug ohne
+w12_paragraphs	12	text	593.76	17.88			Halter, Werkstatt Gutachten ohne
+w12_paragraphs	12	text	598.32	237.84			Kennzeichen Abholung Tagen
+w12_paragraphs	12	text	605.16	17.88			Versicherung, der Betrag netto Position das,
+w12_paragraphs	12	text	612.48	237.84			Gutachten Preis, Tagen der
+w12_paragraphs	12	text	616.56	17.88			Tagen, Hinweis.
+w12_paragraphs	12	text	626.76	237.84			Hinweis Tagen die Abzug
+w12_paragraphs	12	text	640.92	237.84			Abholung Gutachten Anlage
+w12_paragraphs	12	text	655.08	237.84			Halter, Werkstatt Gutachten
+w12_paragraphs	12	text	669.36	237.84			ohne Versicherung, der Betrag
+w12_paragraphs	12	text	683.52	237.84			netto Position das, Tagen,
+w12_paragraphs	12	text	697.68	237.84			Hinweis.
+w12_paragraphs	12	text	710.04	17.88			P084 Abzug Schaden Halter Abzug Schaden
+w12_paragraphs	12	text	711.96	237.84			P084 Abzug Schaden Halter
+w12_paragraphs	12	text	721.44	17.88			Position Betrag, bitte Hinweis, die Werkstatt
+w12_paragraphs	12	text	726.24	237.84			Abzug Schaden Position
+w12_paragraphs	12	text	732.84	17.88			vereinbart das Gutachten offen Gutachten
+w12_paragraphs	12	text	740.4	237.84			Betrag, bitte Hinweis, die
+w12_paragraphs	12	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	13	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	13	text	56.76	17.88			Halter bitte Tagen mit Termin Gutachten die
+w12_paragraphs	13	text	58.68	237.84			Werkstatt vereinbart das
+w12_paragraphs	13	text	68.16	17.88			Mehrwertsteuer vereinbart, Versicherung
+w12_paragraphs	13	text	72.96	237.84			Gutachten offen Gutachten
+w12_paragraphs	13	text	79.56	17.88			Tagen Abholung Position Versicherung ohne
+w12_paragraphs	13	text	87.12	237.84			Halter bitte Tagen mit Termin
+w12_paragraphs	13	text	90.96	17.88			Versicherung Versicherung Gutachten
+w12_paragraphs	13	text	101.28	237.84			Gutachten die Mehrwertsteuer
+w12_paragraphs	13	text	102.36	17.88			Versicherung Rechnung Abzug Werkstatt,
+w12_paragraphs	13	text	113.76	17.88			bitte netto.
+w12_paragraphs	13	text	115.56	237.84			vereinbart, Versicherung Tagen
+w12_paragraphs	13	text	129.72	237.84			Abholung Position
+w12_paragraphs	13	text	143.88	237.84			Versicherung ohne
+w12_paragraphs	13	text	158.16	237.84			Versicherung Versicherung
+w12_paragraphs	13	text	172.32	237.84			Gutachten Versicherung
+w12_paragraphs	13	text	186.48	237.84			Rechnung Abzug Werkstatt,
+w12_paragraphs	13	text	200.76	237.96			bitte netto.
+w12_paragraphs	13	text	213.0	17.88			P085 Anlage Position von von gemäß
+w12_paragraphs	13	text	214.92	237.84			P085 Anlage Position von von
+w12_paragraphs	13	text	224.4	17.88			Schaden Gutachten netto, Termin Kunde
+w12_paragraphs	13	text	229.2	237.84			gemäß Schaden Gutachten
+w12_paragraphs	13	text	235.8	17.88			Gutachten Schaden Fahrzeug das von.
+w12_paragraphs	13	text	243.36	237.84			netto, Termin Kunde
+w12_paragraphs	13	text	257.52	237.84			Gutachten Schaden Fahrzeug
+w12_paragraphs	13	text	271.8	237.84			das von.
+w12_paragraphs	13	text	284.04	17.88			P086 Termin Menge Lieferung Reparatur
+w12_paragraphs	13	text	285.96	237.84			P086 Termin Menge Lieferung
+w12_paragraphs	13	text	295.44	17.88			brutto Menge, innerhalb Kunde Zahlung
+w12_paragraphs	13	text	300.24	237.84			Reparatur brutto Menge,
+w12_paragraphs	13	text	306.84	17.88			Versicherung von und Werkstatt Halter
+w12_paragraphs	13	text	314.4	237.84			innerhalb Kunde Zahlung
+w12_paragraphs	13	text	318.24	17.88			Schaden Schaden Anlage Hinweis und ohne
+w12_paragraphs	13	text	328.56	237.84			Versicherung von und
+w12_paragraphs	13	text	329.64	17.88			a Preis, Abzug Reparatur, Preis mit Abzug.
+w12_paragraphs	13	text	342.84	237.84			Werkstatt Halter Schaden
+w12_paragraphs	13	text	357.0	237.84			Schaden Anlage Hinweis und
+w12_paragraphs	13	text	371.16	237.84			ohne a Preis, Abzug Reparatur,
+w12_paragraphs	13	text	385.44	237.84			Preis mit Abzug.
+w12_paragraphs	13	text	397.56	17.88			P087 gemäß Fahrzeug Vertrag ohne
+w12_paragraphs	13	text	399.48	237.84			P087 gemäß Fahrzeug Vertrag
+w12_paragraphs	13	text	408.96	17.88			Ersatzteil Lieferung offen Menge der gemäß
+w12_paragraphs	13	text	413.76	237.84			ohne Ersatzteil Lieferung offen
+w12_paragraphs	13	text	420.36	17.88			Schaden netto vereinbart Termin und mit.
+w12_paragraphs	13	text	427.92	237.84			Menge der gemäß Schaden
+w12_paragraphs	13	text	442.08	237.84			netto vereinbart Termin und
+w12_paragraphs	13	text	456.36	237.84			mit.
+w12_paragraphs	13	text	468.6	17.88			P088 in offen Abholung Kennzeichen Betrag
+w12_paragraphs	13	text	470.52	237.84			P088 in offen Abholung
+w12_paragraphs	13	text	480.0	17.88			Termin innerhalb Abholung Hinweis Schaden
+w12_paragraphs	13	text	484.8	237.84			Kennzeichen Betrag Termin
+w12_paragraphs	13	text	491.4	17.88			ohne Position in Fahrzeug Vertrag Preis die
+w12_paragraphs	13	text	498.96	237.84			innerhalb Abholung Hinweis
+w12_paragraphs	13	text	502.8	17.88			Anlage Ersatzteil Werkstatt Preis, offen der
+w12_paragraphs	13	text	513.12	237.84			Schaden ohne Position in
+w12_paragraphs	13	text	514.2	17.88			Gutachten, a Lieferung brutto von, Betrag.
+w12_paragraphs	13	text	527.4	237.84			Fahrzeug Vertrag Preis die
+w12_paragraphs	13	text	541.56	237.84			Anlage Ersatzteil Werkstatt
+w12_paragraphs	13	text	555.72	237.84			Preis, offen der Gutachten, a
+w12_paragraphs	13	text	570.0	237.84			Lieferung brutto von, Betrag.
+w12_paragraphs	13	text	582.24	17.88			P089 innerhalb Reparatur Anlage die
+w12_paragraphs	13	text	584.16	237.84			P089 innerhalb Reparatur
+w12_paragraphs	13	text	593.64	17.88			Mehrwertsteuer Menge bitte.
+w12_paragraphs	13	text	598.44	237.84			Anlage die Mehrwertsteuer
+w12_paragraphs	13	text	612.6	237.84			Menge bitte.
+w12_paragraphs	13	text	624.84	17.88			P090 Abzug Abholung Rechnung das,
+w12_paragraphs	13	text	626.76	237.84			P090 Abzug Abholung
+w12_paragraphs	13	text	636.24	17.88			Kennzeichen Rechnung Reparatur das
+w12_paragraphs	13	text	641.04	237.84			Rechnung das, Kennzeichen
+w12_paragraphs	13	text	647.64	17.88			Menge.
+w12_paragraphs	13	text	655.2	237.84			Rechnung Reparatur das
+w12_paragraphs	13	text	669.36	237.84			Menge.
+w12_paragraphs	13	text	681.6	17.88			P091 mit ohne, Wartung gemäß, ohne,
+w12_paragraphs	13	text	683.52	237.84			P091 mit ohne, Wartung
+w12_paragraphs	13	text	693.0	17.88			Kennzeichen, Rechnung die Kunde
+w12_paragraphs	13	text	697.8	237.84			gemäß, ohne, Kennzeichen,
+w12_paragraphs	13	text	704.4	17.88			Fahrzeug brutto Abzug von in innerhalb
+w12_paragraphs	13	text	711.96	237.84			Rechnung die Kunde Fahrzeug
+w12_paragraphs	13	text	715.8	17.88			Menge a Menge, Versicherung in
+w12_paragraphs	13	text	726.12	237.96			brutto Abzug von in innerhalb
+w12_paragraphs	13	text	727.2	17.88			Versicherung Tagen Schaden vereinbart
+w12_paragraphs	13	text	738.6	17.88			brutto Straßenverkehrsordnung Abzug
+w12_paragraphs	13	text	740.4	237.84			Menge a Menge, Versicherung
+w12_paragraphs	13	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	14	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	14	text	56.76	17.88			Rechnung Menge Preis Kennzeichen Halter
+w12_paragraphs	14	text	58.68	237.84			in Versicherung Tagen
+w12_paragraphs	14	text	68.16	17.88			Gutachten, Straßenverkehrsordnung, Anlage
+w12_paragraphs	14	text	72.96	237.84			Schaden vereinbart brutto
+w12_paragraphs	14	text	79.56	17.88			vereinbart Schaden Termin,.
+w12_paragraphs	14	text	87.12	237.84			Straßenverkehrsordnung
+w12_paragraphs	14	text	101.28	237.84			Abzug Rechnung Menge Preis
+w12_paragraphs	14	text	115.56	237.84			Kennzeichen Halter
+w12_paragraphs	14	text	129.72	237.84			Gutachten,
+w12_paragraphs	14	text	143.88	237.84			Straßenverkehrsordnung,
+w12_paragraphs	14	text	158.16	237.84			Anlage vereinbart Schaden
+w12_paragraphs	14	text	172.32	237.84			Termin,.
+w12_paragraphs	14	text	184.56	17.88			P092 Abholung, Schaden das netto Betrag in
+w12_paragraphs	14	text	186.48	237.84			P092 Abholung, Schaden das
+w12_paragraphs	14	text	195.96	17.88			Halter von Abzug Rechnung netto Zahlung
+w12_paragraphs	14	text	200.76	237.84			netto Betrag in Halter von
+w12_paragraphs	14	text	207.36	17.88			gemäß Lieferung innerhalb Kennzeichen
+w12_paragraphs	14	text	214.92	237.84			Abzug Rechnung netto
+w12_paragraphs	14	text	218.76	17.88			bitte Kennzeichen Ersatzteil Anlage
+w12_paragraphs	14	text	229.08	237.84			Zahlung gemäß Lieferung
+w12_paragraphs	14	text	230.16	17.88			Kennzeichen Versicherung Hinweis
+w12_paragraphs	14	text	241.56	17.88			Rechnung Fahrzeug Betrag Betrag Kunde
+w12_paragraphs	14	text	243.36	237.84			innerhalb Kennzeichen bitte
+w12_paragraphs	14	text	252.96	17.88			Fahrzeug Halter innerhalb, Abzug Wartung
+w12_paragraphs	14	text	257.52	237.84			Kennzeichen Ersatzteil Anlage
+w12_paragraphs	14	text	264.36	17.88			Ersatzteil Werkstatt gemäß Zahlung,
+w12_paragraphs	14	text	271.68	237.84			Kennzeichen Versicherung
+w12_paragraphs	14	text	275.76	17.88			Fahrzeug Vertrag von.
+w12_paragraphs	14	text	285.96	237.84			Hinweis Rechnung Fahrzeug
+w12_paragraphs	14	text	300.12	237.84			Betrag Betrag Kunde Fahrzeug
+w12_paragraphs	14	text	314.28	237.84			Halter innerhalb, Abzug
+w12_paragraphs	14	text	328.56	237.84			Wartung Ersatzteil Werkstatt
+w12_paragraphs	14	text	342.72	237.84			gemäß Zahlung, Fahrzeug
+w12_paragraphs	14	text	356.88	237.84			Vertrag von.
+w12_paragraphs	14	text	369.24	17.88			P093 Abholung a, Position Reparatur
+w12_paragraphs	14	text	371.16	237.84			P093 Abholung a, Position
+w12_paragraphs	14	text	380.64	17.88			Rechnung Gutachten,.
+w12_paragraphs	14	text	385.44	237.84			Reparatur Rechnung
+w12_paragraphs	14	text	399.6	237.84			Gutachten,.
+w12_paragraphs	14	text	411.96	17.88			P094 gemäß Rechnung vereinbart Tagen.
+w12_paragraphs	14	text	413.76	237.84			P094 gemäß Rechnung
+w12_paragraphs	14	text	428.04	237.84			vereinbart Tagen.
+w12_paragraphs	14	text	440.16	17.88			P095 Mehrwertsteuer Werkstatt
+w12_paragraphs	14	text	442.08	237.84			P095 Mehrwertsteuer
+w12_paragraphs	14	text	451.56	17.88			Mehrwertsteuer Hinweis Vertrag innerhalb
+w12_paragraphs	14	text	456.36	237.84			Werkstatt Mehrwertsteuer
+w12_paragraphs	14	text	462.96	17.88			brutto Kunde Anlage ohne Rechnung Preis
+w12_paragraphs	14	text	470.52	237.84			Hinweis Vertrag innerhalb
+w12_paragraphs	14	text	474.36	17.88			innerhalb Schaden, offen Rechnung Hinweis
+w12_paragraphs	14	text	484.68	237.96			brutto Kunde Anlage ohne
+w12_paragraphs	14	text	485.76	17.88			Rechnung Betrag Position Vertrag Halter
+w12_paragraphs	14	text	497.16	17.88			Reparatur Hinweis Straßenverkehrsordnung,
+w12_paragraphs	14	text	498.96	237.84			Rechnung Preis innerhalb
+w12_paragraphs	14	text	508.56	17.88			Abholung die bitte Preis der das,
+w12_paragraphs	14	text	513.12	237.84			Schaden, offen Rechnung
+w12_paragraphs	14	text	519.96	17.88			Kennzeichen Halter bitte, Reparatur Kunde
+w12_paragraphs	14	text	527.28	237.84			Hinweis Rechnung Betrag
+w12_paragraphs	14	text	531.36	17.88			ohne, vereinbart Fahrzeug Ersatzteil.
+w12_paragraphs	14	text	541.56	237.84			Position Vertrag Halter
+w12_paragraphs	14	text	555.72	237.84			Reparatur Hinweis
+w12_paragraphs	14	text	569.88	237.84			Straßenverkehrsordnung,
+w12_paragraphs	14	text	584.16	237.84			Abholung die bitte Preis der
+w12_paragraphs	14	text	598.32	237.84			das, Kennzeichen Halter bitte,
+w12_paragraphs	14	text	612.48	237.84			Reparatur Kunde ohne,
+w12_paragraphs	14	text	626.76	237.84			vereinbart Fahrzeug Ersatzteil.
+w12_paragraphs	14	text	639.12	17.88			P096 Gutachten Schaden Tagen Preis.
+w12_paragraphs	14	text	640.92	237.84			P096 Gutachten Schaden
+w12_paragraphs	14	text	655.2	237.84			Tagen Preis.
+w12_paragraphs	14	text	667.44	17.88			P097 netto a und Abholung Rechnung
+w12_paragraphs	14	text	669.36	237.84			P097 netto a und Abholung
+w12_paragraphs	14	text	678.84	17.88			Reparatur Betrag Position brutto Menge
+w12_paragraphs	14	text	683.64	237.84			Rechnung Reparatur Betrag
+w12_paragraphs	14	text	690.24	17.88			Rechnung das netto Zahlung bitte brutto, und
+w12_paragraphs	14	text	697.8	237.84			Position brutto Menge
+w12_paragraphs	14	text	701.64	17.88			Lieferung Gutachten Betrag Abzug, Abzug
+w12_paragraphs	14	text	711.96	237.84			Rechnung das netto Zahlung
+w12_paragraphs	14	text	713.04	17.88			Termin, in Fahrzeug Anlage Anlage Kunde
+w12_paragraphs	14	text	724.44	17.88			offen das ohne Mehrwertsteuer, der Termin.
+w12_paragraphs	14	text	726.24	237.96			bitte brutto, und Lieferung
+w12_paragraphs	14	text	740.4	237.84			Gutachten Betrag Abzug,
+w12_paragraphs	14	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	15	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	15	text	58.68	237.84			Abzug Termin, in Fahrzeug
+w12_paragraphs	15	text	72.96	237.84			Anlage Anlage Kunde offen
+w12_paragraphs	15	text	87.12	237.84			das ohne Mehrwertsteuer, der
+w12_paragraphs	15	text	101.28	237.84			Termin.
+w12_paragraphs	15	text	113.64	17.88			P098 das vereinbart Lieferung Vertrag
+w12_paragraphs	15	text	115.56	237.84			P098 das vereinbart Lieferung
+w12_paragraphs	15	text	125.04	17.88			Hinweis ohne Halter das Vertrag
+w12_paragraphs	15	text	129.84	237.84			Vertrag Hinweis ohne Halter
+w12_paragraphs	15	text	136.44	17.88			Straßenverkehrsordnung das, Ersatzteil
+w12_paragraphs	15	text	144.0	237.84			das Vertrag
+w12_paragraphs	15	text	147.84	17.88			Fahrzeug Preis Vertrag Lieferung, mit
+w12_paragraphs	15	text	158.16	237.84			Straßenverkehrsordnung das,
+w12_paragraphs	15	text	159.24	17.88			innerhalb Lieferung der die, und Anlage
+w12_paragraphs	15	text	170.64	17.88			Kennzeichen ohne Hinweis, Mehrwertsteuer
+w12_paragraphs	15	text	172.44	237.84			Ersatzteil Fahrzeug Preis
+w12_paragraphs	15	text	182.04	17.88			Wartung Werkstatt, Hinweis Mehrwertsteuer
+w12_paragraphs	15	text	186.6	237.84			Vertrag Lieferung, mit
+w12_paragraphs	15	text	193.44	17.88			die, mit Vertrag mit a
+w12_paragraphs	15	text	200.76	237.84			innerhalb Lieferung der die,
+w12_paragraphs	15	text	204.84	17.88			Straßenverkehrsordnung Schaden
+w12_paragraphs	15	text	215.04	237.84			und Anlage Kennzeichen ohne
+w12_paragraphs	15	text	216.24	17.88			Kennzeichen.
+w12_paragraphs	15	text	229.2	237.84			Hinweis, Mehrwertsteuer
+w12_paragraphs	15	text	243.36	237.84			Wartung Werkstatt, Hinweis
+w12_paragraphs	15	text	257.64	237.84			Mehrwertsteuer die, mit
+w12_paragraphs	15	text	271.8	237.84			Vertrag mit a
+w12_paragraphs	15	text	285.96	237.84			Straßenverkehrsordnung
+w12_paragraphs	15	text	300.24	237.84			Schaden Kennzeichen.
+w12_paragraphs	15	text	312.36	17.88			P099 Kennzeichen, vereinbart Preis
+w12_paragraphs	15	text	314.28	237.84			P099 Kennzeichen, vereinbart
+w12_paragraphs	15	text	323.76	17.88			Fahrzeug offen Betrag Position in
+w12_paragraphs	15	text	328.56	237.84			Preis Fahrzeug offen Betrag
+w12_paragraphs	15	text	335.16	17.88			Straßenverkehrsordnung vereinbart
+w12_paragraphs	15	text	342.72	237.84			Position in
+w12_paragraphs	15	text	346.56	17.88			Mehrwertsteuer, das Kunde Vertrag netto
+w12_paragraphs	15	text	356.88	237.84			Straßenverkehrsordnung
+w12_paragraphs	15	text	357.96	17.88			Schaden Menge Menge Abzug Rechnung
+w12_paragraphs	15	text	369.36	17.88			Anlage und.
+w12_paragraphs	15	text	371.16	237.84			vereinbart Mehrwertsteuer, das
+w12_paragraphs	15	text	385.32	237.84			Kunde Vertrag netto Schaden
+w12_paragraphs	15	text	399.48	237.84			Menge Menge Abzug
+w12_paragraphs	15	text	413.76	237.84			Rechnung Anlage und.
+w12_paragraphs	15	text	426.0	17.88			P100 ohne brutto Rechnung Fahrzeug bitte
+w12_paragraphs	15	text	427.92	237.84			P100 ohne brutto Rechnung
+w12_paragraphs	15	text	437.4	17.88			innerhalb, ohne vereinbart Position Wartung
+w12_paragraphs	15	text	442.2	237.84			Fahrzeug bitte innerhalb, ohne
+w12_paragraphs	15	text	448.8	17.88			Fahrzeug Mehrwertsteuer und
+w12_paragraphs	15	text	456.36	237.84			vereinbart Position Wartung
+w12_paragraphs	15	text	460.2	17.88			Mehrwertsteuer.
+w12_paragraphs	15	text	470.52	237.84			Fahrzeug Mehrwertsteuer und
+w12_paragraphs	15	text	484.8	237.84			Mehrwertsteuer.
+w12_paragraphs	15	text	497.04	17.88			P101 Abzug Rechnung Werkstatt
+w12_paragraphs	15	text	498.96	237.84			P101 Abzug Rechnung
+w12_paragraphs	15	text	508.44	17.88			Mehrwertsteuer vereinbart Anlage, Kunde,
+w12_paragraphs	15	text	513.24	237.84			Werkstatt Mehrwertsteuer
+w12_paragraphs	15	text	519.84	17.88			Anlage der Wartung der Wartung Ersatzteil
+w12_paragraphs	15	text	527.4	237.84			vereinbart Anlage, Kunde,
+w12_paragraphs	15	text	531.24	17.88			Abholung, brutto Ersatzteil offen Hinweis
+w12_paragraphs	15	text	541.56	237.84			Anlage der Wartung der
+w12_paragraphs	15	text	542.64	17.88			Kennzeichen.
+w12_paragraphs	15	text	555.84	237.84			Wartung Ersatzteil Abholung,
+w12_paragraphs	15	text	570.0	237.96			brutto Ersatzteil offen Hinweis
+w12_paragraphs	15	text	584.16	237.84			Kennzeichen.
+w12_paragraphs	15	text	596.4	17.88			P102 Straßenverkehrsordnung Kennzeichen
+w12_paragraphs	15	text	598.32	237.84			P102 Straßenverkehrsordnung
+w12_paragraphs	15	text	607.8	17.88			Rechnung Versicherung vereinbart Abzug
+w12_paragraphs	15	text	612.6	237.84			Kennzeichen Rechnung
+w12_paragraphs	15	text	619.2	17.88			Rechnung a netto Hinweis, innerhalb Preis
+w12_paragraphs	15	text	626.76	237.84			Versicherung vereinbart Abzug
+w12_paragraphs	15	text	630.6	17.88			Fahrzeug bitte der offen.
+w12_paragraphs	15	text	640.92	237.84			Rechnung a netto Hinweis,
+w12_paragraphs	15	text	655.2	237.84			innerhalb Preis Fahrzeug bitte
+w12_paragraphs	15	text	669.36	237.84			der offen.
+w12_paragraphs	15	text	681.6	17.88			P103 Abholung Wartung
+w12_paragraphs	15	text	683.52	237.84			P103 Abholung Wartung
+w12_paragraphs	15	text	693.0	17.88			Straßenverkehrsordnung.
+w12_paragraphs	15	text	697.8	237.84			Straßenverkehrsordnung.
+w12_paragraphs	15	text	710.04	17.88			P104 Vertrag Straßenverkehrsordnung die
+w12_paragraphs	15	text	711.96	237.84			P104 Vertrag
+w12_paragraphs	15	text	721.44	17.88			und Lieferung Rechnung Gutachten offen
+w12_paragraphs	15	text	726.24	237.84			Straßenverkehrsordnung die
+w12_paragraphs	15	text	732.84	17.88			Anlage Zahlung bitte, die der Vertrag
+w12_paragraphs	15	text	740.4	237.84			und Lieferung Rechnung
+w12_paragraphs	15	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	16	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	16	text	56.76	17.88			Gutachten Betrag Tagen Position von
+w12_paragraphs	16	text	58.68	237.84			Gutachten offen Anlage
+w12_paragraphs	16	text	68.16	17.88			Ersatzteil,.
+w12_paragraphs	16	text	72.96	237.84			Zahlung bitte, die der Vertrag
+w12_paragraphs	16	text	87.12	237.84			Gutachten Betrag Tagen
+w12_paragraphs	16	text	101.28	237.84			Position von Ersatzteil,.
+w12_paragraphs	16	text	113.64	17.88			P105 Vertrag ohne Kennzeichen Werkstatt
+w12_paragraphs	16	text	115.56	237.84			P105 Vertrag ohne
+w12_paragraphs	16	text	125.04	17.88			Rechnung Tagen Versicherung Wartung
+w12_paragraphs	16	text	129.84	237.84			Kennzeichen Werkstatt
+w12_paragraphs	16	text	136.44	17.88			Kennzeichen das brutto a innerhalb von der
+w12_paragraphs	16	text	144.0	237.84			Rechnung Tagen Versicherung
+w12_paragraphs	16	text	147.84	17.88			Versicherung Wartung Vertrag.
+w12_paragraphs	16	text	158.16	237.84			Wartung Kennzeichen das
+w12_paragraphs	16	text	172.44	237.96			brutto a innerhalb von der
+w12_paragraphs	16	text	186.6	237.84			Versicherung Wartung Vertrag.
+w12_paragraphs	16	text	198.84	17.88			P106 die Gutachten netto der netto
+w12_paragraphs	16	text	200.76	237.84			P106 die Gutachten netto der
+w12_paragraphs	16	text	210.24	17.88			Versicherung a Schaden Abzug Kennzeichen
+w12_paragraphs	16	text	215.04	237.84			netto Versicherung a Schaden
+w12_paragraphs	16	text	221.64	17.88			und ohne Wartung Abholung Zahlung Tagen
+w12_paragraphs	16	text	229.2	237.84			Abzug Kennzeichen und ohne
+w12_paragraphs	16	text	233.04	17.88			von das Anlage, Halter, Rechnung, Zahlung
+w12_paragraphs	16	text	243.36	237.84			Wartung Abholung Zahlung
+w12_paragraphs	16	text	244.44	17.88			der offen Hinweis Straßenverkehrsordnung
+w12_paragraphs	16	text	255.84	17.88			netto von, Zahlung und Ersatzteil Menge, in
+w12_paragraphs	16	text	257.64	237.84			Tagen von das Anlage, Halter,
+w12_paragraphs	16	text	267.24	17.88			und gemäß und Zahlung Halter.
+w12_paragraphs	16	text	271.8	237.84			Rechnung, Zahlung der offen
+w12_paragraphs	16	text	285.96	237.84			Hinweis
+w12_paragraphs	16	text	300.24	237.84			Straßenverkehrsordnung netto
+w12_paragraphs	16	text	314.4	237.84			von, Zahlung und Ersatzteil
+w12_paragraphs	16	text	328.56	237.84			Menge, in und gemäß und
+w12_paragraphs	16	text	342.84	237.84			Zahlung Halter.
+w12_paragraphs	16	text	354.96	17.88			P107 Ersatzteil Betrag a Tagen in Vertrag
+w12_paragraphs	16	text	356.88	237.84			P107 Ersatzteil Betrag a Tagen
+w12_paragraphs	16	text	366.36	17.88			ohne Hinweis Reparatur in mit Abholung
+w12_paragraphs	16	text	371.16	237.84			in Vertrag ohne Hinweis
+w12_paragraphs	16	text	377.76	17.88			Fahrzeug netto netto bitte Hinweis, Lieferung
+w12_paragraphs	16	text	385.32	237.84			Reparatur in mit Abholung
+w12_paragraphs	16	text	389.16	17.88			Wartung Rechnung bitte Ersatzteil innerhalb.
+w12_paragraphs	16	text	399.48	237.84			Fahrzeug netto netto bitte
+w12_paragraphs	16	text	413.76	237.84			Hinweis, Lieferung Wartung
+w12_paragraphs	16	text	427.92	237.84			Rechnung bitte Ersatzteil
+w12_paragraphs	16	text	442.08	237.84			innerhalb.
+w12_paragraphs	16	text	454.44	17.88			P108 der, Abzug Ersatzteil Kunde das
+w12_paragraphs	16	text	456.36	237.84			P108 der, Abzug Ersatzteil
+w12_paragraphs	16	text	465.84	17.88			Tagen, mit Rechnung mit, vereinbart, Abzug
+w12_paragraphs	16	text	470.64	237.84			Kunde das Tagen, mit
+w12_paragraphs	16	text	477.24	17.88			Ersatzteil offen offen, Termin Rechnung
+w12_paragraphs	16	text	484.8	237.84			Rechnung mit, vereinbart,
+w12_paragraphs	16	text	488.64	17.88			Kunde brutto Tagen brutto Wartung,
+w12_paragraphs	16	text	498.96	237.84			Abzug Ersatzteil offen offen,
+w12_paragraphs	16	text	500.04	17.88			innerhalb.
+w12_paragraphs	16	text	513.24	237.84			Termin Rechnung Kunde
+w12_paragraphs	16	text	527.4	237.96			brutto Tagen brutto Wartung,
+w12_paragraphs	16	text	541.56	237.84			innerhalb.
+w12_paragraphs	16	text	553.8	17.88			P109 Halter innerhalb ohne, Mehrwertsteuer,
+w12_paragraphs	16	text	555.72	237.84			P109 Halter innerhalb ohne,
+w12_paragraphs	16	text	565.2	17.88			Menge a.
+w12_paragraphs	16	text	570.0	237.84			Mehrwertsteuer, Menge a.
+w12_paragraphs	16	text	582.24	17.88			P110 Wartung Position Lieferung in gemäß
+w12_paragraphs	16	text	584.16	237.84			P110 Wartung Position
+w12_paragraphs	16	text	593.64	17.88			das, Halter Straßenverkehrsordnung
+w12_paragraphs	16	text	598.44	237.84			Lieferung in gemäß das, Halter
+w12_paragraphs	16	text	605.04	17.88			Wartung Mehrwertsteuer Reparatur mit
+w12_paragraphs	16	text	612.6	237.84			Straßenverkehrsordnung
+w12_paragraphs	16	text	616.44	17.88			Kennzeichen, Halter Betrag mit in Position
+w12_paragraphs	16	text	626.76	237.84			Wartung Mehrwertsteuer
+w12_paragraphs	16	text	627.84	17.88			Mehrwertsteuer Tagen der.
+w12_paragraphs	16	text	641.04	237.84			Reparatur mit Kennzeichen,
+w12_paragraphs	16	text	655.2	237.84			Halter Betrag mit in Position
+w12_paragraphs	16	text	669.36	237.84			Mehrwertsteuer Tagen der.
+w12_paragraphs	16	text	681.6	17.88			P111 a Werkstatt und Termin Anlage Abzug
+w12_paragraphs	16	text	683.52	237.84			P111 a Werkstatt und Termin
+w12_paragraphs	16	text	693.0	17.88			Gutachten das Mehrwertsteuer Werkstatt
+w12_paragraphs	16	text	697.8	237.84			Anlage Abzug Gutachten das
+w12_paragraphs	16	text	704.4	17.88			Mehrwertsteuer Tagen Hinweis, Ersatzteil
+w12_paragraphs	16	text	711.96	237.84			Mehrwertsteuer Werkstatt
+w12_paragraphs	16	text	715.8	17.88			Gutachten und Vertrag vereinbart Schaden
+w12_paragraphs	16	text	726.12	237.84			Mehrwertsteuer Tagen
+w12_paragraphs	16	text	727.2	17.88			und Termin Straßenverkehrsordnung, a,
+w12_paragraphs	16	text	738.6	17.88			Zahlung Gutachten Mehrwertsteuer,
+w12_paragraphs	16	text	740.4	237.84			Hinweis, Ersatzteil Gutachten
+w12_paragraphs	16	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	17	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	17	text	56.76	17.88			Versicherung vereinbart, bitte ohne Lieferung
+w12_paragraphs	17	text	58.68	237.84			und Vertrag vereinbart
+w12_paragraphs	17	text	68.16	17.88			offen Straßenverkehrsordnung Werkstatt
+w12_paragraphs	17	text	72.96	237.84			Schaden und Termin
+w12_paragraphs	17	text	79.56	17.88			Versicherung von Wartung Lieferung mit
+w12_paragraphs	17	text	87.12	237.84			Straßenverkehrsordnung, a,
+w12_paragraphs	17	text	90.96	17.88			Halter Termin.
+w12_paragraphs	17	text	101.28	237.84			Zahlung Gutachten
+w12_paragraphs	17	text	115.56	237.84			Mehrwertsteuer, Versicherung
+w12_paragraphs	17	text	129.72	237.84			vereinbart, bitte ohne
+w12_paragraphs	17	text	143.88	237.84			Lieferung offen
+w12_paragraphs	17	text	158.16	237.84			Straßenverkehrsordnung
+w12_paragraphs	17	text	172.32	237.84			Werkstatt Versicherung von
+w12_paragraphs	17	text	186.48	237.84			Wartung Lieferung mit Halter
+w12_paragraphs	17	text	200.76	237.84			Termin.
+w12_paragraphs	17	text	213.0	17.88			P112 Hinweis, Gutachten, Mehrwertsteuer
+w12_paragraphs	17	text	214.92	237.84			P112 Hinweis, Gutachten,
+w12_paragraphs	17	text	224.4	17.88			Anlage a Position innerhalb von Abholung
+w12_paragraphs	17	text	229.2	237.84			Mehrwertsteuer Anlage a
+w12_paragraphs	17	text	235.8	17.88			Kunde ohne Tagen Rechnung Fahrzeug
+w12_paragraphs	17	text	243.36	237.84			Position innerhalb von
+w12_paragraphs	17	text	247.2	17.88			Anlage Rechnung Werkstatt Tagen die in
+w12_paragraphs	17	text	257.52	237.84			Abholung Kunde ohne Tagen
+w12_paragraphs	17	text	258.6	17.88			Termin vereinbart Hinweis Kennzeichen
+w12_paragraphs	17	text	270.0	17.88			Betrag Versicherung Termin Termin
+w12_paragraphs	17	text	271.8	237.84			Rechnung Fahrzeug Anlage
+w12_paragraphs	17	text	281.4	17.88			Werkstatt Termin Ersatzteil, Zahlung, die
+w12_paragraphs	17	text	285.96	237.84			Rechnung Werkstatt Tagen die
+w12_paragraphs	17	text	292.8	17.88			Preis vereinbart.
+w12_paragraphs	17	text	300.12	237.84			in Termin vereinbart Hinweis
+w12_paragraphs	17	text	314.4	237.84			Kennzeichen Betrag
+w12_paragraphs	17	text	328.56	237.84			Versicherung Termin Termin
+w12_paragraphs	17	text	342.72	237.84			Werkstatt Termin Ersatzteil,
+w12_paragraphs	17	text	357.0	237.84			Zahlung, die Preis vereinbart.
+w12_paragraphs	17	text	369.24	17.88			P113 Wartung und Hinweis der Zahlung
+w12_paragraphs	17	text	371.16	237.84			P113 Wartung und Hinweis
+w12_paragraphs	17	text	380.64	17.88			innerhalb die vereinbart Lieferung Hinweis
+w12_paragraphs	17	text	385.44	237.84			der Zahlung innerhalb die
+w12_paragraphs	17	text	392.04	17.88			von, Ersatzteil Abzug, Kunde von Vertrag und
+w12_paragraphs	17	text	399.6	237.84			vereinbart Lieferung Hinweis
+w12_paragraphs	17	text	403.44	17.88			Reparatur Menge.
+w12_paragraphs	17	text	413.76	237.84			von, Ersatzteil Abzug, Kunde
+w12_paragraphs	17	text	428.04	237.84			von Vertrag und Reparatur
+w12_paragraphs	17	text	442.2	237.84			Menge.
+w12_paragraphs	17	text	454.44	17.88			P114 Tagen innerhalb Schaden ohne Menge
+w12_paragraphs	17	text	456.36	237.84			P114 Tagen innerhalb Schaden
+w12_paragraphs	17	text	465.84	17.88			innerhalb Wartung Rechnung Gutachten
+w12_paragraphs	17	text	470.64	237.84			ohne Menge innerhalb
+w12_paragraphs	17	text	477.24	17.88			Kennzeichen Menge a Rechnung Gutachten
+w12_paragraphs	17	text	484.8	237.84			Wartung Rechnung Gutachten
+w12_paragraphs	17	text	488.64	17.88			Ersatzteil,.
+w12_paragraphs	17	text	498.96	237.84			Kennzeichen Menge a
+w12_paragraphs	17	text	513.24	237.84			Rechnung Gutachten
+w12_paragraphs	17	text	527.4	237.84			Ersatzteil,.
+w12_paragraphs	17	text	539.64	17.88			P115 mit Wartung a Halter Abzug brutto
+w12_paragraphs	17	text	541.56	237.84			P115 mit Wartung a Halter
+w12_paragraphs	17	text	551.04	17.88			Zahlung Kennzeichen
+w12_paragraphs	17	text	555.84	237.84			Abzug brutto Zahlung
+w12_paragraphs	17	text	562.44	17.88			Straßenverkehrsordnung Fahrzeug, in
+w12_paragraphs	17	text	570.0	237.84			Kennzeichen
+w12_paragraphs	17	text	573.84	17.88			Betrag gemäß.
+w12_paragraphs	17	text	584.16	237.84			Straßenverkehrsordnung
+w12_paragraphs	17	text	598.44	237.84			Fahrzeug, in Betrag gemäß.
+w12_paragraphs	17	text	610.56	17.88			P116 das Kunde Fahrzeug, bitte Menge
+w12_paragraphs	17	text	612.48	237.84			P116 das Kunde Fahrzeug,
+w12_paragraphs	17	text	621.96	17.88			Rechnung offen Ersatzteil Halter
+w12_paragraphs	17	text	626.76	237.96			bitte Menge Rechnung offen
+w12_paragraphs	17	text	633.36	17.88			Mehrwertsteuer bitte Position Versicherung
+w12_paragraphs	17	text	640.92	237.84			Ersatzteil Halter
+w12_paragraphs	17	text	644.76	17.88			Vertrag Mehrwertsteuer netto Kennzeichen
+w12_paragraphs	17	text	655.08	237.84			Mehrwertsteuer bitte Position
+w12_paragraphs	17	text	656.16	17.88			Kunde in gemäß von Preis Werkstatt
+w12_paragraphs	17	text	667.56	17.88			Wartung mit brutto,.
+w12_paragraphs	17	text	669.36	237.84			Versicherung Vertrag
+w12_paragraphs	17	text	683.52	237.84			Mehrwertsteuer netto
+w12_paragraphs	17	text	697.68	237.84			Kennzeichen Kunde in gemäß
+w12_paragraphs	17	text	711.96	237.84			von Preis Werkstatt Wartung
+w12_paragraphs	17	text	726.12	237.84			mit brutto,.
+w12_paragraphs	17	text	738.36	17.88			P117 Anlage von ohne, Versicherung Betrag
+w12_paragraphs	17	text	740.28	237.84			P117 Anlage von ohne,
+w12_paragraphs	17	text	751.08	17.88			PAGEFOOTER
+w12_paragraphs	18	text	25.08	17.88			PAGEHEADER
+w12_paragraphs	18	text	56.76	17.88			und Lieferung Kennzeichen Betrag, Vertrag
+w12_paragraphs	18	text	58.68	237.84			Versicherung Betrag und
+w12_paragraphs	18	text	68.16	17.88			Kunde Gutachten, innerhalb Menge, die bitte
+w12_paragraphs	18	text	72.96	237.84			Lieferung Kennzeichen Betrag,
+w12_paragraphs	18	text	79.56	17.88			Termin in Position ohne Halter Abzug
+w12_paragraphs	18	text	87.12	237.84			Vertrag Kunde Gutachten,
+w12_paragraphs	18	text	90.96	17.88			Hinweis Schaden in innerhalb die, von
+w12_paragraphs	18	text	101.28	237.84			innerhalb Menge, die bitte
+w12_paragraphs	18	text	102.36	17.88			Kennzeichen offen, Preis Halter Termin.
+w12_paragraphs	18	text	115.56	237.84			Termin in Position ohne Halter
+w12_paragraphs	18	text	129.72	237.84			Abzug Hinweis Schaden in
+w12_paragraphs	18	text	143.88	237.84			innerhalb die, von
+w12_paragraphs	18	text	158.16	237.84			Kennzeichen offen, Preis
+w12_paragraphs	18	text	172.32	237.84			Halter Termin.
+w12_paragraphs	18	text	184.56	17.88			P118 Zahlung Gutachten Fahrzeug, Menge
+w12_paragraphs	18	text	186.48	237.84			P118 Zahlung Gutachten
+w12_paragraphs	18	text	195.96	17.88			brutto vereinbart Anlage von gemäß in
+w12_paragraphs	18	text	200.76	237.84			Fahrzeug, Menge brutto
+w12_paragraphs	18	text	207.36	17.88			Lieferung vereinbart Kunde vereinbart Abzug,
+w12_paragraphs	18	text	214.92	237.84			vereinbart Anlage von gemäß
+w12_paragraphs	18	text	218.76	17.88			das Zahlung.
+w12_paragraphs	18	text	229.08	237.84			in Lieferung vereinbart Kunde
+w12_paragraphs	18	text	243.36	237.84			vereinbart Abzug, das
+w12_paragraphs	18	text	257.52	237.84			Zahlung.
+w12_paragraphs	18	text	269.76	17.88			P119 netto offen Kennzeichen Vertrag
+w12_paragraphs	18	text	271.68	237.84			P119 netto offen Kennzeichen
+w12_paragraphs	18	text	281.16	17.88			Lieferung Straßenverkehrsordnung
+w12_paragraphs	18	text	285.96	237.84			Vertrag Lieferung
+w12_paragraphs	18	text	292.56	17.88			Reparatur.
+w12_paragraphs	18	text	300.12	237.84			Straßenverkehrsordnung
+w12_paragraphs	18	text	314.28	237.84			Reparatur.
+w12_paragraphs	18	text	326.64	17.88			P120 Tagen, Abholung Versicherung
+w12_paragraphs	18	text	328.56	237.84			P120 Tagen, Abholung
+w12_paragraphs	18	text	338.04	17.88			vereinbart, gemäß die Tagen Lieferung das
+w12_paragraphs	18	text	342.84	237.84			Versicherung vereinbart,
+w12_paragraphs	18	text	349.44	17.88			bitte ohne in Wartung Kunde Menge Wartung
+w12_paragraphs	18	text	357.0	237.84			gemäß die Tagen Lieferung das
+w12_paragraphs	18	text	360.84	17.88			Vertrag, innerhalb Betrag Abholung Betrag in
+w12_paragraphs	18	text	371.16	237.96			bitte ohne in Wartung Kunde
+w12_paragraphs	18	text	372.24	17.88			ohne und Gutachten gemäß Anlage
+w12_paragraphs	18	text	383.64	17.88			Schaden, das,.
+w12_paragraphs	18	text	385.44	237.84			Menge Wartung Vertrag,
+w12_paragraphs	18	text	399.6	237.84			innerhalb Betrag Abholung
+w12_paragraphs	18	text	413.76	237.84			Betrag in ohne und Gutachten
+w12_paragraphs	18	text	428.04	237.84			gemäß Anlage Schaden, das,.
+w12_paragraphs	18	text	751.08	17.88			PAGEFOOTER
+w13_page_reset	1	text	54.36	17.88			PAGEHEADER
+w13_page_reset	1	text	86.16	17.88			GH GA
+w13_page_reset	1	text	101.16	17.88			R001
+w13_page_reset	1	text	116.16	17.88			R002
+w13_page_reset	1	text	131.16	17.88			R003
+w13_page_reset	1	text	146.16	17.88			R004
+w13_page_reset	1	text	161.16	17.88			R005
+w13_page_reset	1	text	176.16	17.88			R006
+w13_page_reset	1	text	191.16	17.88			R007
+w13_page_reset	1	text	206.16	17.88			R008
+w13_page_reset	1	text	221.16	17.88			R009
+w13_page_reset	1	text	236.16	17.88			R010
+w13_page_reset	1	text	251.16	17.88			R011
+w13_page_reset	1	text	266.16	17.88			R012
+w13_page_reset	1	text	281.16	17.88			R013
+w13_page_reset	1	text	296.16	17.88			R014
+w13_page_reset	1	text	311.16	17.88			R015
+w13_page_reset	1	text	326.16	17.88			R016
+w13_page_reset	1	text	341.16	17.88			R017
+w13_page_reset	1	text	356.16	17.88			R018
+w13_page_reset	1	text	371.16	17.88			R019
+w13_page_reset	1	text	386.16	17.88			R020
+w13_page_reset	1	text	401.16	17.88			R021
+w13_page_reset	1	text	416.16	17.88			R022
+w13_page_reset	1	text	431.16	17.88			R023
+w13_page_reset	1	text	446.16	17.88			R024
+w13_page_reset	1	text	461.16	17.88			R025
+w13_page_reset	1	text	476.16	17.88			R026
+w13_page_reset	1	text	491.16	17.88			R027
+w13_page_reset	1	text	506.16	17.88			R028
+w13_page_reset	1	text	521.16	17.88			R029
+w13_page_reset	1	text	536.16	17.88			R030
+w13_page_reset	1	text	551.16	17.88			R031
+w13_page_reset	1	text	566.16	17.88			R032
+w13_page_reset	1	text	581.16	17.88			R033
+w13_page_reset	1	text	596.16	17.88			R034
+w13_page_reset	1	text	611.16	17.88			R035
+w13_page_reset	1	text	626.16	17.88			R036
+w13_page_reset	1	text	641.16	17.88			R037
+w13_page_reset	1	text	656.16	17.88			R038
+w13_page_reset	1	text	671.16	17.88			R039
+w13_page_reset	1	text	686.16	17.88			R040
+w13_page_reset	1	text	701.16	17.88			R041
+w13_page_reset	1	text	716.16	17.88			R042
+w13_page_reset	1	text	731.16	17.88			R043
+w13_page_reset	1	text	751.08	17.88			PAGEFOOTER
+w13_page_reset	1	text	752.88	242.88			PAGE 1 OF 2
+w13_page_reset	2	text	25.08	17.88			PAGEHEADER
+w13_page_reset	2	text	56.88	17.88			R044
+w13_page_reset	2	text	71.88	17.88			R045
+w13_page_reset	2	text	86.88	17.88			R046
+w13_page_reset	2	text	101.88	17.88			R047
+w13_page_reset	2	text	116.88	17.88			R048
+w13_page_reset	2	text	131.88	17.88			R049
+w13_page_reset	2	text	146.88	17.88			R050
+w13_page_reset	2	text	161.88	17.88			R051
+w13_page_reset	2	text	176.88	17.88			R052
+w13_page_reset	2	text	191.88	17.88			R053
+w13_page_reset	2	text	206.88	17.88			R054
+w13_page_reset	2	text	221.88	17.88			R055
+w13_page_reset	2	text	236.88	17.88			R056
+w13_page_reset	2	text	251.88	17.88			R057
+w13_page_reset	2	text	266.88	17.88			R058
+w13_page_reset	2	text	281.88	17.88			R059
+w13_page_reset	2	text	296.88	17.88			R060
+w13_page_reset	2	text	311.88	17.88			R061
+w13_page_reset	2	text	326.88	17.88			R062
+w13_page_reset	2	text	341.88	17.88			R063
+w13_page_reset	2	text	356.88	17.88			R064
+w13_page_reset	2	text	371.88	17.88			R065
+w13_page_reset	2	text	386.88	17.88			R066
+w13_page_reset	2	text	401.88	17.88			R067
+w13_page_reset	2	text	416.88	17.88			R068
+w13_page_reset	2	text	431.88	17.88			R069
+w13_page_reset	2	text	446.88	17.88			R070
+w13_page_reset	2	text	461.88	17.88			GF GA
+w13_page_reset	2	text	751.08	17.88			PAGEFOOTER
+w13_page_reset	2	text	752.88	242.88			PAGE 2 OF 2
+w13_page_reset	3	text	25.08	17.88			PAGEHEADER
+w13_page_reset	3	text	56.88	17.88			GH GB
+w13_page_reset	3	text	71.88	17.88			R071
+w13_page_reset	3	text	86.88	17.88			R072
+w13_page_reset	3	text	101.88	17.88			R073
+w13_page_reset	3	text	116.88	17.88			R074
+w13_page_reset	3	text	131.88	17.88			R075
+w13_page_reset	3	text	146.88	17.88			R076
+w13_page_reset	3	text	161.88	17.88			R077
+w13_page_reset	3	text	176.88	17.88			R078
+w13_page_reset	3	text	191.88	17.88			R079
+w13_page_reset	3	text	206.88	17.88			R080
+w13_page_reset	3	text	221.88	17.88			GF GB
+w13_page_reset	3	text	751.08	17.88			PAGEFOOTER
+w13_page_reset	3	text	752.88	242.88			PAGE 1 OF 1
+w13_page_reset	4	text	25.08	17.88			PAGEHEADER
+w13_page_reset	4	text	56.88	17.88			GH GC
+w13_page_reset	4	text	71.88	17.88			R081
+w13_page_reset	4	text	86.88	17.88			R082
+w13_page_reset	4	text	101.88	17.88			R083
+w13_page_reset	4	text	116.88	17.88			R084
+w13_page_reset	4	text	131.88	17.88			R085
+w13_page_reset	4	text	146.88	17.88			R086
+w13_page_reset	4	text	161.88	17.88			R087
+w13_page_reset	4	text	176.88	17.88			R088
+w13_page_reset	4	text	191.88	17.88			R089
+w13_page_reset	4	text	206.88	17.88			R090
+w13_page_reset	4	text	221.88	17.88			R091
+w13_page_reset	4	text	236.88	17.88			R092
+w13_page_reset	4	text	251.88	17.88			R093
+w13_page_reset	4	text	266.88	17.88			R094
+w13_page_reset	4	text	281.88	17.88			R095
+w13_page_reset	4	text	296.88	17.88			R096
+w13_page_reset	4	text	311.88	17.88			R097
+w13_page_reset	4	text	326.88	17.88			R098
+w13_page_reset	4	text	341.88	17.88			R099
+w13_page_reset	4	text	356.88	17.88			R100
+w13_page_reset	4	text	371.88	17.88			R101
+w13_page_reset	4	text	386.88	17.88			R102
+w13_page_reset	4	text	401.88	17.88			R103
+w13_page_reset	4	text	416.88	17.88			R104
+w13_page_reset	4	text	431.88	17.88			R105
+w13_page_reset	4	text	446.88	17.88			R106
+w13_page_reset	4	text	461.88	17.88			R107
+w13_page_reset	4	text	476.88	17.88			R108
+w13_page_reset	4	text	491.88	17.88			R109
+w13_page_reset	4	text	506.88	17.88			R110
+w13_page_reset	4	text	521.88	17.88			R111
+w13_page_reset	4	text	536.88	17.88			R112
+w13_page_reset	4	text	551.88	17.88			R113
+w13_page_reset	4	text	566.88	17.88			R114
+w13_page_reset	4	text	581.88	17.88			R115
+w13_page_reset	4	text	596.88	17.88			R116
+w13_page_reset	4	text	611.88	17.88			R117
+w13_page_reset	4	text	626.88	17.88			R118
+w13_page_reset	4	text	641.88	17.88			R119
+w13_page_reset	4	text	656.88	17.88			R120
+w13_page_reset	4	text	671.88	17.88			R121
+w13_page_reset	4	text	686.88	17.88			R122
+w13_page_reset	4	text	701.88	17.88			R123
+w13_page_reset	4	text	716.88	17.88			R124
+w13_page_reset	4	text	731.88	17.88			R125
+w13_page_reset	4	text	751.08	17.88			PAGEFOOTER
+w13_page_reset	4	text	752.88	242.88			PAGE 1 OF 3
+w13_page_reset	5	text	25.08	17.88			PAGEHEADER
+w13_page_reset	5	text	56.88	17.88			R126
+w13_page_reset	5	text	71.88	17.88			R127
+w13_page_reset	5	text	86.88	17.88			R128
+w13_page_reset	5	text	101.88	17.88			R129
+w13_page_reset	5	text	116.88	17.88			R130
+w13_page_reset	5	text	131.88	17.88			R131
+w13_page_reset	5	text	146.88	17.88			R132
+w13_page_reset	5	text	161.88	17.88			R133
+w13_page_reset	5	text	176.88	17.88			R134
+w13_page_reset	5	text	191.88	17.88			R135
+w13_page_reset	5	text	206.88	17.88			R136
+w13_page_reset	5	text	221.88	17.88			R137
+w13_page_reset	5	text	236.88	17.88			R138
+w13_page_reset	5	text	251.88	17.88			R139
+w13_page_reset	5	text	266.88	17.88			R140
+w13_page_reset	5	text	281.88	17.88			R141
+w13_page_reset	5	text	296.88	17.88			R142
+w13_page_reset	5	text	311.88	17.88			R143
+w13_page_reset	5	text	326.88	17.88			R144
+w13_page_reset	5	text	341.88	17.88			R145
+w13_page_reset	5	text	356.88	17.88			R146
+w13_page_reset	5	text	371.88	17.88			R147
+w13_page_reset	5	text	386.88	17.88			R148
+w13_page_reset	5	text	401.88	17.88			R149
+w13_page_reset	5	text	416.88	17.88			R150
+w13_page_reset	5	text	431.88	17.88			R151
+w13_page_reset	5	text	446.88	17.88			R152
+w13_page_reset	5	text	461.88	17.88			R153
+w13_page_reset	5	text	476.88	17.88			R154
+w13_page_reset	5	text	491.88	17.88			R155
+w13_page_reset	5	text	506.88	17.88			R156
+w13_page_reset	5	text	521.88	17.88			R157
+w13_page_reset	5	text	536.88	17.88			R158
+w13_page_reset	5	text	551.88	17.88			R159
+w13_page_reset	5	text	566.88	17.88			R160
+w13_page_reset	5	text	581.88	17.88			R161
+w13_page_reset	5	text	596.88	17.88			R162
+w13_page_reset	5	text	611.88	17.88			R163
+w13_page_reset	5	text	626.88	17.88			R164
+w13_page_reset	5	text	641.88	17.88			R165
+w13_page_reset	5	text	656.88	17.88			R166
+w13_page_reset	5	text	671.88	17.88			R167
+w13_page_reset	5	text	686.88	17.88			R168
+w13_page_reset	5	text	701.88	17.88			R169
+w13_page_reset	5	text	716.88	17.88			R170
+w13_page_reset	5	text	731.88	17.88			R171
+w13_page_reset	5	text	751.08	17.88			PAGEFOOTER
+w13_page_reset	5	text	752.88	242.88			PAGE 2 OF 3
+w13_page_reset	6	text	25.08	17.88			PAGEHEADER
+w13_page_reset	6	text	56.88	17.88			R172
+w13_page_reset	6	text	71.88	17.88			R173
+w13_page_reset	6	text	86.88	17.88			R174
+w13_page_reset	6	text	101.88	17.88			R175
+w13_page_reset	6	text	116.88	17.88			R176
+w13_page_reset	6	text	131.88	17.88			R177
+w13_page_reset	6	text	146.88	17.88			R178
+w13_page_reset	6	text	161.88	17.88			R179
+w13_page_reset	6	text	176.88	17.88			R180
+w13_page_reset	6	text	191.88	17.88			GF GC
+w13_page_reset	6	text	751.08	17.88			PAGEFOOTER
+w13_page_reset	6	text	752.88	242.88			PAGE 3 OF 3
+w13_page_reset	7	text	25.08	17.88			PAGEHEADER
+w13_page_reset	7	text	751.08	17.88			PAGEFOOTER
+w13_page_reset	7	text	752.88	242.88			PAGE 1 OF 1
+w14_tpc_suppress	1	text	54.36	17.88			PAGEHEADER
+w14_tpc_suppress	1	text	86.16	17.88			DETAIL 1
+w14_tpc_suppress	1	text	101.16	17.88			DETAIL 2
+w14_tpc_suppress	1	text	116.16	17.88			DETAIL 3
+w14_tpc_suppress	1	text	131.16	17.88			DETAIL 4
+w14_tpc_suppress	1	text	146.16	17.88			DETAIL 5
+w14_tpc_suppress	1	text	161.16	17.88			DETAIL 6
+w14_tpc_suppress	1	text	176.16	17.88			DETAIL 7
+w14_tpc_suppress	1	text	191.16	17.88			DETAIL 8
+w14_tpc_suppress	1	text	206.16	17.88			DETAIL 9
+w14_tpc_suppress	1	text	221.16	17.88			DETAIL 10
+w14_tpc_suppress	1	text	236.16	17.88			DETAIL 11
+w14_tpc_suppress	1	text	251.16	17.88			DETAIL 12
+w14_tpc_suppress	1	text	266.16	17.88			DETAIL 13
+w14_tpc_suppress	1	text	281.16	17.88			DETAIL 14
+w14_tpc_suppress	1	text	296.16	17.88			DETAIL 15
+w14_tpc_suppress	1	text	311.16	17.88			DETAIL 16
+w14_tpc_suppress	1	text	326.16	17.88			DETAIL 17
+w14_tpc_suppress	1	text	341.16	17.88			DETAIL 18
+w14_tpc_suppress	1	text	356.16	17.88			DETAIL 19
+w14_tpc_suppress	1	text	371.16	17.88			DETAIL 20
+w14_tpc_suppress	1	text	386.16	17.88			DETAIL 21
+w14_tpc_suppress	1	text	401.16	17.88			DETAIL 22
+w14_tpc_suppress	1	text	416.16	17.88			DETAIL 23
+w14_tpc_suppress	1	text	431.16	17.88			DETAIL 24
+w14_tpc_suppress	1	text	446.16	17.88			DETAIL 25
+w14_tpc_suppress	1	text	461.16	17.88			DETAIL 26
+w14_tpc_suppress	1	text	476.16	17.88			DETAIL 27
+w14_tpc_suppress	1	text	491.16	17.88			DETAIL 28
+w14_tpc_suppress	1	text	506.16	17.88			DETAIL 29
+w14_tpc_suppress	1	text	521.16	17.88			DETAIL 30
+w14_tpc_suppress	1	text	536.16	17.88			DETAIL 31
+w14_tpc_suppress	1	text	551.16	17.88			DETAIL 32
+w14_tpc_suppress	1	text	566.16	17.88			DETAIL 33
+w14_tpc_suppress	1	text	581.16	17.88			DETAIL 34
+w14_tpc_suppress	1	text	596.16	17.88			DETAIL 35
+w14_tpc_suppress	1	text	611.16	17.88			DETAIL 36
+w14_tpc_suppress	1	text	626.16	17.88			DETAIL 37
+w14_tpc_suppress	1	text	641.16	17.88			DETAIL 38
+w14_tpc_suppress	1	text	656.16	17.88			DETAIL 39
+w14_tpc_suppress	1	text	671.16	17.88			DETAIL 40
+w14_tpc_suppress	1	text	686.16	17.88			DETAIL 41
+w14_tpc_suppress	1	text	701.16	17.88			DETAIL 42
+w14_tpc_suppress	1	text	716.16	17.88			DETAIL 43
+w14_tpc_suppress	1	text	731.16	17.88			DETAIL 44
+w14_tpc_suppress	1	text	751.08	17.88			PAGEFOOTER
+w14_tpc_suppress	2	text	25.08	17.88			PAGEHEADER
+w14_tpc_suppress	2	text	56.88	17.88			DETAIL 45
+w14_tpc_suppress	2	text	71.88	17.88			DETAIL 46
+w14_tpc_suppress	2	text	86.88	17.88			DETAIL 47
+w14_tpc_suppress	2	text	101.88	17.88			DETAIL 48
+w14_tpc_suppress	2	text	116.88	17.88			DETAIL 49
+w14_tpc_suppress	2	text	131.88	17.88			DETAIL 50
+w14_tpc_suppress	2	text	146.88	17.88			DETAIL 51
+w14_tpc_suppress	2	text	161.88	17.88			DETAIL 52
+w14_tpc_suppress	2	text	176.88	17.88			DETAIL 53
+w14_tpc_suppress	2	text	191.88	17.88			DETAIL 54
+w14_tpc_suppress	2	text	206.88	17.88			DETAIL 55
+w14_tpc_suppress	2	text	221.88	17.88			DETAIL 56
+w14_tpc_suppress	2	text	236.88	17.88			DETAIL 57
+w14_tpc_suppress	2	text	251.88	17.88			DETAIL 58
+w14_tpc_suppress	2	text	266.88	17.88			DETAIL 59
+w14_tpc_suppress	2	text	281.88	17.88			DETAIL 60
+w14_tpc_suppress	2	text	296.88	17.88			DETAIL 61
+w14_tpc_suppress	2	text	311.88	17.88			DETAIL 62
+w14_tpc_suppress	2	text	326.88	17.88			DETAIL 63
+w14_tpc_suppress	2	text	341.88	17.88			DETAIL 64
+w14_tpc_suppress	2	text	356.88	17.88			DETAIL 65
+w14_tpc_suppress	2	text	371.88	17.88			DETAIL 66
+w14_tpc_suppress	2	text	386.88	17.88			DETAIL 67
+w14_tpc_suppress	2	text	401.88	17.88			DETAIL 68
+w14_tpc_suppress	2	text	416.88	17.88			DETAIL 69
+w14_tpc_suppress	2	text	431.88	17.88			DETAIL 70
+w14_tpc_suppress	2	text	751.08	17.88			PAGEFOOTER
+w15_repeat_header	1	text	54.36	17.88			PAGEHEADER
+w15_repeat_header	1	text	86.16	17.88			GH GA
+w15_repeat_header	1	text	101.16	17.88			R001
+w15_repeat_header	1	text	116.16	17.88			R002
+w15_repeat_header	1	text	131.16	17.88			R003
+w15_repeat_header	1	text	146.16	17.88			R004
+w15_repeat_header	1	text	161.16	17.88			R005
+w15_repeat_header	1	text	176.16	17.88			GF GA
+w15_repeat_header	1	text	191.16	17.88			GH GB
+w15_repeat_header	1	text	206.16	17.88			R006
+w15_repeat_header	1	text	221.16	17.88			R007
+w15_repeat_header	1	text	236.16	17.88			R008
+w15_repeat_header	1	text	251.16	17.88			R009
+w15_repeat_header	1	text	266.16	17.88			R010
+w15_repeat_header	1	text	281.16	17.88			R011
+w15_repeat_header	1	text	296.16	17.88			R012
+w15_repeat_header	1	text	311.16	17.88			R013
+w15_repeat_header	1	text	326.16	17.88			R014
+w15_repeat_header	1	text	341.16	17.88			R015
+w15_repeat_header	1	text	356.16	17.88			R016
+w15_repeat_header	1	text	371.16	17.88			R017
+w15_repeat_header	1	text	386.16	17.88			R018
+w15_repeat_header	1	text	401.16	17.88			R019
+w15_repeat_header	1	text	416.16	17.88			R020
+w15_repeat_header	1	text	431.16	17.88			R021
+w15_repeat_header	1	text	446.16	17.88			R022
+w15_repeat_header	1	text	461.16	17.88			R023
+w15_repeat_header	1	text	476.16	17.88			R024
+w15_repeat_header	1	text	491.16	17.88			R025
+w15_repeat_header	1	text	506.16	17.88			R026
+w15_repeat_header	1	text	521.16	17.88			R027
+w15_repeat_header	1	text	536.16	17.88			R028
+w15_repeat_header	1	text	551.16	17.88			R029
+w15_repeat_header	1	text	566.16	17.88			R030
+w15_repeat_header	1	text	581.16	17.88			R031
+w15_repeat_header	1	text	596.16	17.88			R032
+w15_repeat_header	1	text	611.16	17.88			R033
+w15_repeat_header	1	text	626.16	17.88			R034
+w15_repeat_header	1	text	641.16	17.88			R035
+w15_repeat_header	1	text	656.16	17.88			R036
+w15_repeat_header	1	text	671.16	17.88			R037
+w15_repeat_header	1	text	686.16	17.88			R038
+w15_repeat_header	1	text	701.16	17.88			R039
+w15_repeat_header	1	text	716.16	17.88			R040
+w15_repeat_header	1	text	731.16	17.88			R041
+w15_repeat_header	1	text	751.08	17.88			PAGEFOOTER
+w15_repeat_header	2	text	25.08	17.88			PAGEHEADER
+w15_repeat_header	2	text	56.88	17.88			GH GB
+w15_repeat_header	2	text	71.88	17.88			R042
+w15_repeat_header	2	text	86.88	17.88			R043
+w15_repeat_header	2	text	101.88	17.88			R044
+w15_repeat_header	2	text	116.88	17.88			R045
+w15_repeat_header	2	text	131.88	17.88			R046
+w15_repeat_header	2	text	146.88	17.88			R047
+w15_repeat_header	2	text	161.88	17.88			R048
+w15_repeat_header	2	text	176.88	17.88			R049
+w15_repeat_header	2	text	191.88	17.88			R050
+w15_repeat_header	2	text	206.88	17.88			R051
+w15_repeat_header	2	text	221.88	17.88			R052
+w15_repeat_header	2	text	236.88	17.88			R053
+w15_repeat_header	2	text	251.88	17.88			R054
+w15_repeat_header	2	text	266.88	17.88			R055
+w15_repeat_header	2	text	281.88	17.88			R056
+w15_repeat_header	2	text	296.88	17.88			R057
+w15_repeat_header	2	text	311.88	17.88			R058
+w15_repeat_header	2	text	326.88	17.88			R059
+w15_repeat_header	2	text	341.88	17.88			R060
+w15_repeat_header	2	text	356.88	17.88			R061
+w15_repeat_header	2	text	371.88	17.88			R062
+w15_repeat_header	2	text	386.88	17.88			R063
+w15_repeat_header	2	text	401.88	17.88			R064
+w15_repeat_header	2	text	416.88	17.88			R065
+w15_repeat_header	2	text	431.88	17.88			R066
+w15_repeat_header	2	text	446.88	17.88			R067
+w15_repeat_header	2	text	461.88	17.88			R068
+w15_repeat_header	2	text	476.88	17.88			R069
+w15_repeat_header	2	text	491.88	17.88			R070
+w15_repeat_header	2	text	506.88	17.88			R071
+w15_repeat_header	2	text	521.88	17.88			R072
+w15_repeat_header	2	text	536.88	17.88			R073
+w15_repeat_header	2	text	551.88	17.88			R074
+w15_repeat_header	2	text	566.88	17.88			R075
+w15_repeat_header	2	text	581.88	17.88			GF GB
+w15_repeat_header	2	text	751.08	17.88			PAGEFOOTER
+k4_d10_stack	1	text	54.36	17.88			PAGEHEADER
+k4_d10_stack	1	text	84.36	17.88			SPACER
+k4_d10_stack	1	text	536.04	17.88			A01 Zeile 1 von 30
+k4_d10_stack	1	text	547.44	17.88			A02 Zeile 2 von 30
+k4_d10_stack	1	text	556.08	17.88			C01 Zeile 1 von 30
+k4_d10_stack	1	text	558.84	17.88			A03 Zeile 3 von 30
+k4_d10_stack	1	text	567.48	17.88			C02 Zeile 2 von 30
+k4_d10_stack	1	text	570.24	17.88			A04 Zeile 4 von 30
+k4_d10_stack	1	text	578.88	17.88			C03 Zeile 3 von 30
+k4_d10_stack	1	text	581.64	17.88			A05 Zeile 5 von 30
+k4_d10_stack	1	text	590.28	17.88			C04 Zeile 4 von 30
+k4_d10_stack	1	text	593.04	17.88			A06 Zeile 6 von 30
+k4_d10_stack	1	text	601.68	17.88			C05 Zeile 5 von 30
+k4_d10_stack	1	text	604.44	17.88			A07 Zeile 7 von 30
+k4_d10_stack	1	text	613.08	17.88			C06 Zeile 6 von 30
+k4_d10_stack	1	text	615.84	17.88			A08 Zeile 8 von 30
+k4_d10_stack	1	text	624.48	17.88			C07 Zeile 7 von 30
+k4_d10_stack	1	text	627.24	17.88			A09 Zeile 9 von 30
+k4_d10_stack	1	text	635.88	17.88			C08 Zeile 8 von 30
+k4_d10_stack	1	text	638.64	17.88			A10 Zeile 10 von 30
+k4_d10_stack	1	text	647.28	17.88			C09 Zeile 9 von 30
+k4_d10_stack	1	text	650.04	17.88			A11 Zeile 11 von 30
+k4_d10_stack	1	text	658.68	17.88			C10 Zeile 10 von 30
+k4_d10_stack	1	text	661.44	17.88			A12 Zeile 12 von 30
+k4_d10_stack	1	text	670.08	17.88			C11 Zeile 11 von 30
+k4_d10_stack	1	text	672.84	17.88			A13 Zeile 13 von 30
+k4_d10_stack	1	text	681.48	17.88			C12 Zeile 12 von 30
+k4_d10_stack	1	text	684.24	17.88			A14 Zeile 14 von 30
+k4_d10_stack	1	text	692.88	17.88			C13 Zeile 13 von 30
+k4_d10_stack	1	text	695.64	17.88			A15 Zeile 15 von 30
+k4_d10_stack	1	text	704.28	17.88			C14 Zeile 14 von 30
+k4_d10_stack	1	text	707.04	17.88			A16 Zeile 16 von 30
+k4_d10_stack	1	text	715.68	17.88			C15 Zeile 15 von 30
+k4_d10_stack	1	text	718.44	17.88			A17 Zeile 17 von 30
+k4_d10_stack	1	text	727.08	17.88			C16 Zeile 16 von 30
+k4_d10_stack	1	text	729.84	17.88			A18 Zeile 18 von 30
+k4_d10_stack	1	text	738.48	17.88			C17 Zeile 17 von 30
+k4_d10_stack	1	text	741.24	17.88			A19 Zeile 19 von 30
+k4_d10_stack	1	text	751.08	17.88			PAGEFOOTER
+k4_d10_stack	2	text	25.08	17.88			PAGEHEADER
+k4_d10_stack	2	text	56.76	17.88			A20 Zeile 20 von 30
+k4_d10_stack	2	text	56.76	17.88			C18 Zeile 18 von 30
+k4_d10_stack	2	text	68.16	17.88			A21 Zeile 21 von 30
+k4_d10_stack	2	text	68.16	17.88			C19 Zeile 19 von 30
+k4_d10_stack	2	text	79.56	17.88			A22 Zeile 22 von 30
+k4_d10_stack	2	text	79.56	17.88			C20 Zeile 20 von 30
+k4_d10_stack	2	text	90.96	17.88			A23 Zeile 23 von 30
+k4_d10_stack	2	text	90.96	17.88			C21 Zeile 21 von 30
+k4_d10_stack	2	text	102.36	17.88			A24 Zeile 24 von 30
+k4_d10_stack	2	text	102.36	17.88			C22 Zeile 22 von 30
+k4_d10_stack	2	text	113.76	17.88			A25 Zeile 25 von 30
+k4_d10_stack	2	text	113.76	17.88			C23 Zeile 23 von 30
+k4_d10_stack	2	text	125.16	17.88			A26 Zeile 26 von 30
+k4_d10_stack	2	text	125.16	17.88			C24 Zeile 24 von 30
+k4_d10_stack	2	text	136.56	17.88			A27 Zeile 27 von 30
+k4_d10_stack	2	text	136.56	17.88			C25 Zeile 25 von 30
+k4_d10_stack	2	text	147.96	17.88			A28 Zeile 28 von 30
+k4_d10_stack	2	text	147.96	17.88			C26 Zeile 26 von 30
+k4_d10_stack	2	text	159.36	17.88			A29 Zeile 29 von 30
+k4_d10_stack	2	text	159.36	17.88			C27 Zeile 27 von 30
+k4_d10_stack	2	text	170.76	17.88			A30 Zeile 30 von 30
+k4_d10_stack	2	text	170.76	17.88			C28 Zeile 28 von 30
+k4_d10_stack	2	text	182.16	17.88			C29 Zeile 29 von 30
+k4_d10_stack	2	text	193.56	17.88			C30 Zeile 30 von 30
+k4_d10_stack	2	text	751.08	17.88			PAGEFOOTER
+k4_d1_single	1	text	54.36	17.88			PAGEHEADER
+k4_d1_single	1	text	84.36	17.88			SPACER
+k4_d1_single	1	text	536.04	17.88			A01 Zeile 1 von 40
+k4_d1_single	1	text	547.44	17.88			A02 Zeile 2 von 40
+k4_d1_single	1	text	558.84	17.88			A03 Zeile 3 von 40
+k4_d1_single	1	text	570.24	17.88			A04 Zeile 4 von 40
+k4_d1_single	1	text	581.64	17.88			A05 Zeile 5 von 40
+k4_d1_single	1	text	593.04	17.88			A06 Zeile 6 von 40
+k4_d1_single	1	text	604.44	17.88			A07 Zeile 7 von 40
+k4_d1_single	1	text	615.84	17.88			A08 Zeile 8 von 40
+k4_d1_single	1	text	627.24	17.88			A09 Zeile 9 von 40
+k4_d1_single	1	text	638.64	17.88			A10 Zeile 10 von 40
+k4_d1_single	1	text	650.04	17.88			A11 Zeile 11 von 40
+k4_d1_single	1	text	661.44	17.88			A12 Zeile 12 von 40
+k4_d1_single	1	text	672.84	17.88			A13 Zeile 13 von 40
+k4_d1_single	1	text	684.24	17.88			A14 Zeile 14 von 40
+k4_d1_single	1	text	695.64	17.88			A15 Zeile 15 von 40
+k4_d1_single	1	text	707.04	17.88			A16 Zeile 16 von 40
+k4_d1_single	1	text	718.44	17.88			A17 Zeile 17 von 40
+k4_d1_single	1	text	729.84	17.88			A18 Zeile 18 von 40
+k4_d1_single	1	text	741.24	17.88			A19 Zeile 19 von 40
+k4_d1_single	1	text	751.08	17.88			PAGEFOOTER
+k4_d1_single	2	text	25.08	17.88			PAGEHEADER
+k4_d1_single	2	text	56.76	17.88			A20 Zeile 20 von 40
+k4_d1_single	2	text	68.16	17.88			A21 Zeile 21 von 40
+k4_d1_single	2	text	79.56	17.88			A22 Zeile 22 von 40
+k4_d1_single	2	text	90.96	17.88			A23 Zeile 23 von 40
+k4_d1_single	2	text	102.36	17.88			A24 Zeile 24 von 40
+k4_d1_single	2	text	113.76	17.88			A25 Zeile 25 von 40
+k4_d1_single	2	text	125.16	17.88			A26 Zeile 26 von 40
+k4_d1_single	2	text	136.56	17.88			A27 Zeile 27 von 40
+k4_d1_single	2	text	147.96	17.88			A28 Zeile 28 von 40
+k4_d1_single	2	text	159.36	17.88			A29 Zeile 29 von 40
+k4_d1_single	2	text	170.76	17.88			A30 Zeile 30 von 40
+k4_d1_single	2	text	182.16	17.88			A31 Zeile 31 von 40
+k4_d1_single	2	text	193.56	17.88			A32 Zeile 32 von 40
+k4_d1_single	2	text	204.96	17.88			A33 Zeile 33 von 40
+k4_d1_single	2	text	216.36	17.88			A34 Zeile 34 von 40
+k4_d1_single	2	text	227.76	17.88			A35 Zeile 35 von 40
+k4_d1_single	2	text	239.16	17.88			A36 Zeile 36 von 40
+k4_d1_single	2	text	250.56	17.88			A37 Zeile 37 von 40
+k4_d1_single	2	text	261.96	17.88			A38 Zeile 38 von 40
+k4_d1_single	2	text	273.36	17.88			A39 Zeile 39 von 40
+k4_d1_single	2	text	284.76	17.88			A40 Zeile 40 von 40
+k4_d1_single	2	text	751.08	17.88			PAGEFOOTER
+k4_d2_side	1	text	54.36	17.88			PAGEHEADER
+k4_d2_side	1	text	84.36	17.88			SPACER
+k4_d2_side	1	text	536.04	17.88			A01 Zeile 1 von 40
+k4_d2_side	1	text	541.56	269.88			B01 Zeile 1 von 30
+k4_d2_side	1	text	547.44	17.88			A02 Zeile 2 von 40
+k4_d2_side	1	text	555.72	269.88			B02 Zeile 2 von 30
+k4_d2_side	1	text	558.84	17.88			A03 Zeile 3 von 40
+k4_d2_side	1	text	569.88	269.88			B03 Zeile 3 von 30
+k4_d2_side	1	text	570.24	17.88			A04 Zeile 4 von 40
+k4_d2_side	1	text	581.64	17.88			A05 Zeile 5 von 40
+k4_d2_side	1	text	584.16	269.88			B04 Zeile 4 von 30
+k4_d2_side	1	text	593.04	17.88			A06 Zeile 6 von 40
+k4_d2_side	1	text	598.32	269.88			B05 Zeile 5 von 30
+k4_d2_side	1	text	604.44	17.88			A07 Zeile 7 von 40
+k4_d2_side	1	text	612.48	269.88			B06 Zeile 6 von 30
+k4_d2_side	1	text	615.84	17.88			A08 Zeile 8 von 40
+k4_d2_side	1	text	626.76	269.88			B07 Zeile 7 von 30
+k4_d2_side	1	text	627.24	17.88			A09 Zeile 9 von 40
+k4_d2_side	1	text	638.64	17.88			A10 Zeile 10 von 40
+k4_d2_side	1	text	640.92	269.88			B08 Zeile 8 von 30
+k4_d2_side	1	text	650.04	17.88			A11 Zeile 11 von 40
+k4_d2_side	1	text	655.08	269.88			B09 Zeile 9 von 30
+k4_d2_side	1	text	661.44	17.88			A12 Zeile 12 von 40
+k4_d2_side	1	text	669.36	269.88			B10 Zeile 10 von 30
+k4_d2_side	1	text	672.84	17.88			A13 Zeile 13 von 40
+k4_d2_side	1	text	683.52	269.88			B11 Zeile 11 von 30
+k4_d2_side	1	text	684.24	17.88			A14 Zeile 14 von 40
+k4_d2_side	1	text	695.64	17.88			A15 Zeile 15 von 40
+k4_d2_side	1	text	697.68	269.88			B12 Zeile 12 von 30
+k4_d2_side	1	text	707.04	17.88			A16 Zeile 16 von 40
+k4_d2_side	1	text	711.96	269.88			B13 Zeile 13 von 30
+k4_d2_side	1	text	718.44	17.88			A17 Zeile 17 von 40
+k4_d2_side	1	text	726.12	269.88			B14 Zeile 14 von 30
+k4_d2_side	1	text	729.84	17.88			A18 Zeile 18 von 40
+k4_d2_side	1	text	740.28	269.88			B15 Zeile 15 von 30
+k4_d2_side	1	text	741.24	17.88			A19 Zeile 19 von 40
+k4_d2_side	1	text	751.08	17.88			PAGEFOOTER
+k4_d2_side	2	text	25.08	17.88			PAGEHEADER
+k4_d2_side	2	text	56.76	17.88			A20 Zeile 20 von 40
+k4_d2_side	2	text	58.68	269.88			B16 Zeile 16 von 30
+k4_d2_side	2	text	68.16	17.88			A21 Zeile 21 von 40
+k4_d2_side	2	text	72.96	269.88			B17 Zeile 17 von 30
+k4_d2_side	2	text	79.56	17.88			A22 Zeile 22 von 40
+k4_d2_side	2	text	87.12	269.88			B18 Zeile 18 von 30
+k4_d2_side	2	text	90.96	17.88			A23 Zeile 23 von 40
+k4_d2_side	2	text	101.28	269.88			B19 Zeile 19 von 30
+k4_d2_side	2	text	102.36	17.88			A24 Zeile 24 von 40
+k4_d2_side	2	text	113.76	17.88			A25 Zeile 25 von 40
+k4_d2_side	2	text	115.56	269.88			B20 Zeile 20 von 30
+k4_d2_side	2	text	125.16	17.88			A26 Zeile 26 von 40
+k4_d2_side	2	text	129.72	269.88			B21 Zeile 21 von 30
+k4_d2_side	2	text	136.56	17.88			A27 Zeile 27 von 40
+k4_d2_side	2	text	143.88	269.88			B22 Zeile 22 von 30
+k4_d2_side	2	text	147.96	17.88			A28 Zeile 28 von 40
+k4_d2_side	2	text	158.16	269.88			B23 Zeile 23 von 30
+k4_d2_side	2	text	159.36	17.88			A29 Zeile 29 von 40
+k4_d2_side	2	text	170.76	17.88			A30 Zeile 30 von 40
+k4_d2_side	2	text	172.32	269.88			B24 Zeile 24 von 30
+k4_d2_side	2	text	182.16	17.88			A31 Zeile 31 von 40
+k4_d2_side	2	text	186.48	269.88			B25 Zeile 25 von 30
+k4_d2_side	2	text	193.56	17.88			A32 Zeile 32 von 40
+k4_d2_side	2	text	200.76	269.88			B26 Zeile 26 von 30
+k4_d2_side	2	text	204.96	17.88			A33 Zeile 33 von 40
+k4_d2_side	2	text	214.92	269.88			B27 Zeile 27 von 30
+k4_d2_side	2	text	216.36	17.88			A34 Zeile 34 von 40
+k4_d2_side	2	text	227.76	17.88			A35 Zeile 35 von 40
+k4_d2_side	2	text	229.08	269.88			B28 Zeile 28 von 30
+k4_d2_side	2	text	239.16	17.88			A36 Zeile 36 von 40
+k4_d2_side	2	text	243.36	269.88			B29 Zeile 29 von 30
+k4_d2_side	2	text	250.56	17.88			A37 Zeile 37 von 40
+k4_d2_side	2	text	257.52	269.88			B30 Zeile 30 von 30
+k4_d2_side	2	text	261.96	17.88			A38 Zeile 38 von 40
+k4_d2_side	2	text	273.36	17.88			A39 Zeile 39 von 40
+k4_d2_side	2	text	284.76	17.88			A40 Zeile 40 von 40
+k4_d2_side	2	text	751.08	17.88			PAGEFOOTER
+k4_d3_side_okt	1	text	54.36	17.88			PAGEHEADER
+k4_d3_side_okt	1	text	84.36	17.88			SPACER
+k4_d3_side_okt	1	text	751.08	17.88			PAGEFOOTER
+k4_d3_side_okt	2	text	25.08	17.88			PAGEHEADER
+k4_d3_side_okt	2	text	56.76	17.88			A01 Zeile 1 von 40
+k4_d3_side_okt	2	text	62.28	269.88			B01 Zeile 1 von 30
+k4_d3_side_okt	2	text	68.16	17.88			A02 Zeile 2 von 40
+k4_d3_side_okt	2	text	76.44	269.88			B02 Zeile 2 von 30
+k4_d3_side_okt	2	text	79.56	17.88			A03 Zeile 3 von 40
+k4_d3_side_okt	2	text	90.6	269.88			B03 Zeile 3 von 30
+k4_d3_side_okt	2	text	90.96	17.88			A04 Zeile 4 von 40
+k4_d3_side_okt	2	text	102.36	17.88			A05 Zeile 5 von 40
+k4_d3_side_okt	2	text	104.88	269.88			B04 Zeile 4 von 30
+k4_d3_side_okt	2	text	113.76	17.88			A06 Zeile 6 von 40
+k4_d3_side_okt	2	text	119.04	269.88			B05 Zeile 5 von 30
+k4_d3_side_okt	2	text	125.16	17.88			A07 Zeile 7 von 40
+k4_d3_side_okt	2	text	133.2	269.88			B06 Zeile 6 von 30
+k4_d3_side_okt	2	text	136.56	17.88			A08 Zeile 8 von 40
+k4_d3_side_okt	2	text	147.48	269.88			B07 Zeile 7 von 30
+k4_d3_side_okt	2	text	147.96	17.88			A09 Zeile 9 von 40
+k4_d3_side_okt	2	text	159.36	17.88			A10 Zeile 10 von 40
+k4_d3_side_okt	2	text	161.64	269.88			B08 Zeile 8 von 30
+k4_d3_side_okt	2	text	170.76	17.88			A11 Zeile 11 von 40
+k4_d3_side_okt	2	text	175.8	269.88			B09 Zeile 9 von 30
+k4_d3_side_okt	2	text	182.16	17.88			A12 Zeile 12 von 40
+k4_d3_side_okt	2	text	190.08	269.88			B10 Zeile 10 von 30
+k4_d3_side_okt	2	text	193.56	17.88			A13 Zeile 13 von 40
+k4_d3_side_okt	2	text	204.24	269.88			B11 Zeile 11 von 30
+k4_d3_side_okt	2	text	204.96	17.88			A14 Zeile 14 von 40
+k4_d3_side_okt	2	text	216.36	17.88			A15 Zeile 15 von 40
+k4_d3_side_okt	2	text	218.4	269.88			B12 Zeile 12 von 30
+k4_d3_side_okt	2	text	227.76	17.88			A16 Zeile 16 von 40
+k4_d3_side_okt	2	text	232.68	269.88			B13 Zeile 13 von 30
+k4_d3_side_okt	2	text	239.16	17.88			A17 Zeile 17 von 40
+k4_d3_side_okt	2	text	246.84	269.88			B14 Zeile 14 von 30
+k4_d3_side_okt	2	text	250.56	17.88			A18 Zeile 18 von 40
+k4_d3_side_okt	2	text	261.0	269.88			B15 Zeile 15 von 30
+k4_d3_side_okt	2	text	261.96	17.88			A19 Zeile 19 von 40
+k4_d3_side_okt	2	text	273.36	17.88			A20 Zeile 20 von 40
+k4_d3_side_okt	2	text	275.28	269.88			B16 Zeile 16 von 30
+k4_d3_side_okt	2	text	284.76	17.88			A21 Zeile 21 von 40
+k4_d3_side_okt	2	text	289.44	269.88			B17 Zeile 17 von 30
+k4_d3_side_okt	2	text	296.16	17.88			A22 Zeile 22 von 40
+k4_d3_side_okt	2	text	303.6	269.88			B18 Zeile 18 von 30
+k4_d3_side_okt	2	text	307.56	17.88			A23 Zeile 23 von 40
+k4_d3_side_okt	2	text	317.88	269.88			B19 Zeile 19 von 30
+k4_d3_side_okt	2	text	318.96	17.88			A24 Zeile 24 von 40
+k4_d3_side_okt	2	text	330.36	17.88			A25 Zeile 25 von 40
+k4_d3_side_okt	2	text	332.04	269.88			B20 Zeile 20 von 30
+k4_d3_side_okt	2	text	341.76	17.88			A26 Zeile 26 von 40
+k4_d3_side_okt	2	text	346.2	269.88			B21 Zeile 21 von 30
+k4_d3_side_okt	2	text	353.16	17.88			A27 Zeile 27 von 40
+k4_d3_side_okt	2	text	360.48	269.88			B22 Zeile 22 von 30
+k4_d3_side_okt	2	text	364.56	17.88			A28 Zeile 28 von 40
+k4_d3_side_okt	2	text	374.64	269.88			B23 Zeile 23 von 30
+k4_d3_side_okt	2	text	375.96	17.88			A29 Zeile 29 von 40
+k4_d3_side_okt	2	text	387.36	17.88			A30 Zeile 30 von 40
+k4_d3_side_okt	2	text	388.8	269.88			B24 Zeile 24 von 30
+k4_d3_side_okt	2	text	398.76	17.88			A31 Zeile 31 von 40
+k4_d3_side_okt	2	text	403.08	269.88			B25 Zeile 25 von 30
+k4_d3_side_okt	2	text	410.16	17.88			A32 Zeile 32 von 40
+k4_d3_side_okt	2	text	417.24	269.88			B26 Zeile 26 von 30
+k4_d3_side_okt	2	text	421.56	17.88			A33 Zeile 33 von 40
+k4_d3_side_okt	2	text	431.4	269.88			B27 Zeile 27 von 30
+k4_d3_side_okt	2	text	432.96	17.88			A34 Zeile 34 von 40
+k4_d3_side_okt	2	text	444.36	17.88			A35 Zeile 35 von 40
+k4_d3_side_okt	2	text	445.68	269.88			B28 Zeile 28 von 30
+k4_d3_side_okt	2	text	455.76	17.88			A36 Zeile 36 von 40
+k4_d3_side_okt	2	text	459.84	269.88			B29 Zeile 29 von 30
+k4_d3_side_okt	2	text	467.16	17.88			A37 Zeile 37 von 40
+k4_d3_side_okt	2	text	474.0	269.88			B30 Zeile 30 von 30
+k4_d3_side_okt	2	text	478.56	17.88			A38 Zeile 38 von 40
+k4_d3_side_okt	2	text	489.96	17.88			A39 Zeile 39 von 40
+k4_d3_side_okt	2	text	501.36	17.88			A40 Zeile 40 von 40
+k4_d3_side_okt	2	text	751.08	17.88			PAGEFOOTER
+k4_d4_side_kt	1	text	54.36	17.88			PAGEHEADER
+k4_d4_side_kt	1	text	84.36	17.88			SPACER
+k4_d4_side_kt	1	text	536.04	17.88			A01 Zeile 1 von 40
+k4_d4_side_kt	1	text	541.56	269.88			B01 Zeile 1 von 30
+k4_d4_side_kt	1	text	547.44	17.88			A02 Zeile 2 von 40
+k4_d4_side_kt	1	text	555.72	269.88			B02 Zeile 2 von 30
+k4_d4_side_kt	1	text	558.84	17.88			A03 Zeile 3 von 40
+k4_d4_side_kt	1	text	569.88	269.88			B03 Zeile 3 von 30
+k4_d4_side_kt	1	text	570.24	17.88			A04 Zeile 4 von 40
+k4_d4_side_kt	1	text	581.64	17.88			A05 Zeile 5 von 40
+k4_d4_side_kt	1	text	584.16	269.88			B04 Zeile 4 von 30
+k4_d4_side_kt	1	text	593.04	17.88			A06 Zeile 6 von 40
+k4_d4_side_kt	1	text	598.32	269.88			B05 Zeile 5 von 30
+k4_d4_side_kt	1	text	604.44	17.88			A07 Zeile 7 von 40
+k4_d4_side_kt	1	text	612.48	269.88			B06 Zeile 6 von 30
+k4_d4_side_kt	1	text	615.84	17.88			A08 Zeile 8 von 40
+k4_d4_side_kt	1	text	626.76	269.88			B07 Zeile 7 von 30
+k4_d4_side_kt	1	text	627.24	17.88			A09 Zeile 9 von 40
+k4_d4_side_kt	1	text	638.64	17.88			A10 Zeile 10 von 40
+k4_d4_side_kt	1	text	640.92	269.88			B08 Zeile 8 von 30
+k4_d4_side_kt	1	text	650.04	17.88			A11 Zeile 11 von 40
+k4_d4_side_kt	1	text	655.08	269.88			B09 Zeile 9 von 30
+k4_d4_side_kt	1	text	661.44	17.88			A12 Zeile 12 von 40
+k4_d4_side_kt	1	text	669.36	269.88			B10 Zeile 10 von 30
+k4_d4_side_kt	1	text	672.84	17.88			A13 Zeile 13 von 40
+k4_d4_side_kt	1	text	683.52	269.88			B11 Zeile 11 von 30
+k4_d4_side_kt	1	text	684.24	17.88			A14 Zeile 14 von 40
+k4_d4_side_kt	1	text	695.64	17.88			A15 Zeile 15 von 40
+k4_d4_side_kt	1	text	697.68	269.88			B12 Zeile 12 von 30
+k4_d4_side_kt	1	text	707.04	17.88			A16 Zeile 16 von 40
+k4_d4_side_kt	1	text	711.96	269.88			B13 Zeile 13 von 30
+k4_d4_side_kt	1	text	718.44	17.88			A17 Zeile 17 von 40
+k4_d4_side_kt	1	text	726.12	269.88			B14 Zeile 14 von 30
+k4_d4_side_kt	1	text	729.84	17.88			A18 Zeile 18 von 40
+k4_d4_side_kt	1	text	740.28	269.88			B15 Zeile 15 von 30
+k4_d4_side_kt	1	text	741.24	17.88			A19 Zeile 19 von 40
+k4_d4_side_kt	1	text	751.08	17.88			PAGEFOOTER
+k4_d4_side_kt	2	text	25.08	17.88			PAGEHEADER
+k4_d4_side_kt	2	text	56.76	17.88			A20 Zeile 20 von 40
+k4_d4_side_kt	2	text	58.68	269.88			B16 Zeile 16 von 30
+k4_d4_side_kt	2	text	68.16	17.88			A21 Zeile 21 von 40
+k4_d4_side_kt	2	text	72.96	269.88			B17 Zeile 17 von 30
+k4_d4_side_kt	2	text	79.56	17.88			A22 Zeile 22 von 40
+k4_d4_side_kt	2	text	87.12	269.88			B18 Zeile 18 von 30
+k4_d4_side_kt	2	text	90.96	17.88			A23 Zeile 23 von 40
+k4_d4_side_kt	2	text	101.28	269.88			B19 Zeile 19 von 30
+k4_d4_side_kt	2	text	102.36	17.88			A24 Zeile 24 von 40
+k4_d4_side_kt	2	text	113.76	17.88			A25 Zeile 25 von 40
+k4_d4_side_kt	2	text	115.56	269.88			B20 Zeile 20 von 30
+k4_d4_side_kt	2	text	125.16	17.88			A26 Zeile 26 von 40
+k4_d4_side_kt	2	text	129.72	269.88			B21 Zeile 21 von 30
+k4_d4_side_kt	2	text	136.56	17.88			A27 Zeile 27 von 40
+k4_d4_side_kt	2	text	143.88	269.88			B22 Zeile 22 von 30
+k4_d4_side_kt	2	text	147.96	17.88			A28 Zeile 28 von 40
+k4_d4_side_kt	2	text	158.16	269.88			B23 Zeile 23 von 30
+k4_d4_side_kt	2	text	159.36	17.88			A29 Zeile 29 von 40
+k4_d4_side_kt	2	text	170.76	17.88			A30 Zeile 30 von 40
+k4_d4_side_kt	2	text	172.32	269.88			B24 Zeile 24 von 30
+k4_d4_side_kt	2	text	182.16	17.88			A31 Zeile 31 von 40
+k4_d4_side_kt	2	text	186.48	269.88			B25 Zeile 25 von 30
+k4_d4_side_kt	2	text	193.56	17.88			A32 Zeile 32 von 40
+k4_d4_side_kt	2	text	200.76	269.88			B26 Zeile 26 von 30
+k4_d4_side_kt	2	text	204.96	17.88			A33 Zeile 33 von 40
+k4_d4_side_kt	2	text	214.92	269.88			B27 Zeile 27 von 30
+k4_d4_side_kt	2	text	216.36	17.88			A34 Zeile 34 von 40
+k4_d4_side_kt	2	text	227.76	17.88			A35 Zeile 35 von 40
+k4_d4_side_kt	2	text	229.08	269.88			B28 Zeile 28 von 30
+k4_d4_side_kt	2	text	239.16	17.88			A36 Zeile 36 von 40
+k4_d4_side_kt	2	text	243.36	269.88			B29 Zeile 29 von 30
+k4_d4_side_kt	2	text	250.56	17.88			A37 Zeile 37 von 40
+k4_d4_side_kt	2	text	257.52	269.88			B30 Zeile 30 von 30
+k4_d4_side_kt	2	text	261.96	17.88			A38 Zeile 38 von 40
+k4_d4_side_kt	2	text	273.36	17.88			A39 Zeile 39 von 40
+k4_d4_side_kt	2	text	284.76	17.88			A40 Zeile 40 von 40
+k4_d4_side_kt	2	text	751.08	17.88			PAGEFOOTER
+k4_d5_sub	1	text	54.36	17.88			PAGEHEADER
+k4_d5_sub	1	text	84.36	17.88			SPACER
+k4_d5_sub	1	text	751.08	17.88			PAGEFOOTER
+k4_d5_sub	2	text	25.08	17.88			PAGEHEADER
+k4_d5_sub	2	rect	48.0	267.96	269.04	663.0	f
+k4_d5_sub	2	rect	48.0	267.96	488.04	48.96	f
+k4_d5_sub	2	rect	48.0	486.96	488.04	663.0	f
+k4_d5_sub	2	text	57.96	269.88			S01 Zeile 1 von 50
+k4_d5_sub	2	text	58.8	17.88			A01 Zeile 1 von 40
+k4_d5_sub	2	text	68.16	269.88			S02 Zeile 2 von 50
+k4_d5_sub	2	text	70.2	17.88			A02 Zeile 2 von 40
+k4_d5_sub	2	text	78.36	269.88			S03 Zeile 3 von 50
+k4_d5_sub	2	text	81.6	17.88			A03 Zeile 3 von 40
+k4_d5_sub	2	text	88.56	269.88			S04 Zeile 4 von 50
+k4_d5_sub	2	text	93.0	17.88			A04 Zeile 4 von 40
+k4_d5_sub	2	text	98.76	269.88			S05 Zeile 5 von 50
+k4_d5_sub	2	text	104.4	17.88			A05 Zeile 5 von 40
+k4_d5_sub	2	text	108.96	269.88			S06 Zeile 6 von 50
+k4_d5_sub	2	text	115.8	17.88			A06 Zeile 6 von 40
+k4_d5_sub	2	text	119.16	269.88			S07 Zeile 7 von 50
+k4_d5_sub	2	text	127.2	17.88			A07 Zeile 7 von 40
+k4_d5_sub	2	text	129.36	269.88			S08 Zeile 8 von 50
+k4_d5_sub	2	text	138.6	17.88			A08 Zeile 8 von 40
+k4_d5_sub	2	text	139.56	269.88			S09 Zeile 9 von 50
+k4_d5_sub	2	text	149.76	269.88			S10 Zeile 10 von 50
+k4_d5_sub	2	text	150.0	17.88			A09 Zeile 9 von 40
+k4_d5_sub	2	text	159.96	269.88			S11 Zeile 11 von 50
+k4_d5_sub	2	text	161.4	17.88			A10 Zeile 10 von 40
+k4_d5_sub	2	text	170.16	269.88			S12 Zeile 12 von 50
+k4_d5_sub	2	text	172.8	17.88			A11 Zeile 11 von 40
+k4_d5_sub	2	text	180.36	269.88			S13 Zeile 13 von 50
+k4_d5_sub	2	text	184.2	17.88			A12 Zeile 12 von 40
+k4_d5_sub	2	text	190.56	269.88			S14 Zeile 14 von 50
+k4_d5_sub	2	text	195.6	17.88			A13 Zeile 13 von 40
+k4_d5_sub	2	text	200.76	269.88			S15 Zeile 15 von 50
+k4_d5_sub	2	text	207.0	17.88			A14 Zeile 14 von 40
+k4_d5_sub	2	text	210.96	269.88			S16 Zeile 16 von 50
+k4_d5_sub	2	text	218.4	17.88			A15 Zeile 15 von 40
+k4_d5_sub	2	text	221.16	269.88			S17 Zeile 17 von 50
+k4_d5_sub	2	text	229.8	17.88			A16 Zeile 16 von 40
+k4_d5_sub	2	text	231.36	269.88			S18 Zeile 18 von 50
+k4_d5_sub	2	text	241.2	17.88			A17 Zeile 17 von 40
+k4_d5_sub	2	text	241.56	269.88			S19 Zeile 19 von 50
+k4_d5_sub	2	text	251.76	269.88			S20 Zeile 20 von 50
+k4_d5_sub	2	text	252.6	17.88			A18 Zeile 18 von 40
+k4_d5_sub	2	text	261.96	269.88			S21 Zeile 21 von 50
+k4_d5_sub	2	text	264.0	17.88			A19 Zeile 19 von 40
+k4_d5_sub	2	text	272.16	269.88			S22 Zeile 22 von 50
+k4_d5_sub	2	text	275.4	17.88			A20 Zeile 20 von 40
+k4_d5_sub	2	text	282.36	269.88			S23 Zeile 23 von 50
+k4_d5_sub	2	text	286.8	17.88			A21 Zeile 21 von 40
+k4_d5_sub	2	text	292.56	269.88			S24 Zeile 24 von 50
+k4_d5_sub	2	text	298.2	17.88			A22 Zeile 22 von 40
+k4_d5_sub	2	text	302.76	269.88			S25 Zeile 25 von 50
+k4_d5_sub	2	text	309.6	17.88			A23 Zeile 23 von 40
+k4_d5_sub	2	text	312.96	269.88			S26 Zeile 26 von 50
+k4_d5_sub	2	text	321.0	17.88			A24 Zeile 24 von 40
+k4_d5_sub	2	text	323.16	269.88			S27 Zeile 27 von 50
+k4_d5_sub	2	text	332.4	17.88			A25 Zeile 25 von 40
+k4_d5_sub	2	text	333.36	269.88			S28 Zeile 28 von 50
+k4_d5_sub	2	text	343.56	269.88			S29 Zeile 29 von 50
+k4_d5_sub	2	text	343.8	17.88			A26 Zeile 26 von 40
+k4_d5_sub	2	text	353.76	269.88			S30 Zeile 30 von 50
+k4_d5_sub	2	text	355.2	17.88			A27 Zeile 27 von 40
+k4_d5_sub	2	text	363.96	269.88			S31 Zeile 31 von 50
+k4_d5_sub	2	text	366.6	17.88			A28 Zeile 28 von 40
+k4_d5_sub	2	text	374.16	269.88			S32 Zeile 32 von 50
+k4_d5_sub	2	text	378.0	17.88			A29 Zeile 29 von 40
+k4_d5_sub	2	text	384.36	269.88			S33 Zeile 33 von 50
+k4_d5_sub	2	text	389.4	17.88			A30 Zeile 30 von 40
+k4_d5_sub	2	text	394.56	269.88			S34 Zeile 34 von 50
+k4_d5_sub	2	text	400.8	17.88			A31 Zeile 31 von 40
+k4_d5_sub	2	text	404.76	269.88			S35 Zeile 35 von 50
+k4_d5_sub	2	text	412.2	17.88			A32 Zeile 32 von 40
+k4_d5_sub	2	text	414.96	269.88			S36 Zeile 36 von 50
+k4_d5_sub	2	text	423.6	17.88			A33 Zeile 33 von 40
+k4_d5_sub	2	text	425.16	269.88			S37 Zeile 37 von 50
+k4_d5_sub	2	text	435.0	17.88			A34 Zeile 34 von 40
+k4_d5_sub	2	text	435.36	269.88			S38 Zeile 38 von 50
+k4_d5_sub	2	text	445.56	269.88			S39 Zeile 39 von 50
+k4_d5_sub	2	text	446.4	17.88			A35 Zeile 35 von 40
+k4_d5_sub	2	text	455.76	269.88			S40 Zeile 40 von 50
+k4_d5_sub	2	text	457.8	17.88			A36 Zeile 36 von 40
+k4_d5_sub	2	text	465.96	269.88			S41 Zeile 41 von 50
+k4_d5_sub	2	text	469.2	17.88			A37 Zeile 37 von 40
+k4_d5_sub	2	text	476.16	269.88			S42 Zeile 42 von 50
+k4_d5_sub	2	text	480.6	17.88			A38 Zeile 38 von 40
+k4_d5_sub	2	text	486.36	269.88			S43 Zeile 43 von 50
+k4_d5_sub	2	text	492.0	17.88			A39 Zeile 39 von 40
+k4_d5_sub	2	text	496.56	269.88			S44 Zeile 44 von 50
+k4_d5_sub	2	text	503.4	17.88			A40 Zeile 40 von 40
+k4_d5_sub	2	text	506.76	269.88			S45 Zeile 45 von 50
+k4_d5_sub	2	text	516.96	269.88			S46 Zeile 46 von 50
+k4_d5_sub	2	text	527.16	269.88			S47 Zeile 47 von 50
+k4_d5_sub	2	text	537.36	269.88			S48 Zeile 48 von 50
+k4_d5_sub	2	text	547.56	269.88			S49 Zeile 49 von 50
+k4_d5_sub	2	text	557.76	269.88			S50 Zeile 50 von 50
+k4_d5_sub	2	text	567.12	269.88			PAGEHEADER
+k4_d5_sub	2	text	638.16	269.88			PAGEFOOTER
+k4_d5_sub	2	rect	662.04	267.96	488.04	663.0	f
+k4_d5_sub	2	text	751.08	17.88			PAGEFOOTER
+k4_d6_tall	1	text	54.36	17.88			PAGEHEADER
+k4_d6_tall	1	text	84.36	17.88			SPACER
+k4_d6_tall	1	text	186.12	17.88			M00 fixed at 0 tw
+k4_d6_tall	1	text	236.16	17.88			M01 fixed at 1000 tw
+k4_d6_tall	1	text	286.2	17.88			M02 fixed at 2000 tw
+k4_d6_tall	1	text	336.12	17.88			M03 fixed at 3000 tw
+k4_d6_tall	1	text	386.16	17.88			M04 fixed at 4000 tw
+k4_d6_tall	1	text	436.2	17.88			M05 fixed at 5000 tw
+k4_d6_tall	1	text	486.12	17.88			M06 fixed at 6000 tw
+k4_d6_tall	1	text	536.16	17.88			M07 fixed at 7000 tw
+k4_d6_tall	1	text	586.2	17.88			M08 fixed at 8000 tw
+k4_d6_tall	1	text	636.12	17.88			M09 fixed at 9000 tw
+k4_d6_tall	1	text	686.16	17.88			M10 fixed at 10000 tw
+k4_d6_tall	1	text	736.2	17.88			M11 fixed at 11000 tw
+k4_d6_tall	1	text	751.08	17.88			PAGEFOOTER
+k4_d6_tall	2	text	25.08	17.88			PAGEHEADER
+k4_d6_tall	2	text	90.0	17.88			M12 fixed at 12000 tw
+k4_d6_tall	2	text	140.04	17.88			M13 fixed at 13000 tw
+k4_d6_tall	2	text	190.08	17.88			M14 fixed at 14000 tw
+k4_d6_tall	2	text	240.0	17.88			M15 fixed at 15000 tw
+k4_d6_tall	2	text	290.04	17.88			M16 fixed at 16000 tw
+k4_d6_tall	2	text	340.08	17.88			M17 fixed at 17000 tw
+k4_d6_tall	2	text	390.0	17.88			M18 fixed at 18000 tw
+k4_d6_tall	2	text	440.04	17.88			M19 fixed at 19000 tw
+k4_d6_tall	2	text	751.08	17.88			PAGEFOOTER
+k4_d7_tall_kt	1	text	54.36	17.88			PAGEHEADER
+k4_d7_tall_kt	1	text	84.36	17.88			SPACER
+k4_d7_tall_kt	1	text	751.08	17.88			PAGEFOOTER
+k4_d7_tall_kt	2	text	25.08	17.88			PAGEHEADER
+k4_d7_tall_kt	2	text	56.76	17.88			M00 fixed at 0 tw
+k4_d7_tall_kt	2	text	106.8	17.88			M01 fixed at 1000 tw
+k4_d7_tall_kt	2	text	156.84	17.88			M02 fixed at 2000 tw
+k4_d7_tall_kt	2	text	206.76	17.88			M03 fixed at 3000 tw
+k4_d7_tall_kt	2	text	256.8	17.88			M04 fixed at 4000 tw
+k4_d7_tall_kt	2	text	306.84	17.88			M05 fixed at 5000 tw
+k4_d7_tall_kt	2	text	356.76	17.88			M06 fixed at 6000 tw
+k4_d7_tall_kt	2	text	406.8	17.88			M07 fixed at 7000 tw
+k4_d7_tall_kt	2	text	456.84	17.88			M08 fixed at 8000 tw
+k4_d7_tall_kt	2	text	506.76	17.88			M09 fixed at 9000 tw
+k4_d7_tall_kt	2	text	556.8	17.88			M10 fixed at 10000 tw
+k4_d7_tall_kt	2	text	606.84	17.88			M11 fixed at 11000 tw
+k4_d7_tall_kt	2	text	656.76	17.88			M12 fixed at 12000 tw
+k4_d7_tall_kt	2	text	706.8	17.88			M13 fixed at 13000 tw
+k4_d7_tall_kt	2	text	751.08	17.88			PAGEFOOTER
+k4_d7_tall_kt	3	text	25.08	17.88			PAGEHEADER
+k4_d7_tall_kt	3	text	60.84	17.88			M14 fixed at 14000 tw
+k4_d7_tall_kt	3	text	110.76	17.88			M15 fixed at 15000 tw
+k4_d7_tall_kt	3	text	160.8	17.88			M16 fixed at 16000 tw
+k4_d7_tall_kt	3	text	210.84	17.88			M17 fixed at 17000 tw
+k4_d7_tall_kt	3	text	260.76	17.88			M18 fixed at 18000 tw
+k4_d7_tall_kt	3	text	310.8	17.88			M19 fixed at 19000 tw
+k4_d7_tall_kt	3	text	751.08	17.88			PAGEFOOTER
+k4_d8_keep_fits	1	text	54.36	17.88			PAGEHEADER
+k4_d8_keep_fits	1	text	84.36	17.88			SPACER
+k4_d8_keep_fits	1	text	536.04	17.88			A01 Zeile 1 von 25
+k4_d8_keep_fits	1	text	547.44	17.88			A02 Zeile 2 von 25
+k4_d8_keep_fits	1	text	558.84	17.88			A03 Zeile 3 von 25
+k4_d8_keep_fits	1	text	570.24	17.88			A04 Zeile 4 von 25
+k4_d8_keep_fits	1	text	581.64	17.88			A05 Zeile 5 von 25
+k4_d8_keep_fits	1	text	593.04	17.88			A06 Zeile 6 von 25
+k4_d8_keep_fits	1	text	604.44	17.88			A07 Zeile 7 von 25
+k4_d8_keep_fits	1	text	615.84	17.88			A08 Zeile 8 von 25
+k4_d8_keep_fits	1	text	627.24	17.88			A09 Zeile 9 von 25
+k4_d8_keep_fits	1	text	638.64	17.88			A10 Zeile 10 von 25
+k4_d8_keep_fits	1	text	650.04	17.88			A11 Zeile 11 von 25
+k4_d8_keep_fits	1	text	661.44	17.88			A12 Zeile 12 von 25
+k4_d8_keep_fits	1	text	672.84	17.88			A13 Zeile 13 von 25
+k4_d8_keep_fits	1	text	684.24	17.88			A14 Zeile 14 von 25
+k4_d8_keep_fits	1	text	695.64	17.88			A15 Zeile 15 von 25
+k4_d8_keep_fits	1	text	707.04	17.88			A16 Zeile 16 von 25
+k4_d8_keep_fits	1	text	718.44	17.88			A17 Zeile 17 von 25
+k4_d8_keep_fits	1	text	729.84	17.88			A18 Zeile 18 von 25
+k4_d8_keep_fits	1	text	741.24	17.88			A19 Zeile 19 von 25
+k4_d8_keep_fits	1	text	751.08	17.88			PAGEFOOTER
+k4_d8_keep_fits	2	text	25.08	17.88			PAGEHEADER
+k4_d8_keep_fits	2	text	56.76	17.88			A20 Zeile 20 von 25
+k4_d8_keep_fits	2	text	68.16	17.88			A21 Zeile 21 von 25
+k4_d8_keep_fits	2	text	79.56	17.88			A22 Zeile 22 von 25
+k4_d8_keep_fits	2	text	90.96	17.88			A23 Zeile 23 von 25
+k4_d8_keep_fits	2	text	102.36	17.88			A24 Zeile 24 von 25
+k4_d8_keep_fits	2	text	113.76	17.88			A25 Zeile 25 von 25
+k4_d8_keep_fits	2	text	751.08	17.88			PAGEFOOTER
+k4_d9_below	1	text	54.36	17.88			PAGEHEADER
+k4_d9_below	1	text	84.36	17.88			SPACER
+k4_d9_below	1	text	536.04	17.88			A01 Zeile 1 von 40
+k4_d9_below	1	text	547.44	17.88			A02 Zeile 2 von 40
+k4_d9_below	1	text	558.84	17.88			A03 Zeile 3 von 40
+k4_d9_below	1	text	566.04	17.88			FIXED-BELOW
+k4_d9_below	1	text	566.04	269.91			FIXED-RIGHT
+k4_d9_below	1	text	570.24	17.88			A04 Zeile 4 von 40
+k4_d9_below	1	text	581.64	17.88			A05 Zeile 5 von 40
+k4_d9_below	1	text	593.04	17.88			A06 Zeile 6 von 40
+k4_d9_below	1	text	604.44	17.88			A07 Zeile 7 von 40
+k4_d9_below	1	text	615.84	17.88			A08 Zeile 8 von 40
+k4_d9_below	1	text	627.24	17.88			A09 Zeile 9 von 40
+k4_d9_below	1	text	638.64	17.88			A10 Zeile 10 von 40
+k4_d9_below	1	text	650.04	17.88			A11 Zeile 11 von 40
+k4_d9_below	1	text	661.44	17.88			A12 Zeile 12 von 40
+k4_d9_below	1	text	672.84	17.88			A13 Zeile 13 von 40
+k4_d9_below	1	text	684.24	17.88			A14 Zeile 14 von 40
+k4_d9_below	1	text	695.64	17.88			A15 Zeile 15 von 40
+k4_d9_below	1	text	707.04	17.88			A16 Zeile 16 von 40
+k4_d9_below	1	text	718.44	17.88			A17 Zeile 17 von 40
+k4_d9_below	1	text	729.84	17.88			A18 Zeile 18 von 40
+k4_d9_below	1	text	741.24	17.88			A19 Zeile 19 von 40
+k4_d9_below	1	text	751.08	17.88			PAGEFOOTER
+k4_d9_below	2	text	25.08	17.88			PAGEHEADER
+k4_d9_below	2	text	56.76	17.88			A20 Zeile 20 von 40
+k4_d9_below	2	text	68.16	17.88			A21 Zeile 21 von 40
+k4_d9_below	2	text	79.56	17.88			A22 Zeile 22 von 40
+k4_d9_below	2	text	90.96	17.88			A23 Zeile 23 von 40
+k4_d9_below	2	text	102.36	17.88			A24 Zeile 24 von 40
+k4_d9_below	2	text	113.76	17.88			A25 Zeile 25 von 40
+k4_d9_below	2	text	125.16	17.88			A26 Zeile 26 von 40
+k4_d9_below	2	text	136.56	17.88			A27 Zeile 27 von 40
+k4_d9_below	2	text	147.96	17.88			A28 Zeile 28 von 40
+k4_d9_below	2	text	159.36	17.88			A29 Zeile 29 von 40
+k4_d9_below	2	text	170.76	17.88			A30 Zeile 30 von 40
+k4_d9_below	2	text	182.16	17.88			A31 Zeile 31 von 40
+k4_d9_below	2	text	193.56	17.88			A32 Zeile 32 von 40
+k4_d9_below	2	text	204.96	17.88			A33 Zeile 33 von 40
+k4_d9_below	2	text	216.36	17.88			A34 Zeile 34 von 40
+k4_d9_below	2	text	227.76	17.88			A35 Zeile 35 von 40
+k4_d9_below	2	text	239.16	17.88			A36 Zeile 36 von 40
+k4_d9_below	2	text	250.56	17.88			A37 Zeile 37 von 40
+k4_d9_below	2	text	261.96	17.88			A38 Zeile 38 von 40
+k4_d9_below	2	text	273.36	17.88			A39 Zeile 39 von 40
+k4_d9_below	2	text	284.76	17.88			A40 Zeile 40 von 40
+k4_d9_below	2	text	751.08	17.88			PAGEFOOTER

@@ -30,6 +30,21 @@ namespace SimpleReports.PageModel
                     .Append(", \"hash\": ").Append(Str(f.Hash)).Append(" }");
             }
             w.Append(document.Fonts.Count == 0 ? "],\n" : "\n  ],\n");
+            if (document.Images.Count > 0)
+            {
+                w.Append("  \"images\": [");
+                for (int i = 0; i < document.Images.Count; i++)
+                {
+                    ImageEntry m = document.Images[i];
+                    w.Append(i == 0 ? "\n" : ",\n");
+                    w.Append("    { \"id\": ").Append(Str(m.Id))
+                        .Append(", \"source\": ").Append(Str(Path.GetFileName(m.Path)))
+                        .Append(", \"hash\": ").Append(Str(m.Hash))
+                        .Append(", \"pixelWidth\": ").Append(m.PixelWidth.ToString(CultureInfo.InvariantCulture))
+                        .Append(", \"pixelHeight\": ").Append(m.PixelHeight.ToString(CultureInfo.InvariantCulture)).Append(" }");
+                }
+                w.Append("\n  ],\n");
+            }
             w.Append("  \"pages\": [");
             for (int p = 0; p < document.Pages.Count; p++)
             {
@@ -68,9 +83,30 @@ namespace SimpleReports.PageModel
                         .Append(", \"text\": ").Append(Str(t.Text))
                         .Append(", \"width\": ").Append(Num(t.Width));
                     if (t.Underline) w.Append(", \"underline\": true");
-                    if (t.Clip != null)
-                        w.Append(", \"clip\": [").Append(Num(t.Clip.X)).Append(", ").Append(Num(t.Clip.Y)).Append(", ")
-                            .Append(Num(t.Clip.W)).Append(", ").Append(Num(t.Clip.H)).Append(']');
+                    if (t.Strike) w.Append(", \"strike\": true");
+                    if (t.Clip != null) Clip(w, t.Clip);
+                    break;
+                case RectItem r:
+                    w.Append("{ \"kind\": \"rect\", \"x\": ").Append(Num(r.X))
+                        .Append(", \"y\": ").Append(Num(r.Y))
+                        .Append(", \"w\": ").Append(Num(r.W))
+                        .Append(", \"h\": ").Append(Num(r.H));
+                    if (r.Stroke != null)
+                    {
+                        w.Append(", \"stroke\": ").Append(Str(r.Stroke)).Append(", \"strokeWidth\": ").Append(Num(r.StrokeWidth));
+                        if (r.StrokeStyle != "solid") w.Append(", \"strokeStyle\": ").Append(Str(r.StrokeStyle));
+                    }
+                    if (r.Fill != null) w.Append(", \"fill\": ").Append(Str(r.Fill));
+                    if (r.Radius > 0) w.Append(", \"radius\": ").Append(Num(r.Radius));
+                    break;
+                case ImageItem m:
+                    w.Append("{ \"kind\": \"image\", \"x\": ").Append(Num(m.X))
+                        .Append(", \"y\": ").Append(Num(m.Y))
+                        .Append(", \"w\": ").Append(Num(m.W))
+                        .Append(", \"h\": ").Append(Num(m.H))
+                        .Append(", \"image\": ").Append(Str(m.Image))
+                        .Append(", \"fit\": ").Append(Str(m.Fit));
+                    if (m.Clip != null) Clip(w, m.Clip);
                     break;
                 case LineItem l:
                     w.Append("{ \"kind\": \"line\", \"x1\": ").Append(Num(l.X1))
@@ -87,6 +123,10 @@ namespace SimpleReports.PageModel
             if (item.Source != null) w.Append(", \"src\": ").Append(Str(item.Source));
             w.Append(" }");
         }
+
+        private static void Clip(StringBuilder w, Rect clip) =>
+            w.Append(", \"clip\": [").Append(Num(clip.X)).Append(", ").Append(Num(clip.Y)).Append(", ")
+                .Append(Num(clip.W)).Append(", ").Append(Num(clip.H)).Append(']');
 
         private static string Num(double value) =>
             Math.Round((decimal)value, 2, MidpointRounding.AwayFromZero).ToString("0.##", CultureInfo.InvariantCulture);

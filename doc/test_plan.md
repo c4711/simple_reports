@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.15** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.10 (the "spec") and [architecture.md](architecture.md) v1.11
+Status: **Draft v0.16** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.11 (the "spec") and [architecture.md](architecture.md) v1.12
+
+Changes from v0.15: WP8 built: T-LAY-03…13, -15 and -16 run in `build.ps1` (`SimpleReports.Core.Tests/Layout`): the Crystal cases of WP8 and K4 line by line against Crystal's printout, golden Page Models in `tests/layout/golden/`, and the layout rules with the Liberation fonts; RK20/RK22 measured (§4.4 as built). T-LAY-14 dropped with `justify` (spec Q33). T-PDF-03 in part: rectangles, images and text decorations reach the PDF.
 
 Changes from v0.14: WP7 built: T-FX-PN, T-DATA-05 and T-LAY-01/02 (Page Model level) run in `build.ps1` (`SimpleReports.Core.Tests/Engine`), with the subreport instance tests; T-SQL-06 gains the band processor's shared fetch against SQL Server.
 
@@ -122,7 +124,14 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 | T-LAY-13 | Per-element fragmentation (AD19, K4 cases d1, d2, d5, d10): each growing element keeps as many whole lines as fit and continues at the top of the next page; growing fields side by side split independently; a subreport splits like a growing field; the line counts on page 1 and the first baselines on page 2 equal the K4 Crystal values. |
 | T-LAY-15 | Fixed content and no pushing (AD19 rules 3 and 5, K4 cases d6, d7, d9): a section taller than a page is cut at the body bottom and continues with its offset from the cut; with `keepTogether` it starts on a new page first; fixed elements below a growing element keep their design position. |
 | T-LAY-16 | Open details of AD19, each with a Crystal-generated reference case (K4 P5): fixed element straddling the cut, next section after a split section, `keepTogether` element taller than a page (SR4030), report-header pages without page header/footer, subreport continuation offset, subreport page header/footer printed once. |
-| T-LAY-14 | Justified text is emitted as one item per word; the last line of a paragraph is not justified (AD17). |
+| ~~T-LAY-14~~ | Dropped: `justify` is not supported (spec Q33, one corpus report). |
+
+**As built (WP8)** in `SimpleReports.Core.Tests/Layout`:
+- **Against Crystal** (`CrystalCaseTests`, T-LAY-04…09, -13, -15, -16): the 18 WP8 cases and K4's d1–d4 and d6–d10 are rebuilt as SimpleReports reports; every text line of Crystal's printout (`tests/layout/crystal/wp8_crystal.tsv`, extracted from "Microsoft Print to PDF") must be on the same page within 0.5 pt (K4 d3: 1.1 pt, RK22), no extra text, the same page count; the spanning line and box of w11 match Crystal's drawings within 0.5 pt (1 pt for the box edges). These tests need Arial and Times New Roman and are skipped where the Windows fonts folder lacks them ([checks/WP8_layout.md](checks/WP8_layout.md)).
+- **Golden Page Models** (`GoldenTests`, T-LAY-03, -08, -09, -10, -11, -12): `tests/layout/golden/*.report.xml` with their data render to `*.pagemodel.json`, with the Liberation fonts, without warnings, identical on net48 and net10.0. Reviewed by Claude from PNG renderings at approval (2026-11-24); `SR_UPDATE_GOLDEN=1` rewrites them.
+- **Rules with the Liberation fonts** (`LayoutRuleTests`), so they also run without the Windows fonts: formula over design value, report-header pages, keep group together, area keepTogether, underlay, line-by-line split versus keepTogether, duplicates restarting on a continuation page, SR1901 for rotated text, SR4011 for a missing image, and T-LAY-09's 500 subreport instances (under 10 s).
+- **RK20/RK22** (`ParagraphMeasurementTests`, w12): 120 growing paragraphs: identical breaks 75 % (Arial 10) and 84 % (Times 12), another line count in 5.8 % and 5 %, 19 pages against Crystal's 18.
+- Not covered: rotated text (SR1901, not in the corpus), T-LAY-07's placeholder re-breaking (fields with `TotalPageCount` print one line, as before).
 
 Text measurement (T-FONT):
 
@@ -171,7 +180,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 |---|---|
 | T-PDF-01 | Every golden Page Model renders to PDF; PdfPig extracts every text line with position within 0.1 pt of the Page Model. |
 | T-PDF-02 | Fonts are embedded and subset; no Microsoft fonts in test output (tests use `/fonts` with Liberation only). |
-| T-PDF-03 | Lines, boxes (radius, fill), images, colors, rotation drawn as specified (PdfPig path/graphics checks plus PNG golden for a few pages). |
+| T-PDF-03 | **In part (WP8, `PrimitivePdfTests`):** rectangles with stroke, fill and radius, images (stretched and clipped), underline and strike-through reach the PDF, deterministically. Lines, boxes (radius, fill), images, colors, rotation drawn as specified (PdfPig path/graphics checks plus PNG golden for a few pages). |
 | T-PDF-05 | Post-save layer (AD23): subset tags, XMP UUIDs and trailer comment are replaced with deterministic values of the same length; the xref stays valid (PdfPig opens the file, offsets checked); the test fails if PDFsharp's output format changes. With own XMP: veraPDF PDF/A-3b passes (dev PC, when B1 is implemented). |
 | T-PDF-04 | Font resolver (AD15): two engines with different font folders render in parallel in one process with the correct fonts; a foreign PDFsharp resolver gives SR5020. |
 | T-GDI-01 | Printing through "Microsoft Print to PDF" (600 dpi GDI printer path): every glyph of every text line within 0.5 pt of the Page Model (K3 measured 0.17 pt), extracted with PdfPig; fonts from the Page Model's files (AD16, G2), also when they are not installed. |

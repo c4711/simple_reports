@@ -65,6 +65,7 @@ namespace SimpleReports.Diagnostics
         public const string FontFallback = "SR4001";
         public const string FontNotFound = "SR4002";
         public const string ImageOutsideBaseFolder = "SR4010";
+        public const string ImageNotReadable = "SR4011";
         public const string PageCountNotStable = "SR4020";
         public const string BlockCut = "SR4030";
 
@@ -128,8 +129,9 @@ namespace SimpleReports.Diagnostics
             [FontFallback] = "A font is not installed; a metric-compatible fallback is used.",
             [FontNotFound] = "A font is not found and there is no fallback.",
             [ImageOutsideBaseFolder] = "An image path is absolute, a UNC path, or leaves the report's folder.",
+            [ImageNotReadable] = "An image file is missing, cannot be read, or is not a BMP, JPEG or PNG file.",
             [PageCountNotStable] = "The page count did not converge after three layout passes.",
-            [BlockCut] = "A block had to be cut without a valid break position.",
+            [BlockCut] = "An element with keepTogether is taller than the page body and is split across pages.",
             [PrinterNotValid] = "The printer does not exist or is not valid.",
             [UnknownPageModelVersion] = "The Page Model has an unknown major version.",
             [ForeignFontResolver] = "Another component set PDFsharp's global font resolver.",

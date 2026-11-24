@@ -1,0 +1,19 @@
+{
+  "pageModelVersion": "1.1",
+  "report": "lay11_paper_landscape",
+  "fonts": [
+    { "id": "f1", "family": "Liberation Sans", "bold": true, "italic": false, "file": "LiberationSans-Bold.ttf", "hash": "sha256:788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173" },
+    { "id": "f2", "family": "Liberation Sans", "bold": false, "italic": false, "file": "LiberationSans-Regular.ttf", "hash": "sha256:76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8" }
+  ],
+  "pages": [
+    {
+      "number": 1, "logicalNumber": 1, "width": 841.89, "height": 595.28, "orientation": "landscape",
+      "items": [
+        { "kind": "text", "x": 28.35, "baseline": 41.07, "font": "f1", "size": 14, "color": "#000000", "text": "A4 landscape", "width": 90.26, "src": "section:RH/elem:Title" },
+        { "kind": "text", "x": 777.77, "baseline": 59.67, "font": "f2", "size": 8, "color": "#000000", "text": "right edge", "width": 35.58, "src": "section:RH/elem:Corner" },
+        { "kind": "line", "x1": 28.35, "y1": 48.35, "x2": 813.35, "y2": 48.35, "width": 0.5, "color": "#000000", "style": "solid", "src": "section:RH/elem:Rule" },
+        { "kind": "text", "x": 766.65, "baseline": 560.25, "font": "f2", "size": 8, "color": "#000000", "text": "Seite 1 von 1", "width": 46.7, "src": "section:PF/elem:Page" }
+      ]
+    }
+  ]
+}

@@ -143,7 +143,7 @@ namespace SimpleReports.Processing
                 rows = run.Rows.Count;
                 List<SectionInstance> bands = run.Bands();
                 if (diagnostics.HasErrors) return null;
-                model = new Paginator(definition, run, _fonts, diagnostics).Layout(bands);
+                model = LayoutPhase.Run(definition, run, _fonts, diagnostics, bands);
                 return null;
             });
             if (diagnostics.HasErrors) model = null;

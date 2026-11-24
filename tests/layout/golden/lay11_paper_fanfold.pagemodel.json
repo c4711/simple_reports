@@ -1,0 +1,39 @@
+{
+  "pageModelVersion": "1.1",
+  "report": "lay11_paper_fanfold",
+  "fonts": [
+    { "id": "f1", "family": "Liberation Sans", "bold": false, "italic": false, "file": "LiberationSans-Regular.ttf", "hash": "sha256:76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8" },
+    { "id": "f2", "family": "Liberation Sans", "bold": true, "italic": false, "file": "LiberationSans-Bold.ttf", "hash": "sha256:788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173" }
+  ],
+  "pages": [
+    {
+      "number": 1, "logicalNumber": 1, "width": 612, "height": 864, "orientation": "portrait",
+      "items": [
+        { "kind": "text", "x": 18, "baseline": 28.92, "font": "f2", "size": 12, "color": "#000000", "text": "German fanfold", "width": 88.68, "src": "section:PH/elem:Title" },
+        { "kind": "text", "x": 18, "baseline": 47.12, "font": "f1", "size": 10, "color": "#000000", "text": "Record 1", "width": 40.58, "src": "section:D/elem:No" },
+        { "kind": "line", "x1": 18, "y1": 436, "x2": 594, "y2": 436, "width": 0.25, "color": "#000000", "style": "dot", "src": "section:D/elem:Mark" },
+        { "kind": "text", "x": 18, "baseline": 447.12, "font": "f1", "size": 10, "color": "#000000", "text": "Record 2", "width": 40.58, "src": "section:D/elem:No" },
+        { "kind": "text", "x": 18, "baseline": 839.32, "font": "f1", "size": 8, "color": "#000000", "text": "Seite 1 von 3", "width": 46.7, "src": "section:PF/elem:Page" }
+      ]
+    },
+    {
+      "number": 2, "logicalNumber": 2, "width": 612, "height": 864, "orientation": "portrait",
+      "items": [
+        { "kind": "text", "x": 18, "baseline": 28.92, "font": "f2", "size": 12, "color": "#000000", "text": "German fanfold", "width": 88.68, "src": "section:PH/elem:Title" },
+        { "kind": "line", "x1": 18, "y1": 42, "x2": 594, "y2": 42, "width": 0.25, "color": "#000000", "style": "dot", "src": "section:D/elem:Mark" },
+        { "kind": "text", "x": 18, "baseline": 53.12, "font": "f1", "size": 10, "color": "#000000", "text": "Record 3", "width": 40.58, "src": "section:D/elem:No" },
+        { "kind": "line", "x1": 18, "y1": 442, "x2": 594, "y2": 442, "width": 0.25, "color": "#000000", "style": "dot", "src": "section:D/elem:Mark" },
+        { "kind": "text", "x": 18, "baseline": 453.12, "font": "f1", "size": 10, "color": "#000000", "text": "Record 4", "width": 40.58, "src": "section:D/elem:No" },
+        { "kind": "text", "x": 18, "baseline": 839.32, "font": "f1", "size": 8, "color": "#000000", "text": "Seite 2 von 3", "width": 46.7, "src": "section:PF/elem:Page" }
+      ]
+    },
+    {
+      "number": 3, "logicalNumber": 3, "width": 612, "height": 864, "orientation": "portrait",
+      "items": [
+        { "kind": "text", "x": 18, "baseline": 28.92, "font": "f2", "size": 12, "color": "#000000", "text": "German fanfold", "width": 88.68, "src": "section:PH/elem:Title" },
+        { "kind": "line", "x1": 18, "y1": 48, "x2": 594, "y2": 48, "width": 0.25, "color": "#000000", "style": "dot", "src": "section:D/elem:Mark" },
+        { "kind": "text", "x": 18, "baseline": 839.32, "font": "f1", "size": 8, "color": "#000000", "text": "Seite 3 von 3", "width": 46.7, "src": "section:PF/elem:Page" }
+      ]
+    }
+  ]
+}

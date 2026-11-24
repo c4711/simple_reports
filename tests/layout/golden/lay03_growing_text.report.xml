@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T-LAY-03: canGrow wrapping, maxLines, suppressBlank; T-LAY-13 on a page break: a growing field splits line by line. -->
+<Report xmlns="urn:simplereports:v1" name="lay03_growing_text">
+  <Page size="A5" margins="20 20 20 20"/>
+  <Data>
+    <Table name="T" alias="T">
+      <Field name="id" type="number"/>
+      <Field name="g" type="string"/>
+      <Field name="txt" type="string"/>
+      <Field name="n" type="string"/>
+    </Table>
+  </Data>
+  <Sections>
+    <PageHeader name="PH" height="20">
+      <Text name="Title" x="0" y="0" w="200" h="14" font="Liberation Sans" size="12" bold="true">Growing text</Text>
+    </PageHeader>
+    <Details name="Da" height="16">
+      <Field name="No" x="0" y="0" w="30" h="12" font="Liberation Sans" size="10" value="{T.n}"/>
+      <Field name="Grow" x="40" y="0" w="150" h="12" font="Liberation Sans" size="10" canGrow="true" keepTogether="false" value="{T.txt}"/>
+      <Field name="Two" x="200" y="0" w="150" h="12" font="Liberation Serif" size="10" canGrow="true" maxLines="2" value="{T.txt}"/>
+    </Details>
+    <Details name="Db" height="12" suppressBlank="true">
+      <Field name="OnlyLong" x="40" y="0" w="200" h="12" font="Liberation Sans" size="8" italic="true" value="if Length({T.txt}) &gt; 100 then 'long text' else ''"/>
+    </Details>
+    <PageFooter name="PF" height="14">
+      <Field name="Page" x="0" y="0" w="200" h="12" font="Liberation Sans" size="8" value="PageNofM"/>
+    </PageFooter>
+  </Sections>
+</Report>
