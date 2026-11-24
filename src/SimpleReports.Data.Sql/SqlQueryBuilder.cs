@@ -202,6 +202,23 @@ namespace SimpleReports.Data.Sql
                             string pattern = _dialect.EscapeLike(startsWith.Prefix) + "%";
                             return Column(startsWith.Field, _dialect) + " LIKE " + Parameter(Value.FromString(pattern), FieldType.String) + _dialect.LikeEscapeClause;
                         }
+                    case RangeFilter range:
+                        {
+                            FieldType? type = TypeOf(range.Field);
+                            if (type == null) return null;
+                            string column = Column(range.Field, _dialect);
+                            return "(" + column + (range.LowInclusive ? " >= " : " > ") + Parameter(range.Low, type.Value)
+                                + " AND " + column + (range.HighInclusive ? " <= " : " < ") + Parameter(range.High, type.Value) + ")";
+                        }
+                    case LikeFilter like:
+                        {
+                            if (TypeOf(like.Field) != FieldType.String) return null;
+                            // Crystal's * and ? become % and _; everything else is literal (escaping only narrows the WHERE, AD33).
+                            var pattern = new StringBuilder();
+                            foreach (char c in like.Pattern)
+                                pattern.Append(c == '*' ? "%" : c == '?' ? "_" : _dialect.EscapeLike(c.ToString()));
+                            return Column(like.Field, _dialect) + " LIKE " + Parameter(Value.FromString(pattern.ToString()), FieldType.String) + _dialect.LikeEscapeClause;
+                        }
                     case IsNullFilter isNull:
                         return TypeOf(isNull.Field) == null ? null : Column(isNull.Field, _dialect) + " IS NULL";
                     default:

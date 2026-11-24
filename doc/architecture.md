@@ -1,6 +1,13 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.8** (2026-11-23) · Based on: [feature_description.md](feature_description.md) v1.10
+Status: **Draft v1.9** (2026-11-23) · Based on: [feature_description.md](feature_description.md) v1.10
+
+Changes from v1.8:
+- WP4 built (§6):
+  - `RowSource` adapters for host data with conversion to the declared field types on read (§6.1);
+  - the filter model gains `Like`, and each filter has a readable form (§6.2, AD13);
+  - the pushability analysis as built: constants folded, Date and DateTime comparisons as ranges (§6.3, K10);
+  - the data phase runs in `Engine/DataPhase`; SR2104 for data-phase formulas that use later values; SR3020–SR3022 for host data (§11).
 
 Changes from v1.7:
 - WP3 built (§5, [checks/K8_semantics.md](checks/K8_semantics.md) addendum):
@@ -264,9 +271,13 @@ A (sub)report has exactly one flat row set. Its columns are named `alias.field` 
 
 - `RowSet` = schema (`ImmutableArray<FieldInfo>`) + rows as `Value[]`. Rows are materialized once (Q25) and never mutated after the data phase.
 - Row limit (default 500,000, `ReportEngineOptions.RowLimit`) is checked while reading; exceeding it stops reading and raises diagnostic `SR3010`.
-- Adapters in Core: `DataTable`/`DataSet`, `IDataReader`, `IEnumerable<T>` (reflection over public properties), JSON (array of objects, `System.Text.Json` on net10.0 and a small reader on netstandard2.0, AD5), CSV (RFC 4180).
+- **Adapters in Core** (`Data/RowSource`, as built in WP4): `DataTable` (read each time the data phase runs), `IDataReader` (read once, at once, with the row limit), objects (`FromObjects<T>`: public readable properties, columns `alias.Property`), JSON (an array of flat objects with `alias.field` properties; `System.Text.Json` on net10.0 and an own reader on netstandard2.0, AD5) and CSV (RFC 4180 with a header line; an empty unquoted field is null, `""` is the empty string; separator selectable).
+  - Columns match `alias.field` ignoring case. A source with a default alias (a `DataTable` named like the alias) also matches plain column names, as Crystal's `SetDataSource` does (AD34).
+  - Values are converted to the type each field declares in `<Data>` when the data phase reads them, so every adapter gives the same `RowSet` for the same data (T-DATA-01). Text is parsed with the invariant culture (numbers with a point, ISO 8601 dates, `HH:mm:ss` times, `true`/`false` or `1`/`0`); JSON numbers keep their text, so they convert exactly to `double` or `decimal`.
+  - As in Crystal, strings lose their trailing blanks on read, date-times keep second resolution, and a Date field drops the time (AD32).
+  - Errors are diagnostics: SR3020 (no column for a field, with the column list), SR3021 (a value that does not convert, with row and column), SR3022 (malformed JSON or CSV, with line and column), SR3010 (row limit).
 
-**AD5 – JSON on netstandard2.0.** To keep Core free of package dependencies on netstandard2.0, a minimal JSON reader (~300 LOC) handles the sample-data and Page-Model-reading cases. On net8.0 `System.Text.Json` is used. Both are covered by the same tests.
+**AD5 – JSON on netstandard2.0.** To keep Core free of package dependencies on netstandard2.0, a minimal JSON reader (~300 LOC) handles the sample-data and Page-Model-reading cases. On net10.0 `System.Text.Json` is used. Both reject the same inputs (comments, trailing commas, duplicate property names, nesting deeper than 64); the tests run both readers over the same valid and invalid documents.
 
 ### 6.2 IDataProvider
 
@@ -306,11 +317,12 @@ public abstract class FilterNode { }   // immutable; the subclasses are:
 // Compare(FieldRef, CompareOp, Value)            CompareOp: = <> < <= > >=
 // In(FieldRef, Value[])
 // Range(FieldRef, Value low, Value high, bool lowInclusive, bool highInclusive)
-// StartsWith(FieldRef, string)   IsNull(FieldRef)
+// StartsWith(FieldRef, string)   Like(FieldRef, string pattern)   IsNull(FieldRef)
 ```
 
 - Only data fields and constant values appear. Parameters are already replaced by their values, so the request carries no parameter list.
-- Core decides which selection conjuncts can be expressed: fields, constants and parameters combined with the operators above, under the null-safety rule (AD7). Everything else (functions, `If`, formulas, `Previous`, page numbers) is not offered and is evaluated in memory.
+- Core decides which selection conjuncts can be expressed: the predicates Crystal pushes (AD33, §6.3). Everything else (functions or arithmetic on a field, `If`, formulas, field against field, `Previous`, page numbers) is not offered and is evaluated in memory.
+- `Like` carries Crystal's pattern (`*`, `?`, every other character literal); the provider translates and escapes it. Each filter prints in formula syntax (`ToString`) for diagnostics and tests.
 - The filter model is part of Core's public API and versioned with it. The formula engine behind it stays internal and can change freely.
 
 Providers: `ReportConnection` (Data.SqlServer), `InMemoryDataProvider` (host `SetData`, sample data, tests). If the host calls `SetData`, the in-memory provider wins for that (sub)report. Further providers are backlog item B3.
@@ -319,9 +331,13 @@ Providers: `ReportConnection` (Data.SqlServer), `InMemoryDataProvider` (host `Se
 
 1. **Push and re-check the selection (AD33, K10).** Core translates the selection (built-in or the host's `RecordSelection` override, H4) into the filter model **the way Crystal pushes it**: field-vs-value comparisons, ranges, lists, `startswith`/`like`, `IsNull`, booleans, `And`/`Or`/`Not`, Date comparisons on DateTime columns as day ranges, DateTime values with second resolution. Function calls and arithmetic are not pushed. The provider writes the filters **in the database's own semantics** (its collation, SQL `NULL`, no `ISNULL`, values as parameters). After the fetch, the engine **always evaluates the whole selection in memory** with `CrystalSemantics`. The result is the intersection of both, which is exactly what Crystal prints, including its database-dependent effects (K10: a case-sensitive report on a case-insensitive database loses rows under `<>`; with "convert null to default", rows with nulls are dropped by the pushed WHERE). Providers that push nothing return the formula's rows. `FetchResult.AppliedFilters` (AD12) is kept for diagnostics only.
    - **On read**, string values lose their trailing blanks and DateTime values are kept at second resolution, as in Crystal (K8, K10).
+   - **As built (WP4, `Expressions/SelectionTranslator`):** a top-level conjunct is offered when it consists only of a field compared with a constant (either side), `in` with a list or range of constants, `startswith`/`like` with a constant string, `IsNull(field)`, a boolean field on its own (`= true`), and `and`/`or`/`not` over these. A **constant** is any expression without record data, evaluated once: literals, parameters, `Date(2026, 1, 31)`, `CurrentDate`, constant arithmetic. A comparison is **by day** when the field is a Date or the value is a Date (`= d` → `[d, d+1)`, `<= d` → `< d+1`, `> d` → `>= d+1`, `<>` → two ranges), otherwise by second for DateTime fields (K10). Null constants are not offered.
+   - Formulas of the data phase (selection, group and sort keys) cannot use summaries, running totals, `Previous`/`Next` or page numbers: **SR2104**, at compile time.
 2. **Sort**: group keys first, then record sort (§3.5). The keys are offered to the provider (`DataRequest.Sort`; SQL providers push them as `ORDER BY` when all keys are plain fields). The engine **always** sorts in memory afterwards, with a stable sort using `CrystalSemantics` comparison (AD6).
 3. **Group tree**: one pass builds group boundaries ("on any change") for all levels.
 4. **Group summaries** (`sum`, `count`, `avg`, `min`, `max`) are computed in the same pass so group headers can show them. This includes the implicit summaries from formulas (AD20).
+
+As built (WP4), steps 1–4 plus "convert null to default" run in `Engine/DataPhase` on the fetched `RowSet`; the result is the selected rows in print order, the group boundaries per level and each summary's value per row. Running totals stay with the band processor (§8.1, WP7).
 
 **AD6 – Sort trust.** SQL Server collation and Crystal's comparison can disagree on strings. The engine therefore always performs a stable in-memory sort over the materialized rows (cost: milliseconds for the sizes in Q25). `ORDER BY` is still pushed, so the in-memory sort is nearly a no-op on presorted input. This removes a whole class of parity bugs.
 
@@ -356,7 +372,7 @@ Immutable. Factories `ReportConnection.SqlServer(server, database)` and `FromCon
 
 ### 7.3 Filter model → WHERE translator (H4)
 
-Core decides which selection conjuncts become filters (AD13). The translator in Data.Sql only maps the filter model to SQL: `Compare` → comparison, `In` → `IN (…)`, `Range` → a `>=`/`<=` pair, `StartsWith` → `LIKE @p + '%'` with escaped wildcards (syntax from the dialect), `IsNull` → `IS NULL`, and `And`/`Or`/`Not` as such. A provider may decline any filter by leaving it out of `AppliedFilters`.
+Core decides which selection conjuncts become filters (AD13). The translator in Data.Sql only maps the filter model to SQL: `Compare` → comparison, `In` → `IN (…)`, `Range` → a pair of comparisons with the range's bounds, `StartsWith` → `LIKE @p + '%'` and `Like` → `LIKE` with `*`/`?` as `%`/`_` and the other characters escaped (syntax from the dialect), `IsNull` → `IS NULL`, and `And`/`Or`/`Not` as such. A provider may decline any filter by leaving it out of `AppliedFilters`.
 
 **Null semantics (revised by AD33, K10).** Crystal pushes `Not` (as the negated comparison) and every comparison in plain SQL semantics, and then re-checks the formula in memory. The engine does the same, so null handling needs no special rule in the translator: rows dropped by SQL's three-valued logic are dropped in Crystal too, and rows the formula rejects are removed by the re-check. AD7 is superseded. The translation is tested against Crystal's own record selection on the same SQL Server data (test plan T-SQL-03).
 
@@ -553,8 +569,8 @@ public sealed class Report                           // one thread at a time
 | Range | Area | Examples |
 |---|---|---|
 | SR1xxx | Definition, XSD, references, layout rules, capabilities | SR1001 schema violation, SR1003 DTD, SR1004 file too large, SR1020 duplicate name, SR1101 unknown field (with suggestion), SR1201 element outside its section, SR1202 overlap, SR1901 not supported by this engine version yet |
-| SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2201 untranslated formula, SR2501 runtime error |
-| SR3xxx | Data | SR3001 SQL error, SR3010 row limit exceeded, SR3101 invalid identifier |
+| SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2104 data-phase formula uses a later value, SR2201 untranslated formula, SR2501 runtime error |
+| SR3xxx | Data | SR3001 SQL error, SR3010 row limit exceeded, SR3020 host data without a column, SR3021 value does not convert, SR3022 malformed JSON/CSV, SR3101 invalid identifier |
 | SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4010 image outside base folder, SR4020 page count not stable, SR4030 block cut without a valid break position |
 | SR5xxx | Output, printing | SR5001 printer not valid, SR5010 unknown Page Model major version, SR5020 foreign PDFsharp font resolver set, SR5030 printer font does not match the Page Model's font file |
 | SR9xxx | Internal errors | SR9000 unexpected exception (bug) |

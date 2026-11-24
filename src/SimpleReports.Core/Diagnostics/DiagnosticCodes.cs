@@ -45,6 +45,7 @@ namespace SimpleReports.Diagnostics
         public const string TypeMismatch = "SR2101";
         public const string FormulaCycle = "SR2102";
         public const string SummaryOfPrintTimeFormula = "SR2103";
+        public const string DataPhaseFormula = "SR2104";
         public const string UntranslatedFormula = "SR2201";
         public const string FormulaRuntime = "SR2501";
 
@@ -53,6 +54,9 @@ namespace SimpleReports.Diagnostics
         public const string NoTables = "SR3002";
         public const string InvalidLinks = "SR3003";
         public const string RowLimit = "SR3010";
+        public const string MissingColumn = "SR3020";
+        public const string DataConversion = "SR3021";
+        public const string InvalidData = "SR3022";
         public const string InvalidIdentifier = "SR3101";
 
         // ---------------------------------------------------------------- SR4xxx layout, fonts, images
@@ -106,12 +110,16 @@ namespace SimpleReports.Diagnostics
             [TypeMismatch] = "A formula has the wrong type for its use.",
             [FormulaCycle] = "Formulas refer to each other in a cycle, or nest more than 64 deep.",
             [SummaryOfPrintTimeFormula] = "A summary is over a formula that uses page numbers, Previous/Next, running totals or another summary (AD20).",
+            [DataPhaseFormula] = "The record selection, a group or a sort key uses a value that is only known later: a summary, a running total, Previous/Next or a page number.",
             [UntranslatedFormula] = "A formula is marked untranslated by the converter and must be rewritten.",
             [FormulaRuntime] = "A formula failed at runtime, e.g. division by zero.",
             [SqlError] = "The database returned an error.",
             [NoTables] = "The report reads data but declares no tables.",
             [InvalidLinks] = "The table links do not connect all tables to the first one, or form a cycle.",
             [RowLimit] = "The report reads more rows than the row limit.",
+            [MissingColumn] = "Data supplied by the host (SetData, JSON, CSV) has no column for a field the report uses.",
+            [DataConversion] = "A value in data supplied by the host cannot be converted to the type the report declares for its field.",
+            [InvalidData] = "JSON or CSV data is malformed or not shaped as rows.",
             [InvalidIdentifier] = "A table or field name is not a valid SQL identifier.",
             [FontFallback] = "A font is not installed; a metric-compatible fallback is used.",
             [FontNotFound] = "A font is not found and there is no fallback.",

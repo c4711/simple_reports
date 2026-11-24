@@ -108,23 +108,6 @@ namespace SimpleReports.Core.Tests
         }
 
         [Fact]
-        public void SelectionTranslatorPushesOnlyWhatCrystalPushes()
-        {
-            Node node = Parser.Parse("{a.x} = {?p} and Trim({a.y}) = 'q' and (5 < {a.z} or isnull({a.w}))");
-            var parameters = new Dictionary<string, Value>(StringComparer.OrdinalIgnoreCase) { { "p", Value.FromNumber(3) } };
-            IReadOnlyList<FilterNode> filters = SelectionTranslator.Translate(node, parameters);
-
-            Assert.Equal(2, filters.Count);
-            var compare = Assert.IsType<CompareFilter>(filters[0]);
-            Assert.Equal(CompareOp.Equal, compare.Op);
-            Assert.Equal(3, compare.Value.AsNumber);
-            var or = Assert.IsType<OrFilter>(filters[1]);
-            var flipped = Assert.IsType<CompareFilter>(or.Operands[0]);
-            Assert.Equal(CompareOp.Greater, flipped.Op);
-            Assert.IsType<IsNullFilter>(or.Operands[1]);
-        }
-
-        [Fact]
         public void StringComparisonFollowsCrystal()
         {
             // K8: culture collation with trailing blanks ignored; case-sensitive unless the report option says otherwise.

@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.12** (2026-11-23) · Based on: [feature_description.md](feature_description.md) v1.10 (the "spec") and [architecture.md](architecture.md) v1.8
+Status: **Draft v0.13** (2026-11-23) · Based on: [feature_description.md](feature_description.md) v1.10 (the "spec") and [architecture.md](architecture.md) v1.9
+
+Changes from v0.12: WP4 built: T-DATA-01…09 run in `build.ps1` (`SimpleReports.Core.Tests/Data`); T-DATA-09 restated for AD33 (Crystal's pushdown plus the in-memory re-check replaced the null-safety rule).
 
 Changes from v0.11: WP3 built: the conformance suite runs from `tests/conformance/` (611 cases, §4.2); T-FX unit tests, T-FX-RT, T-SEC-02 and `sr functions` (T-CLI-01) run in `build.ps1`.
 
@@ -87,11 +89,11 @@ Frameworks: **xUnit** for all automated suites; golden files with a small in-hou
 | T-DATA-02 | Sorting: group keys before record sort, multiple keys, stable order, nulls position, culture-aware string order as Crystal (conformance cases). |
 | T-DATA-03 | Grouping "on any change", up to 5 nested levels, empty groups, single-row groups. |
 | T-DATA-04 | Group summaries (`sum`, `count`, `avg`, `min`, `max`) shown in group headers equal those in footers. Implicit summaries from formula calls such as `Sum({inv.Amount}, {cust.Name})` (AD20) equal declared ones; a summary over a layout-time formula is a validation error. |
-| T-DATA-05 | Running totals: evaluate and reset conditions, `sum`/`count`/`max`/`avg`, restart per subreport instance. |
+| T-DATA-05 | Running totals: evaluate and reset conditions, `sum`/`count`/`max`/`avg`, restart per subreport instance (with subreports, WP7). |
 | T-DATA-06 | Record selection: built-in, host override (`RecordSelection`), empty override; residual conjuncts evaluated in memory. |
 | T-DATA-07 | Row limit: exceeding it stops reading and raises SR3010; `RowCount` reports the count without rendering (H8). |
-| T-DATA-08 | Parameters by name and by position (H5); missing required parameter is an error. |
-| T-DATA-09 | Filter model (AD13): which conjuncts Core offers as filters (fields, constants, parameters resolved to values); `Not` over a nullable field and conjuncts with functions, `Previous` or page numbers are not offered; a provider that applies no filters returns the same final rows. |
+| T-DATA-08 | Parameters by name and by position (H5; by position is the facade's, run by T-HOST-01); missing required parameter, unknown parameter and a value of the wrong type are errors. |
+| T-DATA-09 | Filter model (AD13, AD33): which conjuncts Core offers as filters: field-vs-constant comparisons, lists, ranges, `startswith`/`like`, `IsNull`, boolean fields, `and`/`or`/`not`; constants folded (parameters, `Date(…)`, `CurrentDate`); Date comparisons as day ranges and DateTime as one-second ranges (K10). Functions or arithmetic on the field, formulas, `If`, field against field and null constants are not offered; `Previous`, summaries and page numbers in the selection are SR2104. A provider that applies the filters and one that applies none give the same final rows; a provider with the database's case-insensitive semantics shows Crystal's database effect (K10 §2). |
 
 ### 4.4 Layout (T-LAY)
 

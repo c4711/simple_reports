@@ -56,6 +56,9 @@ namespace SimpleReports.Data
     /// </summary>
     public sealed class DataRequest
     {
+        /// <summary>The default row limit per report (spec §9, Q25).</summary>
+        public const int DefaultRowLimit = 500000;
+
         public DataRequest(
             DataModel model,
             IReadOnlyDictionary<string, string> tableReplacements,
@@ -75,11 +78,16 @@ namespace SimpleReports.Data
         /// <summary>Table name → replacement table name (H6). Keys compare case-insensitively.</summary>
         public IReadOnlyDictionary<string, string> TableReplacements { get; }
 
-        /// <summary>Pushdown candidates (AD13); the engine re-checks the whole selection in memory (AD33).</summary>
+        /// <summary>
+        /// Pushdown candidates (AD13): the top-level conjuncts of the record selection that Crystal would push (AD33).
+        /// A provider may apply any of them in its own semantics; the engine re-checks the whole selection in memory.
+        /// </summary>
         public IReadOnlyList<FilterNode> Filters { get; }
 
+        /// <summary>Group keys, then the record sort, when all of them are plain fields; otherwise empty (AD6: the engine sorts anyway).</summary>
         public IReadOnlyList<SortKey> Sort { get; }
 
+        /// <summary>A provider stops reading and raises SR3010 when there are more rows.</summary>
         public int RowLimit { get; }
 
         /// <summary>The requested fields in row-set order.</summary>
@@ -87,7 +95,7 @@ namespace SimpleReports.Data
             Model.Tables.SelectMany(t => t.Fields.Select(f => new RowField(new FieldRef(t.Alias, f.Name), f.Type))).ToArray();
     }
 
-    /// <summary>The rows plus the filters the provider applied (AD12).</summary>
+    /// <summary>The rows plus the filters the provider applied (AD12; since AD33 for diagnostics only).</summary>
     public sealed class FetchResult
     {
         public FetchResult(RowSet rows, IReadOnlyList<int> appliedFilters)
@@ -102,39 +110,36 @@ namespace SimpleReports.Data
 
     public interface IDataProvider
     {
-        /// <summary>Called once per (sub)report per render.</summary>
+        /// <summary>
+        /// Called once per (sub)report per render. Report errors (database errors, the row limit, data that does not fit
+        /// the declared types) are raised as <see cref="SimpleReports.Diagnostics.ReportException"/>.
+        /// </summary>
         FetchResult Fetch(DataRequest request, CancellationToken cancellationToken);
     }
 
-    /// <summary>Serves rows the caller already has (host <c>SetData</c>, sample data, tests). Pushes no filters.</summary>
+    /// <summary>
+    /// Serves rows the caller already has (host <c>SetData</c>, sample data, tests; spec §5). Applies no filters: the
+    /// engine's in-memory check of the selection gives the formula's rows (AD33). Checks the row limit (SR3010).
+    /// </summary>
     public sealed class InMemoryDataProvider : IDataProvider
     {
-        private readonly RowSet _source;
+        private readonly RowSource _source;
 
-        public InMemoryDataProvider(RowSet source)
+        public InMemoryDataProvider(RowSet rows)
+            : this(RowSource.FromRowSet(rows))
         {
-            _source = source;
+        }
+
+        public InMemoryDataProvider(RowSource source)
+        {
+            _source = source ?? throw new ArgumentNullException(nameof(source));
         }
 
         public FetchResult Fetch(DataRequest request, CancellationToken cancellationToken)
         {
-            IReadOnlyList<RowField> fields = request.Fields;
-            var map = new int[fields.Count];
-            for (int i = 0; i < fields.Count; i++)
-            {
-                map[i] = _source.IndexOf(fields[i].Field);
-                if (map[i] < 0)
-                    throw new InvalidOperationException("The supplied rows have no column " + fields[i].Field.Name + ".");
-            }
-
-            var rows = new List<Value[]>(_source.Rows.Count);
-            foreach (Value[] source in _source.Rows)
-            {
-                var row = new Value[map.Length];
-                for (int i = 0; i < map.Length; i++) row[i] = source[map[i]];
-                rows.Add(row);
-            }
-            return new FetchResult(new RowSet(fields, rows), Array.Empty<int>());
+            if (request == null) throw new ArgumentNullException(nameof(request));
+            RowSet rows = _source.ToRowSet(request.Fields, request.RowLimit, cancellationToken);
+            return new FetchResult(rows, Array.Empty<int>());
         }
     }
 }

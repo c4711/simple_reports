@@ -15,7 +15,7 @@ namespace SimpleReports.Processing
 {
     public sealed class ProcessorOptions
     {
-        public const int DefaultRowLimit = 500000;
+        public const int DefaultRowLimit = DataRequest.DefaultRowLimit;
 
         public ProcessorOptions(IEnumerable<string> fontFolders)
             : this(fontFolders, DefaultRowLimit)

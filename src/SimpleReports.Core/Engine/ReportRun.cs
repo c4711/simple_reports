@@ -71,7 +71,7 @@ namespace SimpleReports.Engine
     /// One render's compile and data phase (architecture §3.1, phase 1) plus the band processor (§8.1):
     /// formulas, summaries (AD20) and running totals precomputed over the sorted rows.
     /// </summary>
-    internal sealed class ReportRun : BindScope, IRunState
+    internal sealed class ReportRun : BindScope, IRunState, ISelectionScope
     {
         private readonly ReportDefinition _definition;
         private readonly DiagnosticBag _diagnostics;
@@ -84,20 +84,15 @@ namespace SimpleReports.Engine
         private readonly Dictionary<string, CompiledFormula> _formulas = new Dictionary<string, CompiledFormula>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _compiling = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        private readonly List<Evaluator> _groupKeys = new List<Evaluator>();
         private readonly List<FieldRef?> _groupFields = new List<FieldRef?>();
-        private readonly List<(Evaluator Key, bool Descending)> _sortKeys = new List<(Evaluator, bool)>();
-        private Evaluator? _selection;
         private Node? _selectionNode;
+        private FormulaSource? _selectionSource;
         private DataRequest? _request;
         private FormulaCompiler? _compiler;
 
-        private readonly List<SummarySpec> _summaries = new List<SummarySpec>();
+        private readonly DataPhase _data;
         private readonly Dictionary<string, int> _summaryKeys = new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly List<RunningTotalSpec> _runningTotals = new List<RunningTotalSpec>();
-
-        /// <summary>groupStart[level][row]: row starts a new instance of the group at that level.</summary>
-        private bool[][] _groupStart = Array.Empty<bool[]>();
 
         /// <summary>Compile only (validation): parameters without a value are null instead of an error.</summary>
         private bool _validationOnly;
@@ -109,6 +104,7 @@ namespace SimpleReports.Engine
             _definition = definition;
             _diagnostics = diagnostics;
             Semantics = semantics;
+            _data = new DataPhase(semantics, () => Context(-1, 0, 0), TryEvaluate) { ConvertNullToDefault = definition.Options.ConvertNullToDefault };
         }
 
         public CrystalSemantics Semantics { get; }
@@ -162,6 +158,15 @@ namespace SimpleReports.Engine
             }
         }
 
+        /// <summary>The filters offered to the provider (AD13), for diagnostics and tests.</summary>
+        public IReadOnlyList<FilterNode> Filters => _request?.Filters ?? Array.Empty<FilterNode>();
+
+        /// <summary>The request sent to the provider; null before compiling.</summary>
+        public DataRequest? Request => _request;
+
+        /// <summary>The data phase: rows, group boundaries, summaries.</summary>
+        public DataPhase Data => _data;
+
         /// <summary>Compiles the report for one request and runs the data phase. Returns null on errors.</summary>
         public static ReportRun? Execute(ReportDefinition definition, RunRequest request, IDataProvider provider, int rowLimit, DiagnosticBag diagnostics, CancellationToken cancellationToken)
         {
@@ -193,7 +198,7 @@ namespace SimpleReports.Engine
         private Value[]? _nullRow;
 
         /// <summary>The row for sections printed without a record: nulls (or defaults with "convert null to default").</summary>
-        private Value[] NullRow => _nullRow ?? (_nullRow = new Value[ColumnCount]);
+        private Value[] NullRow => _data.NullRow.Length == ColumnCount ? _data.NullRow : _nullRow ?? (_nullRow = new Value[ColumnCount]);
 
         // ------------------------------------------------------------------ compile
 
@@ -215,8 +220,14 @@ namespace SimpleReports.Engine
                 selection = request.RecordSelection.Trim().Length == 0 ? null : new FormulaSource(request.RecordSelection, new SourceLocation("RecordSelection", 1, 1));
             if (selection != null)
             {
+                _selectionSource = selection;
                 _selectionNode = FormulaCompiler.TryParse(selection.Text, selection.Location, _diagnostics);
-                if (_selectionNode != null) parsed.Add((_selectionNode, selection, e => _selection = e.Evaluate));
+                if (_selectionNode != null)
+                    parsed.Add((_selectionNode, selection, e =>
+                    {
+                        CheckDataPhase(e, selection, "The record selection");
+                        _data.Selection = e.Evaluate;
+                    }));
             }
 
             // Running totals first, so formulas that refer to them know their types.
@@ -234,11 +245,22 @@ namespace SimpleReports.Engine
             }
 
             foreach (GroupDefinition group in _definition.Groups)
-                Add(group.On, e => _groupKeys.Add(e.Evaluate));
+            {
+                GroupDefinition g = group;
+                Add(g.On, e =>
+                {
+                    CheckDataPhase(e, g.On, "Group '" + g.Name + "'");
+                    _data.GroupKeys.Add((e.Evaluate, g.Descending));
+                });
+            }
             foreach (SortDefinition sort in _definition.Sort)
             {
-                bool descending = sort.Descending;
-                Add(sort.Field, e => _sortKeys.Add((e.Evaluate, descending)));
+                SortDefinition s = sort;
+                Add(s.Field, e =>
+                {
+                    CheckDataPhase(e, s.Field, "The sort key " + s.Field.Text.Trim());
+                    _data.SortKeys.Add((e.Evaluate, s.Descending));
+                });
             }
 
             foreach (SectionDefinition section in _definition.Sections)
@@ -326,9 +348,9 @@ namespace SimpleReports.Engine
             }
             if (_diagnostics.HasErrors) return false;
 
-            IReadOnlyList<FilterNode> filters = _selectionNode == null
+            IReadOnlyList<FilterNode> filters = _selectionNode == null || _validationOnly
                 ? Array.Empty<FilterNode>()
-                : SelectionTranslator.Translate(_selectionNode, _parameters);
+                : SelectionTranslator.Translate(_selectionNode, this);
 
             // Offered to the provider as ORDER BY when the keys are plain fields (AD6: the engine sorts anyway).
             var sortKeys = new List<SortKey>();
@@ -347,6 +369,50 @@ namespace SimpleReports.Engine
             var replacements = new Dictionary<string, string>(request.TableReplacements, StringComparer.OrdinalIgnoreCase);
             _request = new DataRequest(model, replacements, filters, sortKeys, rowLimit);
             return true;
+        }
+
+        /// <summary>
+        /// SR2104: formulas of the data phase (record selection, group and sort keys) cannot use what is only known in the
+        /// layout phase or after the data phase: summaries, running totals, Previous/Next, page numbers (spec §3.5).
+        /// </summary>
+        private void CheckDataPhase(CompiledFormula formula, FormulaSource source, string what)
+        {
+            FormulaFlags late = formula.Flags & (FormulaFlags.PrintTime | FormulaFlags.Summary);
+            if (late == FormulaFlags.None) return;
+            var uses = new List<string>();
+            if ((late & FormulaFlags.Summary) != 0) uses.Add("a summary");
+            if ((late & FormulaFlags.RunningTotal) != 0) uses.Add("a running total");
+            if ((late & FormulaFlags.PreviousNext) != 0) uses.Add("Previous/Next");
+            if ((late & (FormulaFlags.PageNumber | FormulaFlags.TotalPageCount)) != 0) uses.Add("page numbers");
+            _diagnostics.Error(DiagnosticCodes.DataPhaseFormula, what + " uses " + string.Join(", ", uses)
+                + ", which are only known after the records are selected, sorted and grouped. Use data fields, parameters and functions of them.", source.Location);
+        }
+
+        // ------------------------------------------------------------------ ISelectionScope
+
+        FieldType? ISelectionScope.FieldType(FieldRef field) => _columnTypes.TryGetValue(field, out FieldType type) ? type : (FieldType?)null;
+
+        bool ISelectionScope.TryConstant(Node node, out Value value)
+        {
+            value = Value.Null;
+            if (node is LiteralNode literal)
+            {
+                value = literal.Value;
+                return !value.IsNull;
+            }
+            if (FormulaCompiler.Descendants(node).Any(n => n is FieldNode || n is FormulaRefNode || n is RunningTotalNode)) return false;
+            var errors = new List<Diagnostic>();
+            CompiledFormula constant = _compiler!.CompileTopLevel(node, _selectionSource?.Location ?? SourceLocation.None, errors);
+            if (errors.Count > 0 || constant.Flags != FormulaFlags.None) return false;
+            try
+            {
+                value = constant.Evaluate(Context(-1, 0, 0));
+            }
+            catch (FormulaRuntimeException)
+            {
+                return false;
+            }
+            return !value.IsNull;
         }
 
         private Node? FormulaNode(string name)
@@ -495,9 +561,9 @@ namespace SimpleReports.Engine
                     return -1;
                 }
             }
-            _summaries.Add(new SummarySpec(function, argument, level));
-            _summaryKeys.Add(key, _summaries.Count - 1);
-            return _summaries.Count - 1;
+            _data.Summaries.Add(new SummarySpec(function, argument, level));
+            _summaryKeys.Add(key, _data.Summaries.Count - 1);
+            return _data.Summaries.Count - 1;
         }
 
         public override string? Suggest(FieldRef field) => Suggest(_definition, field);
@@ -564,7 +630,7 @@ namespace SimpleReports.Engine
 
         // ------------------------------------------------------------------ IRunState
 
-        public Value Summary(int id, int row) => id < 0 ? Value.Null : _summaries[id].Values[row];
+        public Value Summary(int id, int row) => id < 0 ? Value.Null : _data.Summaries[id].Values[row];
 
         public Value RunningTotal(int id, int row) => _runningTotals[id].Values[row];
 
@@ -588,131 +654,25 @@ namespace SimpleReports.Engine
             if (result.Rows.Fields.Count != expected.Count || expected.Where((f, i) => !f.Field.Equals(result.Rows.Fields[i].Field)).Any())
                 throw new InvalidOperationException("The data provider returned other columns than requested.");
 
-            IReadOnlyList<Value[]> source = result.Rows.Rows;
-            if (_definition.Options.ConvertNullToDefault)
+            // Data phase (architecture §6.3): selection re-checked in memory (AD33), sort, groups, summaries.
+            try
             {
-                // Q31/K8: null field values become their type's default (dates stay null).
-                var defaults = expected.Select(f => CrystalSemantics.Default(f.Type)).ToArray();
-                foreach (Value[] row in source)
-                    for (int i = 0; i < row.Length; i++)
-                        if (row[i].IsNull) row[i] = defaults[i];
-                _nullRow = defaults;
+                if (!_data.Run(result.Rows)) return false;
             }
-
-            var rows = new List<Value[]>(source.Count);
-            if (_selection == null)
+            catch (FormulaRuntimeException ex)
             {
-                rows.AddRange(source);
+                _diagnostics.Error(DiagnosticCodes.FormulaRuntime, "Sort keys cannot be compared: " + ex.Message, new SourceLocation(_definition.FilePath, 0, 0));
+                return false;
             }
-            else
-            {
-                // AD33: the whole selection is always re-checked in memory; null counts as false.
-                EvalContext context = Context(-1, 0, 0);
-                context.Rows = source;
-                for (int i = 0; i < source.Count; i++)
-                {
-                    context.Row = source[i];
-                    context.RowIndex = i;
-                    context.RecordNumber = i + 1;
-                    if (!TryEvaluate(_selection, context, out Value keep)) return false;
-                    if (!keep.IsNull && keep.Kind == ValueKind.Boolean && keep.AsBoolean) rows.Add(source[i]);
-                }
-            }
-
-            // AD6: stable in-memory sort, group keys first, then the record sort.
-            var keys = _groupKeys.Select((k, i) => (Key: k, _definition.Groups[i].Descending)).Concat(_sortKeys).ToArray();
-            if (keys.Length > 0)
-            {
-                EvalContext context = Context(-1, 0, 0);
-                context.Rows = rows;
-                var keyed = new List<(Value[] Row, Value[] Keys, int Index)>(rows.Count);
-                for (int i = 0; i < rows.Count; i++)
-                {
-                    context.Row = rows[i];
-                    context.RowIndex = i;
-                    context.RecordNumber = i + 1;
-                    var values = new Value[keys.Length];
-                    for (int k = 0; k < keys.Length; k++)
-                        if (!TryEvaluate(keys[k].Key, context, out values[k])) return false;
-                    keyed.Add((rows[i], values, i));
-                }
-
-                try
-                {
-                    keyed.Sort((a, b) =>
-                    {
-                        for (int k = 0; k < keys.Length; k++)
-                        {
-                            int c = Semantics.SortCompare(a.Keys[k], b.Keys[k]);
-                            if (c != 0) return keys[k].Descending ? -c : c;
-                        }
-                        return a.Index.CompareTo(b.Index);
-                    });
-                }
-                catch (InvalidOperationException ex) when (ex.InnerException is FormulaRuntimeException inner)
-                {
-                    _diagnostics.Error(DiagnosticCodes.FormulaRuntime, "Sort keys cannot be compared: " + inner.Message, new SourceLocation(_definition.FilePath, 0, 0));
-                    return false;
-                }
-                rows = keyed.Select(k => k.Row).ToList();
-            }
-
-            Rows = rows;
+            Rows = _data.Rows;
             return true;
         }
 
-        /// <summary>Group boundaries, summaries and running totals over the sorted rows.</summary>
+        /// <summary>Running totals over the sorted rows (layout phase; WP7 moves them into the band processor).</summary>
         private bool Precompute()
         {
             int count = Rows.Count;
-            int levels = _groupKeys.Count;
             EvalContext context = Context(-1, 0, 0);
-
-            // Group boundaries "on any change": a change at a level starts new instances at that level and all inner ones.
-            var keys = new Value[count][];
-            for (int i = 0; i < count; i++)
-            {
-                SetRow(context, i);
-                keys[i] = new Value[levels];
-                for (int g = 0; g < levels; g++)
-                    if (!TryEvaluate(_groupKeys[g], context, out keys[i][g])) return false;
-            }
-            _groupStart = new bool[levels][];
-            for (int g = 0; g < levels; g++) _groupStart[g] = new bool[count];
-            for (int i = 0; i < count; i++)
-            {
-                int changed = i == 0 ? 0 : levels;
-                for (int g = 0; g < levels && i > 0; g++)
-                    if (Semantics.SortCompare(keys[i - 1][g], keys[i][g]) != 0)
-                    {
-                        changed = g;
-                        break;
-                    }
-                for (int g = changed; g < levels; g++) _groupStart[g][i] = true;
-            }
-
-            // Summaries over the report or per group instance (AD20).
-            foreach (SummarySpec s in _summaries)
-            {
-                s.Values = new Value[count];
-                int start = 0;
-                while (start < count)
-                {
-                    int end = start + 1;
-                    if (s.Level < 0) end = count;
-                    else while (end < count && !_groupStart[s.Level][end]) end++;
-                    var aggregate = new Aggregate(Semantics);
-                    for (int i = start; i < end; i++)
-                    {
-                        SetRow(context, i);
-                        if (!TryEvaluate(s.Argument, context, out Value v)) return false;
-                        aggregate.Add(v);
-                    }
-                    Value result = aggregate.Result(s.Function);
-                    for (int i = start; i < end; i++) s.Values[i] = result;
-                    start = end;
-                }
-            }
 
             // Running totals: evaluated per record in print order.
             foreach (RunningTotalSpec rt in _runningTotals)
@@ -754,7 +714,7 @@ namespace SimpleReports.Engine
                 case RunningTotalCondition.Group:
                     {
                         int level = _definition.Groups.ToList().FindIndex(g => g.Name == group);
-                        result = level >= 0 && _groupStart[level][row] && (row > 0 || noneMeans);
+                        result = level >= 0 && _data.GroupStart[level][row] && (row > 0 || noneMeans);
                         return true;
                     }
                 case RunningTotalCondition.Formula:
@@ -845,7 +805,7 @@ namespace SimpleReports.Engine
             {
                 int changed = groups.Count;
                 for (int g = 0; g < groups.Count; g++)
-                    if (_groupStart[g][i])
+                    if (_data.GroupStart[g][i])
                     {
                         changed = g;
                         break;
@@ -863,21 +823,6 @@ namespace SimpleReports.Engine
 
         // ------------------------------------------------------------------ helpers
 
-        private sealed class SummarySpec
-        {
-            public SummarySpec(SummaryFunction function, Evaluator argument, int level)
-            {
-                Function = function;
-                Argument = argument;
-                Level = level;
-            }
-
-            public SummaryFunction Function { get; }
-            public Evaluator Argument { get; }
-            public int Level { get; }
-            public Value[] Values { get; set; } = Array.Empty<Value>();
-        }
-
         private sealed class RunningTotalSpec
         {
             public RunningTotalSpec(RunningTotalDefinition definition) { Definition = definition; }
@@ -888,56 +833,6 @@ namespace SimpleReports.Engine
             public Evaluator? EvaluateBy { get; set; }
             public Evaluator? ResetBy { get; set; }
             public Value[] Values { get; set; } = Array.Empty<Value>();
-        }
-
-        /// <summary>sum, count, average, minimum, maximum over non-null values; currency stays decimal.</summary>
-        private sealed class Aggregate
-        {
-            private readonly CrystalSemantics _semantics;
-            private double _sum;
-            private decimal _sumCurrency;
-            private bool _currency;
-            private int _count;
-            private Value _min, _max;
-
-            public Aggregate(CrystalSemantics semantics) { _semantics = semantics; }
-
-            public void Add(Value v)
-            {
-                if (v.IsNull) return;
-                _count++;
-                if (v.Kind == ValueKind.Currency)
-                {
-                    _currency = true;
-                    _sumCurrency += v.AsCurrency;
-                }
-                else if (v.Kind == ValueKind.Number)
-                {
-                    _sum += v.AsNumber;
-                }
-                if (_min.IsNull || _semantics.Compare(v, _min) < 0) _min = v;
-                if (_max.IsNull || _semantics.Compare(v, _max) > 0) _max = v;
-            }
-
-            public Value Result(SummaryFunction function)
-            {
-                switch (function)
-                {
-                    case SummaryFunction.Count:
-                        return Value.FromNumber(_count);
-                    case SummaryFunction.Sum:
-                        // WP3 probe q69: the sum of no values (all null) is null.
-                        if (_count == 0) return Value.Null;
-                        return _currency ? Value.FromCurrency(_sumCurrency + (decimal)_sum) : Value.FromNumber(_sum);
-                    case SummaryFunction.Average:
-                        if (_count == 0) return Value.Null;
-                        return _currency ? Value.FromCurrency((_sumCurrency + (decimal)_sum) / _count) : Value.FromNumber(_sum / _count);
-                    case SummaryFunction.Minimum:
-                        return _min;
-                    default:
-                        return _max;
-                }
-            }
         }
     }
 }

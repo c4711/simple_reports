@@ -98,6 +98,18 @@ namespace SimpleReports.Data.SqlServer.Tests
         }
 
         [Fact]
+        public void DatesRangesAndLikeArePushedAsCrystalDoes()
+        {
+            // K10: a Date comparison is a day range; ranges keep their bounds; Crystal's like wildcards become SQL's.
+            var (query, _) = Run("{ord.OrderDate} = Date(2026, 3, 1) and {ord.Amount} in 100 _to 500 and {cust.Name} like 'A*e?_'");
+            Assert.Contains(
+                "WHERE ([ord].[OrderDate] >= @p1 AND [ord].[OrderDate] < @p2) AND ([ord].[Amount] > @p3 AND [ord].[Amount] <= @p4) " +
+                "AND [cust].[Name] LIKE @p5 ESCAPE '\\' ",
+                query.Text);
+            Assert.Equal("@p1=03/01/2026 00:00:00; @p2=03/02/2026 00:00:00; @p3=100; @p4=500; @p5=A%e_\\_", Params(query));
+        }
+
+        [Fact]
         public void LikeWildcardsAreEscaped()
         {
             var (query, _) = Run("{cust.Name} startswith '50%_[x'");
