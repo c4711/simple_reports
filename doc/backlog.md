@@ -99,10 +99,39 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 - The converter (`CrystalBridge extract`, WP13) could detect columns (elements with the same `x` across sections) and write names for them, which would make converted reports easier to edit.
 - Not a Crystal feature, so parity is not affected; reports without names stay valid unchanged.
 
-**Open questions**
+**Open questions** (options and a recommendation each; to be confirmed by the owner)
 
-1. Names only, or arithmetic as well (and which operators: `+ -`, `*` with a number)?
-2. Are names allowed in every length attribute (margins, line coordinates, padding, font size?) or only in `x`, `y`, `w`, `h`, `x1`…`y2`?
-3. Scope: one namespace per report file, or nested scopes for subreports?
-4. Should the converter generate names (WP13), or is the feature for hand-written reports only?
-5. Which phase? It is outside the MVP host-parity scope (spec §11).
+1. **Names only, or arithmetic as well?**
+   - (a) Names only: `x="$colAmount"`. Simplest, but every derived position (next column, right edge) needs its own name and stays out of sync when one changes.
+   - (b) Names plus `+` and `-` over names and lengths: `x="$colAmount + $wAmount + 2mm"`. Covers "next column starts after this one plus a gap".
+   - (c) Full expressions (`*`, `/`, parentheses, functions such as `max`). Allows grids (`$col0 + 3 * $pitch`), but is a second small language next to the formula language.
+
+   **Recommendation: (b), plus `*` and `/` by a plain number** (`2 * $pitch`, `$w / 2`) and parentheses. That covers columns, rows and centring with a parser of a few dozen lines, and every expression still has one unit (lengths in, a length out). Not the formula language: layout values are constants known at load time and must not depend on data.
+
+2. **Which attributes may use names?**
+   - (a) Only element geometry: `x`, `y`, `w`, `h`, `x1`, `y1`, `x2`, `y2`.
+   - (b) Every attribute of XSD type `Length` or `Lengths`: also section `height`, page size and margins, padding, line and border widths, corner radius.
+   - (c) As (b) plus font `size` (a number in pt, not a length).
+
+   **Recommendation: (b).** One rule ("wherever a length is allowed") is easier to document and to check in the XSD than a list of attributes, and section heights belong to the same row grid as the `y` values. Font sizes stay literal: they are styles' business (`<Style>` with `basedOn` already shares them).
+
+3. **Scope: how do subreports see names?**
+   - (a) One namespace per file: subreports see the main report's names and cannot declare their own.
+   - (b) Nested scopes: a subreport sees its parent's names and may declare its own, which shadow the parent's.
+   - (c) Separate namespaces: a subreport sees only its own names.
+
+   **Recommendation: (b), with shadowing reported as a warning.** Subreport coordinates are relative to the subreport's box, so a subreport usually needs its own column grid, yet sharing a page-wide value such as the body width is useful. The warning catches an accidental reuse of a name.
+
+4. **Should the converter generate names (WP13)?**
+   - (a) No: names are for hand-written and hand-edited reports only; the converter writes literal values as today.
+   - (b) Yes, always: the converter detects columns and rows and writes names for them.
+   - (c) Optional: a converter switch (`extract --layout-names`) that writes names for columns that appear in at least two sections, off by default.
+
+   **Recommendation: (c), after the host reports are migrated.** Parity runs and diff triage are easier when the converted XML shows the plain values Crystal had, so WP15 keeps (a). Once a report is accepted and is maintained by hand, the switch (or `sr` command) can introduce names without changing the Page Model, which a diff of the two renders proves.
+
+5. **Which phase?**
+   - (a) Phase 1, as part of WP2's definition work, before the host reports are converted.
+   - (b) Phase 2, before the public release, together with the documentation and samples (WP16 follow-up).
+   - (c) Later, when hand-editing reports becomes common.
+
+   **Recommendation: (b).** It does not help host parity (M3) and would widen the XSD while the converter is still being finished. It does help everyone who writes reports by hand or with Claude, so it should be in the first public version, and since the names are resolved at load time it is a contained change (reader, XSD, docs, T-DEF tests).
