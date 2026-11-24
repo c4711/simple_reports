@@ -54,6 +54,7 @@ namespace SimpleReports.Diagnostics
         public const string SqlError = "SR3001";
         public const string NoTables = "SR3002";
         public const string InvalidLinks = "SR3003";
+        public const string NoDataSource = "SR3004";
         public const string RowLimit = "SR3010";
         public const string MissingColumn = "SR3020";
         public const string DataConversion = "SR3021";
@@ -71,6 +72,7 @@ namespace SimpleReports.Diagnostics
 
         // ---------------------------------------------------------------- SR5xxx output, printing
         public const string PrinterNotValid = "SR5001";
+        public const string OutputNotWritable = "SR5002";
         public const string UnknownPageModelVersion = "SR5010";
         public const string ForeignFontResolver = "SR5020";
         public const string PrinterFontMismatch = "SR5030";
@@ -120,6 +122,7 @@ namespace SimpleReports.Diagnostics
             [SqlError] = "The database cannot be reached, a table or column is missing, access is denied, the query timed out, or the database returned another error.",
             [NoTables] = "The report reads data but declares no tables.",
             [InvalidLinks] = "The table links do not connect all tables to the first one, or form a cycle.",
+            [NoDataSource] = "The report reads data, but the engine has no data provider and the host set no data (SetData, SetSubreportData).",
             [RowLimit] = "The report reads more rows than the row limit.",
             [MissingColumn] = "Data supplied by the host (SetData, JSON, CSV) has no column for a field the report uses.",
             [DataConversion] = "A value in data supplied by the host cannot be converted to the type the report declares for its field.",
@@ -133,6 +136,7 @@ namespace SimpleReports.Diagnostics
             [PageCountNotStable] = "The page count did not converge after three layout passes.",
             [BlockCut] = "An element with keepTogether is taller than the page body and is split across pages.",
             [PrinterNotValid] = "The printer does not exist or is not valid.",
+            [OutputNotWritable] = "The output file cannot be written: the folder does not exist, access is denied, or the file is in use.",
             [UnknownPageModelVersion] = "The Page Model has an unknown major version.",
             [ForeignFontResolver] = "Another component set PDFsharp's global font resolver.",
             [PrinterFontMismatch] = "The printer's font does not match the Page Model's font file.",

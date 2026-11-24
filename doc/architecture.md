@@ -1,6 +1,12 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.12** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.11
+Status: **Draft v1.13** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.11
+
+Changes from v1.12:
+- WP11 built (§3.1, §10, §11):
+  - AD9 as built: `ReportProcessor.Load` caches the validated **definition** per full path, last-write time and length; the compile stays per render, because parameters, the selection and the table replacements are bound into the closures as constants (AD40, AD42);
+  - `PreparedReport`: the data phase of one request, shared by `RowCount` and every render of a `Report` until the request changes; runtime errors of the layout phase reach the render's diagnostics;
+  - the facade as built: `ReportEngine(options)` without a provider, `SetData`/`SetSubreportData` also from a `RowSource`, `TryRenderPdf` returns `PdfResult`; **SR3004** (no data source), **SR5002** (output file not writable); `Print`/`ShowPreview` come with WP10.
 
 Changes from v1.11:
 - WP8 built (§8.3–§8.5, [checks/WP8_layout.md](checks/WP8_layout.md)): 18 Crystal-generated cases settle the open details of AD19 and AD31:
@@ -230,7 +236,7 @@ The graph is as built in WP1 and checked by `tests/SimpleReports.Architecture.Te
                                                                      PageModel ──► PdfRenderer / GdiRenderer / JSON dump
 ```
 
-`ReportProcessor` (AD14) runs this pipeline; the facade, the CLI and the tests all call it. **As built (WP7):** `Engine/CompiledReport` is the `ReportCompiler` step, still once per render (parameters are bound as constants; the cache of AD9 comes with WP11); `Engine/ReportRun` fetches and runs the data phase per (sub)report row set; `Engine/BandProcessor` produces the section instance stream that `Layout/Paginator` consumes. Every arrow is a function from immutable input to new output. `CompiledReport` is cached by `ReportProcessor` per file path and last-write time (AD9). Nothing in phases 1–3 touches files, network or the clock except through the request and the providers.
+`ReportProcessor` (AD14) runs this pipeline; the facade, the CLI and the tests all call it. **As built (WP7, WP11):** `Engine/CompiledReport` is the `ReportCompiler` step, once per render: parameters, the record selection and the table replacements are bound as constants (AD40, AD42), so a compiled report cannot serve another request. What AD9 caches is the loaded and validated `ReportDefinition` (WP11; compiling is cheap next to reading and validating the file, K13). `ReportProcessor.Prepare` runs phase 1 into a `PreparedReport`; `Render(PreparedReport)` runs phases 2 and 3 on it, as often as needed, each with its own diagnostics; `Engine/ReportRun` fetches and runs the data phase per (sub)report row set; `Engine/BandProcessor` produces the section instance stream that `Layout/Paginator` consumes. Every arrow is a function from immutable input to new output. `ReportDefinition` is cached by `ReportProcessor` per full path, last-write time and length (AD9). Nothing in phases 1–3 touches files, network or the clock except through the request and the providers.
 
 ---
 
@@ -594,19 +600,21 @@ public sealed class ReportEngine                     // thread-safe, one per app
 }
 
 public sealed class Report                           // one thread at a time
-{
+{   // as built in WP11; Print and ShowPreview come with WP10
     public void SetParameter(string name, object value);
     public void SetParameter(int index, object value);           // H5
     public string RecordSelection { get; set; }                  // H4; "" = none; null = report's own
     public void ReplaceTable(string oldName, string newName);    // H6
     public void SetData(DataTable table);                        // AD3; AD34: also TableName = alias with plain column names
     public void SetSubreportData(string subreport, DataTable table);
+    public void SetData(RowSource rows);                         // WP11: objects, JSON, CSV, a data reader
+    public void SetSubreportData(string subreport, RowSource rows);
     public CultureInfo Culture { get; set; }                     // default: CurrentCulture (Q26)
     public DateTime? Now { get; set; }                           // PrintDate override (C4)
     public int RowCount { get; }                                 // runs the data phase once, cached (H8)
     public void RenderPdf(string path);
     public void RenderPdf(Stream stream);
-    public RenderResult TryRenderPdf(string path);               // Q28, never throws for report errors
+    public PdfResult TryRenderPdf(string path);                  // Q28, never throws for report errors; + Stream overload
     public void Print(string printerName);                       // + overload with copies/duplex
     public void Print();                                         // AD34: Windows print dialog, like the Crystal viewer's print button
     public void ShowPreview();                                   // + overload with owner window
@@ -616,9 +624,11 @@ public sealed class Report                           // one thread at a time
 ```
 
 - `ReportEngine` and `Report` are thin wrappers over Core's `ReportProcessor` (AD14). Everything except the outputs and the VB-friendly overloads lives in Core.
-- `Report.Diagnostics` (**AD21**) holds all warnings and errors of the last `RowCount`, render, print or preview call, so hosts can log them. `TryRenderPdf` returns the same list in its result.
-- `ReportEngineOptions` (immutable): font folders, image base folder, row limit, command timeout, definition cache size.
-- `RowCount` and the render methods share the materialized data of one `Report` instance; changing parameters, selection or table replacements invalidates it.
+- `Report.Diagnostics` (**AD21**) holds all warnings and errors of the last `RowCount`, render, print or preview call, so hosts can log them; right after `Load` it holds the load's warnings. `TryRenderPdf` returns the same list in its `PdfResult` (`Succeeded`, `RowCount`, `PageCount`, `Diagnostics`, `ErrorMessage`); an output file that cannot be written is SR5002 there instead of an exception.
+- `ReportEngineOptions` (immutable, as built): font folders, whether the Windows fonts folder follows them, row limit, definition cache size. Images resolve against the report's folder (SR4010); the command timeout is on the connection (`ReportConnection.WithCommandTimeout`).
+- `RowCount` and the render methods share the materialized data of one `Report` instance (a `PreparedReport`, §3.1): the data is read once, and a render after `RowCount` reuses it, including the print time taken when it was read. Changing parameters, selection, table replacements, host data, `Culture` or `Now` invalidates it.
+- Data sources: `SetData` replaces the engine's provider for the main report only; a subreport reads its `SetSubreportData` rows, else the engine's provider, never the main report's host rows. An engine created without a provider (`ReportEngine(options)`) needs host rows for every report and subreport that reads fields; otherwise the render fails with **SR3004**, naming the subreport.
+- `Load` throws `ReportException` for an invalid file; `ReportEngine.Validate(path)` returns everything `sr validate` reports, without throwing. Setters throw `ArgumentException` for a parameter, table or subreport the report does not have (programming errors, not report errors).
 - The host's `"-"` convention for clearing the selection is mapped in the host helper module, not in the API (spec §17).
 - All public types avoid generics, `ref struct`s, optional-parameter-only overloads and extension methods, so VB callers need nothing special (§5.1).
 
@@ -635,9 +645,9 @@ public sealed class Report                           // one thread at a time
 |---|---|---|
 | SR1xxx | Definition, XSD, references, layout rules, capabilities | SR1001 schema violation, SR1003 DTD, SR1004 file too large, SR1020 duplicate name, SR1027 subreport inside a subreport, SR1101 unknown field (with suggestion), SR1201 element outside its section, SR1202 overlap, SR1901 not supported by this engine version yet |
 | SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2104 data-phase formula uses a later value, SR2201 untranslated formula, SR2501 runtime error |
-| SR3xxx | Data | SR3001 database error (server, database, kind of error), SR3010 row limit exceeded, SR3020 host data without a column, SR3021 value does not convert, SR3022 malformed JSON/CSV, SR3023 column type does not fit the field type, SR3101 invalid identifier |
+| SR3xxx | Data | SR3001 database error (server, database, kind of error), SR3004 no data source (engine without provider, no host rows), SR3010 row limit exceeded, SR3020 host data without a column, SR3021 value does not convert, SR3022 malformed JSON/CSV, SR3023 column type does not fit the field type, SR3101 invalid identifier |
 | SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4010 image outside base folder, SR4011 image missing or not BMP/JPEG/PNG, SR4020 page count not stable, SR4030 keepTogether element taller than the page body |
-| SR5xxx | Output, printing | SR5001 printer not valid, SR5010 unknown Page Model major version, SR5020 foreign PDFsharp font resolver set, SR5030 printer font does not match the Page Model's font file |
+| SR5xxx | Output, printing | SR5001 printer not valid, SR5002 output file cannot be written, SR5010 unknown Page Model major version, SR5020 foreign PDFsharp font resolver set, SR5030 printer font does not match the Page Model's font file |
 | SR9xxx | Internal errors | SR9000 unexpected exception (bug) |
 
 Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
@@ -646,7 +656,7 @@ Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
 
 ## 12. Cross-cutting
 
-- **Threading (Q28).** `ReportEngine` holds only immutable state plus a `ConcurrentDictionary` cache of `CompiledReport` keyed by full path and last-write time (AD9). `Report` holds mutable request state and is documented as single-threaded. Font metrics and image caches are immutable after insertion. The only process-wide state is content-addressed font registration: PDFsharp's font resolver (AD15) and the process-private GDI fonts for printing (AD16, G2).
+- **Threading (Q28).** `ReportEngine` holds only immutable state plus a `ConcurrentDictionary` cache of `ReportDefinition` keyed by full path, last-write time and length (AD9); definitions are immutable and shared by every `Report` and thread. T-API-03 renders all samples on 8 threads through one engine. `Report` holds mutable request state and is documented as single-threaded. Font metrics and image caches are immutable after insertion. The only process-wide state is content-addressed font registration: PDFsharp's font resolver (AD15) and the process-private GDI fonts for printing (AD16, G2).
 - **Cancellation.** Internally every phase takes a `CancellationToken`; the public synchronous API passes `None`. An async API can be added later without restructuring.
 - **Culture and time.** `RenderRequest` carries `CultureInfo` and `Now`. No code reads `CultureInfo.CurrentCulture` or `DateTime.Now` below the facade; an analyzer rule (banned API list) enforces this. All net8+ executables we own (CLI, Compare, test projects) run with `System.Globalization.UseNls=true` (**AD18**). They then use the same Windows culture data (NLS) as the net48 hosts and as Crystal, so number and date formats and string order are identical (confirmed by K9 for net8 and net10). The documentation advises future net8 hosts to do the same.
 - **AD29 – Doubles are formatted through `decimal` (K9).** `double.ToString` gives different text on net48 and net8+ (15 significant digits and half away from zero vs. the exact binary value and half to even; `-0`; shortest round-trip for `G`). Formatting never calls it: a `double` is converted with `(decimal)d` (15 significant digits on every runtime) and formatted as `decimal`, which is identical on all runtimes and equals net48's `double` output. NaN, ±∞ and values outside the `decimal` range get a fixed text (Crystal's behaviour from K8). The banned-API list includes `double.ToString`/`float.ToString` and interpolation of floating-point values in Core.
@@ -749,7 +759,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 | AD6 | Always stable-sort in memory after SQL `ORDER BY` | Removes collation-related parity bugs at negligible cost |
 | AD7 | ~~`Not` pushed to SQL only when null-safe~~ **Superseded by AD33** (K10) | Crystal pushes `Not` itself; the in-memory re-check gives Crystal's rows |
 | AD8 | Third layout pass maximum, then warning | Page-count-dependent layouts may not converge |
-| AD9 | Compiled definitions cached per path and last-write time | Hosts load the same reports repeatedly; reports change on disk during migration |
+| AD9 | Loaded definitions cached per path, last-write time and length (as built in WP11: the definition, not the compiled report, which binds the request's parameters and selection) | Hosts load the same reports repeatedly; reports change on disk during migration |
 | AD10 | `ReportEngine` takes `IDataProvider`; `ReportConnection` implements it | Other data sources need no change to the public API; VB host code stays `New ReportEngine(connection)` |
 | AD11 | Shared SQL layer `Data.Sql` plus one dialect per database | Join tree, selection translation and null-safety are written and tested once |
 | AD12 | `Fetch` returns `FetchResult` with the applied filters; **since AD33 for diagnostics only**, because the whole selection is re-evaluated in memory | Providers may push all, some or none of the selection without wrong results |

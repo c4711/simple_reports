@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.16** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.11 (the "spec") and [architecture.md](architecture.md) v1.12
+Status: **Draft v0.17** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.11 (the "spec") and [architecture.md](architecture.md) v1.13
+
+Changes from v0.16: WP11 built: T-API-01…05 (print and preview cases of T-API-05 with WP10), T-HOST-01 widened, T-HOST-02, T-DET-01/02 over all samples and T-DET-03 in part run in `build.ps1` (§4.7, §4.8 as built).
 
 Changes from v0.15: WP8 built: T-LAY-03…13, -15 and -16 run in `build.ps1` (`SimpleReports.Core.Tests/Layout`): the Crystal cases of WP8 and K4 line by line against Crystal's printout, golden Page Models in `tests/layout/golden/`, and the layout rules with the Liberation fonts; RK20/RK22 measured (§4.4 as built). T-LAY-14 dropped with `justify` (spec Q33). T-PDF-03 in part: rectangles, images and text decorations reach the PDF.
 
@@ -205,6 +207,8 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | ~~T-HOST-04~~ | Capture mode: dropped (spec Q40). Replaced by T-SYN-01…03 (§5.1). |
 | T-HOST-03 | Host helper module (one per host, tested in the host repo): `<name>.report.xml` present → SimpleReports, absent → Crystal; `"-"` → empty selection; `"*+,x,old,new"` → `ReplaceTable`. |
 
+**As built (WP11):** T-API-02…05 in `tests/SimpleReports.Tests` (net48 and net10.0-windows, through the facade): every error kind reaches `TryRenderPdf`'s result (SR2501, SR3004, SR3010, SR3020, SR5002); T-API-03 renders all samples 8 × 50 times on one engine; T-API-04 on `ReportProcessor` (same instance for an unchanged file, reload on a changed time or length, least-recently-used eviction); T-API-05 for `RowCount` and the renders, the print and preview cases come with WP10. T-API-01 and T-HOST-01 are `tests/HostSmoke.VB` (x86, against SQL Server Express): the spec §15.1 code, `TryRenderPdf`, `FromConnectionString`, and `SetData` with the host's own `DataTable`, which gives the same Page Model as `ReportConnection`. T-HOST-02: an architecture test checks the built product assemblies (IL only, AnyCPU), and `build.ps1 -Pack` scans every package (`tools/check-packages.ps1`).
+
 ### 4.8 Determinism (T-DET)
 
 | ID | Test |
@@ -214,6 +218,8 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-DET-03 | Output does not depend on the machine's current culture or clock when `Culture` and `Now` are set (run under `de-DE`, `en-US`, `tr-TR`, different time zones). |
 | T-DET-04 | Banned-API analyzer: no `DateTime.Now`, `CultureInfo.CurrentCulture`, `Guid.NewGuid`, `Random`, unordered `Dictionary` iteration, `double.ToString`/`float.ToString` (AD29) and `char.GetUnicodeCategory`/`char.IsLetter`/`IsPunctuation`/`IsSymbol`/`IsSeparator` (AD30) in output paths. |
 | T-DET-05 | Culture regression (from K9): the formatting, parsing, casing, comparison and search calls Core uses, run over K9's synthetic values in `de-DE` and `en-US` on net48 x86 and net8.0 (NLS); results must be identical. |
+
+**As built (WP11):** `tests/SimpleReports.Tests/DeterminismTests` renders every sample (the spike report and all golden layout reports) through the facade. T-DET-01: two engines in one process give the same bytes. T-DET-02: both runtimes must match one approved file, `tests/det/samples.sha256`, with the hash of the Page Model JSON and the hash of the PDF with every Flate stream decompressed and the size-dependent parts (stream lengths, xref, startxref, the padding of the fixed trailer comment, AD23) left out; each run writes its normalized PDFs to `TestResults/det/<runtime>/` for diffing. `SR_UPDATE_GOLDEN=1` writes the file anew. T-DET-03 in part: the thread culture does not change the output.
 
 ### 4.9 Performance and memory (T-PERF)
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -7,6 +8,7 @@ using System.Threading;
 using SimpleReports.Data;
 using SimpleReports.Definition;
 using SimpleReports.Diagnostics;
+using SimpleReports.PageModel;
 using SimpleReports.Pdf;
 using SimpleReports.Processing;
 
@@ -24,15 +26,29 @@ namespace SimpleReports
         /// <param name="includeWindowsFonts">Also search %WINDIR%\Fonts after <paramref name="fontFolders"/>.</param>
         /// <param name="rowLimit">Maximum rows per report (SR3010).</param>
         public ReportEngineOptions(string[] fontFolders, bool includeWindowsFonts, int rowLimit)
+            : this(fontFolders, includeWindowsFonts, rowLimit, ProcessorOptions.DefaultDefinitionCacheSize)
         {
+        }
+
+        /// <param name="fontFolders">Searched first, in order.</param>
+        /// <param name="includeWindowsFonts">Also search %WINDIR%\Fonts after <paramref name="fontFolders"/>.</param>
+        /// <param name="rowLimit">Maximum rows per report (SR3010).</param>
+        /// <param name="definitionCacheSize">Report files whose loaded definitions are kept (AD9); 0 reads the file on every Load.</param>
+        public ReportEngineOptions(string[] fontFolders, bool includeWindowsFonts, int rowLimit, int definitionCacheSize)
+        {
+            if (fontFolders == null) throw new ArgumentNullException(nameof(fontFolders));
+            if (rowLimit <= 0) throw new ArgumentOutOfRangeException(nameof(rowLimit), "The row limit must be positive.");
+            if (definitionCacheSize < 0) throw new ArgumentOutOfRangeException(nameof(definitionCacheSize), "The cache size must not be negative.");
             FontFolders = (string[])fontFolders.Clone();
             IncludeWindowsFonts = includeWindowsFonts;
             RowLimit = rowLimit;
+            DefinitionCacheSize = definitionCacheSize;
         }
 
         public IReadOnlyList<string> FontFolders { get; }
         public bool IncludeWindowsFonts { get; }
         public int RowLimit { get; }
+        public int DefinitionCacheSize { get; }
 
         internal IEnumerable<string> AllFontFolders()
         {
@@ -42,65 +58,140 @@ namespace SimpleReports
     }
 
     /// <summary>
-    /// The host entry point (spec §5.1, AD1). One instance per application; thread-safe.
+    /// The host entry point (spec §5.1, AD1). One instance per application, kept e.g. in a module; thread-safe.
     /// VB: <c>Dim engine As New ReportEngine(ReportConnection.SqlServer(server, database))</c>.
     /// </summary>
     public sealed class ReportEngine
     {
-        private readonly IDataProvider _provider;
+        private readonly IDataProvider? _provider;
         private readonly ReportProcessor _processor;
 
+        /// <summary>Reports read their data through <paramref name="dataProvider"/>, e.g. a <c>ReportConnection</c> (AD10).</summary>
         public ReportEngine(IDataProvider dataProvider)
             : this(dataProvider, new ReportEngineOptions())
         {
         }
 
         public ReportEngine(IDataProvider dataProvider, ReportEngineOptions options)
+            : this(options)
         {
             _provider = dataProvider ?? throw new ArgumentNullException(nameof(dataProvider));
+        }
+
+        /// <summary>No database: every report gets its rows from <see cref="Report.SetData(DataTable)"/>.</summary>
+        public ReportEngine(ReportEngineOptions options)
+        {
             Options = options ?? throw new ArgumentNullException(nameof(options));
-            _processor = new ReportProcessor(new ProcessorOptions(options.AllFontFolders(), options.RowLimit));
+            _processor = new ReportProcessor(new ProcessorOptions(options.AllFontFolders(), options.RowLimit, options.DefinitionCacheSize));
         }
 
         public ReportEngineOptions Options { get; }
 
-        /// <summary>Loads a report file. Throws <see cref="ReportException"/> if it is invalid.</summary>
+        /// <summary>
+        /// Loads a report file. Throws <see cref="ReportException"/> if it is invalid. A file loaded before and unchanged on
+        /// disk is not read again (AD9); a changed file is.
+        /// </summary>
         public Report Load(string path)
         {
-            ReportDefinition definition = _processor.Load(path);
-            return new Report(_processor, _provider, definition);
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            ReportDefinition definition = _processor.Load(path, out IReadOnlyList<Diagnostic> warnings);
+            return new Report(_processor, _provider, definition, warnings);
+        }
+
+        /// <summary>
+        /// Everything that can be checked without data (spec C3): schema, names, layout rules, formulas, fonts and the
+        /// features this version does not render yet. Never throws for report errors. Formulas are checked in the current culture.
+        /// </summary>
+        public ValidationResult Validate(string path)
+        {
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            return _processor.Validate(path, CultureInfo.CurrentCulture);
         }
     }
 
-    /// <summary>One report with its request state (architecture §10). Use from one thread at a time.</summary>
+    /// <summary>The result of <see cref="Report.TryRenderPdf(string)"/> (spec §5.1, Q28).</summary>
+    public sealed class PdfResult
+    {
+        internal PdfResult(bool succeeded, int rowCount, int pageCount, Diagnostic[] diagnostics)
+        {
+            Succeeded = succeeded;
+            RowCount = rowCount;
+            PageCount = pageCount;
+            Diagnostics = diagnostics;
+        }
+
+        /// <summary>True when the PDF was written; false when <see cref="Diagnostics"/> holds an error.</summary>
+        public bool Succeeded { get; }
+
+        /// <summary>Rows of the main report after the record selection (0 when the data could not be read).</summary>
+        public int RowCount { get; }
+
+        /// <summary>Pages written; 0 when the render failed.</summary>
+        public int PageCount { get; }
+
+        /// <summary>All warnings and errors of the call, as in <see cref="Report.Diagnostics"/> (AD21).</summary>
+        public Diagnostic[] Diagnostics { get; }
+
+        /// <summary>The first error's text, or null.</summary>
+        public string? ErrorMessage => Diagnostics.FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error)?.ToString();
+    }
+
+    /// <summary>
+    /// One report with its request state (architecture §10). Use from one thread at a time. <see cref="RowCount"/> and
+    /// the render methods share the data read for the current request; changing a parameter, the selection, a table
+    /// replacement, the data, the culture or <see cref="Now"/> reads it again on the next call.
+    /// </summary>
     public sealed class Report
     {
         private readonly ReportProcessor _processor;
-        private readonly IDataProvider _provider;
+        private readonly IDataProvider? _provider;
         private readonly ReportDefinition _definition;
         private readonly Dictionary<string, object?> _parameters = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _replacements = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, RowSource> _subreportData = new Dictionary<string, RowSource>(StringComparer.OrdinalIgnoreCase);
+        private RowSource? _data;
         private string? _recordSelection;
-        private RenderResult? _cachedCount;
+        private CultureInfo _culture;
+        private DateTime? _now;
+        private PreparedReport? _prepared;
+        private DateTime _preparedNow;
 
-        internal Report(ReportProcessor processor, IDataProvider provider, ReportDefinition definition)
+        internal Report(ReportProcessor processor, IDataProvider? provider, ReportDefinition definition, IReadOnlyList<Diagnostic> loadWarnings)
         {
             _processor = processor;
             _provider = provider;
             _definition = definition;
-            Culture = CultureInfo.CurrentCulture;
-            Diagnostics = new Diagnostic[0];
+            _culture = CultureInfo.CurrentCulture;
+            Diagnostics = loadWarnings.ToArray();
         }
 
         public string Name => _definition.Name;
 
-        /// <summary>Default: the current culture when the report was loaded (Q26).</summary>
-        public CultureInfo Culture { get; set; }
+        /// <summary>The host culture (Q26); a <c>culture</c> attribute in the report file takes precedence. Default: the current culture at load.</summary>
+        public CultureInfo Culture
+        {
+            get => _culture;
+            set
+            {
+                _culture = value ?? throw new ArgumentNullException(nameof(value));
+                Invalidate();
+            }
+        }
 
-        /// <summary>Print date and time; null = the clock at render time (C4).</summary>
-        public DateTime? Now { get; set; }
+        /// <summary>Print date and time (C4); null = the clock when the data is read.</summary>
+        public DateTime? Now
+        {
+            get => _now;
+            set
+            {
+                _now = value;
+                Invalidate();
+            }
+        }
 
-        /// <summary>Diagnostics of the last RowCount or render call (AD21).</summary>
+        /// <summary>
+        /// The warnings and errors of the last <see cref="RowCount"/> or render call (AD21); after <c>Load</c>, the load's warnings.
+        /// </summary>
         public Diagnostic[] Diagnostics { get; private set; }
 
         /// <summary>Runtime record selection in Crystal syntax (H4): null = the report's own, "" = none.</summary>
@@ -110,16 +201,17 @@ namespace SimpleReports
             set
             {
                 _recordSelection = value;
-                _cachedCount = null;
+                Invalidate();
             }
         }
 
         public void SetParameter(string name, object value)
         {
+            if (name == null) throw new ArgumentNullException(nameof(name));
             if (!_definition.Parameters.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("The report has no parameter '" + name + "'.", nameof(name));
             _parameters[name] = value;
-            _cachedCount = null;
+            Invalidate();
         }
 
         /// <summary>By position, 0-based, in the order of &lt;Parameters&gt; (H5).</summary>
@@ -130,69 +222,233 @@ namespace SimpleReports
             SetParameter(_definition.Parameters[index].Name, value);
         }
 
-        /// <summary>Reads <paramref name="newName"/> wherever the report reads table <paramref name="oldName"/> (H6).</summary>
+        /// <summary>Reads <paramref name="newName"/> wherever the report and its subreports read table <paramref name="oldName"/> (H6).</summary>
         public void ReplaceTable(string oldName, string newName)
         {
-            if (!_definition.Data.Tables.Any(t => string.Equals(t.Name, oldName, StringComparison.OrdinalIgnoreCase)))
+            if (oldName == null) throw new ArgumentNullException(nameof(oldName));
+            if (newName == null) throw new ArgumentNullException(nameof(newName));
+            if (!AllReports().Any(r => r.Data.Tables.Any(t => string.Equals(t.Name, oldName, StringComparison.OrdinalIgnoreCase))))
                 throw new ArgumentException("The report reads no table '" + oldName + "'.", nameof(oldName));
             _replacements[oldName] = newName;
-            _cachedCount = null;
+            Invalidate();
         }
 
-        /// <summary>Rows after the record selection; runs the data phase (H8).</summary>
+        /// <summary>
+        /// The main report's rows, supplied by the host instead of the engine's data provider (AD3, spec §5.1). Columns are
+        /// named <c>alias.field</c>; or, when the table is named like a table alias, plain field names (AD34, as Crystal's
+        /// <c>SetDataSource</c>). The table is read when the data phase runs: call SetData again after changing it.
+        /// Subreports without <see cref="SetSubreportData(string, DataTable)"/> still read through the engine's provider.
+        /// </summary>
+        public void SetData(DataTable table)
+        {
+            if (table == null) throw new ArgumentNullException(nameof(table));
+            SetData(RowSource.FromDataTable(table));
+        }
+
+        /// <summary>The main report's rows from any <see cref="RowSource"/> (objects, JSON, CSV, a data reader).</summary>
+        public void SetData(RowSource rows)
+        {
+            _data = rows ?? throw new ArgumentNullException(nameof(rows));
+            Invalidate();
+        }
+
+        /// <summary>The rows of subreport <paramref name="subreport"/> (its element name), for all its instances (AD3).</summary>
+        public void SetSubreportData(string subreport, DataTable table)
+        {
+            if (table == null) throw new ArgumentNullException(nameof(table));
+            SetSubreportData(subreport, RowSource.FromDataTable(table));
+        }
+
+        /// <summary>The rows of subreport <paramref name="subreport"/> from any <see cref="RowSource"/>.</summary>
+        public void SetSubreportData(string subreport, RowSource rows)
+        {
+            if (subreport == null) throw new ArgumentNullException(nameof(subreport));
+            if (rows == null) throw new ArgumentNullException(nameof(rows));
+            if (!SubreportNames().Contains(subreport, StringComparer.OrdinalIgnoreCase))
+            {
+                List<string> names = SubreportNames().ToList();
+                throw new ArgumentException("The report has no subreport '" + subreport + "'"
+                    + (names.Count == 0 ? "." : "; its subreports are: " + string.Join(", ", names) + "."), nameof(subreport));
+            }
+            _subreportData[subreport] = rows;
+            Invalidate();
+        }
+
+        /// <summary>Rows of the main report after the record selection (H8). Reads the data; a render after it reuses that data.</summary>
         public int RowCount
         {
             get
             {
-                if (_cachedCount == null)
-                {
-                    RenderResult result = _processor.CountRows(_definition, Request(), _provider, CancellationToken.None);
-                    Diagnostics = result.Diagnostics.ToArray();
-                    ThrowIfErrors(result);
-                    _cachedCount = result;
-                }
-                return _cachedCount.RowCount;
+                PreparedReport prepared = Prepare();
+                Diagnostics = prepared.Diagnostics.ToArray();
+                if (!prepared.Succeeded) throw new ReportException(Diagnostics);
+                return prepared.RowCount;
             }
         }
 
+        /// <summary>Renders the report to a PDF file. Throws <see cref="ReportException"/> for report errors.</summary>
         public void RenderPdf(string path)
         {
-            using (var stream = new MemoryStream())
-            {
-                RenderPdf(stream);
-                File.WriteAllBytes(path, stream.ToArray());
-            }
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            byte[] pdf = Pdf(out _);
+            Write(path, pdf);
         }
 
+        /// <summary>Renders the report as PDF into <paramref name="stream"/>. Throws <see cref="ReportException"/> for report errors.</summary>
         public void RenderPdf(Stream stream)
         {
-            RenderRequest request = Request();
-            RenderResult result = _processor.Render(_definition, request, _provider, CancellationToken.None);
-            Diagnostics = result.Diagnostics.ToArray();
-            ThrowIfErrors(result);
-            PdfRenderer.Render(result.PageModel!, stream, new PdfOptions(request.Now));
+            if (stream == null) throw new ArgumentNullException(nameof(stream));
+            byte[] pdf = Pdf(out _);
+            stream.Write(pdf, 0, pdf.Length);
+        }
+
+        /// <summary>
+        /// Renders the report to a PDF file for unattended runs (spec §5.1, Q28): never throws for report errors or an
+        /// output file that cannot be written (SR5002); the result says what happened.
+        /// </summary>
+        public PdfResult TryRenderPdf(string path)
+        {
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            return Try(pdf => Write(path, pdf));
+        }
+
+        /// <summary>Renders the report as PDF into <paramref name="stream"/>; never throws for report errors.</summary>
+        public PdfResult TryRenderPdf(Stream stream)
+        {
+            if (stream == null) throw new ArgumentNullException(nameof(stream));
+            return Try(pdf => stream.Write(pdf, 0, pdf.Length));
         }
 
         /// <summary>The Page Model as JSON (dev and test artifact, architecture §9.3).</summary>
-        public string DumpLayout()
+        public string DumpLayout() => PageModelJsonWriter.Write(Layout());
+
+        // ------------------------------------------------------------------ internals
+
+        private PdfResult Try(Action<byte[]> write)
         {
-            RenderResult result = _processor.Render(_definition, Request(), _provider, CancellationToken.None);
+            try
+            {
+                byte[] pdf = Pdf(out int pages);
+                write(pdf);
+                return new PdfResult(true, _prepared?.RowCount ?? 0, pages, Diagnostics);
+            }
+            catch (ReportException)
+            {
+                return new PdfResult(false, _prepared?.RowCount ?? 0, 0, Diagnostics);
+            }
+        }
+
+        private byte[] Pdf(out int pages)
+        {
+            PageModelDocument model = Layout();
+            pages = model.Pages.Count;
+            try
+            {
+                using (var stream = new MemoryStream())
+                {
+                    PdfRenderer.Render(model, stream, new PdfOptions(_preparedNow));
+                    return stream.ToArray();
+                }
+            }
+            catch (ReportException ex)
+            {
+                Diagnostics = Diagnostics.Concat(ex.Diagnostics).ToArray();
+                throw new ReportException(Diagnostics);
+            }
+            catch (Exception ex) when (!(ex is OutOfMemoryException))
+            {
+                Diagnostics = Diagnostics.Concat(new[]
+                {
+                    new Diagnostic(DiagnosticCodes.Internal, DiagnosticSeverity.Error, "Unexpected error while writing the PDF (a bug in SimpleReports): " + ex, SourceLocation.None),
+                }).ToArray();
+                throw new ReportException(Diagnostics);
+            }
+        }
+
+        private void Write(string path, byte[] pdf)
+        {
+            try
+            {
+                File.WriteAllBytes(path, pdf);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is ArgumentException)
+            {
+                Diagnostics = Diagnostics.Concat(new[]
+                {
+                    new Diagnostic(DiagnosticCodes.OutputNotWritable, DiagnosticSeverity.Error, "Cannot write " + path + ": " + ex.Message, SourceLocation.None),
+                }).ToArray();
+                throw new ReportException(Diagnostics);
+            }
+        }
+
+        /// <summary>The Page Model of the current request; sets <see cref="Diagnostics"/>, throws <see cref="ReportException"/> on errors.</summary>
+        private PageModelDocument Layout()
+        {
+            PreparedReport prepared = Prepare();
+            RenderResult result = _processor.Render(prepared, CancellationToken.None);
             Diagnostics = result.Diagnostics.ToArray();
-            ThrowIfErrors(result);
-            return PageModel.PageModelJsonWriter.Write(result.PageModel!);
+            if (result.PageModel == null) throw new ReportException(Diagnostics);
+            return result.PageModel;
         }
 
-        private static void ThrowIfErrors(RenderResult result)
+        private PreparedReport Prepare()
         {
-            if (result.Diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error)) throw new ReportException(result.Diagnostics);
-        }
-
-        private RenderRequest Request()
-        {
-            var request = new RenderRequest(Culture, Now ?? DateTime.Now) { RecordSelection = _recordSelection };
+            if (_prepared != null) return _prepared;
+            DateTime now = _now ?? DateTime.Now;
+            var request = new RenderRequest(_culture, now) { RecordSelection = _recordSelection };
             foreach (KeyValuePair<string, object?> p in _parameters) request.Parameters[p.Key] = p.Value;
             foreach (KeyValuePair<string, string> r in _replacements) request.TableReplacements[r.Key] = r.Value;
-            return request;
+
+            // Host rows replace the engine's provider for the report they are set for; the other subreports keep
+            // reading through the engine's provider, never through the main report's host rows.
+            IDataProvider main = _data != null ? new InMemoryDataProvider(_data) : _provider ?? new NoDataProvider(null);
+            foreach (string name in SubreportNames())
+            {
+                if (_subreportData.TryGetValue(name, out RowSource? rows)) request.SubreportProviders[name] = new InMemoryDataProvider(rows);
+                else if (_data != null || _provider == null) request.SubreportProviders[name] = _provider ?? new NoDataProvider(name);
+            }
+
+            _prepared = _processor.Prepare(_definition, request, main, CancellationToken.None);
+            _preparedNow = now;
+            return _prepared;
+        }
+
+        private void Invalidate() => _prepared = null;
+
+        private IEnumerable<ReportDefinition> AllReports()
+        {
+            yield return _definition;
+            foreach (SectionDefinition section in _definition.Sections)
+                foreach (SubreportElement subreport in section.Elements.OfType<SubreportElement>())
+                    yield return subreport.Report;
+        }
+
+        private IEnumerable<string> SubreportNames() =>
+            _definition.Sections.SelectMany(s => s.Elements.OfType<SubreportElement>()).Select(e => e.Name).Where(n => n != null).Select(n => n!).Distinct(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Stands for a missing data source: an engine without a provider and no host rows (SR3004).</summary>
+        private sealed class NoDataProvider : IDataProvider
+        {
+            private readonly string? _subreport;
+
+            public NoDataProvider(string? subreport)
+            {
+                _subreport = subreport;
+            }
+
+            public FetchResult Fetch(DataRequest request, CancellationToken cancellationToken)
+            {
+                // A report without fields reads nothing and prints its sections once.
+                if (request.Fields.Count == 0) return new FetchResult(new RowSet(request.Fields, new List<Value[]>()), Array.Empty<int>());
+                string what = _subreport == null ? "The report" : "Subreport '" + _subreport + "'";
+                string set = _subreport == null ? "Report.SetData" : "Report.SetSubreportData(\"" + _subreport + "\", …)";
+                throw new ReportException(new[]
+                {
+                    new Diagnostic(DiagnosticCodes.NoDataSource, DiagnosticSeverity.Error,
+                        what + " reads data, but the engine was created without a data provider and no rows were set. "
+                        + "Call " + set + ", or create the engine with a ReportConnection.", SourceLocation.None),
+                });
+            }
         }
     }
 }

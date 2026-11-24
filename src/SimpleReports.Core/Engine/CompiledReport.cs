@@ -96,7 +96,7 @@ namespace SimpleReports.Engine
     /// </summary>
     internal sealed class CompiledReport : BindScope, ISelectionScope
     {
-        private readonly DiagnosticBag _diagnostics;
+        private DiagnosticBag _diagnostics;
         private readonly bool _validationOnly;
 
         private readonly Dictionary<string, Value> _parameters = new Dictionary<string, Value>(StringComparer.OrdinalIgnoreCase);
@@ -768,6 +768,13 @@ namespace SimpleReports.Engine
             string subreport = Definition.IsSubreport ? " in subreport '" + Definition.Name + "'" : "";
             string message = where + ex.Message + (record > 0 ? " (record " + record.ToString(CultureInfo.InvariantCulture) + subreport + ")" : "");
             return new Diagnostic(DiagnosticCodes.FormulaRuntime, DiagnosticSeverity.Error, message, ex.ErrorLocation ?? new SourceLocation(Definition.FilePath, 0, 0));
+        }
+
+        /// <summary>Sends the runtime errors of this report and its subreports to <paramref name="diagnostics"/> (the next phase's bag).</summary>
+        public void Redirect(DiagnosticBag diagnostics)
+        {
+            _diagnostics = diagnostics;
+            foreach (CompiledSubreport subreport in Subreports.Values) subreport.Report.Redirect(diagnostics);
         }
 
         /// <summary>Reports an error found while printing (e.g. a conditional color that is not a color).</summary>

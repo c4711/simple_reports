@@ -11,7 +11,8 @@
          without the long-running "Full" category unless -Full is given;
       5. run the x86 host smoke test (T-HOST-01) and the SQL integration suite (T-SQL) against
          SQL Server Express; both are skipped with a warning when it is not reachable, unless -RequireSql;
-      6. pack the product libraries into artifacts\packages (-Pack or -Publish);
+      6. pack the product libraries into artifacts\packages and scan them for native binaries
+         (T-HOST-02, tools\check-packages.ps1) (-Pack or -Publish);
       7. copy the packages to the local feed in SR_LOCAL_FEED (-Publish).
 
     Runs in Windows PowerShell 5.1 and PowerShell 7.
@@ -150,6 +151,11 @@ if ($Pack -or $Publish) {
     if (Test-Path $packages) { Remove-Item -Recurse -Force $packages }
     Invoke-Native dotnet (@('pack', $solution, '--no-build', '--nologo', '-c', $Configuration, '-o', $packages) + $versionArgs)
     Get-ChildItem $packages -Filter *.nupkg | ForEach-Object { Write-Host "  $($_.Name)" }
+
+    # T-HOST-02: no native binaries in any shipped package.
+    Write-Step 'Package scan (T-HOST-02)'
+    & (Join-Path $root 'tools\check-packages.ps1') -PackageFolder $packages
+    if ($LASTEXITCODE -ne 0) { throw 'Package scan failed: a package contains native or non-AnyCPU binaries.' }
 }
 
 if ($Publish) {

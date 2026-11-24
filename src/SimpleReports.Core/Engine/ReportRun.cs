@@ -21,8 +21,8 @@ namespace SimpleReports.Engine
     {
         private readonly RunRequest _request;
         private readonly IDataProvider _provider;
-        private readonly DiagnosticBag _diagnostics;
-        private readonly CancellationToken _cancellationToken;
+        private DiagnosticBag _diagnostics;
+        private CancellationToken _cancellationToken;
         private readonly Dictionary<CompiledSubreport, SubreportData> _subreports = new Dictionary<CompiledSubreport, SubreportData>();
         private List<SectionInstance>? _bands;
 
@@ -33,6 +33,7 @@ namespace SimpleReports.Engine
             _provider = provider;
             _diagnostics = diagnostics;
             _cancellationToken = cancellationToken;
+            Compiled.Redirect(diagnostics);
         }
 
         public CompiledReport Compiled { get; }
@@ -55,6 +56,17 @@ namespace SimpleReports.Engine
         public List<(string Subreport, DataRequest Request, FetchResult Result)> SubreportFetches { get; } = new List<(string, DataRequest, FetchResult)>();
 
         public EvalContext Context(int row, int pageNumber, int totalPages) => Main.Context(row, pageNumber, totalPages);
+
+        /// <summary>
+        /// Sends the diagnostics of the next phase to <paramref name="diagnostics"/> and observes <paramref name="cancellationToken"/>:
+        /// a run whose data phase ran for <c>RowCount</c> is laid out later by another call (architecture §10).
+        /// </summary>
+        public void Continue(DiagnosticBag diagnostics, CancellationToken cancellationToken)
+        {
+            _diagnostics = diagnostics;
+            _cancellationToken = cancellationToken;
+            Compiled.Redirect(diagnostics);
+        }
 
         /// <summary>Compiles the report without data (validation, C3), including its subreports.</summary>
         public static void Check(ReportDefinition definition, CultureInfo culture, DiagnosticBag diagnostics) =>

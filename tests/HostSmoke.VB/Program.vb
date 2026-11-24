@@ -1,10 +1,12 @@
-' T-HOST-01, reduced for the phase 0b spike (implementation plan S2):
-' an x86 VB.NET 4.8 app loads the facade, reads SQL Server Express through ReportConnection
-' and renders PDF, using WithDatabase, SetParameter(index), RecordSelection, ReplaceTable and RowCount.
+' T-HOST-01 and T-API-01 (test plan 4.7): an x86 VB.NET 4.8 app uses the facade as the hosts will (spec 15.1):
+' one engine in a module over ReportConnection (SqlServer + WithDatabase, FromConnectionString), SetParameter(index),
+' RecordSelection, ReplaceTable, RowCount, RenderPdf to a file and a stream, TryRenderPdf, Diagnostics, Validate,
+' and an engine without a database that gets the host's own DataTable through SetData (AD3).
 '
 ' Usage: HostSmoke.VB.exe <repository root> <output folder>
 ' Server: SR_TEST_SQLSERVER (default .\SQLEXPRESS), Windows authentication.
 ' Exit codes: 0 passed, 1 failed, 2 SQL Server not reachable (skipped).
+Imports System.Data
 Imports System.Data.SqlClient
 Imports System.Globalization
 Imports System.IO
@@ -17,6 +19,9 @@ Module Program
     Private Const Database As String = "SimpleReportsHostSmoke"
     Private _failures As Integer
     Private _server As String = ".\SQLEXPRESS"
+
+    ' Spec 15.1: one engine instance per application, kept in a module (Q28).
+    Private Engine As ReportEngine
 
     Function Main(args As String()) As Integer
         If args.Length <> 2 Then
@@ -58,10 +63,13 @@ Module Program
 
     Private Sub Run(reportPath As String, outDir As String)
         ' One connection for the application; the database comes from the host's configuration (H3).
-        Dim connection = ReportConnection.SqlServer(_server, "master").WithDatabase(Database)
-        Dim engine As New ReportEngine(connection)
+        Dim connection = ReportConnection.SqlServer(_server, "master")
+        Dim isTestSystem = True
+        If isTestSystem Then connection = connection.WithDatabase(Database)
+        Engine = New ReportEngine(connection)
 
-        Dim report = engine.Load(reportPath)
+        Check(Engine.Validate(reportPath).IsValid, "Validate")
+        Dim report = Engine.Load(reportPath)
         report.Culture = CultureInfo.GetCultureInfo("de-DE")
         report.Now = New DateTime(2026, 11, 19, 10, 30, 0)
 
@@ -79,6 +87,52 @@ Module Program
         report.RenderPdf(pdf)
         CheckPdf(pdf)
         File.WriteAllText(Path.Combine(outDir, "hostsmoke.pagemodel.json"), report.DumpLayout(), New UTF8Encoding(False))
+        Using stream As New MemoryStream()
+            report.RenderPdf(stream)
+            Check(stream.Length = New FileInfo(pdf).Length, "RenderPdf(stream) writes the same PDF as RenderPdf(path)")
+        End Using
+
+        ' The nightly job (H8, Q28): no rows, no PDF; TryRenderPdf never throws for report errors.
+        report.RecordSelection = "{ord.Amount} > 1000000"
+        If report.RowCount = 0 Then
+            Check(True, "RowCount = 0 for an empty selection")
+        Else
+            Check(False, "RowCount = 0 for an empty selection")
+        End If
+        report.RecordSelection = Nothing
+        Dim tried = report.TryRenderPdf(Path.Combine(outDir, "hostsmoke_try.pdf"))
+        Check(tried.Succeeded AndAlso tried.PageCount > 0 AndAlso tried.RowCount = Scalar("SELECT COUNT(*) FROM orders WHERE Amount >= 250"),
+              "TryRenderPdf: " & tried.PageCount & " pages, " & tried.RowCount & " rows")
+        tried = report.TryRenderPdf(Path.Combine(outDir, "no such folder", "x.pdf"))
+        Check(Not tried.Succeeded AndAlso tried.Diagnostics.Any(Function(d) d.Code = "SR5002"), "TryRenderPdf to a missing folder gives SR5002 without throwing")
+
+        ' FromConnectionString: the application's own SqlClient connection string.
+        Dim fromString = ReportConnection.FromConnectionString(ConnectionString(Database))
+        Dim second = New ReportEngine(fromString).Load(reportPath)
+        second.SetParameter("MinAmount", 250D)
+        Check(second.RowCount = Scalar("SELECT COUNT(*) FROM orders WHERE Amount >= 250"), "ReportConnection.FromConnectionString")
+
+        ' AD3: an engine without a database; the host supplies its own rows as a DataTable with alias.field columns.
+        Dim hostRows As New DataTable("rows")
+        Using c As New SqlConnection(ConnectionString(Database))
+            Using adapter As New SqlDataAdapter(
+                "SELECT o.OrderNo AS [ord.OrderNo], o.CustomerNo AS [ord.CustomerNo], o.OrderDate AS [ord.OrderDate], o.Amount AS [ord.Amount], " &
+                "o.Status AS [ord.Status], c.CustomerNo AS [cust.CustomerNo], c.Name AS [cust.Name], c.Country AS [cust.Country] " &
+                "FROM orders o JOIN customers c ON c.CustomerNo = o.CustomerNo", c)
+                adapter.Fill(hostRows)
+            End Using
+        End Using
+        Dim offline As New ReportEngine(New ReportEngineOptions())
+        Dim own = offline.Load(reportPath)
+        own.Culture = CultureInfo.GetCultureInfo("de-DE")
+        own.Now = report.Now
+        own.SetParameter(0, 250D)
+        own.SetData(hostRows)
+        Check(own.RowCount = Scalar("SELECT COUNT(*) FROM orders WHERE Amount >= 250"), "SetData(DataTable): RowCount")
+        Dim ownPdf = Path.Combine(outDir, "hostsmoke_setdata.pdf")
+        own.RenderPdf(ownPdf)
+        CheckPdf(ownPdf)
+        Check(own.DumpLayout() = report.DumpLayout(), "SetData gives the same Page Model as ReportConnection")
 
         ' H6: the same report on another table.
         report.ReplaceTable("orders", "orders_archive")
@@ -100,6 +154,7 @@ Module Program
             Check(False, "an unknown field raises ReportException")
         Catch ex As ReportException
             Check(ex.Diagnostics(0).Code = "SR1101", "an unknown field gives SR1101: " & ex.Diagnostics(0).Message)
+            Check(report.Diagnostics.Length = ex.Diagnostics.Count, "Report.Diagnostics holds the failed call's diagnostics (AD21)")
         End Try
     End Sub
 

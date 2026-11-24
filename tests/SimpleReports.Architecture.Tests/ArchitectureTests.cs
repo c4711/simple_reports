@@ -162,6 +162,32 @@ namespace SimpleReports.Architecture.Tests
         }
 
         [Fact]
+        public void ProductAssembliesArePureManagedAnyCpu()
+        {
+            // T-HOST-02 (part; the package scan runs in build.ps1 -Pack): every target framework's build of the five
+            // packable libraries and the facade is IL only and not 32-bit-required, so it loads in x86 and x64 hosts (H9).
+            var checkedFiles = new List<string>();
+            foreach (string name in new[] { "SimpleReports.Core", "SimpleReports.Pdf", "SimpleReports.Data.Sql", "SimpleReports.Data.SqlServer", "SimpleReports" })
+            {
+                string bin = Path.Combine(RepositoryRoot, "src", name, "bin");
+                foreach (string file in Directory.EnumerateFiles(bin, name + ".dll", SearchOption.AllDirectories))
+                {
+                    using (var stream = File.OpenRead(file))
+                    using (var pe = new System.Reflection.PortableExecutable.PEReader(stream))
+                    {
+                        var cor = pe.PEHeaders.CorHeader;
+                        Assert.True(cor != null, file + " is not a managed assembly");
+                        Assert.True((cor!.Flags & System.Reflection.PortableExecutable.CorFlags.ILOnly) != 0, file + " is not IL only");
+                        Assert.True((cor.Flags & (System.Reflection.PortableExecutable.CorFlags.Requires32Bit | System.Reflection.PortableExecutable.CorFlags.Prefers32Bit)) == 0, file + " requires 32 bit");
+                        Assert.Equal(System.Reflection.PortableExecutable.Machine.I386, pe.PEHeaders.CoffHeader.Machine);
+                    }
+                    checkedFiles.Add(file);
+                }
+            }
+            Assert.True(checkedFiles.Count >= 10, "built product assemblies found: " + checkedFiles.Count);
+        }
+
+        [Fact]
         public void CoreHasNoPackageDependencies()
         {
             // Architecture §1 and §2: Core depends on the BCL only.
