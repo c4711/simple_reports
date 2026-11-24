@@ -9,6 +9,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 | B1 | Embed XML files into PDF documents for electronic invoices | new | 2026-11-18 |
 | B2 | Generate and embed a valid ZUGFeRD file through the API | new | 2026-11-18 |
 | B3 | Additional data providers (PostgreSQL, ODBC, in-memory data) | new | 2026-11-18 |
+| B4 | Named lengths (layout variables) for coordinates in the report XML | new | 2026-11-24 |
 
 ---
 
@@ -77,3 +78,31 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 1. Which provider first, and is there a concrete consumer for it?
 2. In-memory joins: is a hash join on the link fields enough (data sizes as in Q25), and should join semantics follow Crystal exactly (e.g. unenforced joins)?
 3. One package per provider, or PostgreSQL/ODBC in a single optional package?
+
+## B4 – Named lengths (layout variables) for coordinates in the report XML
+
+**Requirement:** The report XML shall allow named values (variables) for coordinates and sizes, so that elements aligned in rows and columns can be written and changed in one place.
+
+**Motivation:** Today every `x`, `y`, `w` and `h` is a literal length (XSD type `Length`, e.g. `12mm`). A table-like layout repeats the same column positions in the page header, the details, the group footers and the subreports. Moving or widening one column means editing every element in that column, and a missed one breaks the alignment. This matters most when Claude or a person edits a report by hand (spec §7) rather than when the converter writes it.
+
+**Sketch** (to be decided in the analysis)
+
+- Declarations at report level, e.g. `<Layout><Length name="colAmount" value="140mm"/><Length name="wAmount" value="30mm"/></Layout>`, referenced in length attributes as `x="$colAmount"` and `w="$wAmount"`.
+- Possibly simple arithmetic over names and lengths (`x="$colAmount + $wAmount + 2mm"`), so that adjacent columns and rows can be derived from each other.
+- Resolved **at load time** into plain pt values, as units and styles are today (architecture §4): the object model, the engine, the Page Model and the renderers do not change. It is a definition-level feature only.
+- Subreports inherit the names of their parent, or declare their own (open question).
+
+**Notes**
+
+- Affects the XSD (`Length` becomes "a length or an expression over names"; the new `<Layout>` element with documentation, C5), the reader (resolution, cycle and unknown-name diagnostics with suggestions, positions for T-DEF-05), `sr validate` and the reference documentation.
+- Validation (SR1201, SR1202, SR1203) runs on the resolved values, so errors should name both the element and the variable it uses.
+- The converter (`CrystalBridge extract`, WP13) could detect columns (elements with the same `x` across sections) and write names for them, which would make converted reports easier to edit.
+- Not a Crystal feature, so parity is not affected; reports without names stay valid unchanged.
+
+**Open questions**
+
+1. Names only, or arithmetic as well (and which operators: `+ -`, `*` with a number)?
+2. Are names allowed in every length attribute (margins, line coordinates, padding, font size?) or only in `x`, `y`, `w`, `h`, `x1`…`y2`?
+3. Scope: one namespace per report file, or nested scopes for subreports?
+4. Should the converter generate names (WP13), or is the feature for hand-written reports only?
+5. Which phase? It is outside the MVP host-parity scope (spec §11).
