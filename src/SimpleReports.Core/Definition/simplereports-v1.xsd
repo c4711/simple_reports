@@ -368,6 +368,9 @@
               </xs:restriction>
             </xs:simpleType>
           </xs:attribute>
+          <xs:attribute name="enforced" type="Bool">
+            <xs:annotation><xs:documentation>true (default): the join is always made. false: as Crystal's "Not Enforced" link, a table that is joined only by unenforced links and of which the report uses no field is left out of the query, so it does not filter or repeat rows.</xs:documentation></xs:annotation>
+          </xs:attribute>
         </xs:complexType>
       </xs:element>
     </xs:sequence>

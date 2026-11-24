@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.13** (2026-11-23) · Based on: [feature_description.md](feature_description.md) v1.10 (the "spec") and [architecture.md](architecture.md) v1.9
+Status: **Draft v0.14** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.10 (the "spec") and [architecture.md](architecture.md) v1.10
+
+Changes from v0.13: WP5 built: T-SQL-01…08 run in `build.ps1` as their own step (`SimpleReports.Data.SqlServer.Tests`, trait `Category=Sql`, §4.5 as built); T-SQL-03 against K10's Crystal row sets with one known difference; T-SQL-07 permission denied not automated on the dev PC; §11.1 updated.
 
 Changes from v0.12: WP4 built: T-DATA-01…09 run in `build.ps1` (`SimpleReports.Core.Tests/Data`); T-DATA-09 restated for AD33 (Crystal's pushdown plus the in-memory re-check replaced the null-safety rule).
 
@@ -145,6 +147,19 @@ Runs against **SQL Server Express** (a named instance, default `.\SQLEXPRESS`; s
 | T-SQL-08 | Both providers: `System.Data.SqlClient` (net48) and `Microsoft.Data.SqlClient` (net10.0) give identical row sets. |
 
 T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per dialect (architecture AD11). A new provider (backlog B3) is accepted only when its run of T-SQL-03 (pushdown equivalence) passes against its own test database.
+
+**As built (WP5).** `tests/SimpleReports.Data.SqlServer.Tests`, trait `Category=Sql`, on net48 and net10.0. A fixture creates `SimpleReportsSqlTests_<framework>` (collation `Latin1_General_CI_AS`, as the host database) from `tests/sql/sqltests.sql` plus a small `…_alt` database for `WithDatabase`, and drops both at the end. The schema is synthetic: K10's table, invoices/customers/positions (2,600 invoices for the `IN`-list limit), notes and discounts for joins, copies in `dbo` and `archive` for `ReplaceTable`, a table with every SQL type, a canary table. Instead of the planned ~15-table schema, the join cases are built per test from these tables.
+
+| ID | As built |
+|---|---|
+| T-SQL-01 | `JoinTests`: SQL text snapshots and counts against independent queries for inner/left outer joins, used columns only, a join over two field pairs from two tables, enforced (default) vs. `enforced="false"` tables (AD41), names with blanks and `]`, the row limit (SR3010), a report without used fields. |
+| T-SQL-02 | `TypeMappingTests`: every (SQL type, field type) pair of the mapping table (the test checks that none is missing), rows with values, all nulls and edge values (trailing blanks, bigint beyond 2^53, money limits, fractional seconds, year 1 and 9999); unmapped types and mismatches are SR3023, all at once. |
+| T-SQL-03 | `SelectionParityTests`: K10's 63 cases × 4 option sets (`K10/selection.tsv`, Crystal's record selection through ODBC on the same data). 251 equal Crystal; `nd1 d07` (`IsNull` on a date with convert null to default) is the known difference of `k8-nulls` and is pinned. The `todate` set runs with the `ci1` options (K10: the option has no effect at run time). |
+| T-SQL-04 | `RedirectTests`: `ReplaceTable` with schema-qualified and plain targets (names ignore case), on a main report and on a subreport request; `WithDatabase` on both, immutability, both together. Subreports go through the same request path; the band processor (WP7) passes the replacements on. |
+| T-SQL-05 | `InjectionTests`: hostile values in `=`, `startswith`, `like`, `in`; nine hostile `ReplaceTable` names and a hostile table name in the XML (SR3101 before connecting); hostile column names and aliases (quoted; SR3001). An **Extended Events** session records every statement of the test's connection: all 28 are one parameterized `SELECT`; the canary table is unchanged. |
+| T-SQL-06 | `SubreportFetchTests`: `IN` over 50 and 2,000 values, no predicate at 2,001; filters and the `IN` list share the 2,000 parameters; two link fields; null link values; string links sliced with the report's case option; every slice equals the per-instance (`perInstance`) fetch. |
+| T-SQL-07 | `ErrorTests`: unreachable server, missing database, table and column, each SR3001 with server, database and reason; a 1 s command timeout against a table lock; cancellation of a blocked query. **Permission denied is not automated:** the dev PC's instance has Windows authentication only and the test login is sysadmin; its message comes from the same mapping (SQL errors 229/230/262/300). |
+| T-SQL-08 | `ProviderParityTests`: a canonical dump (kinds, literals, the bits of every double) of 36 row sets is compared with `tests/sql/golden/rowsets.txt` on both runtimes, so both providers give the same rows. |
 
 ### 4.6 Rendering (T-PDF, T-GDI)
 
@@ -395,7 +410,7 @@ The SQL integration suite (T-SQL), the x86 host smoke test (T-HOST-01) and T-PER
 - It is **not part of Windows** and is **not installed with Visual Studio**. Unlike LocalDB, which comes with the Visual Studio data workloads and is preinstalled on hosted CI Windows images, it is not there on a fresh PC. It must be installed on the dev PC, and later on any build machine.
 - It runs as a **Windows service** with a named instance. The tests expect `.\SQLEXPRESS` with Windows authentication; the connection can be overridden through the `SR_TEST_SQLSERVER` environment variable (server or full connection string).
 - **After the public release:** hosted Windows runners would have to install it on every run, which adds a few minutes (architecture AD22).
-- **Missing instance:** the affected tests are **skipped with a clear message** naming this dependency, not failed. With `build.ps1 -RequireSql` (used before releases) a missing instance fails the run.
+- **Missing instance:** `build.ps1` **skips** the host smoke test and the T-SQL step with a warning naming this dependency (the host smoke test probes the server). With `build.ps1 -RequireSql` (used before releases) a missing instance fails the run. Run directly (`dotnet test`), the T-SQL tests fail with a message naming the dependency; `--filter Category!=Sql` leaves them out.
 - The schema and data scripts (`tests/sql/`) create a dedicated test database and drop it at the end; they never touch other databases on the instance.
 - Version: SQL Server 2019 Express or newer, matching the T-SQL features the generator emits.
 

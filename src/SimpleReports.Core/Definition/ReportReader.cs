@@ -376,7 +376,7 @@ namespace SimpleReports.Definition
                         LinkType type = Str(child, "type") == "leftOuter" ? LinkType.LeftOuter : LinkType.Inner;
                         if (from != null && to != null)
                         {
-                            var link = new LinkDefinition(from, to, type);
+                            var link = new LinkDefinition(from, to, type, Bool(child, "enforced", true));
                             links.Add(link);
                             linkElements.Add((child, link));
                         }

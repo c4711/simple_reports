@@ -81,6 +81,44 @@ namespace SimpleReports.Expressions
             throw new FormulaRuntimeException("Cannot compare " + Describe(a.Kind) + " with " + Describe(b.Kind) + ".");
         }
 
+        /// <summary>
+        /// A hash code consistent with <see cref="Equal"/>: values that are equal for <c>=</c> get the same code (numbers
+        /// and currency by value, strings by their collation sort key under the case option, dates by the day).
+        /// </summary>
+        public int HashCode(Value value)
+        {
+            switch (value.Kind)
+            {
+                case ValueKind.Number:
+                case ValueKind.Currency:
+                    {
+                        // Number = Currency compares as decimal; Number = Number as double, which maps to one decimal.
+                        double d = value.AsNumber;
+                        if (value.Kind == ValueKind.Currency || (!double.IsNaN(d) && Math.Abs(d) < 7.9e28)) return value.AsCurrency.GetHashCode();
+                        return d.GetHashCode();
+                    }
+                case ValueKind.String:
+                    {
+                        byte[] key = _compare.GetSortKey(value.AsString.TrimEnd(' '), _equality).KeyData;
+                        unchecked
+                        {
+                            int hash = (int)2166136261;
+                            foreach (byte b in key) hash = (hash ^ b) * 16777619;
+                            return hash;
+                        }
+                    }
+                case ValueKind.Date:
+                case ValueKind.DateTime:
+                    return value.AsDateTime.Date.GetHashCode();
+                case ValueKind.Boolean:
+                    return value.AsBoolean ? 1 : 0;
+                case ValueKind.Time:
+                    return value.AsTime.GetHashCode();
+                default:
+                    return 0;
+            }
+        }
+
         /// <summary>Sort order: nulls first, then <see cref="Compare(Value, Value)"/>.</summary>
         public int SortCompare(Value a, Value b)
         {

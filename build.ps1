@@ -9,7 +9,8 @@
       3. restore and build every target framework;
       4. run the automated test suites on every target framework (net48, net10.0),
          without the long-running "Full" category unless -Full is given;
-      5. run the x86 host smoke test against SQL Server Express (T-HOST-01);
+      5. run the x86 host smoke test (T-HOST-01) and the SQL integration suite (T-SQL) against
+         SQL Server Express; both are skipped with a warning when it is not reachable, unless -RequireSql;
       6. pack the product libraries into artifacts\packages (-Pack or -Publish);
       7. copy the packages to the local feed in SR_LOCAL_FEED (-Publish).
 
@@ -113,21 +114,34 @@ if ($SkipTests) {
 } else {
     # dotnet test runs every target framework of each test project (net48, net10.0).
     Write-Step ($(if ($Full) { 'Test (all, -Full)' } else { 'Test' }))
+    # The SQL integration suite (Category=Sql) runs in its own step below, only when SQL Server is reachable.
     $testArgs = @('test', $solution, '--no-build', '--nologo', '-c', $Configuration)
-    if (-not $Full) { $testArgs += @('--filter', 'Category!=Full') }
+    if ($Full) { $testArgs += @('--filter', 'Category!=Sql') } else { $testArgs += @('--filter', 'Category!=Full&Category!=Sql') }
     Invoke-Native dotnet $testArgs
 
     # T-HOST-01: the x86 VB.NET host app against SQL Server Express (SR_TEST_SQLSERVER, default .\SQLEXPRESS).
+    # Exit code 2 means the server is not reachable; the SQL suite is then skipped as well.
     Write-Step 'Host smoke (x86)'
     $smoke = Join-Path $root "tests\HostSmoke.VB\bin\$Configuration\net48\HostSmoke.VB.exe"
     & $smoke $root (Join-Path $root 'TestResults\hostsmoke')
+    $sqlReachable = $true
     switch ($LASTEXITCODE) {
         0 { }
         2 {
             if ($RequireSql) { throw 'Host smoke: SQL Server is not reachable and -RequireSql is set.' }
             Write-Warning 'Host smoke skipped: SQL Server Express is not reachable (set SR_TEST_SQLSERVER or run tools\setup-devpc.ps1).'
+            $sqlReachable = $false
         }
         default { throw "Host smoke failed with exit code $LASTEXITCODE." }
+    }
+
+    # T-SQL-01..08 against SQL Server Express (test plan section 4.5), on net48 and net10.0.
+    Write-Step 'SQL integration (T-SQL)'
+    if ($sqlReachable) {
+        Invoke-Native dotnet @('test', (Join-Path $root 'tests\SimpleReports.Data.SqlServer.Tests\SimpleReports.Data.SqlServer.Tests.csproj'),
+            '--no-build', '--nologo', '-c', $Configuration, '--filter', 'Category=Sql')
+    } else {
+        Write-Warning 'SQL integration skipped: SQL Server Express is not reachable.'
     }
 }
 

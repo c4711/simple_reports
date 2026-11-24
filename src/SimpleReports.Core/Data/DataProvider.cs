@@ -65,12 +65,35 @@ namespace SimpleReports.Data
             IReadOnlyList<FilterNode> filters,
             IReadOnlyList<SortKey> sort,
             int rowLimit)
+            : this(model, tableReplacements, filters, sort, rowLimit, Array.Empty<FieldRef>(), Array.Empty<Value[]>())
         {
-            Model = model;
-            TableReplacements = tableReplacements;
-            Filters = filters;
-            Sort = sort;
+        }
+
+        /// <summary>A request for a subreport: the rows of all instances whose link fields have one of the given value tuples (§7.4).</summary>
+        /// <param name="partitionBy">The subreport-side link fields; each must be a field of <paramref name="model"/>.</param>
+        /// <param name="partitionValues">The distinct link value tuples of the parent, each as long as <paramref name="partitionBy"/>.</param>
+        public DataRequest(
+            DataModel model,
+            IReadOnlyDictionary<string, string> tableReplacements,
+            IReadOnlyList<FilterNode> filters,
+            IReadOnlyList<SortKey> sort,
+            int rowLimit,
+            IReadOnlyList<FieldRef> partitionBy,
+            IReadOnlyList<Value[]> partitionValues)
+        {
+            Model = model ?? throw new ArgumentNullException(nameof(model));
+            TableReplacements = tableReplacements ?? throw new ArgumentNullException(nameof(tableReplacements));
+            Filters = filters ?? throw new ArgumentNullException(nameof(filters));
+            Sort = sort ?? throw new ArgumentNullException(nameof(sort));
             RowLimit = rowLimit;
+            PartitionBy = partitionBy ?? throw new ArgumentNullException(nameof(partitionBy));
+            PartitionValues = partitionValues ?? throw new ArgumentNullException(nameof(partitionValues));
+            foreach (FieldRef field in partitionBy)
+                if (model.FindField(field) == null)
+                    throw new ArgumentException("Partition field " + field + " is not a field of the request's model.", nameof(partitionBy));
+            foreach (Value[] tuple in partitionValues)
+                if (tuple == null || tuple.Length != partitionBy.Count)
+                    throw new ArgumentException("Every partition value tuple must have one value per partition field.", nameof(partitionValues));
         }
 
         public DataModel Model { get; }
@@ -90,6 +113,19 @@ namespace SimpleReports.Data
         /// <summary>A provider stops reading and raises SR3010 when there are more rows.</summary>
         public int RowLimit { get; }
 
+        /// <summary>
+        /// Subreports only (architecture §7.4): the subreport-side link fields, empty for a main report. The engine
+        /// slices the returned rows into instances by these fields.
+        /// </summary>
+        public IReadOnlyList<FieldRef> PartitionBy { get; }
+
+        /// <summary>
+        /// The parent's distinct link value tuples. A provider may restrict the rows to them (e.g. <c>WHERE link IN (…)</c>)
+        /// and then reports <see cref="FetchResult.PartitionFilterApplied"/>; it may also return all rows. A tuple with a
+        /// null never matches a row, as in the subreport's selection.
+        /// </summary>
+        public IReadOnlyList<Value[]> PartitionValues { get; }
+
         /// <summary>The requested fields in row-set order.</summary>
         public IReadOnlyList<RowField> Fields =>
             Model.Tables.SelectMany(t => t.Fields.Select(f => new RowField(new FieldRef(t.Alias, f.Name), f.Type))).ToArray();
@@ -99,13 +135,22 @@ namespace SimpleReports.Data
     public sealed class FetchResult
     {
         public FetchResult(RowSet rows, IReadOnlyList<int> appliedFilters)
+            : this(rows, appliedFilters, false)
+        {
+        }
+
+        public FetchResult(RowSet rows, IReadOnlyList<int> appliedFilters, bool partitionFilterApplied)
         {
             Rows = rows;
             AppliedFilters = appliedFilters;
+            PartitionFilterApplied = partitionFilterApplied;
         }
 
         public RowSet Rows { get; }
         public IReadOnlyList<int> AppliedFilters { get; }
+
+        /// <summary>True when the rows were restricted to <see cref="DataRequest.PartitionValues"/> (§7.4); for diagnostics and tests.</summary>
+        public bool PartitionFilterApplied { get; }
     }
 
     public interface IDataProvider

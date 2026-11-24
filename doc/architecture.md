@@ -1,6 +1,13 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.9** (2026-11-23) · Based on: [feature_description.md](feature_description.md) v1.10
+Status: **Draft v1.10** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.10
+
+Changes from v1.9:
+- WP5 built (§7):
+  - `ReportConnection` as built: `Server`, `Database`, `WithCommandTimeout`, cancellation, SR3001 with the server, the database and the kind of error (§7.1);
+  - join tree: tables joined only by unenforced links and without used fields are left out (**AD41**, `enforced` on `<Link>`); table names at most `schema.name` (§7.2);
+  - the type mapping as a table per dialect, checked before the first row is read: **SR3023** (§7.2, §11);
+  - subreport partition as built: `DataRequest.PartitionBy`/`PartitionValues`, the `IN` list shares the dialect's parameter budget with the filters, instance slices keyed with Crystal's equality in `Engine/InstanceSlices` (§7.4).
 
 Changes from v1.8:
 - WP4 built (§6):
@@ -361,14 +368,34 @@ As built (WP4), steps 1–4 plus "convert null to default" run in `Engine/DataPh
 
 Immutable. Factories `ReportConnection.SqlServer(server, database)` and `FromConnectionString(cs)`; `WithDatabase(db)` returns a copy (H3). Windows authentication by default. Implements `IDataProvider`. Opens one connection per `Fetch` (pooling makes this cheap); command timeout configurable.
 
+As built (WP5):
+- `Server`, `Database` and `CommandTimeout` (default 60 s) are read-only; `WithCommandTimeout(seconds)` returns a copy. Every fetch, for the main report and for every subreport, connects to `Database`, so `WithDatabase` redirects all of them.
+- The cancellation token cancels the running command; the fetch then throws `OperationCanceledException`.
+- Database errors become **SR3001** with the server, the database, the kind of error and the driver's message: the server cannot be reached, the database cannot be opened, a table or view or a column does not exist, permission denied, the login failed, or the query timed out after *n* s.
+- `Data.Sql`'s `SqlDataProvider` holds the fetch loop (row limit SR3010, column check SR3023, conversion); `ReportConnection` adds the connection, the dialect and the error texts.
+
 ### 7.2 SQL generation (Q23)
 
 - **Input**: `DataModel` with tables, aliases, links (`inner`, `leftOuter`), used fields with types.
-- **Join tree**: links form a tree rooted at the first table (Crystal's link order). Tables none of whose fields are used and that are linked with an unenforced inner join are dropped, as Crystal does; the converter records the enforce flag.
-- **Identifiers**: validated by the dialect (SQL Server: `^[A-Za-z_][A-Za-z0-9_ $#@]*$`, schema-qualified names allowed), then quoted by the dialect (SQL Server: brackets, `]` doubled). `ReplaceTable` targets go through the same validation (§9 security).
-- **Values**: always parameters created by the dialect (SQL Server: `SqlParameter` with explicit `SqlDbType`); never concatenated.
+- **Join tree**: links form a tree rooted at the first table (Crystal's link order); all links that bring in the same table form one `JOIN … ON a AND b`, also when they come from two different tables. A table is **left out** when the request uses none of its fields, all links that join it have `enforced="false"`, and no other table is joined through it (repeated until nothing changes), as Crystal leaves out tables of "Not Enforced" links (**AD41**).
+- **Identifiers**: table names (and `ReplaceTable` targets) are validated by the dialect: `\A[A-Za-z_][A-Za-z0-9_ $#@.]*\z`, at most `schema.name` (no database part, so the connection's database applies, H3); then quoted (SQL Server: brackets, `]` doubled). Column names and aliases come from the report and may contain anything but NUL; quoting alone makes them safe (§9 security, T-SQL-05).
+- **Values**: always parameters created by the dialect (SQL Server: `SqlParameter` with explicit `SqlDbType`: `nvarchar(4000)`, or `nvarchar(max)` for longer strings, `float`, `decimal`, `bit`, `datetime2`, `time`); never concatenated.
 - **Output**: `SELECT <used columns AS [alias.field]> FROM … JOIN … WHERE <pushed> ORDER BY <pushed>`; the database override is applied with the connection's `Initial Catalog`, so table names stay unqualified.
-- **Type mapping** (Q23) is one table per dialect; the SQL Server table is shared with the XSD documentation. Report files contain only formula types, so they do not change with the database.
+- **Type mapping** (Q23) is one table per dialect (`ISqlDialect.ColumnTypes`). Report files contain only formula types, so they do not change with the database. The provider checks every column's database type against its field's declared type when the reader opens, before the first row, and reports all mismatches at once as **SR3023**. The SQL Server table (`TSqlDialect.TypeMapping`, T-SQL-02):
+
+  | Field type | SQL Server column types |
+  |---|---|
+  | `string` | `char`, `nchar`, `varchar`, `nvarchar`, `text`, `ntext` |
+  | `number` | `tinyint`, `smallint`, `int`, `bigint`, `real`, `float`, `decimal`, `numeric`, `money`, `smallmoney` |
+  | `currency` | `money`, `smallmoney`, `decimal`, `numeric`, `tinyint`, `smallint`, `int`, `bigint` |
+  | `boolean` | `bit` |
+  | `date` | `date`, `datetime`, `datetime2`, `smalldatetime` (the time is dropped) |
+  | `datetime` | `datetime`, `datetime2`, `smalldatetime`, `date` (fractions of a second are cut) |
+  | `time` | `time` |
+
+  Not mapped: `uniqueidentifier`, binary types, `datetimeoffset`, `xml`, `sql_variant`, spatial types. As with host data (§6.1), strings lose their trailing blanks on read.
+
+**AD41 – Unenforced links.** `<Link enforced="false">` reproduces Crystal's "Not Enforced" link: the table is left out of the query when the report uses none of its fields, so a join that only filters or repeats rows does not change the output. The default is `true` (always joined), because Crystal's RAS model does not expose the setting (K7 dump): the converter cannot read it, and joining every declared table is what the S3 parity runs measured. Where a report needs the other behaviour, the converter or the owner sets `enforced="false"`, for example after comparing with the SQL Crystal generates (WP13).
 
 ### 7.3 Filter model → WHERE translator (H4)
 
@@ -379,6 +406,12 @@ Core decides which selection conjuncts become filters (AD13). The translator in 
 ### 7.4 Subreport data (Q24)
 
 For a subreport the request carries `PartitionBy` = the subreport-side link fields. The parent's data phase runs first, so its distinct link values are known. The provider runs **one** query for all instances: with `WHERE link IN (…)` over those values when there are ≤ 2,000 of them (SQL Server allows 2,100 parameters; the limit comes from the dialect), otherwise without a link predicate. `FetchResult.PartitionFilterApplied` tells the engine which case happened. The engine partitions the result into per-instance slices keyed by the link value tuple. One-query-per-instance is selected per subreport with `fetch="perInstance"` in the XML for very large tables.
+
+As built (WP5):
+- `DataRequest` carries `PartitionBy` (fields of the request's model) and `PartitionValues` (one value per field in each tuple); `FetchResult.PartitionFilterApplied` reports what the provider did. `perInstance` is the same request with a single tuple.
+- `Data.Sql` writes the filters first and then the partition with the parameters that are left of the dialect's budget (SQL Server: 2,000): `link IN (…)` for one link field, `(a = … AND b = …) OR …` for several. Tuples with a null are left out, because a null link value matches no row; when only such tuples remain, the condition is `1 = 0`.
+- `Engine/InstanceSlices` splits the fetched rows by the link fields, with `CrystalSemantics` equality and a matching hash (strings by the collation's sort key under the case option, numbers and currency by value, dates by the day), into one list per instance; `DistinctKeys` gives the parent's distinct link tuples for the request. Because the database's `IN` may return more rows than Crystal's equality accepts (case, K10), the slices follow the report's own option.
+- **Left for WP7:** the band processor builds each subreport's request from the parent's rows, passes the render's table replacements on, and runs the subreport's data phase on each slice.
 
 ---
 
@@ -570,7 +603,7 @@ public sealed class Report                           // one thread at a time
 |---|---|---|
 | SR1xxx | Definition, XSD, references, layout rules, capabilities | SR1001 schema violation, SR1003 DTD, SR1004 file too large, SR1020 duplicate name, SR1101 unknown field (with suggestion), SR1201 element outside its section, SR1202 overlap, SR1901 not supported by this engine version yet |
 | SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2104 data-phase formula uses a later value, SR2201 untranslated formula, SR2501 runtime error |
-| SR3xxx | Data | SR3001 SQL error, SR3010 row limit exceeded, SR3020 host data without a column, SR3021 value does not convert, SR3022 malformed JSON/CSV, SR3101 invalid identifier |
+| SR3xxx | Data | SR3001 database error (server, database, kind of error), SR3010 row limit exceeded, SR3020 host data without a column, SR3021 value does not convert, SR3022 malformed JSON/CSV, SR3023 column type does not fit the field type, SR3101 invalid identifier |
 | SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4010 image outside base folder, SR4020 page count not stable, SR4030 block cut without a valid break position |
 | SR5xxx | Output, printing | SR5001 printer not valid, SR5010 unknown Page Model major version, SR5020 foreign PDFsharp font resolver set, SR5030 printer font does not match the Page Model's font file |
 | SR9xxx | Internal errors | SR9000 unexpected exception (bug) |
@@ -715,6 +748,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 | AD35 | `sr diff` takes our runs from the Page Model and matches the reference PDF glyph by glyph; level 2 compares line starts and content without whitespace (K14) | Runs cannot be recovered from a PDF; printed line ends drift, line starts do not |
 | AD39 | Formula-level null as a flag in the evaluation context: a null read outside `IsNull` makes the formula null at its entry point (WP3) | Reproduces Crystal exactly (K8, WP3 probe), including reads whose value is not needed, without exceptions on the hot path |
 | AD40 | Binder and closure compiler in one pass: each node becomes evaluator, static type and dependency flags at once (WP3) | The closure tree is the only consumer of a bound tree; one pass keeps the checks and the code in one place |
+| AD41 | `<Link enforced="false">` leaves a table without used fields out of the query, as Crystal's "Not Enforced" link; default `true` (WP5) | Crystal's RAS model does not expose the flag, so the safe default joins every declared table, as the S3 parity runs did |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
 ## 16. Risks and spike checks (phase 0)

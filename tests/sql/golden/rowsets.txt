@@ -1,0 +1,267 @@
+== types c_char as string
+Number:1/3FF0000000000000 | String:"ab"
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | String:"  x"
+== types c_nchar as string
+Number:1/3FF0000000000000 | String:"äb"
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | String:""
+== types c_varchar as string
+Number:1/3FF0000000000000 | String:"Müller"
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | String:""
+== types c_nvarchar as string
+Number:1/3FF0000000000000 | String:"Straße"
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | String:" lead"
+== types c_text as string
+Number:1/3FF0000000000000 | String:"text"
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | String:""
+== types c_ntext as string
+Number:1/3FF0000000000000 | String:"ntext ß"
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | String:""
+== types c_tinyint as number
+Number:1/3FF0000000000000 | Number:255/406FE00000000000
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Number:0/0000000000000000
+== types c_smallint as number
+Number:1/3FF0000000000000 | Number:-32768/C0E0000000000000
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Number:0/0000000000000000
+== types c_int as number
+Number:1/3FF0000000000000 | Number:2147483647/41DFFFFFFFC00000
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Number:-1/BFF0000000000000
+== types c_bigint as number
+Number:1/3FF0000000000000 | Number:9007199254740990/4340000000000000
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Number:-9007199254740990/C340000000000000
+== types c_real as number
+Number:1/3FF0000000000000 | Number:1.5/3FF8000000000000
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Number:-0.100000001490116/BFB99999A0000000
+== types c_float as number
+Number:1/3FF0000000000000 | Number:1.005/3FF0147AE147AE14
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Number:2.675/4005666666666666
+== types c_decimal as number
+Number:1/3FF0000000000000 | Number:12345.6789/40C81CD6E631F8A1
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Number:-0.0001/BF1A36E2EB1C432D
+== types c_numeric as number
+Number:1/3FF0000000000000 | Number:-0.05/BFA999999999999A
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Number:99999999.99/4197D783FFF5C28F
+== types c_money as number
+Number:1/3FF0000000000000 | Number:922337203685478/430A36E2EB1C432D
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Number:0/0000000000000000
+== types c_smallmoney as number
+Number:1/3FF0000000000000 | Number:-214748.3648/C10A36E2EB1C432D
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Number:0.0001/3F1A36E2EB1C432D
+== types c_money as currency
+Number:1/3FF0000000000000 | Currency:$922337203685477.5807
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Currency:$0.0000
+== types c_smallmoney as currency
+Number:1/3FF0000000000000 | Currency:$-214748.3648
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Currency:$0.0001
+== types c_decimal as currency
+Number:1/3FF0000000000000 | Currency:$12345.6789
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Currency:$-0.0001
+== types c_numeric as currency
+Number:1/3FF0000000000000 | Currency:$-0.05
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Currency:$99999999.99
+== types c_tinyint as currency
+Number:1/3FF0000000000000 | Currency:$255
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Currency:$0
+== types c_smallint as currency
+Number:1/3FF0000000000000 | Currency:$-32768
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Currency:$0
+== types c_int as currency
+Number:1/3FF0000000000000 | Currency:$2147483647
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Currency:$-1
+== types c_bigint as currency
+Number:1/3FF0000000000000 | Currency:$9007199254740993
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Currency:$-9007199254740993
+== types c_bit as boolean
+Number:1/3FF0000000000000 | Boolean:true
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Boolean:false
+== types c_date as date
+Number:1/3FF0000000000000 | Date:#2026-01-31#
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Date:#0001-01-01#
+== types c_datetime as date
+Number:1/3FF0000000000000 | Date:#2026-01-31#
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Date:#1753-01-01#
+== types c_datetime2 as date
+Number:1/3FF0000000000000 | Date:#2026-01-31#
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Date:#9999-12-31#
+== types c_smalldatetime as date
+Number:1/3FF0000000000000 | Date:#2026-01-31#
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Date:#2079-06-06#
+== types c_datetime as datetime
+Number:1/3FF0000000000000 | DateTime:#2026-01-31 13:05:09#
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | DateTime:#1753-01-01 00:00:00#
+== types c_datetime2 as datetime
+Number:1/3FF0000000000000 | DateTime:#2026-01-31 23:59:59#
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | DateTime:#9999-12-31 23:59:59#
+== types c_smalldatetime as datetime
+Number:1/3FF0000000000000 | DateTime:#2026-01-31 13:05:00#
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | DateTime:#2079-06-06 23:59:00#
+== types c_date as datetime
+Number:1/3FF0000000000000 | DateTime:#2026-01-31 00:00:00#
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | DateTime:#0001-01-01 00:00:00#
+== types c_time as time
+Number:1/3FF0000000000000 | Time:#23:59:59#
+Number:2/4000000000000000 | null
+Number:3/4008000000000000 | Time:#00:00:00#
+== K10 table T
+Number:1/3FF0000000000000 | String:"abc" | Number:1.5/3FF8000000000000 | Number:1/3FF0000000000000 | Currency:$1.5000 | DateTime:#2026-01-31 00:00:00# | Date:#2026-01-31# | Boolean:true
+Number:2/4000000000000000 | String:"ABC" | Number:2.5/4004000000000000 | Number:2/4000000000000000 | Currency:$2.5000 | DateTime:#2026-01-31 13:05:09# | Date:#2026-01-31# | Boolean:false
+Number:3/4008000000000000 | String:"abc" | Number:-2.5/C004000000000000 | Number:3/4008000000000000 | Currency:$-2.5000 | DateTime:#2026-01-30 23:59:59# | Date:#2026-01-30# | Boolean:true
+Number:4/4010000000000000 | String:"Müller" | Number:1.005/3FF0147AE147AE14 | Number:10/4024000000000000 | Currency:$1.0050 | DateTime:#2026-02-01 00:00:00# | Date:#2026-02-01# | Boolean:false
+Number:5/4014000000000000 | String:"MÜLLER" | Number:2.675/4005666666666666 | Number:100/4059000000000000 | Currency:$2.6750 | DateTime:#2026-01-01 00:00:00# | Date:#2026-01-01# | Boolean:true
+Number:6/4018000000000000 | String:"Mueller" | Number:-0.004/BF70624DD2F1A9FC | Number:-1/BFF0000000000000 | Currency:$-0.0040 | DateTime:#2025-12-31 23:59:59# | Date:#2025-12-31# | Boolean:false
+Number:7/401C000000000000 | String:"Straße" | Number:0/0000000000000000 | Number:0/0000000000000000 | Currency:$0.0000 | DateTime:#1900-01-01 00:00:00# | Date:#1900-01-01# | Boolean:true
+Number:8/4020000000000000 | String:"Strasse" | Number:0.5/3FE0000000000000 | Number:5/4014000000000000 | Currency:$0.5000 | DateTime:#2026-01-31 12:00:00# | Date:#2026-01-31# | Boolean:false
+Number:9/4022000000000000 | String:"" | Number:10/4024000000000000 | Number:7/401C000000000000 | Currency:$10.0000 | DateTime:#2026-01-15 08:00:00# | Date:#2026-01-15# | Boolean:true
+Number:10/4024000000000000 | null | null | null | null | null | null | null
+Number:11/4026000000000000 | String:" abc" | Number:100/4059000000000000 | Number:2/4000000000000000 | Currency:$100.0000 | DateTime:#2026-03-01 00:00:00# | Date:#2026-03-01# | Boolean:false
+Number:12/4028000000000000 | String:"é" | Number:1.0049999/3FF0147AC66FBB7A | Number:3/4008000000000000 | Currency:$1.0050 | DateTime:#2026-01-31 23:59:59# | Date:#2026-01-31# | Boolean:true
+Number:13/402A000000000000 | String:"é" | Number:1.01/3FF028F5C28F5C29 | Number:4/4010000000000000 | Currency:$1.0100 | DateTime:#2026-01-31 00:00:01# | Date:#2026-01-31# | Boolean:false
+Number:14/402C000000000000 | String:"a%b" | null | Number:1/3FF0000000000000 | null | DateTime:#2026-01-31 00:00:00# | null | null
+Number:15/402E000000000000 | String:"a_b" | Number:3/4008000000000000 | null | Currency:$3.0000 | null | Date:#2026-01-31# | Boolean:true
+Number:16/4030000000000000 | String:"a[b" | Number:4/4010000000000000 | Number:2/4000000000000000 | Currency:$4.0000 | DateTime:#2026-01-02 00:00:00# | Date:#2026-01-02# | null
+Number:17/4031000000000000 | String:"Zürich" | Number:-1/BFF0000000000000 | Number:3/4008000000000000 | Currency:$-1.0000 | DateTime:#2026-12-31 00:00:00# | Date:#2026-12-31# | Boolean:true
+Number:18/4032000000000000 | String:"zebra" | Number:5.5/4016000000000000 | Number:9/4022000000000000 | Currency:$5.5000 | DateTime:#2027-01-01 00:00:00# | Date:#2027-01-01# | Boolean:false
+Number:19/4033000000000000 | String:"ß" | Number:6/4018000000000000 | Number:1/3FF0000000000000 | Currency:$6.0000 | DateTime:#2026-01-31 06:00:00# | Date:#2026-01-31# | Boolean:true
+Number:20/4034000000000000 | String:"ss" | Number:7/401C000000000000 | null | Currency:$7.0000 | DateTime:#2026-01-31 18:00:00# | Date:#2026-01-31# | Boolean:false
+Number:21/4035000000000000 | String:"axb" | Number:8/4020000000000000 | Number:8/4020000000000000 | Currency:$8.0000 | DateTime:#2026-02-28 00:00:00# | Date:#2026-02-28# | Boolean:true
+Number:22/4036000000000000 | String:"Abc" | null | Number:0/0000000000000000 | Currency:$0.0000 | DateTime:#2026-01-31 00:00:00# | Date:#2026-01-31# | null
+Number:23/4037000000000000 | String:"mike" | Number:1.5/3FF8000000000000 | Number:1/3FF0000000000000 | Currency:$1.5000 | DateTime:#2026-01-31 00:00:00# | Date:#2026-01-31# | Boolean:true
+Number:24/4038000000000000 | String:"M" | Number:-0.5/BFE0000000000000 | Number:-5/C014000000000000 | Currency:$-0.5000 | DateTime:#2026-01-31 00:00:00# | Date:#2026-01-31# | Boolean:false
+== invoices with customers and positions 1-60
+Number:1/3FF0000000000000 | DateTime:#2026-01-01 01:37:00# | Currency:$1.2500 | null | String:"Bravo" | String:"AT" | Number:1/3FF0000000000000 | String:"A1" | Number:3.8/400E666666666666
+Number:2/4000000000000000 | DateTime:#2026-01-01 03:14:00# | Currency:$2.5000 | null | String:"Charlie" | String:"DE" | Number:1/3FF0000000000000 | String:"A2" | Number:6.9/401B99999999999A
+Number:2/4000000000000000 | DateTime:#2026-01-01 03:14:00# | Currency:$2.5000 | null | String:"Charlie" | String:"DE" | Number:2/4000000000000000 | String:"A4" | Number:7.6/401E666666666666
+Number:3/4008000000000000 | DateTime:#2026-01-01 04:51:00# | Currency:$3.7500 | String:"R-3" | String:"Delta" | null | Number:1/3FF0000000000000 | String:"A3" | Number:10/4024000000000000
+Number:3/4008000000000000 | DateTime:#2026-01-01 04:51:00# | Currency:$3.7500 | String:"R-3" | String:"Delta" | null | Number:2/4000000000000000 | String:"A1" | Number:10.7/4025666666666666
+Number:3/4008000000000000 | DateTime:#2026-01-01 04:51:00# | Currency:$3.7500 | String:"R-3" | String:"Delta" | null | Number:3/4008000000000000 | String:"A4" | Number:11.4/4026CCCCCCCCCCCD
+Number:4/4010000000000000 | DateTime:#2026-01-01 06:28:00# | Currency:$5.0000 | null | String:"Echo" | String:"CH" | null | null | null
+Number:5/4014000000000000 | DateTime:#2026-01-01 08:05:00# | Currency:$6.2500 | null | null | null | Number:1/3FF0000000000000 | String:"A0" | Number:16.2/4030333333333333
+Number:6/4018000000000000 | DateTime:#2026-01-01 09:42:00# | Currency:$7.5000 | String:"R-6" | String:"Alpha" | String:"DE" | Number:1/3FF0000000000000 | String:"a1" | Number:19.3/40334CCCCCCCCCCD
+Number:6/4018000000000000 | DateTime:#2026-01-01 09:42:00# | Currency:$7.5000 | String:"R-6" | String:"Alpha" | String:"DE" | Number:2/4000000000000000 | String:"A2" | Number:20/4034000000000000
+Number:7/401C000000000000 | DateTime:#2026-01-01 11:19:00# | Currency:$7.0000 | null | String:"Bravo" | String:"AT" | Number:1/3FF0000000000000 | String:"A2" | Number:22.4/4036666666666666
+Number:7/401C000000000000 | DateTime:#2026-01-01 11:19:00# | Currency:$7.0000 | null | String:"Bravo" | String:"AT" | Number:2/4000000000000000 | String:"A4" | Number:23.1/403719999999999A
+Number:7/401C000000000000 | DateTime:#2026-01-01 11:19:00# | Currency:$7.0000 | null | String:"Bravo" | String:"AT" | Number:3/4008000000000000 | String:"A1" | Number:23.8/4037CCCCCCCCCCCD
+Number:8/4020000000000000 | DateTime:#2026-01-01 12:56:00# | Currency:$8.2500 | null | String:"Charlie" | String:"DE" | null | null | null
+Number:9/4022000000000000 | DateTime:#2026-01-01 14:33:00# | Currency:$9.5000 | String:"R-9" | String:"Delta" | null | Number:1/3FF0000000000000 | String:"A4" | Number:28.6/403C99999999999A
+Number:10/4024000000000000 | DateTime:#2026-01-01 16:10:00# | Currency:$10.7500 | null | String:"Echo" | String:"CH" | Number:1/3FF0000000000000 | String:"A0" | Number:31.7/403FB33333333333
+Number:10/4024000000000000 | DateTime:#2026-01-01 16:10:00# | Currency:$10.7500 | null | String:"Echo" | String:"CH" | Number:2/4000000000000000 | String:"A0" | Number:32.4/4040333333333333
+Number:11/4026000000000000 | DateTime:#2026-01-01 17:47:00# | Currency:$12.0000 | null | null | null | Number:1/3FF0000000000000 | String:"A1" | Number:34.8/4041666666666666
+Number:11/4026000000000000 | DateTime:#2026-01-01 17:47:00# | Currency:$12.0000 | null | null | null | Number:2/4000000000000000 | String:"A2" | Number:35.5/4041C00000000000
+Number:11/4026000000000000 | DateTime:#2026-01-01 17:47:00# | Currency:$12.0000 | null | null | null | Number:3/4008000000000000 | String:"a3" | Number:36.2/404219999999999A
+Number:12/4028000000000000 | DateTime:#2026-01-01 19:24:00# | Currency:$13.2500 | String:"R-12" | String:"Alpha" | String:"DE" | null | null | null
+Number:13/402A000000000000 | DateTime:#2026-01-01 21:01:00# | Currency:$14.5000 | null | null | null | Number:1/3FF0000000000000 | String:"a3" | Number:41/4044800000000000
+Number:14/402C000000000000 | DateTime:#2026-01-01 22:38:00# | Currency:$14.0000 | null | String:"Charlie" | String:"DE" | Number:1/3FF0000000000000 | String:"A4" | Number:44.1/40460CCCCCCCCCCD
+Number:14/402C000000000000 | DateTime:#2026-01-01 22:38:00# | Currency:$14.0000 | null | String:"Charlie" | String:"DE" | Number:2/4000000000000000 | String:"A3" | Number:44.8/4046666666666666
+Number:15/402E000000000000 | DateTime:#2026-01-02 00:15:00# | Currency:$15.2500 | String:"R-15" | String:"Delta" | null | Number:1/3FF0000000000000 | String:"A0" | Number:47.2/404799999999999A
+Number:15/402E000000000000 | DateTime:#2026-01-02 00:15:00# | Currency:$15.2500 | String:"R-15" | String:"Delta" | null | Number:2/4000000000000000 | String:"A0" | Number:47.9/4047F33333333333
+Number:15/402E000000000000 | DateTime:#2026-01-02 00:15:00# | Currency:$15.2500 | String:"R-15" | String:"Delta" | null | Number:3/4008000000000000 | String:"A0" | Number:48.6/40484CCCCCCCCCCD
+Number:16/4030000000000000 | DateTime:#2026-01-02 01:52:00# | Currency:$16.5000 | null | String:"Echo" | String:"CH" | null | null | null
+Number:17/4031000000000000 | DateTime:#2026-01-02 03:29:00# | Currency:$17.7500 | null | null | null | Number:1/3FF0000000000000 | String:"A2" | Number:53.4/404AB33333333333
+Number:18/4032000000000000 | DateTime:#2026-01-02 05:06:00# | Currency:$19.0000 | String:"R-18" | String:"Alpha" | String:"DE" | Number:1/3FF0000000000000 | String:"A3" | Number:56.5/404C400000000000
+Number:18/4032000000000000 | DateTime:#2026-01-02 05:06:00# | Currency:$19.0000 | String:"R-18" | String:"Alpha" | String:"DE" | Number:2/4000000000000000 | String:"A1" | Number:57.2/404C99999999999A
+Number:19/4033000000000000 | DateTime:#2026-01-02 06:43:00# | Currency:$20.2500 | null | String:"Bravo" | String:"AT" | Number:1/3FF0000000000000 | String:"A4" | Number:59.6/404DCCCCCCCCCCCD
+Number:19/4033000000000000 | DateTime:#2026-01-02 06:43:00# | Currency:$20.2500 | null | String:"Bravo" | String:"AT" | Number:2/4000000000000000 | String:"a3" | Number:60.3/404E266666666666
+Number:19/4033000000000000 | DateTime:#2026-01-02 06:43:00# | Currency:$20.2500 | null | String:"Bravo" | String:"AT" | Number:3/4008000000000000 | String:"A2" | Number:61/404E800000000000
+Number:20/4034000000000000 | DateTime:#2026-01-02 08:20:00# | Currency:$21.5000 | null | String:"Charlie" | String:"DE" | null | null | null
+Number:21/4035000000000000 | DateTime:#2026-01-02 09:57:00# | Currency:$21.0000 | String:"R-21" | String:"Delta" | null | Number:1/3FF0000000000000 | String:"A1" | Number:65.8/4050733333333333
+Number:22/4036000000000000 | DateTime:#2026-01-02 11:34:00# | Currency:$22.2500 | null | String:"Echo" | String:"CH" | Number:1/3FF0000000000000 | String:"A2" | Number:68.9/405139999999999A
+Number:22/4036000000000000 | DateTime:#2026-01-02 11:34:00# | Currency:$22.2500 | null | String:"Echo" | String:"CH" | Number:2/4000000000000000 | String:"A4" | Number:69.6/4051666666666666
+Number:23/4037000000000000 | DateTime:#2026-01-02 13:11:00# | Currency:$23.5000 | null | null | null | Number:1/3FF0000000000000 | String:"A3" | Number:72/4052000000000000
+Number:23/4037000000000000 | DateTime:#2026-01-02 13:11:00# | Currency:$23.5000 | null | null | null | Number:2/4000000000000000 | String:"A1" | Number:72.7/40522CCCCCCCCCCD
+Number:23/4037000000000000 | DateTime:#2026-01-02 13:11:00# | Currency:$23.5000 | null | null | null | Number:3/4008000000000000 | String:"A4" | Number:73.4/405259999999999A
+Number:24/4038000000000000 | DateTime:#2026-01-02 14:48:00# | Currency:$24.7500 | String:"R-24" | String:"Alpha" | String:"DE" | null | null | null
+Number:25/4039000000000000 | DateTime:#2026-01-02 16:25:00# | Currency:$26.0000 | null | String:"Bravo" | String:"AT" | Number:1/3FF0000000000000 | String:"A0" | Number:78.2/40538CCCCCCCCCCD
+Number:26/403A000000000000 | DateTime:#2026-01-02 18:02:00# | Currency:$27.2500 | null | null | null | Number:1/3FF0000000000000 | String:"A1" | Number:81.3/4054533333333333
+Number:26/403A000000000000 | DateTime:#2026-01-02 18:02:00# | Currency:$27.2500 | null | null | null | Number:2/4000000000000000 | String:"a2" | Number:82/4054800000000000
+Number:27/403B000000000000 | DateTime:#2026-01-02 19:39:00# | Currency:$28.5000 | String:"R-27" | String:"Delta" | null | Number:1/3FF0000000000000 | String:"a2" | Number:84.4/405519999999999A
+Number:27/403B000000000000 | DateTime:#2026-01-02 19:39:00# | Currency:$28.5000 | String:"R-27" | String:"Delta" | null | Number:2/4000000000000000 | String:"A4" | Number:85.1/4055466666666666
+Number:27/403B000000000000 | DateTime:#2026-01-02 19:39:00# | Currency:$28.5000 | String:"R-27" | String:"Delta" | null | Number:3/4008000000000000 | String:"A1" | Number:85.8/4055733333333333
+Number:28/403C000000000000 | DateTime:#2026-01-02 21:16:00# | Currency:$28.0000 | null | String:"Echo" | String:"CH" | null | null | null
+Number:29/403D000000000000 | DateTime:#2026-01-02 22:53:00# | Currency:$29.2500 | null | null | null | Number:1/3FF0000000000000 | String:"A4" | Number:90.6/4056A66666666666
+Number:30/403E000000000000 | DateTime:#2026-01-03 00:30:00# | Currency:$30.5000 | String:"R-30" | String:"Alpha" | String:"DE" | Number:1/3FF0000000000000 | String:"A0" | Number:93.7/40576CCCCCCCCCCD
+Number:30/403E000000000000 | DateTime:#2026-01-03 00:30:00# | Currency:$30.5000 | String:"R-30" | String:"Alpha" | String:"DE" | Number:2/4000000000000000 | String:"A0" | Number:94.4/405799999999999A
+Number:31/403F000000000000 | DateTime:#2026-01-03 02:07:00# | Currency:$31.7500 | null | String:"Bravo" | String:"AT" | Number:1/3FF0000000000000 | String:"A1" | Number:96.8/4058333333333333
+Number:31/403F000000000000 | DateTime:#2026-01-03 02:07:00# | Currency:$31.7500 | null | String:"Bravo" | String:"AT" | Number:2/4000000000000000 | String:"A2" | Number:97.5/4058600000000000
+Number:31/403F000000000000 | DateTime:#2026-01-03 02:07:00# | Currency:$31.7500 | null | String:"Bravo" | String:"AT" | Number:3/4008000000000000 | String:"A3" | Number:98.2/40588CCCCCCCCCCD
+Number:32/4040000000000000 | DateTime:#2026-01-03 03:44:00# | Currency:$33.0000 | null | String:"Charlie" | String:"DE" | null | null | null
+Number:33/4040800000000000 | DateTime:#2026-01-03 05:21:00# | Currency:$34.2500 | String:"R-33" | String:"Delta" | null | Number:1/3FF0000000000000 | String:"A3" | Number:3/4008000000000000
+Number:34/4041000000000000 | DateTime:#2026-01-03 06:58:00# | Currency:$35.5000 | null | String:"Echo" | String:"CH" | Number:1/3FF0000000000000 | String:"a4" | Number:6.1/4018666666666666
+Number:34/4041000000000000 | DateTime:#2026-01-03 06:58:00# | Currency:$35.5000 | null | String:"Echo" | String:"CH" | Number:2/4000000000000000 | String:"A3" | Number:6.8/401B333333333333
+Number:35/4041800000000000 | DateTime:#2026-01-03 08:35:00# | Currency:$35.0000 | null | null | null | Number:1/3FF0000000000000 | String:"A0" | Number:9.2/4022666666666666
+Number:35/4041800000000000 | DateTime:#2026-01-03 08:35:00# | Currency:$35.0000 | null | null | null | Number:2/4000000000000000 | String:"A0" | Number:9.9/4023CCCCCCCCCCCD
+Number:35/4041800000000000 | DateTime:#2026-01-03 08:35:00# | Currency:$35.0000 | null | null | null | Number:3/4008000000000000 | String:"A0" | Number:10.6/4025333333333333
+Number:36/4042000000000000 | DateTime:#2026-01-03 10:12:00# | Currency:$36.2500 | String:"R-36" | String:"Alpha" | String:"DE" | null | null | null
+Number:37/4042800000000000 | DateTime:#2026-01-03 11:49:00# | Currency:$37.5000 | null | String:"Bravo" | String:"AT" | Number:1/3FF0000000000000 | String:"A2" | Number:15.4/402ECCCCCCCCCCCD
+Number:38/4043000000000000 | DateTime:#2026-01-03 13:26:00# | Currency:$38.7500 | null | String:"Charlie" | String:"DE" | Number:1/3FF0000000000000 | String:"A3" | Number:18.5/4032800000000000
+Number:38/4043000000000000 | DateTime:#2026-01-03 13:26:00# | Currency:$38.7500 | null | String:"Charlie" | String:"DE" | Number:2/4000000000000000 | String:"A1" | Number:19.2/4033333333333333
+Number:39/4043800000000000 | DateTime:#2026-01-03 15:03:00# | Currency:$40.0000 | String:"R-39" | null | null | Number:1/3FF0000000000000 | String:"A4" | Number:21.6/403599999999999A
+Number:39/4043800000000000 | DateTime:#2026-01-03 15:03:00# | Currency:$40.0000 | String:"R-39" | null | null | Number:2/4000000000000000 | String:"A3" | Number:22.3/40364CCCCCCCCCCD
+Number:39/4043800000000000 | DateTime:#2026-01-03 15:03:00# | Currency:$40.0000 | String:"R-39" | null | null | Number:3/4008000000000000 | String:"a2" | Number:23/4037000000000000
+Number:40/4044000000000000 | DateTime:#2026-01-03 16:40:00# | Currency:$41.2500 | null | String:"Echo" | String:"CH" | null | null | null
+Number:41/4044800000000000 | DateTime:#2026-01-03 18:17:00# | Currency:$42.5000 | null | null | null | Number:1/3FF0000000000000 | String:"a1" | Number:27.8/403BCCCCCCCCCCCD
+Number:42/4045000000000000 | DateTime:#2026-01-03 19:54:00# | Currency:$42.0000 | String:"R-42" | String:"Alpha" | String:"DE" | Number:1/3FF0000000000000 | String:"A2" | Number:30.9/403EE66666666666
+Number:42/4045000000000000 | DateTime:#2026-01-03 19:54:00# | Currency:$42.0000 | String:"R-42" | String:"Alpha" | String:"DE" | Number:2/4000000000000000 | String:"A4" | Number:31.6/403F99999999999A
+Number:43/4045800000000000 | DateTime:#2026-01-03 21:31:00# | Currency:$43.2500 | null | String:"Bravo" | String:"AT" | Number:1/3FF0000000000000 | String:"A3" | Number:34/4041000000000000
+Number:43/4045800000000000 | DateTime:#2026-01-03 21:31:00# | Currency:$43.2500 | null | String:"Bravo" | String:"AT" | Number:2/4000000000000000 | String:"A1" | Number:34.7/404159999999999A
+Number:43/4045800000000000 | DateTime:#2026-01-03 21:31:00# | Currency:$43.2500 | null | String:"Bravo" | String:"AT" | Number:3/4008000000000000 | String:"A4" | Number:35.4/4041B33333333333
+Number:44/4046000000000000 | DateTime:#2026-01-03 23:08:00# | Currency:$44.5000 | null | String:"Charlie" | String:"DE" | null | null | null
+Number:45/4046800000000000 | DateTime:#2026-01-04 00:45:00# | Currency:$45.7500 | String:"R-45" | String:"Delta" | null | Number:1/3FF0000000000000 | String:"A0" | Number:40.2/404419999999999A
+Number:46/4047000000000000 | DateTime:#2026-01-04 02:22:00# | Currency:$47.0000 | null | String:"Echo" | String:"CH" | Number:1/3FF0000000000000 | String:"A1" | Number:43.3/4045A66666666666
+Number:46/4047000000000000 | DateTime:#2026-01-04 02:22:00# | Currency:$47.0000 | null | String:"Echo" | String:"CH" | Number:2/4000000000000000 | String:"A2" | Number:44/4046000000000000
+Number:47/4047800000000000 | DateTime:#2026-01-04 03:59:00# | Currency:$48.2500 | null | null | null | Number:1/3FF0000000000000 | String:"A2" | Number:46.4/4047333333333333
+Number:47/4047800000000000 | DateTime:#2026-01-04 03:59:00# | Currency:$48.2500 | null | null | null | Number:2/4000000000000000 | String:"a4" | Number:47.1/40478CCCCCCCCCCD
+Number:47/4047800000000000 | DateTime:#2026-01-04 03:59:00# | Currency:$48.2500 | null | null | null | Number:3/4008000000000000 | String:"A1" | Number:47.8/4047E66666666666
+Number:48/4048000000000000 | DateTime:#2026-01-04 05:36:00# | Currency:$49.5000 | String:"R-48" | String:"Alpha" | String:"DE" | null | null | null
+Number:49/4048800000000000 | DateTime:#2026-01-04 07:13:00# | Currency:$49.0000 | null | String:"Bravo" | String:"AT" | Number:1/3FF0000000000000 | String:"A4" | Number:52.6/404A4CCCCCCCCCCD
+Number:50/4049000000000000 | DateTime:#2026-01-04 08:50:00# | Currency:$50.2500 | null | String:"Charlie" | String:"DE" | Number:1/3FF0000000000000 | String:"A0" | Number:55.7/404BD9999999999A
+Number:50/4049000000000000 | DateTime:#2026-01-04 08:50:00# | Currency:$50.2500 | null | String:"Charlie" | String:"DE" | Number:2/4000000000000000 | String:"A0" | Number:56.4/404C333333333333
+Number:51/4049800000000000 | DateTime:#2026-01-04 10:27:00# | Currency:$51.5000 | String:"R-51" | String:"Delta" | null | Number:1/3FF0000000000000 | String:"A1" | Number:58.8/404D666666666666
+Number:51/4049800000000000 | DateTime:#2026-01-04 10:27:00# | Currency:$51.5000 | String:"R-51" | String:"Delta" | null | Number:2/4000000000000000 | String:"A2" | Number:59.5/404DC00000000000
+Number:51/4049800000000000 | DateTime:#2026-01-04 10:27:00# | Currency:$51.5000 | String:"R-51" | String:"Delta" | null | Number:3/4008000000000000 | String:"A3" | Number:60.2/404E19999999999A
+Number:52/404A000000000000 | DateTime:#2026-01-04 12:04:00# | Currency:$52.7500 | null | null | null | null | null | null
+Number:53/404A800000000000 | DateTime:#2026-01-04 13:41:00# | Currency:$54.0000 | null | null | null | Number:1/3FF0000000000000 | String:"A3" | Number:65/4050400000000000
+Number:54/404B000000000000 | DateTime:#2026-01-04 15:18:00# | Currency:$55.2500 | String:"R-54" | String:"Alpha" | String:"DE" | Number:1/3FF0000000000000 | String:"A4" | Number:68.1/4051066666666666
+Number:54/404B000000000000 | DateTime:#2026-01-04 15:18:00# | Currency:$55.2500 | String:"R-54" | String:"Alpha" | String:"DE" | Number:2/4000000000000000 | String:"a3" | Number:68.8/4051333333333333
+Number:55/404B800000000000 | DateTime:#2026-01-04 16:55:00# | Currency:$56.5000 | null | String:"Bravo" | String:"AT" | Number:1/3FF0000000000000 | String:"a0" | Number:71.2/4051CCCCCCCCCCCD
+Number:55/404B800000000000 | DateTime:#2026-01-04 16:55:00# | Currency:$56.5000 | null | String:"Bravo" | String:"AT" | Number:2/4000000000000000 | String:"A0" | Number:71.9/4051F9999999999A
+Number:55/404B800000000000 | DateTime:#2026-01-04 16:55:00# | Currency:$56.5000 | null | String:"Bravo" | String:"AT" | Number:3/4008000000000000 | String:"A0" | Number:72.6/4052266666666666
+Number:56/404C000000000000 | DateTime:#2026-01-04 18:32:00# | Currency:$56.0000 | null | String:"Charlie" | String:"DE" | null | null | null
+Number:57/404C800000000000 | DateTime:#2026-01-04 20:09:00# | Currency:$57.2500 | String:"R-57" | String:"Delta" | null | Number:1/3FF0000000000000 | String:"A2" | Number:77.4/405359999999999A
+Number:58/404D000000000000 | DateTime:#2026-01-04 21:46:00# | Currency:$58.5000 | null | String:"Echo" | String:"CH" | Number:1/3FF0000000000000 | String:"A3" | Number:80.5/4054200000000000
+Number:58/404D000000000000 | DateTime:#2026-01-04 21:46:00# | Currency:$58.5000 | null | String:"Echo" | String:"CH" | Number:2/4000000000000000 | String:"A1" | Number:81.2/40544CCCCCCCCCCD
+Number:59/404D800000000000 | DateTime:#2026-01-04 23:23:00# | Currency:$59.7500 | null | null | null | Number:1/3FF0000000000000 | String:"A4" | Number:83.6/4054E66666666666
+Number:59/404D800000000000 | DateTime:#2026-01-04 23:23:00# | Currency:$59.7500 | null | null | null | Number:2/4000000000000000 | String:"A3" | Number:84.3/4055133333333333
+Number:59/404D800000000000 | DateTime:#2026-01-04 23:23:00# | Currency:$59.7500 | null | null | null | Number:3/4008000000000000 | String:"A2" | Number:85/4055400000000000
+Number:60/404E000000000000 | DateTime:#2026-01-05 01:00:00# | Currency:$61.0000 | String:"R-60" | String:"Alpha" | String:"DE" | null | null | null

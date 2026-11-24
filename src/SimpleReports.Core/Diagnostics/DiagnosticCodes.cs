@@ -57,6 +57,7 @@ namespace SimpleReports.Diagnostics
         public const string MissingColumn = "SR3020";
         public const string DataConversion = "SR3021";
         public const string InvalidData = "SR3022";
+        public const string ColumnType = "SR3023";
         public const string InvalidIdentifier = "SR3101";
 
         // ---------------------------------------------------------------- SR4xxx layout, fonts, images
@@ -113,13 +114,14 @@ namespace SimpleReports.Diagnostics
             [DataPhaseFormula] = "The record selection, a group or a sort key uses a value that is only known later: a summary, a running total, Previous/Next or a page number.",
             [UntranslatedFormula] = "A formula is marked untranslated by the converter and must be rewritten.",
             [FormulaRuntime] = "A formula failed at runtime, e.g. division by zero.",
-            [SqlError] = "The database returned an error.",
+            [SqlError] = "The database cannot be reached, a table or column is missing, access is denied, the query timed out, or the database returned another error.",
             [NoTables] = "The report reads data but declares no tables.",
             [InvalidLinks] = "The table links do not connect all tables to the first one, or form a cycle.",
             [RowLimit] = "The report reads more rows than the row limit.",
             [MissingColumn] = "Data supplied by the host (SetData, JSON, CSV) has no column for a field the report uses.",
             [DataConversion] = "A value in data supplied by the host cannot be converted to the type the report declares for its field.",
             [InvalidData] = "JSON or CSV data is malformed or not shaped as rows.",
+            [ColumnType] = "A database column has a type that does not fit the type the report declares for its field.",
             [InvalidIdentifier] = "A table or field name is not a valid SQL identifier.",
             [FontFallback] = "A font is not installed; a metric-compatible fallback is used.",
             [FontNotFound] = "A font is not found and there is no fallback.",

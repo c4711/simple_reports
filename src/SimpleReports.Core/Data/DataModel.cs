@@ -82,15 +82,27 @@ namespace SimpleReports.Data
     public sealed class LinkDefinition
     {
         public LinkDefinition(FieldRef from, FieldRef to, LinkType type)
+            : this(from, to, type, enforced: true)
+        {
+        }
+
+        public LinkDefinition(FieldRef from, FieldRef to, LinkType type, bool enforced)
         {
             From = from;
             To = to;
             Type = type;
+            Enforced = enforced;
         }
 
         public FieldRef From { get; }
         public FieldRef To { get; }
         public LinkType Type { get; }
+
+        /// <summary>
+        /// True (the default): the join is always made. False: as Crystal's "Not Enforced" link, a table that is joined
+        /// only by unenforced links and of which the report uses no field is left out of the query (architecture §7.2, AD41).
+        /// </summary>
+        public bool Enforced { get; }
     }
 
     /// <summary>The structured data model of a report (<c>&lt;Data&gt;</c>, Q23).</summary>
