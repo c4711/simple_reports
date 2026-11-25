@@ -50,15 +50,19 @@ namespace SimpleReports.Fonts
             return TrueTypeFont.ExtractFace(File.ReadAllBytes(path), index);
         }
 
-        /// <summary>The face name of a single font, "family|style" (e.g. "Arial|b"), as PDF writers tell fonts apart.</summary>
-        public static string FaceName(byte[] font)
+        /// <summary>The full name (name ID 4) of a single font, e.g. "Liberation Sans Bold"; PDF writers tell fonts apart by it.</summary>
+        public static string FullName(byte[] font)
         {
             if (font == null) throw new ArgumentNullException(nameof(font));
-            using (var stream = new MemoryStream(font, false))
-            {
-                FontNames names = TrueTypeFont.ReadFaceNames(stream)[0];
-                return names.Family + "|" + (names.Bold ? "b" : "") + (names.Italic ? "i" : "");
-            }
+            return TrueTypeFont.ReadFullName(font);
+        }
+
+        /// <summary>A copy of a single font with another full name (name ID 4); everything else is unchanged.</summary>
+        public static byte[] WithFullName(byte[] font, string fullName)
+        {
+            if (font == null) throw new ArgumentNullException(nameof(font));
+            if (fullName == null) throw new ArgumentNullException(nameof(fullName));
+            return TrueTypeFont.WithFullName(font, fullName);
         }
     }
 

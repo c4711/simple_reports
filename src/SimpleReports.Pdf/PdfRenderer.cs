@@ -36,7 +36,7 @@ namespace SimpleReports.Pdf
         public static void Render(PageModelDocument model, Stream output, PdfOptions options)
         {
             if (!string.Equals(model.Version.Split('.')[0], PageModelDocument.CurrentVersion.Split('.')[0], StringComparison.Ordinal))
-                throw new ReportException(new[] { new Diagnostic("SR5010", DiagnosticSeverity.Error, "Unknown Page Model major version " + model.Version + ".", SourceLocation.None) });
+                throw new ReportException(new[] { new Diagnostic(DiagnosticCodes.UnknownPageModelVersion, DiagnosticSeverity.Error, "Unknown Page Model major version " + model.Version + ".", SourceLocation.None) });
 
             var keys = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (FontEntry font in model.Fonts) keys[font.Id] = ContentFontResolver.Register(font.Path, font.Index);
@@ -184,15 +184,16 @@ namespace SimpleReports.Pdf
     {
         private static readonly ConcurrentDictionary<string, byte[]> Fonts = new ConcurrentDictionary<string, byte[]>(StringComparer.Ordinal);
         private static readonly ConcurrentDictionary<string, string> KeyByPath = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        private static readonly ConcurrentDictionary<string, string> KeyByFaceName = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, string> KeyByFullName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly object InstallLock = new object();
-        private static ContentFontResolver? _instance;
 
         /// <summary>
-        /// Registers face <paramref name="index"/> of a font file (a TTC face as a single font) and returns its key.
-        /// PDFsharp keeps one font per face name in a process and fails on a second file with the same face name but other
-        /// bytes (another version of a font, or a TTC face that is also installed as a TTF): such a file gets the key of
-        /// the first one, so its text is drawn with the first file's glyphs. Positions come from the Page Model either way.
+        /// Registers face <paramref name="index"/> of a font file (a TTC face as a single font) and returns its key, the
+        /// hash of the face's bytes. PDFsharp keeps one font per full name (name ID 4) in a process and fails on a second
+        /// font with the same full name but other bytes: another version of a font in another engine's folder, or a TTC
+        /// face that is also installed as a TTF. Such a font is registered under its own full name plus the first eight
+        /// digits of its key (e.g. "Liberation Sans 1a2b3c4d"), so every file is drawn with its own glyphs (T-PDF-04);
+        /// the PDF names it so.
         /// </summary>
         public static string Register(string path, int index = 0)
         {
@@ -200,35 +201,44 @@ namespace SimpleReports.Pdf
             return KeyByPath.GetOrAdd(path + "|" + index.ToString(CultureInfo.InvariantCulture), _ =>
             {
                 byte[] data = SimpleReports.Fonts.FontFiles.ReadFace(path, index);
-                return KeyByFaceName.GetOrAdd(SimpleReports.Fonts.FontFiles.FaceName(data), __ => Add(data));
+                string key;
+                using (SHA256 sha = SHA256.Create())
+                    key = "sr" + BitConverter.ToString(sha.ComputeHash(data), 0, 16).Replace("-", "").ToLowerInvariant();
+                lock (InstallLock)
+                {
+                    if (Fonts.ContainsKey(key)) return key;
+                    string name = SimpleReports.Fonts.FontFiles.FullName(data);
+                    if (KeyByFullName.TryGetValue(name, out string? owner) && owner != key)
+                    {
+                        name = name + " " + key.Substring(2, 8);
+                        data = SimpleReports.Fonts.FontFiles.WithFullName(data, name);
+                    }
+                    KeyByFullName[name] = key;
+                    Fonts[key] = data;
+                }
+                return key;
             });
         }
 
-        private static string Add(byte[] data)
-        {
-            string key;
-            using (SHA256 sha = SHA256.Create())
-                key = "sr" + BitConverter.ToString(sha.ComputeHash(data), 0, 16).Replace("-", "").ToLowerInvariant();
-            Fonts.TryAdd(key, data);
-            return key;
-        }
-
+        /// <summary>
+        /// Sets this resolver as PDFsharp's global one, unless another component has set its own (SR5020). Checked on
+        /// every render, so a resolver set later is found too.
+        /// </summary>
         private static void EnsureInstalled()
         {
-            if (_instance != null) return;
+            if (GlobalFontSettings.FontResolver is ContentFontResolver) return;
             lock (InstallLock)
             {
-                if (_instance != null) return;
                 IFontResolver? current = GlobalFontSettings.FontResolver;
-                if (current != null && !(current is ContentFontResolver))
+                if (current is ContentFontResolver) return;
+                if (current != null)
                     throw new ReportException(new[]
                     {
-                        new Diagnostic("SR5020", DiagnosticSeverity.Error,
-                            "Another component has set PDFsharp's global font resolver; SimpleReports needs its own (AD15).", SourceLocation.None),
+                        new Diagnostic(DiagnosticCodes.ForeignFontResolver, DiagnosticSeverity.Error,
+                            "Another component has set PDFsharp's global font resolver (" + current.GetType().FullName + "); SimpleReports needs its own (AD15).",
+                            SourceLocation.None, "Remove the other PDFsharp font resolver from the host process; SimpleReports cannot share PDFsharp with it."),
                     });
-                var instance = new ContentFontResolver();
-                if (current == null) GlobalFontSettings.FontResolver = instance;
-                _instance = instance;
+                GlobalFontSettings.FontResolver = new ContentFontResolver();
             }
         }
 

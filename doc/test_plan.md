@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.18** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.12 (the "spec") and [architecture.md](architecture.md) v1.14
+Status: **Draft v0.19** (2026-11-25) · Based on: [feature_description.md](feature_description.md) v1.13 (the "spec") and [architecture.md](architecture.md) v1.16
+
+Changes from v0.18: WP9 built: T-PDF-01…05 (T-PDF-03 without the PNG goldens, which need WP14's rasterizer), T-DET-01 across processes, T-DET-03 and T-DET-04 run in `build.ps1`; the Page Model reader's tests; T-CLI-01 for `dump-layout` (§4.6, §4.8, §4.11 as built).
 
 Changes from v0.17: WP6 built: T-FONT-01…03 and -05 run in `build.ps1` (`SimpleReports.Core.Tests/Fonts`, `SimpleReports.Pdf.Tests`), and the six WP6 Crystal text cases line by line (`TextCaseTests`, part of T-FONT-02; §4.4 as built). Golden Page Models moved to contract 1.2.
 
@@ -203,6 +205,14 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-GDI-03 | `Print` with an invalid printer name gives SR5001; copies/collate/duplex set on `PrinterSettings`. |
 | T-GDI-04 | Preview "Save as PDF" writes the same bytes as `RenderPdf` for the same request. |
 
+**As built (WP9):** `tests/SimpleReports.Pdf.Tests` on net48 and net10.0, with the Liberation fonts only.
+- T-PDF-01 (`GoldenPdfTests`): every golden Page Model of `tests/layout/golden/` is read back with `PageModelJsonReader` and drawn; PdfPig finds every non-blank text line within 0.1 pt of its x and baseline, the page count and page sizes match. The spike report keeps its own case (`SpikePdfTests`).
+- T-PDF-02: every embedded font is a `SRxxxx+` subset of a Liberation file, one `FontFile2` per font used, each font program smaller than half of the smallest source file.
+- T-PDF-03 (`GraphicsPdfTests`): PdfPig reads back each line's position, length, width, color and dash pattern (solid, dash, dot), each rectangle's box, stroke, fill and dash, a rounded box as curves, and a stretched image's box. Rotation is not a Page Model feature (SR1901); the PNG goldens come with WP14's rasterizer.
+- T-PDF-04 (`FontResolverPdfTests`): two `ReportProcessor`s whose folders hold two different fonts under one family name ("Probe Sans", made from Liberation Sans and Serif with `tests/Shared/FontRenamer.cs`) render 40 times in parallel; each PDF's glyph advances add up to its own Page Model's line widths, and every render equals the first. A foreign PDFsharp resolver gives SR5020 (a test that runs alone, because it changes PDFsharp's global settings).
+- T-PDF-05: on every golden file, every in-use xref entry points at its object and startxref at the table; no random subset tags and no runtime comment remain.
+- The Page Model reader (`SimpleReports.Core.Tests/PageModel`): every golden file reads back to the same text on both runtimes (System.Text.Json on net10.0, the own reader on net48), its files resolve by name and hash; SR5010, SR5011 with the place, SR5012 for a missing and for a changed file; a later minor version skips unknown fields and primitives.
+
 ### 4.7 API and host integration (T-API, T-HOST)
 
 | ID | Test |
@@ -228,6 +238,8 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-DET-03 | Output does not depend on the machine's current culture or clock when `Culture` and `Now` are set (run under `de-DE`, `en-US`, `tr-TR`, different time zones). |
 | T-DET-04 | Banned-API analyzer: no `DateTime.Now`, `CultureInfo.CurrentCulture`, `Guid.NewGuid`, `Random`, unordered `Dictionary` iteration, `double.ToString`/`float.ToString` (AD29) and `char.GetUnicodeCategory`/`char.IsLetter`/`IsPunctuation`/`IsSymbol`/`IsSeparator` (AD30) in output paths. |
 | T-DET-05 | Culture regression (from K9): the formatting, parsing, casing, comparison and search calls Core uses, run over K9's synthetic values in `de-DE` and `en-US` on net48 x86 and net8.0 (NLS); results must be identical. |
+
+**As built (WP9):** T-DET-01 also across processes: `tests/SimpleReports.DetRunner` (net48 and net10.0-windows) renders every sample in a process of its own under `tr-TR` and prints the hashes of the Page Model JSON and the PDF bytes, which must equal the test process's. T-DET-03: every sample under the thread cultures `tr-TR`, `en-US` and `de-DE` (culture and UI culture) gives the same bytes. The time zone cannot be changed per process on Windows; instead the banned-API list forbids `TimeZoneInfo.Local`, `ToLocalTime`, `ToUniversalTime` and the conversions below the facade, and the PDF dates are written as text from `RenderRequest.Now` (AD23). T-DET-04: the analyzer list (`src/BannedSymbols.txt`) with the architecture test on its key entries. "Unordered `Dictionary` iteration" cannot be expressed in the analyzer; an iteration order that reached the output would show in T-DET-01/02 (same bytes across processes and runtimes), which is the check for it.
 
 **As built (WP11):** `tests/SimpleReports.Tests/DeterminismTests` renders every sample (the spike report and all golden layout reports) through the facade. T-DET-01: two engines in one process give the same bytes. T-DET-02: both runtimes must match one approved file, `tests/det/samples.sha256`, with the hash of the Page Model JSON and the hash of the PDF with every Flate stream decompressed and the size-dependent parts (stream lengths, xref, startxref, the padding of the fixed trailer comment, AD23) left out; each run writes its normalized PDFs to `TestResults/det/<runtime>/` for diffing. `SR_UPDATE_GOLDEN=1` writes the file anew. T-DET-03 in part: the thread culture does not change the output.
 
@@ -262,6 +274,8 @@ Results are tracked over time; a regression > 20 % against the last release fail
 | T-CLI-03 | `sr render report.xml` works with `<SampleData>` and with `*.data.json` next to it (C8). |
 | T-CLI-04 | `--png` and `--overlay` produce images with element bounds and names (C9). |
 | T-CLI-05 | **Agent loop scenario**: from an empty folder, Claude writes a report from a written description using only `sr schema`, `sr functions` and diagnostics, and reaches a valid render. Run manually per phase; findings feed C5 documentation fixes. |
+
+**As built (WP9):** `sr dump-layout` in `tests/SimpleReports.Cli.Tests/DumpLayoutTests`: every golden report, with its data files found next to it, writes exactly its golden Page Model; CSV data, `--param`, `--out` (diagnostics summary on standard output), `--data` over the file next to the report, SR3004 with a hint when there is no data, a broken data file as a report error in `--format json`, identical output for identical input with `--now`, and usage errors (exit 2) for missing or bad options and an unknown subreport.
 
 ### 4.12 Crystal tooling (T-CB)
 

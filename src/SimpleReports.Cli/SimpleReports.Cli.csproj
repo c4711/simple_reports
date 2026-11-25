@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The `sr` command line (spec C1, architecture §13.1). WP2: validate and schema; WP12 adds the rest. -->
+  <!-- The `sr` command line (spec C1, architecture §13.1). WP2: validate and schema; WP3: functions; WP9: dump-layout; WP12 adds the rest. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>

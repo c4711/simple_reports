@@ -1,6 +1,14 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.15** (2026-11-25) · Based on: [feature_description.md](feature_description.md) v1.13
+Status: **Draft v1.16** (2026-11-25) · Based on: [feature_description.md](feature_description.md) v1.13
+
+Changes from v1.15:
+- WP9 built (§3, §9, §11, §12, §13.1, Appendix A):
+  - **Page Model reader** `PageModelJsonReader` (§9.3): reads what the writer writes, byte for byte back; resolves font and image files by file name and hash in given folders; another major version is SR5010, a broken document **SR5011** (naming the place, e.g. `pages[2].items[5].x`), a missing or changed file **SR5012**; a later minor version's unknown fields and primitives are skipped (A.4). PageModel may now use Data's JSON reader (AD5, §3). `PageModelDocument.Version` is the version read, so the PDF writer's SR5010 check now applies to read documents;
+  - AD15 revised: PDFsharp tells fonts apart by **full name** (name ID 4), not by family; a second font with a full name already in use is registered under that name plus eight digits of its hash, so every file is drawn with its own glyphs (§9.1). Before, it was drawn with the first file's glyphs;
+  - SR5020 is checked on every render (a resolver set later is found too) and names the foreign resolver's type;
+  - `sr dump-layout` (§13.1): a report with file data → Page Model JSON;
+  - banned APIs: the machine's time zone (`TimeZoneInfo.Local`, `ToLocalTime`, `ToUniversalTime`, T-DET-03, §12).
 
 Changes from v1.14:
 - Spec Q41 (backlog B3, in-memory and CSV part): new package **`SimpleReports.Data.InMemory`** (§2, §6.4, **AD44**): a provider that joins tables registered by name with a hash join in SQL Server's semantics, and `CsvDataProvider`; Core and its module graph unchanged.
@@ -218,7 +226,8 @@ Data (values, RowSet, data model, IDataProvider, filters) → nothing but Diagno
 Formatting → Data
 Expressions → Data, Formatting (ToText)
 Definition → Data, Expressions (name suggestions)
-Fonts, PageModel → nothing but Diagnostics
+Fonts → nothing but Diagnostics
+PageModel → Data (only the JSON reader of AD5, for the Page Model reader, WP9)
 Engine → Definition, Expressions, Data, Formatting
 Layout → Engine output (SectionInstance stream), Definition, Expressions, Data, Formatting, Fonts, PageModel
 Processing → all of the above (top of Core; nothing depends on it inside Core)
@@ -585,8 +594,9 @@ The Page Model is the contract between layout and all outputs. It is specified i
 - Fonts (**AD15**): PDFsharp 6 reads its font resolver from the static `GlobalFontSettings.FontResolver`, which can be set only once per process.
   - The Pdf package sets one **content-addressed** resolver on first use, thread-safely. It holds no configuration: it is a registry of font files keyed by their content hash (the hash in the Page Model's font table).
   - Each render registers the files its Page Model references; registering a file twice is harmless. Engines with different font folders therefore coexist.
-  - **WP6:** a face of a font collection (Page Model `index`) is registered as a single font extracted from the collection. PDFsharp keeps one font per **face name** in a process and fails on a second file with the same name but other bytes (another version of a font in another engine's folder, or a TTC face also installed as a TTF); the resolver therefore gives such a file the key of the first one, so its text is drawn with the first file's glyphs. Positions come from the Page Model either way.
-  - This is the one documented exception to "no static mutable state" (Q28). Hosts must not set their own PDFsharp resolver; if a foreign one is set, rendering fails with SR5020.
+  - **WP6:** a face of a font collection (Page Model `index`) is registered as a single font extracted from the collection.
+  - **WP9:** PDFsharp keeps one font per **full name** (name ID 4) in a process and fails on a second font with the same full name but other bytes: another version of a font in another engine's folder, or a TTC face also installed as a TTF (found in WP6; WP9 showed that only name ID 4 counts). The resolver registers such a font as a copy whose full name carries the first eight hex digits of its key (`Liberation Sans 1a2b3c4d`), so each file is drawn with its own glyphs (T-PDF-04). Only the second and later fonts of a name are renamed, so the usual case, one font folder per process, keeps the fonts' own names. Which of two same-named fonts keeps its name depends on which one a process registered first; glyphs and positions do not.
+  - This is the one documented exception to "no static mutable state" (Q28). Hosts must not set their own PDFsharp resolver; if a foreign one is set, rendering fails with SR5020. The check runs on every render, so a resolver another component sets later is found too.
   - Fonts are subset-embedded.
 - **AD23 – PDFsharp 6.2.4, pinned, plus a post-save layer.** PDFsharp 6.5.0 and later are AGPL-3.0-only; 6.2.4 is the last MIT version and stays pinned (`Directory.Packages.props`; no updates). If a fix is ever needed, the 6.2.4 source is vendored (MIT allows it). Checks K1 and K1b showed what PDFsharp cannot do through its API; a small **post-save layer** (`PdfPostProcessor`) in `SimpleReports.Pdf` does it on the saved bytes:
   - **Determinism (G5):** random font subset tags become `SRAAAA`, `SRAAAB`, … in order of appearance; the random XMP UUIDs become UUIDs derived from a hash of the file; the trailer comment naming the runtime becomes a fixed comment. All are same-length replacements in uncompressed parts, so the xref stays valid. The UUIDs derive from the Page Model hash, not from the file: the compressed bytes differ between the net48 and net8 builds (AD24), and a file hash would carry that difference into the XMP (found in S4). Dates are written as strings from `RenderRequest.Now` (PdfDate would add the machine's UTC offset), and the document `/ID` comes from a hash of the Page Model.
@@ -619,6 +629,11 @@ The Page Model is the contract between layout and all outputs. It is specified i
 ### 9.3 JSON dump
 
 `sr dump-layout` writes the Page Model as JSON (Appendix A). Golden tests compare it textually. It is a dev and test artifact, not a supported product output.
+
+**Reader (WP9).** `PageModelJsonReader.Read(json[, folders])` and `ReadFile(path, folders)` read the JSON back into a `PageModelDocument`; `Write(Read(json))` gives the same text, so the PDF and GDI renderers can draw a dumped or golden layout without the report or its data (T-PDF-01 draws every golden file this way).
+- Font and image files are named by bare file name and content hash. With folders (for `ReadFile`, the JSON file's own folder first), each is looked up in order and must have the listed hash; otherwise **SR5012**, for all files at once. Without folders, the entries keep the bare names (inspection, comparison).
+- Another major version is SR5010. Any other problem is **SR5011** with the place in the document (`pages[2].items[5].x must be a number`): invalid JSON (AD5), missing or wrong-typed properties, an unknown font or image id, a color that is not `#RRGGBB[AA]`, a style or fit value outside the contract, a file name with a path, rotated text.
+- Unknown properties and primitives are errors in a document of this or an earlier minor version (typos are found) and are skipped in a document of a later minor version (A.4).
 
 ---
 
@@ -682,7 +697,7 @@ public sealed class Report                           // one thread at a time
 | SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2104 data-phase formula uses a later value, SR2201 untranslated formula, SR2501 runtime error |
 | SR3xxx | Data | SR3001 database error (server, database, kind of error), SR3004 no data source (engine without provider, no host rows), SR3010 row limit exceeded, SR3020 host data without a column, SR3021 value does not convert, SR3022 malformed JSON/CSV, SR3023 column type does not fit the field type, SR3101 invalid identifier |
 | SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4002 font not found, SR4003 character not in the font, SR4010 image outside base folder, SR4011 image missing or not BMP/JPEG/PNG, SR4020 page count not stable, SR4030 keepTogether element taller than the page body |
-| SR5xxx | Output, printing | SR5001 printer not valid, SR5002 output file cannot be written, SR5010 unknown Page Model major version, SR5020 foreign PDFsharp font resolver set, SR5030 printer font does not match the Page Model's font file |
+| SR5xxx | Output, printing | SR5001 printer not valid, SR5002 output file cannot be written, SR5010 unknown Page Model major version, SR5011 invalid Page Model JSON, SR5012 font or image file of a Page Model JSON not found or changed, SR5020 foreign PDFsharp font resolver set, SR5030 printer font does not match the Page Model's font file |
 | SR9xxx | Internal errors | SR9000 unexpected exception (bug) |
 
 Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
@@ -705,7 +720,7 @@ Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
 
 ### 13.1 CLI (`sr`)
 
-`validate`, `render` (`--png`, `--overlay` via Compare's rasterizer, dev only), `dump-layout`, `schema`, `functions`, `diff`. **Built in WP2:** `validate <files> [--format text|json] [--culture] [--fonts]` (defaults: the report's culture, else de-DE; the Windows fonts folder) and `schema [report|diagnostics]`; the assembly is `sr` on net10.0. **Built in WP3:** `functions [<name>…] [--format text|json]` prints the function library with signatures, descriptions and examples, the special fields, operators and syntax (C5). Common options: `--data file.json|csv`, `--param name=value`, `--culture`, `--now`, `--server`/`--database` (or `SR_SERVER`/`SR_DATABASE`), `--format text|json`. Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error. The CLI runs reports through Core's `ReportProcessor` (AD14) and uses NLS culture data (AD18).
+`validate`, `render` (`--png`, `--overlay` via Compare's rasterizer, dev only), `dump-layout`, `schema`, `functions`, `diff`. **Built in WP2:** `validate <files> [--format text|json] [--culture] [--fonts]` (defaults: the report's culture, else de-DE; the Windows fonts folder) and `schema [report|diagnostics]`; the assembly is `sr` on net10.0. **Built in WP3:** `functions [<name>…] [--format text|json]` prints the function library with signatures, descriptions and examples, the special fields, operators and syntax (C5). **Built in WP9:** `dump-layout <report.xml> [--data file.json|csv] [--subreport-data name=file]… [--param name=value]… [--culture] [--now] [--fonts]… [--out file] [--format text|json]`: renders with file data (default: `<name>.data.json|csv` and `<name>.<subreport>.json|csv` next to `<name>.report.xml`) and writes the Page Model JSON to `--out` or standard output; diagnostics go to standard output with `--out`, else to standard error; a report that reads data without a data file is SR3004. `--server`/`--database` and `<SampleData>` come with WP12. Common options: `--data file.json|csv`, `--param name=value`, `--culture`, `--now`, `--server`/`--database` (or `SR_SERVER`/`SR_DATABASE`), `--format text|json`. Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error. The CLI runs reports through Core's `ReportProcessor` (AD14) and uses NLS culture data (AD18).
 
 ### 13.2 CrystalBridge
 

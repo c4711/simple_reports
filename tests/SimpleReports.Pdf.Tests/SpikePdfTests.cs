@@ -59,26 +59,7 @@ namespace SimpleReports.Pdf.Tests
             PageModelDocument model = Render().PageModel!;
             byte[] pdf = Pdf(model);
 
-            var failures = new List<string>();
-            int checkedLines = 0;
-            using (PdfPigDocument document = PdfPigDocument.Open(pdf))
-            {
-                foreach (SimpleReports.PageModel.Page page in model.Pages)
-                {
-                    UglyToad.PdfPig.Content.Page pdfPage = document.GetPage(page.Number);
-                    List<Letter> letters = pdfPage.Letters.ToList();
-                    double height = pdfPage.Height;
-                    var used = new bool[letters.Count];
-                    foreach (TextItem text in page.Items.OfType<TextItem>())
-                    {
-                        checkedLines++;
-                        if (!Find(letters, used, height, text, out double dx, out double dy))
-                            failures.Add("page " + page.Number + ": '" + text.Text + "' not found at " + text.X + "/" + text.Baseline);
-                        else if (dx > 0.1 || dy > 0.1)
-                            failures.Add("page " + page.Number + ": '" + text.Text + "' off by " + dx + "/" + dy);
-                    }
-                }
-            }
+            (int checkedLines, List<string> failures) = PdfChecks.TextPositions(model, pdf);
 
             Assert.True(checkedLines > 300, "lines checked: " + checkedLines);
             Assert.True(failures.Count == 0, string.Join("\n", failures.Take(20)));
@@ -123,36 +104,6 @@ namespace SimpleReports.Pdf.Tests
             Assert.Equal(2, uuids.Count);
             Assert.Equal(BitConverter.ToString(hash, 0, 16).Replace("-", "").ToLowerInvariant(), uuids[0]);
             Assert.Equal(BitConverter.ToString(hash, 16, 16).Replace("-", "").ToLowerInvariant(), uuids[1]);
-        }
-
-        /// <summary>Finds an unused run of letters spelling the line (whitespace ignored) that starts near (x, baseline).</summary>
-        private static bool Find(List<Letter> letters, bool[] used, double pageHeight, TextItem text, out double dx, out double dy)
-        {
-            string wanted = new string(text.Text.Where(c => c != ' ').ToArray());
-            dx = dy = double.MaxValue;
-            for (int i = 0; i < letters.Count; i++)
-            {
-                if (used[i]) continue;
-                double x = letters[i].StartBaseLine.X;
-                double y = pageHeight - letters[i].StartBaseLine.Y;
-                if (Math.Abs(x - text.X) > 1 || Math.Abs(y - text.Baseline) > 1) continue;
-
-                var spelled = new StringBuilder();
-                var indices = new List<int>();
-                for (int j = i; j < letters.Count && spelled.Length < wanted.Length; j++)
-                {
-                    if (letters[j].Value == " ") continue;
-                    spelled.Append(letters[j].Value);
-                    indices.Add(j);
-                }
-                if (spelled.ToString() != wanted) continue;
-
-                foreach (int k in indices) used[k] = true;
-                dx = Math.Abs(x - text.X);
-                dy = Math.Abs(y - text.Baseline);
-                return true;
-            }
-            return false;
         }
     }
 }

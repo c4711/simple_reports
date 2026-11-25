@@ -65,7 +65,7 @@ namespace SimpleReports.Architecture.Tests
             ["Expressions"] = new[] { "Data", "Formatting" },
             ["Definition"] = new[] { "Data", "Expressions" },
             ["Fonts"] = new string[0],
-            ["PageModel"] = new string[0],
+            ["PageModel"] = new[] { "Data" },   // the JSON reader of AD5 (WP9)
             ["Engine"] = new[] { "Definition", "Expressions", "Data", "Formatting" },
             ["Layout"] = new[] { "Engine", "Definition", "Expressions", "Data", "Formatting", "Fonts", "PageModel" },
             ["Processing"] = new[] { "Definition", "Expressions", "Data", "Formatting", "Engine", "Layout", "Fonts", "PageModel" },
@@ -103,10 +103,9 @@ namespace SimpleReports.Architecture.Tests
         /// <summary>Allowed process-wide state (architecture §12): PDFsharp's font resolver registry (AD15).</summary>
         private static readonly HashSet<string> AllowedStatics = new HashSet<string>
         {
-            "SimpleReports.Pdf.ContentFontResolver._instance",
             "SimpleReports.Pdf.ContentFontResolver.Fonts",
             "SimpleReports.Pdf.ContentFontResolver.KeyByPath",
-            "SimpleReports.Pdf.ContentFontResolver.KeyByFaceName",
+            "SimpleReports.Pdf.ContentFontResolver.KeyByFullName",
         };
 
         [Fact]
@@ -158,6 +157,7 @@ namespace SimpleReports.Architecture.Tests
             {
                 "P:System.DateTime.Now;", "P:System.Globalization.CultureInfo.CurrentCulture;", "M:System.Double.ToString;",
                 "M:System.Double.ToString(System.IFormatProvider);", "M:System.Char.GetUnicodeCategory(System.Char);", "T:System.Random;",
+                "M:System.Guid.NewGuid;", "P:System.TimeZoneInfo.Local;", "M:System.DateTime.ToLocalTime;", "M:System.Single.ToString;", "M:System.Char.IsLetter(System.Char);",
             })
                 Assert.Contains(entry, banned);
         }

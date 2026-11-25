@@ -14,7 +14,7 @@ using Xunit;
 namespace SimpleReports.Facade.Tests
 {
     /// <summary>
-    /// T-DET-01, T-DET-02 and T-API-03 over every sample, rendered through the facade.
+    /// T-DET-01, T-DET-02, T-DET-03 and T-API-03 over every sample, rendered through the facade.
     /// T-DET-02 compares the net48 and net10.0 builds through one approved file, tests/det/samples.sha256: each runtime
     /// must produce the listed hash of the Page Model JSON (byte-identical) and of the PDF with all streams decompressed
     /// (AD24). To write it anew after an intended change, set SR_UPDATE_GOLDEN=1, run one target framework, then run both.
@@ -92,23 +92,69 @@ namespace SimpleReports.Facade.Tests
             Assert.Equal(pdf1, pdf2);
         }
 
-        [Fact]
-        public void OutputDoesNotDependOnTheThreadCulture()
+        [Theory]
+        [InlineData("tr-TR")]
+        [InlineData("en-US")]
+        [InlineData("de-DE")]
+        public void OutputDoesNotDependOnTheThreadCulture(string culture)
         {
-            // T-DET-03 (part): Culture and Now set, the thread's culture does not matter.
-            CultureInfo saved = CultureInfo.CurrentCulture;
+            // T-DET-03: with Culture and Now set, the thread's culture and UI culture do not change any sample's output.
+            Dictionary<string, (string, byte[])> expected = Samples.Names.ToDictionary(n => n, n => Render(Samples.Engine(), n), StringComparer.Ordinal);
+            CultureInfo saved = CultureInfo.CurrentCulture, savedUi = CultureInfo.CurrentUICulture;
             try
             {
-                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
-                (string tr, byte[] trPdf) = Render(Samples.Engine(), Samples.Spike);
-                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
-                (string en, byte[] enPdf) = Render(Samples.Engine(), Samples.Spike);
-                Assert.Equal(tr, en);
-                Assert.Equal(trPdf, enPdf);
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+                foreach (string name in Samples.Names)
+                {
+                    (string json, byte[] pdf) = Render(Samples.Engine(), name);
+                    Assert.Equal(expected[name].Item1, json);
+                    Assert.Equal(expected[name].Item2, pdf);
+                }
             }
             finally
             {
                 CultureInfo.CurrentCulture = saved;
+                CultureInfo.CurrentUICulture = savedUi;
+            }
+        }
+
+        [Fact]
+        public void ASecondProcessUnderAnotherCultureGivesTheSameBytes()
+        {
+            // T-DET-01 across processes and T-DET-03: tests/SimpleReports.DetRunner renders every sample in a process of
+            // its own under tr-TR; its PDFs and Page Models must be byte-identical with this process's.
+            string runner = Path.Combine(AppContext.BaseDirectory.Replace(
+                Path.DirectorySeparatorChar + "SimpleReports.Tests" + Path.DirectorySeparatorChar,
+                Path.DirectorySeparatorChar + "SimpleReports.DetRunner" + Path.DirectorySeparatorChar), "SimpleReports.DetRunner.exe");
+            Assert.True(File.Exists(runner), "Build tests/SimpleReports.DetRunner first: " + runner);
+
+            var start = new System.Diagnostics.ProcessStartInfo(runner, "tr-TR")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = new UTF8Encoding(false),
+                CreateNoWindow = true,
+            };
+            string output;
+            var error = new StringBuilder();
+            using (System.Diagnostics.Process process = System.Diagnostics.Process.Start(start)!)
+            {
+                process.ErrorDataReceived += (_, e) => { lock (error) error.AppendLine(e.Data); };
+                process.BeginErrorReadLine();
+                output = process.StandardOutput.ReadToEnd();
+                Assert.True(process.WaitForExit(120000), "the runner did not finish");
+                Assert.True(process.ExitCode == 0, error.ToString());
+            }
+
+            string[] lines = output.Split(new[] { (char)13, (char)10 }, StringSplitOptions.RemoveEmptyEntries);
+            Assert.Equal(Samples.Names.Count, lines.Length);
+            ReportEngine engine = Samples.Engine();
+            for (int i = 0; i < lines.Length; i++)
+            {
+                (string json, byte[] pdf) = Render(engine, Samples.Names[i]);
+                Assert.Equal(Samples.Names[i] + " " + Sha256(Encoding.UTF8.GetBytes(json)) + " " + Sha256(pdf), lines[i]);
             }
         }
 

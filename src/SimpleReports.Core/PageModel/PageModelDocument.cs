@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace SimpleReports.PageModel
 {
     /// <summary>
-    /// The Page Model (architecture Appendix A, version 1.1): positioned primitives in pt, origin at
+    /// The Page Model (architecture Appendix A, version 1.2): positioned primitives in pt, origin at
     /// the top-left page corner, y downward. Renderers draw it and never measure or wrap.
     /// </summary>
     public sealed class PageModelDocument
@@ -16,14 +16,22 @@ namespace SimpleReports.PageModel
         }
 
         public PageModelDocument(string report, IReadOnlyList<FontEntry> fonts, IReadOnlyList<ImageEntry> images, IReadOnlyList<Page> pages)
+            : this(CurrentVersion, report, fonts, images, pages)
         {
+        }
+
+        /// <param name="version">The contract version, <c>major.minor</c>; <see cref="PageModelJsonReader"/> keeps the version it read.</param>
+        public PageModelDocument(string version, string report, IReadOnlyList<FontEntry> fonts, IReadOnlyList<ImageEntry> images, IReadOnlyList<Page> pages)
+        {
+            Version = version ?? throw new System.ArgumentNullException(nameof(version));
             Report = report;
             Fonts = fonts;
             Images = images;
             Pages = pages;
         }
 
-        public string Version => CurrentVersion;
+        /// <summary>The contract version, <c>major.minor</c> (Appendix A.4).</summary>
+        public string Version { get; }
         public string Report { get; }
         public IReadOnlyList<FontEntry> Fonts { get; }
 

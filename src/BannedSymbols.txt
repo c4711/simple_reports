@@ -12,6 +12,13 @@ P:System.DateTimeOffset.UtcNow;Use RenderRequest.Now (architecture §12)
 P:System.Environment.TickCount;No clock below the facade (G5)
 T:System.Random;No randomness below the facade (G5)
 M:System.Guid.NewGuid;No random IDs in output (C4)
+# T-DET-03: no dependence on the machine's time zone.
+P:System.TimeZoneInfo.Local;No time zone below the facade: RenderRequest.Now is printed as given (T-DET-03)
+M:System.DateTime.ToLocalTime;No time zone below the facade (T-DET-03)
+M:System.DateTime.ToUniversalTime;No time zone below the facade (T-DET-03)
+M:System.DateTimeOffset.ToLocalTime;No time zone below the facade (T-DET-03)
+M:System.TimeZoneInfo.ConvertTimeToUtc(System.DateTime);No time zone below the facade (T-DET-03)
+M:System.TimeZoneInfo.ConvertTimeFromUtc(System.DateTime,System.TimeZoneInfo);No time zone below the facade (T-DET-03)
 
 # --- Q26: culture is an input (RenderRequest.Culture); never the thread's culture.
 P:System.Globalization.CultureInfo.CurrentCulture;Use the culture of the render request (architecture §12)

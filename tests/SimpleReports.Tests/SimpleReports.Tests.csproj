@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Host API tests (test plan §4.7, §4.8): the facade ReportEngine/Report as the hosts use it,
-       on net48 (the hosts' runtime) and net10.0-windows. T-API-02…05, T-DET-01/02. -->
+       on net48 (the hosts' runtime) and net10.0-windows. T-API-02…05, T-DET-01…03. -->
   <PropertyGroup>
     <TargetFrameworks>net48;net10.0-windows</TargetFrameworks>
     <IsPackable>false</IsPackable>
@@ -23,5 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SimpleReports\SimpleReports.csproj" />
+    <!-- Built first, run by DeterminismTests as a second process (T-DET-01/03). -->
+    <ProjectReference Include="..\SimpleReports.DetRunner\SimpleReports.DetRunner.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

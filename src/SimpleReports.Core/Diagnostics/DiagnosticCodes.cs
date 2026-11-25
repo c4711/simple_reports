@@ -75,6 +75,8 @@ namespace SimpleReports.Diagnostics
         public const string PrinterNotValid = "SR5001";
         public const string OutputNotWritable = "SR5002";
         public const string UnknownPageModelVersion = "SR5010";
+        public const string InvalidPageModel = "SR5011";
+        public const string PageModelFile = "SR5012";
         public const string ForeignFontResolver = "SR5020";
         public const string PrinterFontMismatch = "SR5030";
 
@@ -140,6 +142,8 @@ namespace SimpleReports.Diagnostics
             [PrinterNotValid] = "The printer does not exist or is not valid.",
             [OutputNotWritable] = "The output file cannot be written: the folder does not exist, access is denied, or the file is in use.",
             [UnknownPageModelVersion] = "The Page Model has an unknown major version.",
+            [InvalidPageModel] = "A Page Model JSON file is not valid: invalid JSON, a missing or unknown property, or a wrong value.",
+            [PageModelFile] = "A font or image file of a Page Model JSON file is not found in the given folders, or its content differs from the hash.",
             [ForeignFontResolver] = "Another component set PDFsharp's global font resolver.",
             [PrinterFontMismatch] = "The printer's font does not match the Page Model's font file.",
             [Internal] = "Unexpected error: a bug in SimpleReports.",

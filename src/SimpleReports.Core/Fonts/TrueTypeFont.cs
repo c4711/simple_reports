@@ -150,6 +150,107 @@ namespace SimpleReports.Fonts
             return result;
         }
 
+        /// <summary>Name ID 4, the full font name (e.g. "Liberation Sans Bold"), of a single font; Windows English first.</summary>
+        public static string ReadFullName(byte[] single)
+        {
+            string? windows = null, other = null;
+            Dictionary<string, (int Offset, int Length)> tables = ReadTableDirectory(single, 0);
+            if (tables.TryGetValue("name", out var name))
+            {
+                int n = name.Offset;
+                int count = U16(single, n + 2);
+                int strings = n + U16(single, n + 4);
+                for (int i = 0; i < count; i++)
+                {
+                    int r = n + 6 + 12 * i;
+                    int platform = U16(single, r), encoding = U16(single, r + 2), language = U16(single, r + 4), nameId = U16(single, r + 6);
+                    if (nameId != 4) continue;
+                    int length = U16(single, r + 8), offset = U16(single, r + 10);
+                    if (platform == 3 && (encoding == 1 || encoding == 0) && language == 0x409)
+                        windows = Encoding.BigEndianUnicode.GetString(single, strings + offset, length);
+                    else if (platform == 1 && encoding == 0 && language == 0)
+                        other = other ?? Encoding.ASCII.GetString(single, strings + offset, length);
+                }
+            }
+            return windows ?? other ?? "";
+        }
+
+        /// <summary>
+        /// A copy of a single font whose full name (name ID 4, every record) is <paramref name="fullName"/>. The new name
+        /// table is appended and the table directory points to it; the glyphs and every other table are unchanged.
+        /// </summary>
+        public static byte[] WithFullName(byte[] single, string fullName)
+        {
+            if (U32(single, 0) == TtcTag) throw new ArgumentException("Not a single font.", nameof(single));
+            int tableCount = U16(single, 4);
+            int entry = -1;
+            for (int i = 0; i < tableCount; i++)
+                if (Encoding.ASCII.GetString(single, 12 + 16 * i, 4) == "name") entry = 12 + 16 * i;
+            if (entry < 0) throw new InvalidDataException("The font has no 'name' table.");
+
+            int n = (int)U32(single, entry + 8);
+            int count = U16(single, n + 2);
+            int strings = n + U16(single, n + 4);
+            var records = new List<(int Platform, int Encoding, int Language, int NameId, byte[] Text)>(count);
+            for (int i = 0; i < count; i++)
+            {
+                int r = n + 6 + 12 * i;
+                int platform = U16(single, r), encoding = U16(single, r + 2), language = U16(single, r + 4), nameId = U16(single, r + 6);
+                int length = U16(single, r + 8), offset = U16(single, r + 10);
+                byte[] text;
+                if (nameId == 4 && (platform == 0 || platform == 3)) text = Encoding.BigEndianUnicode.GetBytes(fullName);
+                else if (nameId == 4 && platform == 1) text = Encoding.ASCII.GetBytes(fullName);
+                else
+                {
+                    text = new byte[length];
+                    Buffer.BlockCopy(single, strings + offset, text, 0, length);
+                }
+                records.Add((platform, encoding, language, nameId, text));
+            }
+
+            var table = new MemoryStream();
+            void Put16(int v)
+            {
+                table.WriteByte((byte)(v >> 8));
+                table.WriteByte((byte)v);
+            }
+            Put16(0);
+            Put16(count);
+            Put16(6 + 12 * count);
+            int at = 0;
+            foreach (var record in records)
+            {
+                Put16(record.Platform);
+                Put16(record.Encoding);
+                Put16(record.Language);
+                Put16(record.NameId);
+                Put16(record.Text.Length);
+                Put16(at);
+                at += record.Text.Length;
+            }
+            foreach (var record in records) table.Write(record.Text, 0, record.Text.Length);
+            byte[] name = table.ToArray();
+
+            int start = (single.Length + 3) & ~3;
+            var result = new byte[start + ((name.Length + 3) & ~3)];
+            Buffer.BlockCopy(single, 0, result, 0, single.Length);
+            Buffer.BlockCopy(name, 0, result, start, name.Length);
+            uint sum = 0;
+            for (int p = start; p < result.Length; p += 4) sum += U32(result, p);
+            Put32(result, entry + 4, sum);
+            Put32(result, entry + 8, (uint)start);
+            Put32(result, entry + 12, (uint)name.Length);
+            return result;
+        }
+
+        private static void Put32(byte[] d, int p, uint v)
+        {
+            d[p] = (byte)(v >> 24);
+            d[p + 1] = (byte)(v >> 16);
+            d[p + 2] = (byte)(v >> 8);
+            d[p + 3] = (byte)v;
+        }
+
         /// <summary>Advance width of one code point in font units; unmapped code points use glyph 0.</summary>
         public int Advance(int codePoint)
         {

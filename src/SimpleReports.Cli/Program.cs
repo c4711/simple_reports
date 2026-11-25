@@ -7,9 +7,12 @@ using System.Reflection;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Threading;
+using SimpleReports.Data;
 using SimpleReports.Definition;
 using SimpleReports.Diagnostics;
 using SimpleReports.Expressions;
+using SimpleReports.PageModel;
 using SimpleReports.Processing;
 
 namespace SimpleReports.Cli
@@ -56,6 +59,7 @@ namespace SimpleReports.Cli
                     case "validate": return Validate(rest, output, error);
                     case "schema": return Schema(rest, output, error);
                     case "functions": return Functions(rest, output);
+                    case "dump-layout": return DumpLayout(rest, output, error);
                     default:
                         error.WriteLine("Unknown command '" + command + "'. Run sr --help for the commands.");
                         return ExitUsage;
@@ -85,6 +89,20 @@ Usage:
       every formula, fonts, and features this engine version cannot render yet.
       --culture  culture for formula checks; default: the report's culture, else de-DE
       --fonts    font folder, searched in order; default: the Windows fonts folder
+  sr dump-layout <report.xml> [--data <file.json|csv>] [--subreport-data <name>=<file>]...
+                 [--param <name>=<value>]... [--culture <name>] [--now <date-time>]
+                 [--fonts <folder>]... [--out <file>] [--format text|json]
+      Renders a report with file data and writes its Page Model (the positioned
+      layout, JSON) to --out or to standard output.
+      --data     rows of the main report: a JSON array of objects or a CSV file
+                 with a header line, columns named alias.field; default:
+                 <name>.data.json or <name>.data.csv next to <name>.report.xml
+      --subreport-data  rows of a subreport by its name; default:
+                 <name>.<subreport>.json or .csv next to the report
+      --param    a parameter value, invariant format (12.5, 2026-01-31)
+      --now      print date and time, e.g. 2026-11-24T09:00:00; default: now
+      --culture  default: the report's culture, else de-DE
+      Diagnostics go to standard output with --out, else to standard error.
   sr schema [report|diagnostics]
       Prints the report XSD (default) or the JSON schema of --format json output.
   sr functions [<name>...] [--format text|json]
@@ -194,6 +212,174 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
                 json.WriteEndObject();
             }
             output.WriteLine(Encoding.UTF8.GetString(buffer.ToArray()));
+        }
+
+        // ------------------------------------------------------------------ dump-layout
+
+        private static readonly string[] NowFormats = { "yyyy-MM-dd", "yyyy-MM-ddTHH:mm", "yyyy-MM-ddTHH:mm:ss" };
+
+        private static int DumpLayout(string[] args, TextWriter output, TextWriter error)
+        {
+            string? report = null, data = null, outFile = null, nowText = null;
+            string format = "text";
+            string culture = DefaultCulture;
+            var fonts = new List<string>();
+            var parameters = new List<KeyValuePair<string, string>>();
+            var subreportData = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < args.Length; i++)
+            {
+                switch (args[i])
+                {
+                    case "--data": data = Value(args, ref i); break;
+                    case "--subreport-data":
+                        {
+                            KeyValuePair<string, string> pair = Pair(args, ref i);
+                            subreportData[pair.Key] = pair.Value;
+                            break;
+                        }
+                    case "--param": parameters.Add(Pair(args, ref i)); break;
+                    case "--culture": culture = Value(args, ref i); break;
+                    case "--now": nowText = Value(args, ref i); break;
+                    case "--fonts": fonts.Add(Value(args, ref i)); break;
+                    case "--out": outFile = Value(args, ref i); break;
+                    case "--format":
+                        format = Value(args, ref i);
+                        if (format != "text" && format != "json") throw new UsageException("--format must be text or json.");
+                        break;
+                    case "--help":
+                        output.Write(Usage);
+                        return ExitOk;
+                    default:
+                        if (args[i].StartsWith("--", StringComparison.Ordinal)) throw new UsageException("Unknown option '" + args[i] + "' for dump-layout.");
+                        if (report != null) throw new UsageException("sr dump-layout takes one report file.");
+                        report = args[i];
+                        break;
+                }
+            }
+            if (report == null) throw new UsageException("sr dump-layout needs a report file.");
+            if (!ReportReader.IsKnownCulture(culture)) throw new UsageException("Unknown culture '" + culture + "'. Use a culture name such as de-DE or en-US.");
+            DateTime now = DateTime.Now;
+            if (nowText != null && !DateTime.TryParseExact(nowText, NowFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out now))
+                throw new UsageException("--now must be a date or date-time such as 2026-11-24 or 2026-11-24T09:00:00, not '" + nowText + "'.");
+            if (fonts.Count == 0) fonts.Add(Environment.GetFolderPath(Environment.SpecialFolder.Fonts));
+            foreach (string folder in fonts)
+                if (!Directory.Exists(folder)) throw new UsageException("Font folder not found: " + folder);
+            if (data != null && !File.Exists(data)) throw new UsageException("Data file not found: " + data);
+            foreach (KeyValuePair<string, string> file in subreportData)
+                if (!File.Exists(file.Value)) throw new UsageException("Data file not found: " + file.Value);
+
+            TextWriter diagnosticsOut = outFile != null ? output : error;
+            var diagnostics = new List<Diagnostic>();
+            var processor = new ReportProcessor(new ProcessorOptions(fonts));
+            RenderResult? result = null;
+            try
+            {
+                ReportDefinition definition = processor.Load(report, out IReadOnlyList<Diagnostic> warnings);
+                diagnostics.AddRange(warnings);
+
+                List<string> subreports = definition.Sections.SelectMany(s => s.Elements.OfType<SubreportElement>())
+                    .Select(e => e.Name).Where(n => n != null).Select(n => n!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                foreach (string name in subreportData.Keys)
+                    if (!subreports.Contains(name, StringComparer.OrdinalIgnoreCase))
+                        throw new UsageException("The report has no subreport '" + name + "'" + (subreports.Count == 0 ? "." : "; its subreports are: " + string.Join(", ", subreports) + "."));
+
+                string stem = Stem(report);
+                var request = new RenderRequest(CultureInfo.GetCultureInfo(culture), now);
+                foreach (KeyValuePair<string, string> p in parameters) request.Parameters[p.Key] = p.Value;
+                foreach (string name in subreports)
+                {
+                    string? file = subreportData.TryGetValue(name, out string? given) ? given : DataFile(stem, name);
+                    request.SubreportProviders[name] = file != null ? new InMemoryDataProvider(ReadRows(file)) : new NoDataProvider(name);
+                }
+                string? mainFile = data ?? DataFile(stem, "data");
+                IDataProvider main = mainFile != null ? new InMemoryDataProvider(ReadRows(mainFile)) : new NoDataProvider(null);
+                result = processor.Render(definition, request, main, CancellationToken.None);
+                diagnostics.AddRange(result.Diagnostics);
+            }
+            catch (ReportException ex)
+            {
+                diagnostics.AddRange(ex.Diagnostics);
+            }
+
+            bool failed = result?.PageModel == null || diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
+            if (!failed)
+            {
+                string json = PageModelJsonWriter.Write(result!.PageModel!);
+                if (outFile != null)
+                {
+                    try
+                    {
+                        File.WriteAllText(outFile, json, new UTF8Encoding(false));
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is ArgumentException)
+                    {
+                        diagnostics.Add(new Diagnostic(DiagnosticCodes.OutputNotWritable, DiagnosticSeverity.Error, "Cannot write " + outFile + ": " + ex.Message, SourceLocation.None));
+                        failed = true;
+                    }
+                }
+                else
+                {
+                    output.Write(json);
+                }
+            }
+
+            if (format == "json") WriteJson(diagnosticsOut, "dump-layout", 1, diagnostics);
+            else if (diagnostics.Count > 0 || outFile != null) WriteText(diagnosticsOut, 1, diagnostics);
+            return failed ? ExitReportErrors : ExitOk;
+        }
+
+        private static KeyValuePair<string, string> Pair(string[] args, ref int i)
+        {
+            string option = args[i];
+            string value = Value(args, ref i);
+            int eq = value.IndexOf('=');
+            if (eq <= 0) throw new UsageException(option + " needs name=value, not '" + value + "'.");
+            return new KeyValuePair<string, string>(value.Substring(0, eq), value.Substring(eq + 1));
+        }
+
+        /// <summary>The report's path without <c>.report.xml</c> (or its extension): the start of its data files' names.</summary>
+        private static string Stem(string report)
+        {
+            const string suffix = ".report.xml";
+            string full = Path.GetFullPath(report);
+            if (full.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return full.Substring(0, full.Length - suffix.Length);
+            return Path.Combine(Path.GetDirectoryName(full)!, Path.GetFileNameWithoutExtension(full));
+        }
+
+        private static string? DataFile(string stem, string name)
+        {
+            foreach (string extension in new[] { ".json", ".csv" })
+            {
+                string file = stem + "." + name + extension;
+                if (File.Exists(file)) return file;
+            }
+            return null;
+        }
+
+        private static RowSource ReadRows(string file)
+        {
+            string text = File.ReadAllText(file);
+            return file.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) ? RowSource.FromCsv(text) : RowSource.FromJson(text);
+        }
+
+        /// <summary>No data file for a report that reads data (SR3004); a report without fields prints its sections once.</summary>
+        private sealed class NoDataProvider : IDataProvider
+        {
+            private readonly string? _subreport;
+
+            public NoDataProvider(string? subreport)
+            {
+                _subreport = subreport;
+            }
+
+            public FetchResult Fetch(DataRequest request, CancellationToken cancellationToken)
+            {
+                if (request.Fields.Count == 0) return new FetchResult(new RowSet(request.Fields, new List<Value[]>()), Array.Empty<int>());
+                string message = _subreport == null
+                    ? "The report reads data, but there is no data file. Pass --data, or put <name>.data.json or <name>.data.csv next to the report."
+                    : "Subreport '" + _subreport + "' reads data, but there is no data file. Pass --subreport-data " + _subreport + "=<file>, or put <name>." + _subreport + ".json next to the report.";
+                throw new ReportException(new[] { new Diagnostic(DiagnosticCodes.NoDataSource, DiagnosticSeverity.Error, message, SourceLocation.None) });
+            }
         }
 
         // ------------------------------------------------------------------ functions

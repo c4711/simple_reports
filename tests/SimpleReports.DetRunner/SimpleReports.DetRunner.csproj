@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- T-DET-01/03 (test plan 4.8): renders every sample in a process of its own, under a culture given on the command
+       line, and prints the hashes of the Page Model JSON and the PDF bytes. DeterminismTests compares them with its own. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net48;net10.0-windows</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\SimpleReports.Tests\Samples.cs" Link="Samples.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Data" Condition="'$(TargetFramework)' == 'net48'" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SimpleReports\SimpleReports.csproj" />
+  </ItemGroup>
+</Project>
