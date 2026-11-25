@@ -1,0 +1,24 @@
+customer_no,name,street,postal_code,city,country,email,phone,payment_term,active,note
+10001,Friedrich Hagedorn,Puderzuckerweg 3,80331,München,DE,friedrich.hagedorn@example.com,089 99998 101,N30,true,
+10002,Margarete Ebbinghaus,Glasurgasse 12,50667,Köln,DE,margarete.ebbinghaus@example.com,0221 4710 102,N14,true,Rechnung bitte per E-Mail
+10003,Heinrich Stellmacher,Streuselstraße 7,60311,Frankfurt am Main,DE,heinrich.stellmacher@example.com,069 90009 103,SOFORT,true,
+10004,Ruth Dahlmann,Kringelallee 21,20095,Hamburg,DE,ruth.dahlmann@example.com,040 66969 104,N14,true,
+10005,Konrad Schmiedel,Vanilleweg 5,10115,Berlin,DE,konrad.schmiedel@example.com,030 23125 105,BAR,true,
+10006,Franziska Straub,Sahnehaubenplatz 1,80333,München,DE,franziska.straub@example.com,089 99998 106,S2N30,true,Lieferung an den Hintereingang
+10007,Albert Mühlhaus,Zimtstraße 18,50672,Köln,DE,albert.muehlhaus@example.com,0221 4710 107,N30,true,
+10008,Karla Schirmer,Krümelpfad 9,20354,Hamburg,DE,karla.schirmer@example.com,040 66969 108,N14,true,
+10009,Hermann Seidenfaden,Teigrollenring 44,20095,Hamburg,DE,hermann.seidenfaden@example.com,040 66969 109,LS,true,Bestellt meist für das Teamfrühstück am Montag
+10010,Johanna Kettler,Mohnblütenweg 2,60313,Frankfurt am Main,DE,johanna.kettler@example.com,069 90009 110,N14,true,
+10011,Walter Brinkhoff,Hefezopfgasse 15,60311,Frankfurt am Main,DE,walter.brinkhoff@example.com,069 90009 111,SOFORT,true,
+10012,Ingrid Lohmeyer,Karamellstraße 30,10117,Berlin,DE,ingrid.lohmeyer@example.com,030 23125 112,BAR,true,
+10013,Gerd Sandvoss,Blaubeerweg 8,20354,Hamburg,DE,gerd.sandvoss@example.com,040 66969 113,S2N30,true,
+10014,Theresa Wendlinger,Schokoladenallee 11,80331,München,DE,theresa.wendlinger@example.com,089 99998 114,N30,true,Bevorzugt Boxen mit Geschenkschleife
+10015,Otto Ruppelt,Mandelsplitterweg 6,50667,Köln,DE,otto.ruppelt@example.com,0221 4710 115,SOFORT,true,
+10016,Hannelore Brömmel,Rosinenstraße 27,60313,Frankfurt am Main,DE,hannelore.broemmel@example.com,069 90009 116,LS,true,
+10017,Peter Kranichfeld,Nougatgasse 4,10178,Berlin,DE,peter.kranichfeld@example.com,030 23125 117,N14,true,
+10018,Waltraud Schöning,Marzipanring 19,10117,Berlin,DE,waltraud.schoening@example.com,030 23125 118,S2N30,true,Lieferung nicht vor 9 Uhr
+10019,Paul Rautenberg,Zuckerbäckerstraße 13,10115,Berlin,DE,paul.rautenberg@example.com,030 23125 119,N30,true,
+10020,Olga Steinhauer,Hagelzuckerweg 22,20354,Hamburg,DE,olga.steinhauer@example.com,040 66969 120,LS,true,
+10021,Christian Lohberg,Frostingplatz 3,50672,Köln,DE,christian.lohberg@example.com,0221 4710 121,SOFORT,true,
+10022,Jana Dreesen,Backblechgasse 10,60311,Frankfurt am Main,DE,jana.dreesen@example.com,069 90009 122,N14,true,
+10023,Lukas Hollmann,Teigschaberweg 17,10178,Berlin,DE,lukas.hollmann@example.com,030 23125 123,N30,true,

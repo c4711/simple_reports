@@ -8,7 +8,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 |---|---|---|---|
 | B1 | Embed XML files into PDF documents for electronic invoices | new | 2026-11-18 |
 | B2 | Generate and embed a valid ZUGFeRD file through the API | new | 2026-11-18 |
-| B3 | Additional data providers (PostgreSQL, ODBC, in-memory data) | new | 2026-11-18 |
+| B3 | Additional data providers (PostgreSQL, ODBC, in-memory data, CSV files) | **accepted** for in-memory and CSV (spec Q41, WP20); new for PostgreSQL and ODBC | 2026-11-18 |
 | B4 | Named lengths (layout variables) for coordinates in the report XML | new | 2026-11-24 |
 
 ---
@@ -65,19 +65,39 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 
 - **PostgreSQL** (`SimpleReports.Data.PostgreSql`): a dialect over `Data.Sql` (quoting `"x"`, parameters `$1`, type mapping) plus a connection class. Check that the chosen Npgsql version still supports .NET Framework 4.8.
 - **ODBC** (`SimpleReports.Data.Odbc`): the database behind the DSN is unknown. Parameters as `?`, quote character from the driver; push down only a conservative standard-SQL subset, or nothing. Note: ODBC drivers are native, so x86 hosts need the 32-bit driver; this provider breaks the "pure managed" rule (spec §9) for its users, not for the engine.
-- **In-memory data** (in Core, extending today's `InMemoryDataProvider`): the host registers the data for each `<Data>` table under its table name (`DataTable`, `IDataReader`, `IEnumerable<T>`, JSON or CSV). The provider then joins the tables in memory along the `<Link>` elements (inner and left outer), applies the table replacements and the subreport partitioning, and returns the flat row set. The same `.report.xml` then runs against a database or against in-memory data without changes. Today's `SetData` only accepts one table that the host has already joined (AD3); that stays as the simple case.
+- **In-memory data** (package `SimpleReports.Data.InMemory`; **accepted**, spec §5 and Q41, architecture §6.4, AD44): the host registers the data for each `<Data>` table under its table name (`DataTable`, `IDataReader`, `IEnumerable<T>`, JSON or CSV). The provider then does in memory what the database does for the SQL provider:
+  - joins the tables along the `<Link>` elements (inner and left outer), with the rule of AD41 for unenforced links (a table joined only by unenforced links and without used fields is left out);
+  - applies the table replacements (`ReplaceTable`, H6);
+  - restricts a subreport's rows to the parent's link values (`DataRequest.PartitionBy`/`PartitionValues`) and reports `PartitionFilterApplied`;
+  - returns the requested fields in request order.
+
+  It pushes no filters (empty `AppliedFilters`, AD12); the engine re-checks the selection and always sorts (AD6). The same `.report.xml` then runs against a database or against in-memory data without changes. Today's `InMemoryDataProvider` serves one table that the host has already joined (AD3, columns `alias.field`); that stays as the simple case behind `SetData`.
+- **CSV files** (`CsvDataProvider(folder)`, in the same assembly as the in-memory provider), a thin layer over the in-memory provider: table name → `<folder>\<name>.csv`; header line with the plain field names (not `alias.field` as in `RowSource.FromCsv`); values converted to the declared `<Field>` types in the invariant format (decimal point, ISO dates, `true`/`false`, UTF-8 with or without BOM; RFC 4180 through the existing CSV reader); a file is cached and read again when its time stamp or size changes; a missing file or column is a diagnostic that names the table, the file and the field (new SR30xx codes). The CSV files play the role of the database, so a report reads a folder of CSV files exactly as it reads SQL Server. The join logic stays in the in-memory layer, so `DataTable`, JSON and object data get the same joins.
 
 **Notes**
 
 - Sorting stays correct for every provider because the engine always sorts in memory (AD6). Filtering is correct because unapplied conjuncts are evaluated in memory (AD12).
 - Acceptance per provider: the T-SQL suites run once per dialect, and T-SQL-03 (pushdown equivalence) must pass against the provider's own test database (test plan §4.5). The in-memory provider must give the same row set as SQL Server for the same data and report.
 - Null placement, string comparison and case sensitivity differ between databases; the equivalence tests catch differences in pushed-down filters.
+- In-memory joins must match SQL Server for nulls (a null link value never matches), string comparison (collation, trailing blanks ignored) and types; the engine's Crystal equality used for subreport slices (`Engine/InstanceSlices`) is the starting point. Acceptance for the in-memory and CSV providers: the T-SQL test data as CSV files gives the same row sets as SQL Server for the T-SQL-01 (joins) and T-SQL-04 (replacements, subreports) cases, plus the sample application's T-BK-10.
+- Effort estimate: in-memory layer 3–5 days, CSV layer about 1 day.
 
 **Open questions**
 
-1. Which provider first, and is there a concrete consumer for it?
-2. In-memory joins: is a hash join on the link fields enough (data sizes as in Q25), and should join semantics follow Crystal exactly (e.g. unenforced joins)?
+1. ~~Which provider first, and is there a concrete consumer for it?~~ **Answered 2026-11-25:** the **in-memory provider with the CSV layer** first. Consumer: the sample application „Krümel & Kringel“ ([sample_bakery_app.md](sample_bakery_app.md), BK-Q02), whose reports read its CSV files as a host reads SQL Server. Scheduled as **WP20** of the [implementation plan](implementation_plan.md), before the sample application WP19 (BK-Q14).
+2. **In-memory joins: algorithm and semantics.** **Decided 2026-11-25: (a)** (spec Q41, AD44).
+   - (a) Hash join on the link fields; semantics of the SQL provider against SQL Server, i.e. what Crystal sees through the database: a null link value never matches, strings compare with Crystal's equality (case as the report option says, trailing blanks ignored, as `Engine/InstanceSlices`), link fields of different types are SR30xx at load; unenforced links as AD41; the order of the joined rows is the order of the first table, then of the second (the engine sorts anyway, AD6; ties as spec Q38).
+   - (b) Nested loops, same semantics: simpler, but quadratic (two tables of 10,000 rows = 10⁸ comparisons).
+   - (c) Exact emulation of Crystal's own in-memory linking (as for non-database sources in Crystal), which can differ from SQL Server.
+
+   **Recommendation: (a).** Data sizes are those of Q25 (row limit per report), where a hash join is linear and simple. The goal is that a report gives the same rows from CSV files as from SQL Server (acceptance above), so SQL Server's semantics, which T-SQL-01/03 already pin down against Crystal, is the reference, not a third behaviour (c).
 3. One package per provider, or PostgreSQL/ODBC in a single optional package?
+4. **Where do the in-memory and CSV providers live?** **Decided 2026-11-25: (a)**, package `SimpleReports.Data.InMemory` (spec Q41, AD44). Spec Q3 says the core engine does not handle joins (feature description §5, decision log Q3); the in-memory provider joins.
+   - (a) A new package **`SimpleReports.Data.InMemory`** (netstandard2.0, net10.0, no dependencies but Core): the in-memory provider with its joins and `CsvDataProvider`. Core keeps today's flat `InMemoryDataProvider` and `RowSource` adapters (AD3, `SetData`); Q3 stays as it is; the architecture tests get one more allowed edge. Hosts that only use SQL Server do not ship it.
+   - (b) In Core, and Q3 is amended to „no SQL and no connections in Core; in-memory joins are allowed“. One package less, but the rule that kept Core small is weakened, and every host ships the join code.
+   - (c) In the sample application only (no engine feature): contradicts BK-Q02 and leaves B3 open.
+
+   **Recommendation: (a).** It mirrors `Data.Sql`/`Data.SqlServer` (the joins live in a provider package, not in Core), keeps Q3 and the module graph unchanged, and the CSV parser it needs is already public in Core (`RowSource.FromCsv`, the RFC 4180 reader). With the decision this part of B3 moved into the spec (§5, Q41) and the architecture (§6.4, AD44).
 
 ## B4 – Named lengths (layout variables) for coordinates in the report XML
 

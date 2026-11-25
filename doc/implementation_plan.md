@@ -1,6 +1,8 @@
 # SimpleReports – Implementation Plan
 
-Status: **Draft v0.2** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.12 (the "spec"), [architecture.md](architecture.md) v1.14, [test_plan.md](test_plan.md) v0.18
+Status: **Draft v0.2** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.13 (the "spec"), [architecture.md](architecture.md) v1.15, [test_plan.md](test_plan.md) v0.18
+
+Changes for the sample application ([sample_bakery_app.md](sample_bakery_app.md), BK-Q14): new **WP19** sample application and **WP20** in-memory and CSV providers (backlog B3), beside the critical path (§4.1).
 
 Changes after WP6: WP6 done ([checks/WP6_text.md](checks/WP6_text.md)); a growing element no longer adds the design space below it to its section, which gives w12 Crystal's page count (RK20 mitigated); two page-split details found on the way go to a WP8 follow-up (RK2); next steps (§7).
 
@@ -117,8 +119,10 @@ Order: the checks in group A can change the design and run first. Group B confir
 | **WP16** Documentation and samples | Synthetic samples per feature, `doc/reference.md` generated, XSD documentation complete; agent-loop scenario | runs alongside | T-CLI-05 | 3–5 |
 | **WP18** Synthetic parity data | `sr-synth` (architecture §13.4): schema copy from the local test copy, data profiles, deterministic generator with link and case handling, `sr render --coverage`; first profile on one host report with subreports, run end to end against Crystal | WP5, WP11, WP13 | T-SYN-01…03, test plan §5.1 | 4–6 |
 | **WP17** Performance and memory | Benchmarks, x86 memory test, optimisations if thresholds are missed | WP11 | T-PERF-01…05 | 2–4 |
+| **WP20** In-memory and CSV providers | Backlog [B3](backlog.md#b3--additional-data-providers-postgresql-odbc-in-memory-data), its in-memory part: a provider over tables registered by name that joins along `<Link>` (inner, left outer, AD41), applies table replacements and the subreport partition; `CsvDataProvider(folder)` on top (`<table>.csv`, plain field names, declared types, cache by time stamp). new package `SimpleReports.Data.InMemory` (spec Q41, architecture §6.4, AD44) | WP5, WP11 | the T-SQL-01/04 cases on CSV data equal SQL Server's row sets; T-BK-10 | 4–6 |
+| **WP19** Sample application | „Krümel & Kringel“, order processing on CSV files with invoice and daily revenue ([sample_bakery_app.md](sample_bakery_app.md), steps SA1–SA5) | WP10, WP20 | T-BK-01…10, M-BK-01 | 6–9 |
 
-**Total phase 1:** about **83–130 days** of implementation (v0.1: 90–137; re-estimated at S4 with the code S2/S3 already built in `src/` to 79–124; WP18 adds 4–6 after Q40), plus the owner's review and sign-off time.
+**Total phase 1:** about **83–130 days** of implementation (v0.1: 90–137; re-estimated at S4 with the code S2/S3 already built in `src/` to 79–124; WP18 adds 4–6 after Q40), plus the owner's review and sign-off time. WP19 and WP20 (10–15 days, sample application BK-Q14) run beside the critical path and are not part of M1–M3.
 
 ### 4.2 Order and milestones
 
@@ -130,6 +134,8 @@ WP1 ─► WP6 ─────────────────────�
 WP2 ─► WP13 ───────────────────────┼────────────────────┤
               WP9 ─► WP14 ─────────┘                    │
                                                WP16, WP17 alongside
+WP5, WP11 ─► WP20 ─┐
+       WP10 ───────┴─► WP19 (sample application, not on the M1–M3 path)
 ```
 
 The critical path is WP2 → WP3 → WP4 → WP7 → **WP8** → WP11 → WP15. WP5, WP6, WP9, WP13 and WP14 run beside it.

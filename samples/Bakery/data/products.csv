@@ -1,0 +1,33 @@
+product_no,name,category,unit,unit_price,vat_rate,active,description
+1101,Blaubeer-Muffin,Muffin,Stück,2.20,7,true,Rührteig mit ganzen Blaubeeren und Streuseln
+1102,Schoko-Muffin,Muffin,Stück,2.20,7,true,Kakaoteig mit Schokostückchen
+1103,Double-Chocolate-Muffin,Muffin,Stück,2.50,7,true,Dunkler Kakaoteig mit flüssigem Schokokern
+1104,Apfel-Zimt-Muffin,Muffin,Stück,2.30,7,true,Apfelwürfel und Zimtzucker
+1105,Bananen-Walnuss-Muffin,Muffin,Stück,2.40,7,true,Reife Bananen und gehackte Walnüsse
+1106,Zitronen-Mohn-Muffin,Muffin,Stück,2.30,7,true,Zitronenabrieb und Blaumohn mit Zuckerguss
+1107,Himbeer-White-Chocolate-Muffin,Muffin,Stück,2.60,7,true,Himbeeren und weiße Schokolade
+1108,Veganer Schoko-Muffin,Muffin,Stück,2.70,7,true,Ohne tierische Zutaten
+1201,Vanille-Cupcake,Cupcake,Stück,3.20,7,true,Vanilleteig mit Vanille-Buttercreme
+1202,Red-Velvet-Cupcake,Cupcake,Stück,3.60,7,true,Roter Kakaoteig mit Frischkäse-Topping
+1203,Schoko-Erdnuss-Cupcake,Cupcake,Stück,3.50,7,true,Schokoteig mit Erdnussbutter-Creme
+1204,Erdbeer-Sahne-Cupcake,Cupcake,Stück,3.40,7,true,Erdbeerfüllung und Sahnehaube
+1205,Salted-Caramel-Cupcake,Cupcake,Stück,3.70,7,true,Karamellkern und Meersalz-Topping
+1206,Zitronen-Baiser-Cupcake,Cupcake,Stück,3.50,7,true,Lemon Curd und abgeflämmtes Baiser
+1207,Karotten-Cupcake,Cupcake,Stück,3.40,7,true,Karottenteig mit Frischkäse-Creme
+1208,Matcha-Cupcake,Cupcake,Stück,3.80,7,true,Grüntee-Teig mit weißer Schokocreme
+1301,Donut Klassik Zucker,Donut,Stück,1.60,7,true,Hefeteig in Zucker gewälzt
+1302,Donut Schoko-Glasur,Donut,Stück,1.90,7,true,Mit Zartbitter-Glasur
+1303,Donut Pink Streusel,Donut,Stück,1.90,7,true,Rosa Glasur mit bunten Streuseln
+1304,Donut Vanillecreme,Donut,Stück,2.30,7,true,Gefüllt mit Vanillecreme
+1305,Donut Himbeere,Donut,Stück,2.30,7,true,Gefüllt mit Himbeerkonfitüre
+1306,Boston-Cream-Donut,Donut,Stück,2.50,7,true,Vanillecreme und Schokoglasur
+1307,Donut Zimt-Zucker,Donut,Stück,1.80,7,true,In Zimtzucker gewälzt
+1308,Donut Ahorn-Pekannuss,Donut,Stück,2.60,7,true,Ahornglasur mit Pekannüssen
+1401,Muffin-Box (6 Stück),Box,Box,12.90,7,true,Sechs Muffins nach Wahl
+1402,Cupcake-Box (6 Stück),Box,Box,18.90,7,true,Sechs Cupcakes nach Wahl
+1403,Donut-Dutzend,Box,Box,19.90,7,true,Zwölf Donuts nach Wahl
+1404,Party-Mix (24 Stück),Box,Box,49.00,7,true,"Je acht Muffins, Cupcakes und Donuts"
+1901,Geschenkbox mit Schleife,Zubehör,Stück,2.50,19,true,Faltbox für bis zu sechs Teile
+1902,Geburtstagskerzen (12er),Zubehör,Packung,1.90,19,true,Bunte Kerzen mit Haltern
+1903,Grußkarte,Zubehör,Stück,1.50,19,true,Klappkarte mit Umschlag
+1904,Cupcake-Etagere (Leihgebühr),Zubehör,Stück,8.00,19,false,Dreistöckig; Rückgabe innerhalb von 3 Tagen

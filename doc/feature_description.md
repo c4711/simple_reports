@@ -1,6 +1,10 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.12** (2026-11-24) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.13** (2026-11-25) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.12 (backlog B3, in-memory and CSV part; sample application [sample_bakery_app.md](sample_bakery_app.md)):
+- new optional package **`SimpleReports.Data.InMemory`**: an in-memory provider that joins tables registered by name along `<Link>` like a database, and `CsvDataProvider` that reads each table from a CSV file; the same report runs against SQL Server or CSV files unchanged (§2, §5, Q41);
+- Q3 unchanged: Core still does no joins; the joins live in the provider package, as for SQL.
 
 Changes from v1.11 (WP6, Crystal cases in [checks/WP6_text.md](checks/WP6_text.md)):
 - text in a box without `canGrow`: the lines Crystal shows, clipped at the box; a one-line left-aligned text object and a field lower than 1.5 lines print the first line unwrapped (§3.4);
@@ -166,6 +170,8 @@ SimpleReports is **open source** (Q17). Its main consumers are existing **Visual
 │  layer: SELECT from <Data>, filters → WHERE, one dialect per DB     │
 │ SimpleReports.Data.SqlServer (net48 + net10.0) – ReportConnection,  │
 │  T-SQL dialect (§15)                                                │
+│ SimpleReports.Data.InMemory (netstandard2.0 + net10.0, optional) –  │
+│  joins registered tables in memory; CsvDataProvider (§5, Q41)       │
 ├─────────────────────────────────────────────────────────────────────┤
 │ SimpleReports (facade, net48 + net10.0-windows) – ReportEngine,     │
 │  Report: the one package the hosts reference                        │
@@ -430,6 +436,19 @@ Adapters for rows the host supplies itself, each a few dozen lines:
 - JSON (array of objects) and CSV. These are the main formats for Claude, the CLI and the tests.
 
 The **core** engine does not handle joins, SQL generation or connections (Q3). It consumes a flat row set for each report and each subreport.
+
+**Data that is not in a database (Q41).** The optional package **`SimpleReports.Data.InMemory`** reads a report's `<Data>` like a database does, from tables the host holds in memory or in files:
+
+- **In-memory provider.** The host registers each `<Data>` table under its table name (`DataTable`, `IDataReader`, `IEnumerable<T>`, JSON, CSV). For each request the provider joins the tables along the `<Link>` elements (inner and left outer; unenforced links as the SQL provider, AD41), applies the table replacements (`ReplaceTable`), restricts a subreport's rows to the parent's link values, and returns the requested fields. It pushes no filters; the engine evaluates the selection and sorts in memory as always.
+- **Join semantics are SQL Server's**, so a report gives the same rows from memory as from the database: a null link value never matches; strings compare with Crystal's equality (case per the report option, trailing blanks ignored); link fields of different kinds are an error before reading. The join is a hash join on the link fields, linear in the row counts of Q25.
+- **`CsvDataProvider(folder)`** registers `<folder>\<table>.csv` for each table: RFC 4180, a header line with the plain field names, values in the invariant format (decimal point, ISO dates, `true`/`false`), UTF-8 with or without BOM, converted to the declared `<Field>` types. A file is read again when it changes on disk. A missing file or column is a diagnostic naming the table, the file and the field.
+- **Acceptance:** for the same data, the in-memory and CSV providers give the same row sets as `Data.SqlServer` (the T-SQL join, replacement and subreport cases on CSV data).
+
+```csharp
+var engine = new ReportEngine(new CsvDataProvider(@"C:\data"));   // instead of a ReportConnection
+```
+
+Today's flat `SetData`/`SetSubreportData` (one table the host has already joined, AD3) stays as the simple case in Core.
 
 Corpus facts that matter here: 443 of 537 reports join several tables (up to 9) through Crystal table links, across 130 distinct tables. None use SQL commands or stored procedures. The converter therefore maps tables, links and used fields 1:1 into the **structured data model** (`<Data>` with `<Table>`, `<Field>`, `<Link>`, Q23). The engine generates the SQL from it.
 
@@ -716,6 +735,7 @@ The second pass dumps the complete report model of every report through Crystal'
 | Q38 | Records with equal sort keys (S3) | **Decided 2026-11-21: converter warning.** When the sort keys of a report (group fields, then record sort) do not identify a record uniquely, Crystal prints tied records in the order SQL Server returns them for its own query, which the engine cannot reproduce (S3: R5 loses 11 % in level 2, and page headers show another record). The converter (`CrystalBridge extract`) writes a warning to the conversion log when the sort keys are not unique (judged from the table's primary key and unique indexes over the sorted fields). The owner can then add a final sort key to the report, which makes the order deterministic in Crystal and in SimpleReports alike. The parity diff of such a report lists tie-order differences as a known cause, not as an engine error. |
 | Q39 | Phase 0 go/no-go (S4) | **Decided 2026-11-21: Go.** Every go criterion of the implementation plan (§3) and the test plan (§8) is met: K1, K3 and K9 pass; K2 passes without its fallback; K4 found Crystal's rule; K8 has 337 cases; the x86 smoke passes; level 2 is 88.8–100 % on the five S3 host reports, with level 1 passing on all five; K13 is 6× below its limit. T-DET-02 passes after a fix found in S4 (the XMP UUIDs now come from the Page Model hash). T-FONT-04 holds by design and gets its test in WP10. Subreports, and the line breaks of growing text, are not measured on host reports yet; they are tracked as risks (RK24, RK20, RK22). The spike code in `src/` is the base of phase 1; WP7 and WP8 restructure the band processor and the paginator. Phase 1 is re-estimated at 79–124 days. Review: [checks/S4_gonogo.md](checks/S4_gonogo.md). |
 | Q40 | Parity data without capture mode | **Decided 2026-11-21: synthetic data.** The owner ruled out capture mode (snapshots written by the host helper module on the test systems). Reports whose data the local test copy lacks (subreports: 4–13 rows; staging tables) are compared against Crystal on a **synthetic parity database** on the dev PC: same table definitions as the test copy, filled per report by a generator from a data profile that covers the subreport cases and the report's conditional branches (test plan §5.1). Both engines read it live. Real data is checked only in the human sign-off on the test system. Risk RK26: synthetic data can miss patterns of real data. |
+| Q41 | Data that is not in a database (backlog B3, in-memory and CSV part) | **Decided 2026-11-25:** a new optional package `SimpleReports.Data.InMemory` (netstandard2.0, net10.0; depends only on Core): an in-memory provider that joins registered tables along `<Link>` with a hash join in SQL Server's semantics (null never matches, Crystal's string equality, AD41 for unenforced links), plus `CsvDataProvider(folder)` with one CSV file per table (§5). Q3 stays: Core does no joins. First consumer: the sample application ([sample_bakery_app.md](sample_bakery_app.md)). Work package WP20. PostgreSQL and ODBC stay in backlog B3. |
 
 ### Open
 

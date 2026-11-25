@@ -1,0 +1,7 @@
+code,description,net_days,discount_percent,discount_days,active
+SOFORT,Zahlbar sofort ohne Abzug,0,0,0,true
+BAR,Barzahlung bei Abholung,0,0,0,true
+N14,Zahlbar innerhalb von 14 Tagen ohne Abzug,14,0,0,true
+N30,Zahlbar innerhalb von 30 Tagen ohne Abzug,30,0,0,true
+S2N30,"Innerhalb von 10 Tagen 2 % Skonto, 30 Tage netto",30,2,10,true
+LS,Der Betrag wird per SEPA-Lastschrift eingezogen,5,0,0,true

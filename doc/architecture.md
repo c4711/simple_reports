@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.14** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.12
+Status: **Draft v1.15** (2026-11-25) · Based on: [feature_description.md](feature_description.md) v1.13
+
+Changes from v1.14:
+- Spec Q41 (backlog B3, in-memory and CSV part): new package **`SimpleReports.Data.InMemory`** (§2, §6.4, **AD44**): a provider that joins tables registered by name with a hash join in SQL Server's semantics, and `CsvDataProvider`; Core and its module graph unchanged.
 
 Changes from v1.13:
 - WP6 built (§8.2, [checks/WP6_text.md](checks/WP6_text.md)): six Crystal-generated cases settle K14's open detail and the line-breaking rules:
@@ -164,7 +167,8 @@ This document turns the feature description (the "spec") into a buildable struct
              └─────────────────────┘
 
    Further providers (backlog B3) plug in beside .Data.SqlServer: a dialect over .Data.Sql,
-   or a direct IDataProvider implementation over Core.
+   or a direct IDataProvider implementation over Core, like .Data.InMemory (AD44): in-memory
+   joins of registered tables and CsvDataProvider; referenced by the host, not by the facade.
 
    SimpleReports.Cli (net10.0) → Core, Pdf, Data.SqlServer
    SimpleReports.Compare (net10.0, dev) → Core, PdfPig, PDFtoImage
@@ -177,6 +181,7 @@ This document turns the feature description (the "spec") into a buildable struct
 | `SimpleReports.Pdf` | netstandard2.0, net10.0 | Core, PDFsharp **6.2.4, pinned** (last MIT version, AD23); `System.Security.Cryptography.Pkcs` 8.0.2 over PDFsharp's vulnerable 8.0.1 | yes |
 | `SimpleReports.Data.Sql` | netstandard2.0, net10.0 | Core; `System.Data.Common` only (AD11) | yes |
 | `SimpleReports.Data.SqlServer` | net48, net10.0 | Core, Data.Sql; `System.Data.SqlClient` (in-box, net48) / `Microsoft.Data.SqlClient` (net10.0) | yes |
+| `SimpleReports.Data.InMemory` | netstandard2.0, net10.0 | Core only (AD44) | yes (optional; not a dependency of the facade) |
 | `SimpleReports.WinForms` | net48, net10.0-windows | Core, Pdf (for "Save as PDF") | yes |
 | `SimpleReports` (facade) | net48, net10.0-windows | all four above | yes |
 | `SimpleReports.Cli` (`sr`) | net10.0 | Core, Pdf, Data.SqlServer | dotnet tool, later |
@@ -362,7 +367,7 @@ public abstract class FilterNode { }   // immutable; the subclasses are:
 - `Like` carries Crystal's pattern (`*`, `?`, every other character literal); the provider translates and escapes it. Each filter prints in formula syntax (`ToString`) for diagnostics and tests.
 - The filter model is part of Core's public API and versioned with it. The formula engine behind it stays internal and can change freely.
 
-Providers: `ReportConnection` (Data.SqlServer), `InMemoryDataProvider` (host `SetData`, sample data, tests). If the host calls `SetData`, the in-memory provider wins for that (sub)report. Further providers are backlog item B3.
+Providers: `ReportConnection` (Data.SqlServer), `InMemoryDataProvider` (host `SetData`, sample data, tests; one table already joined), `TableDataProvider` and `CsvDataProvider` (Data.InMemory, §6.4). If the host calls `SetData`, the flat in-memory provider wins for that (sub)report. PostgreSQL and ODBC stay in backlog B3.
 
 ### 6.3 Data phase
 
@@ -377,6 +382,23 @@ Providers: `ReportConnection` (Data.SqlServer), `InMemoryDataProvider` (host `Se
 As built (WP4), steps 1–4 plus "convert null to default" run in `Engine/DataPhase` on the fetched `RowSet`; the result is the selected rows in print order, the group boundaries per level and each summary's value per row. Running totals stay with the band processor (§8.1, WP7).
 
 **AD6 – Sort trust.** SQL Server collation and Crystal's comparison can disagree on strings. The engine therefore always performs a stable in-memory sort over the materialized rows (cost: milliseconds for the sizes in Q25). `ORDER BY` is still pushed, so the in-memory sort is nearly a no-op on presorted input. This removes a whole class of parity bugs.
+
+### 6.4 In-memory and CSV providers (Data.InMemory, spec Q41)
+
+**AD44 – Joins of in-memory data in a provider package, in SQL Server's semantics.** Core does no joins (spec Q3), so the provider that joins tables the host holds lives in its own package `SimpleReports.Data.InMemory`, beside `Data.Sql`. It depends only on Core and reuses Core's public pieces: `RowSource` (adapters and value conversion, WP4), the RFC 4180 reader, `DataModel` and the value comparison of `Engine/InstanceSlices` (made public or moved to `Data` if needed). The facade does not reference it; a host that wants it references the package.
+
+- **`TableDataProvider`**: `Register(tableName, RowSource)` (overloads for `DataTable`, `IDataReader`, objects, JSON, CSV text). `Fetch`:
+  1. resolves each `<Table>` of the request through `TableReplacements` to a registered name (SR3020 when there is none);
+  2. builds the join tree from `DataModel` as `Data.Sql` does: the same root, the same link order, unenforced tables without used fields left out (AD41);
+  3. joins with a **hash join** per link: a hash table on the link fields of the joined table, probed with the rows so far; inner drops unmatched rows, left outer keeps them with nulls; multi-field links hash the tuple;
+  4. **equality as SQL Server compares for Crystal:** a null never matches (also null = null); strings with Crystal's equality (`caseInsensitiveStrings`, trailing blanks ignored, AD32); numbers by value across integer and decimal; Date against DateTime by the stored type of the field; different kinds (string against number) are SR3023 before reading;
+  5. for a subreport, keeps only rows whose `PartitionBy` fields match one of `PartitionValues` (same equality) and reports `PartitionFilterApplied = true`;
+  6. projects to the requested fields in request order and applies `RowLimit` (SR3010).
+
+  No filter is pushed (`AppliedFilters` empty, AD12); the engine sorts anyway (AD6). Row order before the sort: the root table's order, then the joined tables' order (ties as spec Q38).
+- **`CsvDataProvider(folder)`** is a `TableDataProvider` whose tables are files: `<folder>\<name>.csv`, header with plain field names, invariant values, UTF-8 with or without BOM, converted to the declared field types (WP4 conversion). Files are read on first use and cached per path, last-write time and length (as AD9); a changed file is read again. Missing file or column: new SR30xx codes with table, file and field (§11).
+- **Thread safety:** registration before the first render; `Fetch` reads only immutable snapshots, so one provider serves the engine's threads.
+- **Tests (WP20):** the T-SQL-01 (joins) and T-SQL-04 (replacements, subreports) cases run on the same data as CSV files and must give the same row sets as SQL Server; unit tests for the equality rules; the sample application's T-BK-10.
 
 ---
 
@@ -728,6 +750,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
   SimpleReports.Pdf/
   SimpleReports.Data.Sql/
   SimpleReports.Data.SqlServer/
+  SimpleReports.Data.InMemory/
   SimpleReports.WinForms/
   SimpleReports/          facade
   SimpleReports.Cli/
@@ -806,6 +829,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 | AD41 | `<Link enforced="false">` leaves a table without used fields out of the query, as Crystal's "Not Enforced" link; default `true` (WP5) | Crystal's RAS model does not expose the flag, so the safe default joins every declared table, as the S3 parity runs did |
 | AD43 | Fixed boxes: line k from (k − 1) · 1.201 line heights, clipped at the box; one-line left-aligned text objects and fields lower than 1.5 lines unwrapped (WP6) | Reproduces Crystal's line counts in all 66 t06 boxes and its one-line boxes at 8–14 pt; S3's "long word stays whole" is the unwrapped line |
 | AD42 | Subreport link parameters are **instance parameters**: compiled once, read from the evaluation context per instance; the selection conjuncts that use them are not pushed, the partition (`PartitionBy`/`PartitionValues`) stands for them; instances are cached by their exact link values (WP7) | One compile and one fetch per subreport and render; "ABC" and "abc" share a slice in a case-insensitive report, but each instance prints its own parameter value |
+| AD44 | In-memory joins and `CsvDataProvider` in the package `Data.InMemory`, hash join in SQL Server's semantics (spec Q41) | Core stays free of joins (Q3); a report gives the same rows from memory or CSV files as from SQL Server |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
 ## 16. Risks and spike checks (phase 0)
