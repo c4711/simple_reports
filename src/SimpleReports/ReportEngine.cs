@@ -5,12 +5,14 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Windows.Forms;
 using SimpleReports.Data;
 using SimpleReports.Definition;
 using SimpleReports.Diagnostics;
 using SimpleReports.PageModel;
 using SimpleReports.Pdf;
 using SimpleReports.Processing;
+using SimpleReports.WinForms;
 
 namespace SimpleReports
 {
@@ -190,7 +192,8 @@ namespace SimpleReports
         }
 
         /// <summary>
-        /// The warnings and errors of the last <see cref="RowCount"/> or render call (AD21); after <c>Load</c>, the load's warnings.
+        /// The warnings and errors of the last <see cref="RowCount"/>, render, print or preview call (AD21); after <c>Load</c>,
+        /// the load's warnings.
         /// </summary>
         public Diagnostic[] Diagnostics { get; private set; }
 
@@ -319,6 +322,91 @@ namespace SimpleReports
             return Try(pdf => stream.Write(pdf, 0, pdf.Length));
         }
 
+        /// <summary>
+        /// Prints one copy, one-sided, to the named printer without any dialog (spec §6, H7): paper size and orientation
+        /// from the report, text at its exact positions in the report's own fonts. Throws <see cref="ReportException"/>
+        /// for report errors and for a printer that is not valid (SR5001).
+        /// </summary>
+        public void Print(string printerName)
+        {
+            Print(printerName, 1, false, false);
+        }
+
+        /// <summary>
+        /// Prints to the named printer without any dialog. <paramref name="duplex"/> prints both sides (long-edge binding);
+        /// false prints one side, which is what the hosts set today.
+        /// </summary>
+        public void Print(string printerName, int copies, bool collate, bool duplex)
+        {
+            Print(printerName, copies, collate, duplex, null);
+        }
+
+        /// <summary>With a file, the printer writes into it instead of printing (tests: "Microsoft Print to PDF").</summary>
+        internal void Print(string printerName, int copies, bool collate, bool duplex, string? printToFile)
+        {
+            if (printerName == null) throw new ArgumentNullException(nameof(printerName));
+            if (copies < 1 || copies > short.MaxValue) throw new ArgumentOutOfRangeException(nameof(copies), "Copies must be between 1 and 32767.");
+            // The printer is checked first, so a wrong name does not run the report's queries.
+            try
+            {
+                PageModelPrinter.CheckPrinter(printerName);
+            }
+            catch (ReportException ex)
+            {
+                Diagnostics = ex.Diagnostics.ToArray();
+                throw;
+            }
+            PageModelDocument model = Layout();
+            Output(() => PageModelPrinter.Print(model, printerName, copies, collate, duplex, printToFile));
+        }
+
+        /// <summary>
+        /// Shows the Windows print dialog (printer, copies, pages) and prints when the user confirms, like the print
+        /// button of the Crystal viewer (AD34). Nothing is printed when the user cancels.
+        /// </summary>
+        public void Print()
+        {
+            PageModelDocument model = Layout();
+            Output(() => PageModelPrinter.PrintWithDialog(model, null));
+        }
+
+        /// <summary>
+        /// Shows the modal preview (spec §6): zoom, page navigation, a print button that opens the print dialog, and
+        /// "Save as PDF", which writes what <see cref="RenderPdf(string)"/> writes.
+        /// </summary>
+        public void ShowPreview()
+        {
+            ShowPreview(null, true);
+        }
+
+        /// <summary>The preview; <paramref name="allowPrint"/> false hides its print button (AD34).</summary>
+        public void ShowPreview(bool allowPrint)
+        {
+            ShowPreview(null, allowPrint);
+        }
+
+        /// <summary>The preview as a modal dialog of <paramref name="owner"/>.</summary>
+        public void ShowPreview(IWin32Window owner)
+        {
+            ShowPreview(owner, true);
+        }
+
+        /// <summary>The preview as a modal dialog of <paramref name="owner"/>; <paramref name="allowPrint"/> false hides its print button.</summary>
+        public void ShowPreview(IWin32Window? owner, bool allowPrint)
+        {
+            PageModelDocument model = Layout();
+            Output(() => PageModelPrinter.ShowPreview(model, new PdfOptions(_preparedNow), allowPrint, owner, _culture));
+        }
+
+        /// <summary>The preview dialog of the current request, not shown (tests).</summary>
+        internal PageModelPreviewDialog CreatePreview(bool allowPrint)
+        {
+            PageModelDocument model = Layout();
+            PageModelPreviewDialog? dialog = null;
+            Output(() => dialog = PageModelPrinter.CreatePreview(model, new PdfOptions(_preparedNow), allowPrint, _culture));
+            return dialog!;
+        }
+
         /// <summary>The Page Model as JSON (dev and test artifact, architecture §9.3).</summary>
         public string DumpLayout() => PageModelJsonWriter.Write(Layout());
 
@@ -335,6 +423,20 @@ namespace SimpleReports
             catch (ReportException)
             {
                 return new PdfResult(false, _prepared?.RowCount ?? 0, 0, Diagnostics);
+            }
+        }
+
+        /// <summary>Runs a print or preview step; its errors join the layout's diagnostics (AD21).</summary>
+        private void Output(Action output)
+        {
+            try
+            {
+                output();
+            }
+            catch (ReportException ex)
+            {
+                Diagnostics = Diagnostics.Concat(ex.Diagnostics).ToArray();
+                throw new ReportException(Diagnostics);
             }
         }
 

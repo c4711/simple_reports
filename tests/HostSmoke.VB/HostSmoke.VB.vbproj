@@ -12,6 +12,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Data" />
+    <!-- The hosts are WinForms applications; ShowPreview has an overload with an IWin32Window owner. -->
+    <Reference Include="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\SimpleReports\SimpleReports.csproj" />

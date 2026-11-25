@@ -3,7 +3,10 @@
 ' RecordSelection, ReplaceTable, RowCount, RenderPdf to a file and a stream, TryRenderPdf, Diagnostics, Validate,
 ' and an engine without a database that gets the host's own DataTable through SetData (AD3).
 '
-' Usage: HostSmoke.VB.exe <repository root> <output folder>
+' Print to a missing printer (SR5001); with -preview also ShowPreview(), ShowPreview(False) and Print() with the
+' print dialog, for the manual check M-02.
+'
+' Usage: HostSmoke.VB.exe <repository root> <output folder> [-preview]
 ' Server: SR_TEST_SQLSERVER (default .\SQLEXPRESS), Windows authentication.
 ' Exit codes: 0 passed, 1 failed, 2 SQL Server not reachable (skipped).
 Imports System.Data
@@ -19,15 +22,17 @@ Module Program
     Private Const Database As String = "SimpleReportsHostSmoke"
     Private _failures As Integer
     Private _server As String = ".\SQLEXPRESS"
+    Private _showPreview As Boolean
 
     ' Spec 15.1: one engine instance per application, kept in a module (Q28).
     Private Engine As ReportEngine
 
     Function Main(args As String()) As Integer
-        If args.Length <> 2 Then
-            Console.Error.WriteLine("Usage: HostSmoke.VB.exe <repository root> <output folder>")
+        If args.Length < 2 OrElse args.Length > 3 OrElse (args.Length = 3 AndAlso args(2) <> "-preview") Then
+            Console.Error.WriteLine("Usage: HostSmoke.VB.exe <repository root> <output folder> [-preview]")
             Return 1
         End If
+        _showPreview = args.Length = 3
         Dim root = args(0)
         Dim outDir = args(1)
         Directory.CreateDirectory(outDir)
@@ -146,6 +151,21 @@ Module Program
         For Each d In report.Diagnostics
             Console.WriteLine("       diagnostic: " & d.ToString())
         Next
+
+        ' Q20, WP10: print and preview from VB. A printer that is not installed is SR5001 (no paper is printed here);
+        ' the preview opens only with -preview (manual check M-02), because it waits for the user.
+        Try
+            report.Print("SimpleReports no such printer")
+            Check(False, "Print to a missing printer raises ReportException")
+        Catch ex As ReportException
+            Check(ex.Diagnostics(0).Code = "SR5001", "Print to a missing printer gives SR5001")
+        End Try
+        If _showPreview Then
+            report.RecordSelection = Nothing
+            report.ShowPreview()
+            report.ShowPreview(False)
+            report.Print()
+        End If
 
         ' Q28: report errors raise one ReportException with diagnostics.
         report.RecordSelection = "{ord.Amout} > 1"

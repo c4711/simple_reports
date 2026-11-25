@@ -20,9 +20,10 @@ namespace SimpleReports.Architecture.Tests
         private static readonly Assembly Pdf = typeof(SimpleReports.Pdf.PdfRenderer).Assembly;
         private static readonly Assembly DataSql = Assembly.Load(new AssemblyName("SimpleReports.Data.Sql"));
         private static readonly Assembly DataSqlServer = typeof(SimpleReports.Data.SqlServer.ReportConnection).Assembly;
+        private static readonly Assembly WinForms = typeof(SimpleReports.WinForms.PageModelPrinter).Assembly;
         private static readonly Assembly Facade = typeof(SimpleReports.ReportEngine).Assembly;
 
-        private static readonly Assembly[] Product = { Core, Pdf, DataSql, DataSqlServer, Facade };
+        private static readonly Assembly[] Product = { Core, Pdf, DataSql, DataSqlServer, WinForms, Facade };
 
         /// <summary>Architecture §2: allowed references to our own assemblies and to third-party packages.</summary>
         public static IEnumerable<object[]> AssemblyRules() => new[]
@@ -31,6 +32,7 @@ namespace SimpleReports.Architecture.Tests
             new object[] { "SimpleReports.Pdf", new[] { "SimpleReports.Core", "PdfSharp*" } },
             new object[] { "SimpleReports.Data.Sql", new[] { "SimpleReports.Core" } },
             new object[] { "SimpleReports.Data.SqlServer", new[] { "SimpleReports.Core", "SimpleReports.Data.Sql", "Microsoft.Data.SqlClient" } },
+            new object[] { "SimpleReports.WinForms", new[] { "SimpleReports.Core", "SimpleReports.Pdf" } },
             new object[] { "SimpleReports", new[] { "SimpleReports.Core", "SimpleReports.Pdf", "SimpleReports.Data.Sql", "SimpleReports.Data.SqlServer", "SimpleReports.WinForms" } },
         };
 
@@ -100,9 +102,13 @@ namespace SimpleReports.Architecture.Tests
         private static string StripComments(string source) =>
             Regex.Replace(source, @"//[^\n]*|/\*.*?\*/", "", RegexOptions.Singleline);
 
-        /// <summary>Allowed process-wide state (architecture §12): PDFsharp's font resolver registry (AD15).</summary>
+        /// <summary>
+        /// Allowed process-wide state (architecture §12): PDFsharp's font resolver registry (AD15) and the font files
+        /// loaded into the process for printing (AD16 G2).
+        /// </summary>
         private static readonly HashSet<string> AllowedStatics = new HashSet<string>
         {
+            "SimpleReports.WinForms.GdiFonts.Registered",
             "SimpleReports.Pdf.ContentFontResolver.Fonts",
             "SimpleReports.Pdf.ContentFontResolver.KeyByPath",
             "SimpleReports.Pdf.ContentFontResolver.KeyByFullName",
@@ -165,10 +171,10 @@ namespace SimpleReports.Architecture.Tests
         [Fact]
         public void ProductAssembliesArePureManagedAnyCpu()
         {
-            // T-HOST-02 (part; the package scan runs in build.ps1 -Pack): every target framework's build of the five
-            // packable libraries and the facade is IL only and not 32-bit-required, so it loads in x86 and x64 hosts (H9).
+            // T-HOST-02 (part; the package scan runs in build.ps1 -Pack): every target framework's build of the six
+            // packable libraries is IL only and not 32-bit-required, so it loads in x86 and x64 hosts (H9).
             var checkedFiles = new List<string>();
-            foreach (string name in new[] { "SimpleReports.Core", "SimpleReports.Pdf", "SimpleReports.Data.Sql", "SimpleReports.Data.SqlServer", "SimpleReports" })
+            foreach (string name in new[] { "SimpleReports.Core", "SimpleReports.Pdf", "SimpleReports.Data.Sql", "SimpleReports.Data.SqlServer", "SimpleReports.WinForms", "SimpleReports" })
             {
                 string bin = Path.Combine(RepositoryRoot, "src", name, "bin");
                 foreach (string file in Directory.EnumerateFiles(bin, name + ".dll", SearchOption.AllDirectories))
@@ -185,7 +191,7 @@ namespace SimpleReports.Architecture.Tests
                     checkedFiles.Add(file);
                 }
             }
-            Assert.True(checkedFiles.Count >= 10, "built product assemblies found: " + checkedFiles.Count);
+            Assert.True(checkedFiles.Count >= 12, "built product assemblies found: " + checkedFiles.Count);
         }
 
         [Fact]

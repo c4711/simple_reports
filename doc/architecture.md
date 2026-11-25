@@ -1,6 +1,16 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.16** (2026-11-25) · Based on: [feature_description.md](feature_description.md) v1.13
+Status: **Draft v1.17** (2026-11-25) · Based on: [feature_description.md](feature_description.md) v1.13
+
+Changes from v1.16:
+- WP10 built (§2, §9.2, §10, §12, §13.5):
+  - package **`SimpleReports.WinForms`** as planned (AD16 G1–G3); the facade references it and passes the Windows Forms reference on to the hosts;
+  - G2 as built: a font file is loaded once per process, keyed by its hash; **SR5030** is checked for every font of a Page Model before anything is spooled or shown, by comparing the file GDI selects (`GetFontData`, the whole collection for a TTC face) with the Page Model's hash;
+  - the preview has no hard-margin compensation: `PreviewPrintController`'s pages start at the paper corner, a printer's device context at its printable area;
+  - the preview's built-in print button is replaced by one that opens the print dialog (the built-in one prints to the default printer without asking);
+  - Core: `Fonts/FontMetrics`, the per-character advances the renderer places glyphs with;
+  - facade: `Print(printerName, copies, collate, duplex)`, `ShowPreview(owner)` and `ShowPreview(owner, allowPrint)` besides the planned overloads; `Print` checks the printer before the data is read;
+  - dev tool `sr-printcheck` for the manual print checks (§13.5).
 
 Changes from v1.15:
 - WP9 built (§3, §9, §11, §12, §13.1, Appendix A):
@@ -626,6 +636,15 @@ The Page Model is the contract between layout and all outputs. It is specified i
 - `Print(printerName, copies, collate, duplex)`: checks `PrinterSettings.IsValid`, uses `StandardPrintController` (no progress dialog).
 - `ShowPreview(owner)`: `PrintPreviewDialog` with an added "Save as PDF" toolbar button that calls `PdfRenderer` on the same Page Model.
 
+**As built (WP10).** `SimpleReports.WinForms` (net48, net10.0-windows; references Core and Pdf; banned-API list applied):
+- `GdiPageRenderer` (internal) draws one page in item order. Each run of consecutive text items is one `GetHdc`/`ReleaseHdc` batch (`SaveDC`/`RestoreDC`, `TA_BASELINE`, transparent background); everything else is drawn with GDI+ in pt (`PageUnit = Point`), moved by the same device offset. The glyph advances come from `Fonts/FontMetrics` (Core), the widths layout measured: glyph k starts at the device pixel nearest to x plus the advances before it, so a line ends within half a pixel of x + width at any resolution. Underline and strike-through are the GDI font's own; a clip is `ETO_CLIPPED`. The GDI font's em height is the size in device pixels, rounded.
+- `DeviceSpace`: resolution and origin offset in device pixels. A printer page uses `LOGPIXELSX/Y` and `PHYSICALOFFSETX/Y` of its device context. A preview page (`PrintController.IsPreview`) has offset 0: `PreviewPrintController` records each page into a metafile whose origin is the paper corner, while a printer's origin is its printable area.
+- `GdiFonts` (G2): `AddFontResourceEx(FR_PRIVATE)` once per file hash, never removed; a file Windows cannot load is SR5030. `Verify` selects every font of the Page Model (face name, weight 400 or 700, italic, `OUT_TT_ONLY_PRECIS`) into a memory DC and compares the SHA-256 of the data GDI returns (`GetFontData` with `'ttcf'` for a collection, else the whole font) with the Page Model's hash.
+- `PageModelPrintDocument : PrintDocument` (public): fonts verified in `OnBeginPrint`, before the device context exists; paper per page in `OnQueryPageSettings` (a paper of the printer within 1 mm of the page's portrait size, else a custom size; landscape when the page is wider than high; no margins); a page range from the print dialog is honoured.
+- `PageModelPrinter` (public): `Print(model, printer, copies, collate, duplex)` (duplex long edge, else simplex; SR5001 for an invalid printer and for `InvalidPrinterException` or `Win32Exception` during the job), `CheckPrinter`, `PrintWithDialog` (`PrintDialog` with page range, `UseEXDialog`), `ShowPreview(model, pdfOptions, allowPrint, owner, culture)`. Dialogs run on the calling thread when it is STA (every WinForms host), otherwise on an STA thread of their own, without an owner.
+- `PageModelPreviewDialog : PrintPreviewDialog` (public): anti-aliased; the built-in print button is hidden and, with `allowPrint`, replaced by one that opens the print dialog; "Save as PDF…" writes `PdfRenderer`'s bytes for the `PdfOptions` the facade passes (the request's print time), so the file equals `RenderPdf`'s. The added toolbar texts are German for a German report culture, else English; the dialog's own texts follow the .NET language pack.
+- Preview on screen: the preview control scales each page's metafile by its reference printer's size in millimetres, which GDI reports as whole millimetres. On a printer whose resolution does not divide evenly into that size, the preview is up to 0.25 % wider or narrower (text and graphics together). The printout is not affected.
+
 ### 9.3 JSON dump
 
 `sr dump-layout` writes the Page Model as JSON (Appendix A). Golden tests compare it textually. It is a dev and test artifact, not a supported product output.
@@ -650,7 +669,7 @@ public sealed class ReportEngine                     // thread-safe, one per app
 }
 
 public sealed class Report                           // one thread at a time
-{   // as built in WP11; Print and ShowPreview come with WP10
+{   // as built in WP11 and WP10
     public void SetParameter(string name, object value);
     public void SetParameter(int index, object value);           // H5
     public string RecordSelection { get; set; }                  // H4; "" = none; null = report's own
@@ -665,15 +684,19 @@ public sealed class Report                           // one thread at a time
     public void RenderPdf(string path);
     public void RenderPdf(Stream stream);
     public PdfResult TryRenderPdf(string path);                  // Q28, never throws for report errors; + Stream overload
-    public void Print(string printerName);                       // + overload with copies/duplex
+    public void Print(string printerName);                       // one copy, one side, no dialog; SR5001 for an invalid printer
+    public void Print(string printerName, int copies, bool collate, bool duplex);
     public void Print();                                         // AD34: Windows print dialog, like the Crystal viewer's print button
-    public void ShowPreview();                                   // + overload with owner window
+    public void ShowPreview();                                   // modal; print button opens the print dialog; "Save as PDF"
     public void ShowPreview(bool allowPrint);                    // AD34: print button shown or hidden
+    public void ShowPreview(IWin32Window owner);
+    public void ShowPreview(IWin32Window owner, bool allowPrint);
     public Diagnostic[] Diagnostics { get; }                     // diagnostics of the last call (AD21)
 }
 ```
 
 - `ReportEngine` and `Report` are thin wrappers over Core's `ReportProcessor` (AD14). Everything except the outputs and the VB-friendly overloads lives in Core.
+- `Print` and `ShowPreview` lay out the current request (the shared `PreparedReport`) and hand the Page Model to `SimpleReports.WinForms`. `Print(printerName…)` checks the printer first, so a wrong name is SR5001 without reading data. The facade's package carries the Windows Forms reference (`frameworkAssemblies` on net48, the WindowsDesktop framework on net10.0-windows), because callers of `ShowPreview` resolve the `IWin32Window` overload.
 - `Report.Diagnostics` (**AD21**) holds all warnings and errors of the last `RowCount`, render, print or preview call, so hosts can log them; right after `Load` it holds the load's warnings. `TryRenderPdf` returns the same list in its `PdfResult` (`Succeeded`, `RowCount`, `PageCount`, `Diagnostics`, `ErrorMessage`); an output file that cannot be written is SR5002 there instead of an exception.
 - `ReportEngineOptions` (immutable, as built): font folders, whether the Windows fonts folder follows them, row limit, definition cache size. Images resolve against the report's folder (SR4010); the command timeout is on the connection (`ReportConnection.WithCommandTimeout`).
 - `RowCount` and the render methods share the materialized data of one `Report` instance (a `PreparedReport`, §3.1): the data is read once, and a render after `RowCount` reuses it, including the print time taken when it was read. Changing parameters, selection, table replacements, host data, `Culture` or `Now` invalidates it.
@@ -754,6 +777,13 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 - **Coverage.** `sr render --coverage` lists every conditional formula and selection conjunct with how often it was true, false and null. The profile is extended until each one has been both true and false, where the report allows it. The list goes into the parity report.
 - Profiles and the database contain no customer data, but table and field names come from the corpus, so both stay in `local/` (spec §10).
 
+### 13.5 Print checks (`sr-printcheck`, WP10)
+
+A dev tool (`tools/SimpleReports.PrintCheck`, net48 x86 like the hosts) for the manual checks M-01…M-03 (test plan §6), through the product's print path:
+- `calibrate "<printer>" [--dry <out.pdf>]` prints the M-01 calibration page (crosshairs, rulers, a box, right-aligned lines, 7 pt text in a font that is not installed), built as a Page Model;
+- `preview <pagemodel.json | calibrate>` opens the preview;
+- `print <pagemodel.json> "<printer>" [--copies n] [--collate] [--duplex]` prints a dumped layout (`sr dump-layout`).
+
 ---
 
 ## 14. Repository layout and build
@@ -772,6 +802,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 /tools
   SimpleReports.CrystalBridge/
   SimpleReports.Compare/
+  SimpleReports.PrintCheck/  sr-printcheck: manual print checks M-01…M-03 (§13.5)
   inventory/              existing PowerShell prototype
 /tests                    see test_plan.md
 /samples                  synthetic example reports + data (C5, C8)
@@ -779,10 +810,10 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 /local                    git-ignored: corpus config, conversions, snapshots
 ```
 
-- One `SimpleReports.sln`; `Directory.Build.props` sets `LangVersion=latest`, nullable enabled, warnings as errors, deterministic builds, `ContinuousIntegrationBuild` in release builds, and the package metadata (MIT; version `0.1.0-dev`, overridden by `build.ps1 -Version`). Only the five product libraries are packable.
+- One `SimpleReports.sln`; `Directory.Build.props` sets `LangVersion=latest`, nullable enabled, warnings as errors, deterministic builds, `ContinuousIntegrationBuild` in release builds, and the package metadata (MIT; version `0.1.0-dev`, overridden by `build.ps1 -Version`). Only the six product libraries are packable (Core, Pdf, Data.Sql, Data.SqlServer, WinForms and the facade).
 - `global.json` pins the .NET SDK (10.0.404, `latestPatch`), so a new SDK on the dev PC cannot change the build unnoticed.
 - `Directory.Build.targets` applies the banned-API list `src/BannedSymbols.txt` (Microsoft.CodeAnalysis.BannedApiAnalyzers, RS0030 as an error) to Core, Pdf, Data.Sql, Data.SqlServer and WinForms (§12).
-- `build.ps1`: `-RequireSql`, `-Full` (adds the tests of category `Full`), `-Pack` (into `artifacts/packages`), `-Publish -Version x.y.z` (into `SR_LOCAL_FEED`; an existing version is never overwritten). `tools/setup-devpc.ps1` checks and prepares the dev PC (SDK, runtimes, fonts, hooks, SQL Server Express, feed, Crystal runtime).
+- `build.ps1`: the tests of category `Print` (T-GDI, through "Microsoft Print to PDF") run in a step of their own and are skipped with a warning where that printer is missing; `-RequireSql`, `-Full` (adds the tests of category `Full`), `-Pack` (into `artifacts/packages`), `-Publish -Version x.y.z` (into `SR_LOCAL_FEED`; an existing version is never overwritten). `tools/setup-devpc.ps1` checks and prepares the dev PC (SDK, runtimes, fonts, hooks, SQL Server Express, feed, Crystal runtime).
 - `Directory.Packages.props` pins all package versions centrally.
 - `Directory.Build.props` adds `<RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />` to all net8+ executables and test projects (AD18).
 - CrystalBridge is excluded from the default solution filter so the solution builds without the SAP runtime.

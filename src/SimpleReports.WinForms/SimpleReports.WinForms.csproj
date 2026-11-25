@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Print and preview (architecture §9.2, AD16): the Page Model on a PrintDocument; text with GDI and per-glyph
+       advances, process-private fonts from the Page Model's files; lines, boxes and images with GDI+. -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net10.0-windows</TargetFrameworks>
+    <RootNamespace>SimpleReports.WinForms</RootNamespace>
+    <UseWindowsForms>true</UseWindowsForms>
+    <IsPackable>true</IsPackable>
+    <Description>Printing and print preview for SimpleReports: draws the Page Model with GDI text at its exact glyph positions, using the Page Model's own font files.</Description>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SimpleReports.Core\SimpleReports.Core.csproj" />
+    <ProjectReference Include="..\SimpleReports.Pdf\SimpleReports.Pdf.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SimpleReports.WinForms.Tests" />
+    <InternalsVisibleTo Include="SimpleReports" />
+    <InternalsVisibleTo Include="sr-printcheck" />
+  </ItemGroup>
+</Project>

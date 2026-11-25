@@ -9,11 +9,13 @@
       3. restore and build every target framework;
       4. run the automated test suites on every target framework (net48, net10.0),
          without the long-running "Full" category unless -Full is given;
-      5. run the x86 host smoke test (T-HOST-01) and the SQL integration suite (T-SQL) against
+      5. run the print tests (T-GDI, Category=Print) through the "Microsoft Print to PDF" printer; skipped with a
+         warning when that printer is not installed;
+      6. run the x86 host smoke test (T-HOST-01) and the SQL integration suite (T-SQL) against
          SQL Server Express; both are skipped with a warning when it is not reachable, unless -RequireSql;
-      6. pack the product libraries into artifacts\packages and scan them for native binaries
+      7. pack the product libraries into artifacts\packages and scan them for native binaries
          (T-HOST-02, tools\check-packages.ps1) (-Pack or -Publish);
-      7. copy the packages to the local feed in SR_LOCAL_FEED (-Publish).
+      8. copy the packages to the local feed in SR_LOCAL_FEED (-Publish).
 
     Runs in Windows PowerShell 5.1 and PowerShell 7.
 
@@ -115,10 +117,22 @@ if ($SkipTests) {
 } else {
     # dotnet test runs every target framework of each test project (net48, net10.0).
     Write-Step ($(if ($Full) { 'Test (all, -Full)' } else { 'Test' }))
-    # The SQL integration suite (Category=Sql) runs in its own step below, only when SQL Server is reachable.
+    # The SQL integration suite (Category=Sql) and the print tests (Category=Print) run in their own steps below.
     $testArgs = @('test', $solution, '--no-build', '--nologo', '-c', $Configuration)
-    if ($Full) { $testArgs += @('--filter', 'Category!=Sql') } else { $testArgs += @('--filter', 'Category!=Full&Category!=Sql') }
+    if ($Full) { $testArgs += @('--filter', 'Category!=Sql&Category!=Print') } else { $testArgs += @('--filter', 'Category!=Full&Category!=Sql&Category!=Print') }
     Invoke-Native dotnet $testArgs
+
+    # T-GDI-01, -05, -07 and the print case of T-API-05 print through the 600 dpi GDI printer path of K3 into PDF files.
+    Write-Step 'Print (T-GDI)'
+    Add-Type -AssemblyName System.Drawing
+    $pdfPrinter = 'Microsoft Print to PDF'
+    if ([System.Drawing.Printing.PrinterSettings]::InstalledPrinters -contains $pdfPrinter) {
+        foreach ($project in @('tests\SimpleReports.WinForms.Tests\SimpleReports.WinForms.Tests.csproj', 'tests\SimpleReports.Tests\SimpleReports.Tests.csproj')) {
+            Invoke-Native dotnet @('test', (Join-Path $root $project), '--no-build', '--nologo', '-c', $Configuration, '--filter', 'Category=Print')
+        }
+    } else {
+        Write-Warning "Print tests skipped: the printer '$pdfPrinter' is not installed (Windows feature Printing-PrintToPDFServices-Features)."
+    }
 
     # T-HOST-01: the x86 VB.NET host app against SQL Server Express (SR_TEST_SQLSERVER, default .\SQLEXPRESS).
     # Exit code 2 means the server is not reachable; the SQL suite is then skipped as well.

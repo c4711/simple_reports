@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dev tool for the manual print checks M-01…M-03 (test plan §6): prints or previews a Page Model, or the M-01
+       calibration page, through the product's print path (SimpleReports.WinForms). x86 on net48, like the hosts. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>SimpleReports.PrintCheck</RootNamespace>
+    <AssemblyName>sr-printcheck</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SimpleReports.WinForms\SimpleReports.WinForms.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.19** (2026-11-25) · Based on: [feature_description.md](feature_description.md) v1.13 (the "spec") and [architecture.md](architecture.md) v1.16
+Status: **Draft v0.20** (2026-11-25) · Based on: [feature_description.md](feature_description.md) v1.13 (the "spec") and [architecture.md](architecture.md) v1.17
+
+Changes from v0.19: WP10 built: T-GDI-01…07, T-FONT-04 and the print and preview cases of T-API-05 run in `build.ps1`; the tests that print through "Microsoft Print to PDF" (Category `Print`) in a step of their own (§4.4, §4.6, §4.7 as built). M-01…M-03 use the dev tool `sr-printcheck` (§6).
 
 Changes from v0.18: WP9 built: T-PDF-01…05 (T-PDF-03 without the PNG goldens, which need WP14's rasterizer), T-DET-01 across processes, T-DET-03 and T-DET-04 run in `build.ps1`; the Page Model reader's tests; T-CLI-01 for `dump-layout` (§4.6, §4.8, §4.11 as built).
 
@@ -155,7 +157,8 @@ Text measurement (T-FONT):
 - **T-FONT-02** (`FontTests`, `TextCaseTests`): breaks at spaces, the break spaces counted for alignment, several spaces, no break after a hyphen, long words broken between characters (at least one per line, surrogate pairs whole), empty texts and paragraphs, trailing spaces kept for text objects and dropped for fields, SR4003 once per element for a character the font lacks. Against Crystal: the six WP6 cases (`tests/layout/crystal/wp6_crystal.tsv`) line by line within 0.5 pt, the line count of 66 fixed boxes (t06); the AD26 break differences are listed per case. These need Arial and Times New Roman and are skipped where the Windows fonts folder lacks them.
 - **T-FONT-03** (`FontTests`): the first folder with the face wins, a face missing there comes from the next folder, missing folders and broken files are skipped; Arial and Times New Roman fall back to Liberation with SR4001 naming both; an unknown font and Courier New without Liberation Mono are SR4002; a face is loaded once. The order configured folders → Windows folder is the facade's (`ReportEngineOptions`, T-API).
 - **T-FONT-05** (`FontTests`): line height and ascent equal GDI's at 600 dpi for the 28 font and size combinations measured in K2 (`tests/fonts/gdi_metrics_600dpi.tsv`); skipped without the Microsoft fonts.
-- Not yet: T-FONT-06 (line starts against K2's Crystal measurements) comes with the diff tool (WP14); T-FONT-04 with the GDI+ renderer (WP10).
+- Not yet: T-FONT-06 (line starts against K2's Crystal measurements) comes with the diff tool (WP14).
+- **T-FONT-04 (WP10):** the GDI renderer never breaks lines; T-GDI-01 finds every golden Page Model line, with its text, in the printed PDF, and T-GDI-07 finds it as one text record in the preview; T-PDF-01 does the same for our PDF.
 - A PDF test renders two files with the same face name in one process (AD15; PDFsharp failed on it before WP6).
 
 ### 4.5 SQL Server (T-SQL)
@@ -213,6 +216,16 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 - T-PDF-05: on every golden file, every in-use xref entry points at its object and startxref at the table; no random subset tags and no runtime comment remain.
 - The Page Model reader (`SimpleReports.Core.Tests/PageModel`): every golden file reads back to the same text on both runtimes (System.Text.Json on net10.0, the own reader on net48), its files resolve by name and hash; SR5010, SR5011 with the place, SR5012 for a missing and for a changed file; a later minor version skips unknown fields and primitives.
 
+**As built (WP10):** `tests/SimpleReports.WinForms.Tests` on net48 and net10.0-windows, with the Liberation fonts, which are not installed in Windows. The tests marked Category `Print` print through "Microsoft Print to PDF" (`PrintToFile`) and run in their own `build.ps1` step, skipped with a warning where that printer is missing.
+- T-GDI-01 (`PrintTests`): every golden Page Model printed through the product path; PdfPig finds every non-blank line and every visible glyph within 0.5 pt of the line start plus the advances before it (measured: at most 0.108 pt horizontally, 0.06 pt vertically). Spaces are not compared (the driver misplaces them, K14). A paper the printer has (A4, A4 landscape, A5) is the printed page size.
+- T-GDI-02 (`RendererTests`): the page drawn into a 150 dpi bitmap with a simulated printable-area offset is the page without it, moved by exactly that offset, pixel for pixel (text, lines, boxes, images); a box and a text line at their device pixels at 300 dpi. With a real printer, the offset is `PHYSICALOFFSETX/Y`; a preview page has none (checked on the dev PC with a printer with 4 mm hard margins: the preview is not shifted).
+- T-GDI-03: an unknown or empty printer name is SR5001; copies, collation, duplex (long edge) or simplex on `PrinterSettings`; `StandardPrintController`; paper size and orientation from the page (a printer paper within 1 mm, else a custom size).
+- T-GDI-04: the preview's "Save as PDF" writes the bytes of `PdfRenderer` for the Page Model, and through the facade the bytes of `RenderPdf` for the same request (`PrintPreviewApiTests`).
+- T-GDI-05: the printed PDF embeds a TrueType program for every font used, has no Type 3 fonts, as many letters as the Page Model has glyphs, images only for image items, and stays below 4 × our PDF + 200 kB.
+- T-GDI-06: two files with the face name "Probe Gdi" (Liberation Sans and Serif renamed, `tests/Shared/FontRenamer.cs`) loaded in one process: GDI selects one of them, so exactly one of the two Page Models gives SR5030 with a suggestion; a file registered twice, or the same bytes under another path, is loaded once; every golden Page Model's fonts verify.
+- T-GDI-07: the pages `PreviewPrintController` records (as `PrintPreviewDialog` does) hold one `EMR_EXTTEXTOUTW` per line with exactly the start, baseline and glyph advances the printer gets; rasterized at 150 dpi, every unclipped line is ink at its place. The preview's metafile maps its reference printer's integer millimetre size, so a printer whose resolution does not divide evenly shows the preview up to 0.25 % wider or narrower on screen (text and graphics alike); the printout is not affected.
+- G1: the per-glyph advances of every golden line end within half a device pixel of x + width at 96, 300 and 600 dpi.
+
 ### 4.7 API and host integration (T-API, T-HOST)
 
 | ID | Test |
@@ -227,7 +240,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | ~~T-HOST-04~~ | Capture mode: dropped (spec Q40). Replaced by T-SYN-01…03 (§5.1). |
 | T-HOST-03 | Host helper module (one per host, tested in the host repo): `<name>.report.xml` present → SimpleReports, absent → Crystal; `"-"` → empty selection; `"*+,x,old,new"` → `ReplaceTable`. |
 
-**As built (WP11):** T-API-02…05 in `tests/SimpleReports.Tests` (net48 and net10.0-windows, through the facade): every error kind reaches `TryRenderPdf`'s result (SR2501, SR3004, SR3010, SR3020, SR5002); T-API-03 renders all samples 8 × 50 times on one engine; T-API-04 on `ReportProcessor` (same instance for an unchanged file, reload on a changed time or length, least-recently-used eviction); T-API-05 for `RowCount` and the renders, the print and preview cases come with WP10. T-API-01 and T-HOST-01 are `tests/HostSmoke.VB` (x86, against SQL Server Express): the spec §15.1 code, `TryRenderPdf`, `FromConnectionString`, and `SetData` with the host's own `DataTable`, which gives the same Page Model as `ReportConnection`. T-HOST-02: an architecture test checks the built product assemblies (IL only, AnyCPU), and `build.ps1 -Pack` scans every package (`tools/check-packages.ps1`).
+**As built (WP11):** T-API-02…05 in `tests/SimpleReports.Tests` (net48 and net10.0-windows, through the facade): every error kind reaches `TryRenderPdf`'s result (SR2501, SR3004, SR3010, SR3020, SR5002); T-API-03 renders all samples 8 × 50 times on one engine; T-API-04 on `ReportProcessor` (same instance for an unchanged file, reload on a changed time or length, least-recently-used eviction); T-API-05 for `RowCount` and the renders; **WP10:** for `Print` (the printer is checked before the data is read: only SR5001; a printed job keeps the layout's SR4001) and `ShowPreview` (report errors before any window; the preview keeps the layout's warnings). T-API-01 and T-HOST-01 are `tests/HostSmoke.VB` (x86, against SQL Server Express): the spec §15.1 code, `TryRenderPdf`, `FromConnectionString`, and `SetData` with the host's own `DataTable`, which gives the same Page Model as `ReportConnection`. T-HOST-02: an architecture test checks the built product assemblies (IL only, AnyCPU), and `build.ps1 -Pack` scans every package (`tools/check-packages.ps1`).
 
 ### 4.8 Determinism (T-DET)
 
@@ -347,9 +360,9 @@ The host reports with subreports have only 4–13 rows in the local test copy, a
 
 | ID | Checklist |
 |---|---|
-| M-01 | Print the calibration page (`K3.Print calibrate`, rulers, crosshairs and a box at known positions) on **the hosts' laser printer** (the only printer the hosts use; name in local configuration); measure crosshairs and box (≤ 0.5 mm), check that right-aligned text ends at its line and that 7 pt text is real text. Form: `local/m01.md`. |
-| M-02 | Preview: zoom, page navigation, print button, "Save as PDF", modal behaviour like the host viewer today. |
-| M-03 | Duplex, copies and paper source on a real printer. |
+| M-01 | Print the calibration page (`sr-printcheck calibrate "<printer>"` through the product path since WP10; `K3.Print calibrate` in K3; rulers, crosshairs and a box at known positions) on **the hosts' laser printer** (the only printer the hosts use; name in local configuration); measure crosshairs and box (≤ 0.5 mm), check that right-aligned text ends at its line and that 7 pt text is real text. Form: `local/m01.md`. |
+| M-02 | Preview: zoom, page navigation, print button (opens the print dialog), "Save as PDF", modal behaviour like the host viewer today, `ShowPreview(False)` without the print button (`sr-printcheck preview calibrate`, or `HostSmoke.VB.exe <root> <out> -preview` in the x86 VB host). |
+| M-03 | Duplex, copies and paper source on a real printer (`sr-printcheck print <file.pagemodel.json> "<printer>" --copies 2 --collate --duplex`). |
 | M-04 | Per converted report: functional sign-off (§7). |
 
 ---

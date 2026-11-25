@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFrameworks>net48;net10.0-windows</TargetFrameworks>
     <RootNamespace>SimpleReports</RootNamespace>
+    <UseWindowsForms>true</UseWindowsForms>
     <IsPackable>true</IsPackable>
     <Description>SimpleReports host API (ReportEngine, Report): load a report, set parameters, render PDF, print and preview.</Description>
   </PropertyGroup>
@@ -11,5 +12,12 @@
     <ProjectReference Include="..\SimpleReports.Pdf\SimpleReports.Pdf.csproj" />
     <ProjectReference Include="..\SimpleReports.Data.Sql\SimpleReports.Data.Sql.csproj" />
     <ProjectReference Include="..\SimpleReports.Data.SqlServer\SimpleReports.Data.SqlServer.csproj" />
+    <ProjectReference Include="..\SimpleReports.WinForms\SimpleReports.WinForms.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SimpleReports.Tests" />
   </ItemGroup>
 </Project>
