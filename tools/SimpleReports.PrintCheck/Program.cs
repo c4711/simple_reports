@@ -5,7 +5,8 @@
 //   sr-printcheck preview <pagemodel.json | calibrate>       M-02: the modal preview (zoom, pages, print, "Save as PDF")
 //   sr-printcheck print <pagemodel.json> "<printer>" [--copies n] [--collate] [--duplex]
 //                                                            M-03: copies, collation and duplex on a real printer
-// A Page Model JSON comes from `sr dump-layout`; its fonts and images are looked up next to it and in the repository's /fonts.
+// A Page Model JSON comes from `sr dump-layout`; its fonts and images are looked up next to it, in the repository's /fonts
+// and in the Windows fonts folder.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -70,7 +71,10 @@ namespace SimpleReports.PrintCheck
         }
 
         private static PageModelDocument Read(string path) =>
-            PageModelJsonReader.ReadFile(path, new[] { Path.GetDirectoryName(Path.GetFullPath(path))!, Calibration.FontFolder });
+            PageModelJsonReader.ReadFile(path, new[]
+            {
+                Path.GetDirectoryName(Path.GetFullPath(path))!, Calibration.FontFolder, Environment.GetFolderPath(Environment.SpecialFolder.Fonts),
+            });
     }
 
     /// <summary>
