@@ -1,5 +1,5 @@
 {
-  "pageModelVersion": "1.1",
+  "pageModelVersion": "1.2",
   "report": "lay08_spans_and_subreport",
   "fonts": [
     { "id": "f1", "family": "Liberation Sans", "bold": true, "italic": false, "file": "LiberationSans-Bold.ttf", "hash": "sha256:788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173" },

@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.17** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.11 (the "spec") and [architecture.md](architecture.md) v1.13
+Status: **Draft v0.18** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.12 (the "spec") and [architecture.md](architecture.md) v1.14
+
+Changes from v0.17: WP6 built: T-FONT-01…03 and -05 run in `build.ps1` (`SimpleReports.Core.Tests/Fonts`, `SimpleReports.Pdf.Tests`), and the six WP6 Crystal text cases line by line (`TextCaseTests`, part of T-FONT-02; §4.4 as built). Golden Page Models moved to contract 1.2.
 
 Changes from v0.16: WP11 built: T-API-01…05 (print and preview cases of T-API-05 with WP10), T-HOST-01 widened, T-HOST-02, T-DET-01/02 over all samples and T-DET-03 in part run in `build.ps1` (§4.7, §4.8 as built).
 
@@ -145,6 +147,14 @@ Text measurement (T-FONT):
 | T-FONT-05 | Line height (AD25): for Arial, Arial Bold, Times New Roman and Microsoft Sans Serif at 7–14 pt, the computed height equals GDI's `tmHeight + tmExternalLeading` at 600 dpi (reference values generated once on Windows and committed as numbers; the Microsoft fonts themselves are not committed, so the test is skipped where they are missing). |
 | T-FONT-06 | Widths (K2): for the same fonts and sizes, the line start of centered and right-aligned text equals Crystal's within 0.35 pt (reference values from the K2 measurements). |
 | T-FONT-04 | **Same line breaks in PDF and GDI+** (Q27): for every golden report, text lines extracted from the PDF (PdfPig) and from the GDI+ capture (§4.6) equal the Page Model lines. |
+
+**As built (WP6):**
+- **T-FONT-01** (`FontTests`): the reader against fontTools for all eight Liberation files: units per em, `hhea`, `OS/2` win metrics, names and style bits, advance and mapping of 333 code points each (`tests/fonts/liberation_metrics.tsv`, written by `tests/fonts/make_reference.py`). Collections: a TTC built in the test from two Liberation files loads every face with the single files' metrics, a face extracts as a single font, and the resolver, the Page Model (`index`) and the PDF use the right face; `cambria.ttc` where Windows has it.
+- **T-FONT-02** (`FontTests`, `TextCaseTests`): breaks at spaces, the break spaces counted for alignment, several spaces, no break after a hyphen, long words broken between characters (at least one per line, surrogate pairs whole), empty texts and paragraphs, trailing spaces kept for text objects and dropped for fields, SR4003 once per element for a character the font lacks. Against Crystal: the six WP6 cases (`tests/layout/crystal/wp6_crystal.tsv`) line by line within 0.5 pt, the line count of 66 fixed boxes (t06); the AD26 break differences are listed per case. These need Arial and Times New Roman and are skipped where the Windows fonts folder lacks them.
+- **T-FONT-03** (`FontTests`): the first folder with the face wins, a face missing there comes from the next folder, missing folders and broken files are skipped; Arial and Times New Roman fall back to Liberation with SR4001 naming both; an unknown font and Courier New without Liberation Mono are SR4002; a face is loaded once. The order configured folders → Windows folder is the facade's (`ReportEngineOptions`, T-API).
+- **T-FONT-05** (`FontTests`): line height and ascent equal GDI's at 600 dpi for the 28 font and size combinations measured in K2 (`tests/fonts/gdi_metrics_600dpi.tsv`); skipped without the Microsoft fonts.
+- Not yet: T-FONT-06 (line starts against K2's Crystal measurements) comes with the diff tool (WP14); T-FONT-04 with the GDI+ renderer (WP10).
+- A PDF test renders two files with the same face name in one process (AD15; PDFsharp failed on it before WP6).
 
 ### 4.5 SQL Server (T-SQL)
 

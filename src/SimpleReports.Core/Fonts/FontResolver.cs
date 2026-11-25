@@ -7,15 +7,16 @@ using SimpleReports.Diagnostics;
 
 namespace SimpleReports.Fonts
 {
-    /// <summary>A resolved font file with its metrics and content hash (architecture §8.2).</summary>
+    /// <summary>A resolved font face with its metrics and the content hash of its file (architecture §8.2).</summary>
     public sealed class FontFace
     {
-        internal FontFace(string family, bool bold, bool italic, string path, string hash, TrueTypeFont font)
+        internal FontFace(string family, bool bold, bool italic, string path, int index, string hash, TrueTypeFont font)
         {
             Family = family;
             Bold = bold;
             Italic = italic;
             Path = path;
+            Index = index;
             Hash = hash;
             Font = font;
         }
@@ -27,16 +28,46 @@ namespace SimpleReports.Fonts
         public bool Italic { get; }
         public string Path { get; }
 
+        /// <summary>The face in a font collection (TTC); 0 for a single font.</summary>
+        public int Index { get; }
+
         /// <summary><c>sha256:</c> plus the lower-case hex hash of the file.</summary>
         public string Hash { get; }
 
         internal TrueTypeFont Font { get; }
     }
 
+    /// <summary>Font files that renderers need as single TrueType fonts.</summary>
+    public static class FontFiles
+    {
+        /// <summary>
+        /// The face <paramref name="index"/> of a font file as a standalone TrueType font: a TTF unchanged, the face of a
+        /// TTC with a table directory of its own.
+        /// </summary>
+        public static byte[] ReadFace(string path, int index)
+        {
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            return TrueTypeFont.ExtractFace(File.ReadAllBytes(path), index);
+        }
+
+        /// <summary>The face name of a single font, "family|style" (e.g. "Arial|b"), as PDF writers tell fonts apart.</summary>
+        public static string FaceName(byte[] font)
+        {
+            if (font == null) throw new ArgumentNullException(nameof(font));
+            using (var stream = new MemoryStream(font, false))
+            {
+                FontNames names = TrueTypeFont.ReadFaceNames(stream)[0];
+                return names.Family + "|" + (names.Bold ? "b" : "") + (names.Italic ? "i" : "");
+            }
+        }
+    }
+
     /// <summary>
-    /// Resolves family + style to a font file from a list of folders, first match wins (spec §6).
-    /// Missing corpus fonts fall back to their metric-compatible Liberation font with warning SR4001.
-    /// Thread-safe; folder scans and loaded fonts are cached.
+    /// Resolves family + style to a font face from a list of folders, first match wins (spec §6, architecture §8.2):
+    /// the configured folders in order, then whatever the host appends (the Windows fonts folder). TrueType files
+    /// (<c>.ttf</c>) and collections (<c>.ttc</c>) are read. A missing corpus font falls back to its metric-compatible
+    /// Liberation font with warning SR4001; nothing found is SR4002. Thread-safe; the folder scan and the loaded faces
+    /// are cached for the resolver's lifetime, and a loaded face is immutable.
     /// </summary>
     public sealed class FontResolver
     {
@@ -48,10 +79,13 @@ namespace SimpleReports.Fonts
             { "Courier New", "Liberation Mono" },
         };
 
+        private static readonly string[] Patterns = { "*.ttf", "*.ttc" };
+
         private readonly IReadOnlyList<string> _folders;
         private readonly object _lock = new object();
-        private Dictionary<string, string>? _index;
+        private Dictionary<string, (string Path, int Index)>? _index;
         private readonly Dictionary<string, FontFace> _faces = new Dictionary<string, FontFace>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> _hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         public FontResolver(IEnumerable<string> folders)
         {
@@ -65,17 +99,17 @@ namespace SimpleReports.Fonts
         {
             lock (_lock)
             {
-                Dictionary<string, string> index = _index ?? (_index = BuildIndex());
-                if (index.TryGetValue(Key(family, bold, italic), out string? path))
-                    return Face(path!);
+                Dictionary<string, (string, int)> index = _index ?? (_index = BuildIndex());
+                if (index.TryGetValue(Key(family, bold, italic), out var file))
+                    return Face(file.Item1, file.Item2);
 
-                if (Substitutes.TryGetValue(family, out string? substitute) && index.TryGetValue(Key(substitute!, bold, italic), out path))
+                if (Substitutes.TryGetValue(family, out string? substitute) && index.TryGetValue(Key(substitute!, bold, italic), out file))
                 {
-                    diagnostics.Warning("SR4001", "Font '" + family + Style(bold, italic) + "' not found; using '" + substitute + "' instead.", location);
-                    return Face(path!);
+                    diagnostics.Warning(DiagnosticCodes.FontFallback, "Font '" + family + Style(bold, italic) + "' not found; using '" + substitute + "' instead.", location);
+                    return Face(file.Item1, file.Item2);
                 }
 
-                diagnostics.Error("SR4002", "Font '" + family + Style(bold, italic) + "' not found in " + string.Join("; ", _folders) + ".", location);
+                diagnostics.Error(DiagnosticCodes.FontNotFound, "Font '" + family + Style(bold, italic) + "' not found in " + string.Join("; ", _folders) + ".", location);
                 return null;
             }
         }
@@ -83,48 +117,57 @@ namespace SimpleReports.Fonts
         private static string Style(bool bold, bool italic) =>
             bold && italic ? " Bold Italic" : bold ? " Bold" : italic ? " Italic" : "";
 
-        private FontFace Face(string path)
+        private FontFace Face(string path, int faceIndex)
         {
-            if (_faces.TryGetValue(path, out FontFace? cached)) return cached!;
+            string key = path + "|" + faceIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (_faces.TryGetValue(key, out FontFace? cached)) return cached!;
             byte[] data = File.ReadAllBytes(path);
-            TrueTypeFont font = TrueTypeFont.Load(data);
-            string hash;
-            using (SHA256 sha = SHA256.Create())
-                hash = "sha256:" + BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
-            var face = new FontFace(font.Names.Family, font.Names.Bold, font.Names.Italic, path, hash, font);
-            _faces.Add(path, face);
+            if (!_hashes.TryGetValue(path, out string? hash))
+            {
+                using (SHA256 sha = SHA256.Create())
+                    hash = "sha256:" + BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+                _hashes.Add(path, hash);
+            }
+            TrueTypeFont font = TrueTypeFont.Load(data, faceIndex);
+            var face = new FontFace(font.Names.Family, font.Names.Bold, font.Names.Italic, path, faceIndex, hash!, font);
+            _faces.Add(key, face);
             return face;
         }
 
         private static string Key(string family, bool bold, bool italic) =>
             family.ToLowerInvariant() + "|" + (bold ? "b" : "") + (italic ? "i" : "");
 
-        private Dictionary<string, string> BuildIndex()
+        private Dictionary<string, (string, int)> BuildIndex()
         {
-            var index = new Dictionary<string, string>(StringComparer.Ordinal);
+            var index = new Dictionary<string, (string, int)>(StringComparer.Ordinal);
             foreach (string folder in _folders)
             {
                 if (!Directory.Exists(folder)) continue;
                 // Sorted for a deterministic choice when a folder holds two files for the same face.
-                foreach (string file in Directory.GetFiles(folder, "*.ttf").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+                IEnumerable<string> files = Patterns.SelectMany(p => Directory.GetFiles(folder, p)).OrderBy(f => f, StringComparer.OrdinalIgnoreCase);
+                foreach (string file in files)
                 {
-                    FontNames names;
+                    IReadOnlyList<FontNames> faces;
                     try
                     {
                         using (FileStream stream = File.OpenRead(file))
-                            names = TrueTypeFont.ReadNames(stream);
+                            faces = TrueTypeFont.ReadFaceNames(stream);
                     }
                     catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is IndexOutOfRangeException || ex is ArgumentException || ex is UnauthorizedAccessException)
                     {
                         continue;
                     }
-                    if (names.Family.Length == 0) continue;
-                    string key = Key(names.Family, names.Bold, names.Italic);
-                    if (!index.ContainsKey(key)) index.Add(key, file);
-                    if (names.TypographicFamily != null)
+                    for (int i = 0; i < faces.Count; i++)
                     {
-                        string typoKey = Key(names.TypographicFamily, names.Bold, names.Italic);
-                        if (!index.ContainsKey(typoKey)) index.Add(typoKey, file);
+                        FontNames names = faces[i];
+                        if (names.Family.Length == 0) continue;
+                        string key = Key(names.Family, names.Bold, names.Italic);
+                        if (!index.ContainsKey(key)) index.Add(key, (file, i));
+                        if (names.TypographicFamily != null)
+                        {
+                            string typoKey = Key(names.TypographicFamily, names.Bold, names.Italic);
+                            if (!index.ContainsKey(typoKey)) index.Add(typoKey, (file, i));
+                        }
                     }
                 }
             }

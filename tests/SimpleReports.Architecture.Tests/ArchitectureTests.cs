@@ -106,6 +106,7 @@ namespace SimpleReports.Architecture.Tests
             "SimpleReports.Pdf.ContentFontResolver._instance",
             "SimpleReports.Pdf.ContentFontResolver.Fonts",
             "SimpleReports.Pdf.ContentFontResolver.KeyByPath",
+            "SimpleReports.Pdf.ContentFontResolver.KeyByFaceName",
         };
 
         [Fact]

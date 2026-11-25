@@ -3,63 +3,146 @@ using SimpleReports.Fonts;
 
 namespace SimpleReports.Layout
 {
-    /// <summary>Line breaking as in Crystal (architecture §8.2, S3).</summary>
+    /// <summary>One broken line: its text without trailing spaces, that text's width, and the width alignment uses.</summary>
+    internal readonly struct TextLine
+    {
+        public TextLine(string text, double width, double alignWidth)
+        {
+            Text = text;
+            Width = width;
+            AlignWidth = alignWidth;
+        }
+
+        public string Text { get; }
+
+        /// <summary>Advance width of <see cref="Text"/> in pt.</summary>
+        public double Width { get; }
+
+        /// <summary>
+        /// The width centred and right-aligned lines are placed by: the text plus the spaces that end the line (the
+        /// spaces of a line break, and a paragraph's trailing spaces where they are kept). WP6 cases t01/t03.
+        /// </summary>
+        public double AlignWidth { get; }
+    }
+
+    /// <summary>Line breaking as in Crystal (architecture §8.2; S3, WP6).</summary>
     internal static class TextLayout
     {
         private const double Tolerance = 0.005;
 
-        /// <summary>The first line of a value, without trailing blanks: what a fixed-size field prints (S3).</summary>
-        public static string FirstLine(string text)
+        /// <summary>The first line of a value, without trailing blanks: what a one-line field prints (S3).</summary>
+        public static TextLine FirstLine(string text, FontFace face, double size)
         {
             int end = text.IndexOfAny(new[] { '\r', '\n' });
-            return (end < 0 ? text : text.Substring(0, end)).TrimEnd(' ');
+            string line = (end < 0 ? text : text.Substring(0, end)).TrimEnd(' ');
+            double width = face.Font.Measure(line, size);
+            return new TextLine(line, width, width);
         }
 
         /// <summary>
-        /// Breaks text into lines at spaces only, never after a hyphen (S3); a word wider than the box stays whole on its
-        /// line. Each paragraph (line break in the text) starts a new line.
+        /// Breaks text into lines (WP6 cases t01, t03): each paragraph (line break in the text) starts a new line; a
+        /// line breaks at spaces, never after a hyphen; the spaces at a break end the line they follow and count for its
+        /// alignment, and the next line starts at the next word. A word wider than the box starts a new line and is
+        /// broken between characters: as many as fit, at least one; the rest continues on the next line.
+        /// <paramref name="keepTrailingSpaces"/> keeps a paragraph's trailing spaces for alignment (text objects);
+        /// fields drop them (S3).
         /// </summary>
-        public static List<string> Wrap(string text, FontFace face, double size, double width)
+        public static List<TextLine> Wrap(string text, FontFace face, double size, double width, bool keepTrailingSpaces)
         {
-            var result = new List<string>();
-            foreach (string paragraph in text.Replace("\r\n", "\n").Split('\n'))
+            var result = new List<TextLine>();
+            TrueTypeFont font = face.Font;
+            double scale = size / font.UnitsPerEm;
+            long limit = (long)System.Math.Floor((width + Tolerance) / scale);
+            foreach (string raw in text.Replace("\r\n", "\n").Split('\n'))
             {
-                string p = paragraph.TrimEnd(' ', '\r');
-                if (face.Font.Measure(p, size) <= width + Tolerance)
+                string p = raw.TrimEnd('\r');
+                if (!keepTrailingSpaces) p = p.TrimEnd(' ');
+                int pos = 0;
+                do
                 {
-                    result.Add(p);
-                    continue;
-                }
-
-                int start = 0;
-                while (start < p.Length)
-                {
-                    int lastBreak = -1;
-                    int end = start;
-                    while (end < p.Length)
+                    long units = 0, wordEndUnits = 0;
+                    int i = pos, wordEnd = -1;
+                    bool inWord = false, overflow = false;
+                    while (i < p.Length)
                     {
-                        if (face.Font.Measure(p.Substring(start, end - start + 1).TrimEnd(' '), size) > width + Tolerance) break;
-                        if (p[end] == ' ') lastBreak = end;
-                        end++;
+                        char c = p[i];
+                        if (c == ' ')
+                        {
+                            if (inWord)
+                            {
+                                wordEnd = i;
+                                wordEndUnits = units;
+                                inWord = false;
+                            }
+                            units += font.Advance(' ');
+                            i++;
+                            continue;
+                        }
+                        int cp = c, length = 1;
+                        if (char.IsHighSurrogate(c) && i + 1 < p.Length && char.IsLowSurrogate(p[i + 1]))
+                        {
+                            cp = char.ConvertToUtf32(c, p[i + 1]);
+                            length = 2;
+                        }
+                        long next = units + font.Advance(cp);
+                        if (next > limit)
+                        {
+                            overflow = true;
+                            break;
+                        }
+                        units = next;
+                        inWord = true;
+                        i += length;
                     }
-                    if (end >= p.Length)
+
+                    if (!overflow)
                     {
-                        result.Add(p.Substring(start).TrimEnd(' '));
+                        string rest = p.Substring(pos);
+                        string trimmed = rest.TrimEnd(' ');
+                        double w = inWord ? units * scale : font.Measure(trimmed, size);
+                        result.Add(new TextLine(trimmed, w, units * scale));
                         break;
                     }
-                    int cut = lastBreak >= start ? lastBreak + 1 : NextSpace(p, end);
-                    result.Add(p.Substring(start, cut - start).TrimEnd(' '));
-                    start = cut;
-                    while (start < p.Length && p[start] == ' ') start++;
+
+                    if (wordEnd > pos)
+                    {
+                        // Break after the last whole word; the spaces after it end this line.
+                        int next = wordEnd;
+                        while (next < p.Length && p[next] == ' ') next++;
+                        long spaces = (next - wordEnd) * (long)font.Advance(' ');
+                        result.Add(new TextLine(p.Substring(pos, wordEnd - pos), wordEndUnits * scale, (wordEndUnits + spaces) * scale));
+                        pos = next;
+                    }
+                    else
+                    {
+                        // The first word does not fit the box: break it between characters, at least one per line.
+                        int cut = i > pos ? i : pos + (char.IsHighSurrogate(p[pos]) && pos + 1 < p.Length ? 2 : 1);
+                        string part = p.Substring(pos, cut - pos);
+                        double w = font.Measure(part, size);
+                        result.Add(new TextLine(part.TrimEnd(' '), font.Measure(part.TrimEnd(' '), size), w));
+                        pos = cut;
+                    }
                 }
+                while (pos < p.Length);
             }
             return result;
         }
 
-        private static int NextSpace(string text, int from)
+        /// <summary>The first code point of <paramref name="text"/> the font has no glyph for, or -1.</summary>
+        public static int MissingGlyph(string text, FontFace face)
         {
-            int space = text.IndexOf(' ', from);
-            return space < 0 ? text.Length : space + 1;
+            for (int i = 0; i < text.Length; i++)
+            {
+                int cp = text[i];
+                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+                {
+                    cp = char.ConvertToUtf32(text[i], text[i + 1]);
+                    i++;
+                }
+                if (cp < 0x20 || cp == 0x7F || (cp >= 0x80 && cp < 0xA0)) continue;
+                if (!face.Font.HasGlyph(cp)) return cp;
+            }
+            return -1;
         }
     }
 }

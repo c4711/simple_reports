@@ -26,8 +26,9 @@ namespace SimpleReports.PageModel
                     .Append(", \"family\": ").Append(Str(f.Family))
                     .Append(", \"bold\": ").Append(Bool(f.Bold))
                     .Append(", \"italic\": ").Append(Bool(f.Italic))
-                    .Append(", \"file\": ").Append(Str(Path.GetFileName(f.Path)))
-                    .Append(", \"hash\": ").Append(Str(f.Hash)).Append(" }");
+                    .Append(", \"file\": ").Append(Str(Path.GetFileName(f.Path)));
+                if (f.Index != 0) w.Append(", \"index\": ").Append(f.Index.ToString(CultureInfo.InvariantCulture));
+                w.Append(", \"hash\": ").Append(Str(f.Hash)).Append(" }");
             }
             w.Append(document.Fonts.Count == 0 ? "],\n" : "\n  ],\n");
             if (document.Images.Count > 0)

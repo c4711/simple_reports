@@ -39,7 +39,7 @@ namespace SimpleReports.Pdf
                 throw new ReportException(new[] { new Diagnostic("SR5010", DiagnosticSeverity.Error, "Unknown Page Model major version " + model.Version + ".", SourceLocation.None) });
 
             var keys = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (FontEntry font in model.Fonts) keys[font.Id] = ContentFontResolver.Register(font.Path);
+            foreach (FontEntry font in model.Fonts) keys[font.Id] = ContentFontResolver.Register(font.Path, font.Index);
 
             var document = new PdfDocument();
             string date = "D:" + options.CreationDate.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
@@ -184,21 +184,33 @@ namespace SimpleReports.Pdf
     {
         private static readonly ConcurrentDictionary<string, byte[]> Fonts = new ConcurrentDictionary<string, byte[]>(StringComparer.Ordinal);
         private static readonly ConcurrentDictionary<string, string> KeyByPath = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly ConcurrentDictionary<string, string> KeyByFaceName = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private static readonly object InstallLock = new object();
         private static ContentFontResolver? _instance;
 
-        public static string Register(string path)
+        /// <summary>
+        /// Registers face <paramref name="index"/> of a font file (a TTC face as a single font) and returns its key.
+        /// PDFsharp keeps one font per face name in a process and fails on a second file with the same face name but other
+        /// bytes (another version of a font, or a TTC face that is also installed as a TTF): such a file gets the key of
+        /// the first one, so its text is drawn with the first file's glyphs. Positions come from the Page Model either way.
+        /// </summary>
+        public static string Register(string path, int index = 0)
         {
             EnsureInstalled();
-            return KeyByPath.GetOrAdd(path, p =>
+            return KeyByPath.GetOrAdd(path + "|" + index.ToString(CultureInfo.InvariantCulture), _ =>
             {
-                byte[] data = File.ReadAllBytes(p);
-                string key;
-                using (SHA256 sha = SHA256.Create())
-                    key = "sr" + BitConverter.ToString(sha.ComputeHash(data), 0, 16).Replace("-", "").ToLowerInvariant();
-                Fonts.TryAdd(key, data);
-                return key;
+                byte[] data = SimpleReports.Fonts.FontFiles.ReadFace(path, index);
+                return KeyByFaceName.GetOrAdd(SimpleReports.Fonts.FontFiles.FaceName(data), __ => Add(data));
             });
+        }
+
+        private static string Add(byte[] data)
+        {
+            string key;
+            using (SHA256 sha = SHA256.Create())
+                key = "sr" + BitConverter.ToString(sha.ComputeHash(data), 0, 16).Replace("-", "").ToLowerInvariant();
+            Fonts.TryAdd(key, data);
+            return key;
         }
 
         private static void EnsureInstalled()

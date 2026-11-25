@@ -1,5 +1,5 @@
 {
-  "pageModelVersion": "1.1",
+  "pageModelVersion": "1.2",
   "report": "lay12_images",
   "fonts": [
     { "id": "f1", "family": "Liberation Sans", "bold": false, "italic": false, "file": "LiberationSans-Regular.ttf", "hash": "sha256:76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8" }

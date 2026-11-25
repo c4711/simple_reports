@@ -1,6 +1,12 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.11** (2026-11-24) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.12** (2026-11-24) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.11 (WP6, Crystal cases in [checks/WP6_text.md](checks/WP6_text.md)):
+- text in a box without `canGrow`: the lines Crystal shows, clipped at the box; a one-line left-aligned text object and a field lower than 1.5 lines print the first line unwrapped (§3.4);
+- a word wider than its box breaks between characters; centred and right-aligned lines count the spaces that end them (§3.4);
+- a growing element ends its section at its last line: the design space below it is not added (§3.4);
+- font collections (TTC) are read; a character the font lacks is warning SR4003 (§6).
 
 Changes from v1.10 (WP8, Crystal cases in [checks/WP8_layout.md](checks/WP8_layout.md)):
 - a conditional formula **replaces** the design value of a section or element property; an empty or comment-only formula counts as none (§3.3, §3.4);
@@ -326,7 +332,7 @@ Key design decisions:
 
 Common properties of `Text` and `Field`: `name`, `x`, `y`, `w`, `h`, `style`, font properties (`font`, `size`, `bold`, `italic`, `underline`, `strike`, `color`), `align` (left, center, right; `justify` dropped, Q33), `vAlign`, `canGrow` (254 reports), `maxLines`, `border` and `borderColor`, `backColor`, `padding`, `suppress`, `rotation` (0, 90 or 270; not rendered yet, SR1901: no corpus report rotates text, K7), `keepTogether` (default true, as in Crystal). `Field` adds `value`, `format`, `nullText` and `suppressIfDuplicated`. The XSD lists the attributes of `Line`, `Box`, `Image` and `Subreport`.
 
-**Fields and text objects (S3).** A `Field` without `canGrow` prints its value on one line, clipped at its box. A `Text` object, and every element with `canGrow`, wraps its text at spaces only: never after a hyphen, and a word wider than the box stays whole on its line.
+**Fields and text objects (S3, WP6).** Text wraps at spaces only, never after a hyphen; a word wider than the box starts a new line and breaks between characters. Centred and right-aligned lines are placed with the spaces that end them (a `Text` object's trailing spaces count, a field's value is trimmed). A growing element shows all its lines and ends its section at its last line when it grows below the section's design height. An element without `canGrow` shows line k when its box is at least (k − 1) · 1.2 line heights high (at least one line) and clips everything at its box. If that is one line, a left-aligned `Text` object prints its first paragraph unwrapped, cut at the box edge; a `Field` lower than 1.5 line heights always prints the first line of its value unwrapped. This is what Crystal prints (WP6 cases).
 
 **Suppress if duplicated (S3).** `suppressIfDuplicated` acts in Details sections only; in other sections the value always prints (Crystal printed every value in a group footer). The comparison restarts on each page: the first record on a page shows its value again.
 
@@ -466,7 +472,8 @@ The host applications let Crystal read SQL Server directly (Q18, §15). The norm
 - **Text measurement** is the main source of differences from Crystal, which uses GDI. **Core** contains a small TrueType metrics reader (advance widths, kerning off, about 300–400 LOC, Q27). Layout uses it to break text into lines. The Page Model stores **pre-broken lines with exact positions**, and the PDF and GDI+ renderers only draw them. One metrics source therefore gives identical results in the PDF, the printout and the preview.
   - **Check K2 confirmed the approach:** Crystal's layout widths (the widths that drive alignment) equal the unhinted TrueType widths within ±0.35 pt; no correction factor is needed.
   - **Line spacing** equals GDI's line height at 600 dpi (`tmHeight + tmExternalLeading`). Core computes it from the font tables (`VDMX`, `OS/2`, `hhea`); K2 reproduced it for all corpus fonts and sizes.
-  - **Line breaks** of growing text match Crystal's in about 80 % of paragraphs; about 1 in 20 has a different line count. Crystal decides breaks with printer-hinted widths, so its own breaks change with the printer. This deviation is accepted. S3 could not measure its effect, because none of the five spike reports has multi-line growing text with data; it is measured in WP6/WP8.
+  - **Line breaks** of growing text match Crystal's in about 80 % of paragraphs; about 1 in 20 has a different line count. Crystal decides breaks with printer-hinted widths, so its own breaks change with the printer. This deviation is accepted. WP8 measured it on 120 growing paragraphs (75 % and 84 % identical); with WP6's section heights that report has Crystal's page count.
+  - **Fonts** are read from TrueType files and collections (`.ttf`, `.ttc`). A character the font has no glyph for prints as the font's missing-glyph box, with warning SR4003; there is no font fallback per character.
   - **Visible change:** Crystal's PDF export draws fonts 10–14 % smaller than their nominal size, while its printout and preview do not. SimpleReports draws text at its nominal size in all outputs, so its PDFs look like Crystal's printouts.
 - **Page Model contract (Q27)**: specified and **versioned** as an appendix of the architecture document. It covers:
   - units (pt) and coordinate origin;

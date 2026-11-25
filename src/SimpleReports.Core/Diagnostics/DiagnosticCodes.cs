@@ -65,6 +65,7 @@ namespace SimpleReports.Diagnostics
         // ---------------------------------------------------------------- SR4xxx layout, fonts, images
         public const string FontFallback = "SR4001";
         public const string FontNotFound = "SR4002";
+        public const string MissingGlyph = "SR4003";
         public const string ImageOutsideBaseFolder = "SR4010";
         public const string ImageNotReadable = "SR4011";
         public const string PageCountNotStable = "SR4020";
@@ -131,6 +132,7 @@ namespace SimpleReports.Diagnostics
             [InvalidIdentifier] = "A table or field name is not a valid SQL identifier.",
             [FontFallback] = "A font is not installed; a metric-compatible fallback is used.",
             [FontNotFound] = "A font is not found and there is no fallback.",
+            [MissingGlyph] = "A character is not in the element's font; it prints as the font's missing-glyph box.",
             [ImageOutsideBaseFolder] = "An image path is absolute, a UNC path, or leaves the report's folder.",
             [ImageNotReadable] = "An image file is missing, cannot be read, or is not a BMP, JPEG or PNG file.",
             [PageCountNotStable] = "The page count did not converge after three layout passes.",

@@ -1,6 +1,14 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.13** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.11
+Status: **Draft v1.14** (2026-11-24) · Based on: [feature_description.md](feature_description.md) v1.12
+
+Changes from v1.13:
+- WP6 built (§8.2, [checks/WP6_text.md](checks/WP6_text.md)): six Crystal-generated cases settle K14's open detail and the line-breaking rules:
+  - **AD43:** a fixed box shows line k from (k − 1) · 1.2 line heights and clips at the box, also vertically; a one-line left-aligned text object and a field lower than 1.5 lines print the first line unwrapped;
+  - a word wider than the box breaks between characters (S3's "stays whole" was AD43's unwrapped line); centred and right-aligned lines count the spaces that end them, a centred line starts at the box edge at the latest;
+  - a growing element ends its section at its last line: the design space below it is not kept (§8.3, AD19); w12 now has Crystal's 18 pages;
+  - font collections (TTC): the resolver indexes every face, the Page Model names the face (`index`, contract **1.2**, Appendix A), the PDF writer embeds it as a single font; PDFsharp gets one font per face name (§9.1);
+  - **SR4003** for a character the font has no glyph for (§11).
 
 Changes from v1.12:
 - WP11 built (§3.1, §10, §11):
@@ -463,11 +471,13 @@ Conditional section properties (`suppress`, `newPageBefore/After`, `resetPageNum
 
 ### 8.2 Text measurement (Q27)
 
-- **Font resolution** (`IFontSource`): family + bold/italic → font file, from the configured folder, then `%WINDIR%\Fonts`, then the Liberation fonts in `/fonts` for tests (§6 of the spec). Test runs configure `/fonts` as the only font folder, so results do not depend on the fonts installed on the machine. The result carries a stable font id (`family|style|file hash`). A missing font yields a warning naming the fallback (`SR4001`).
-- **TrueType reader**: reads `head`, `hhea`, `hmtx`, `cmap` (format 4 and 12), `OS/2`, `name`, and `post` from TTF/TTC. Advance widths only, no kerning, no shaping (Latin text). Metrics are cached per font id in an immutable, thread-safe cache.
-- **Line breaking (S3):** text objects and growing elements break at spaces only, never after a hyphen; a word wider than the box stays whole on its line and overflows it; `maxLines` truncates; `canGrow` increases height. **K14:** Crystal also wraps a text object that is wider than its box when `canGrow` is off (seen at 12 and 14 pt); how far the extra lines print (clipped at the box height or not) is settled with a Crystal-generated case in WP6.
+- **Font resolution** (`Fonts/FontResolver`): family + bold/italic → font face, from the configured folders in order, then `%WINDIR%\Fonts` (the facade appends it unless the host switches it off), first match wins (§6 of the spec). Every `.ttf` and every face of a `.ttc` is indexed by its family name (name ID 1, and 16 where present) and its OS/2 bold and italic bits. Test runs configure `/fonts` as the only font folder, so results do not depend on the fonts installed on the machine. A missing corpus font falls back to its metric-compatible Liberation font with warning `SR4001`; no font at all is `SR4002`. The result carries the file, the face index in a collection and the file's SHA-256.
+- **TrueType reader** (`Fonts/TrueTypeFont`): reads `head`, `hhea`, `hmtx`, `cmap` (format 4 and 12), `OS/2`, `VDMX` and `name` from a TTF or one face of a TTC. Advance widths only, no kerning, no shaping (Latin text); the advances of U+0000–U+04FF sit in an array. A loaded face is immutable and shared by all threads; the resolver loads each face once (the metrics cache). A character the font has no glyph for prints as glyph 0 with warning `SR4003`, once per element.
+- **Line breaking (S3, settled by WP6):** a paragraph (line break in the text) starts a new line; lines break at spaces only, **never after a hyphen**; the spaces at a break end the line they follow, the next line starts at the next word. A **word wider than the box** starts a new line and is **broken between characters**: as many as fit, at least one; the rest continues with the following words (WP6 t03). `maxLines` truncates.
+- **Alignment (WP6):** centred and right-aligned lines are placed by their width **including the spaces that end them**: the spaces of a break, and a text object's trailing spaces at the end of a paragraph (a field's value is trimmed, S3). A right-aligned line wider than the box starts left of it; a centred one starts at the box edge.
+- **AD43 – Fixed boxes as Crystal draws them (WP6, K14's open detail).** An element without `canGrow` shows **line k when its box is at least (k − 1) · 1.201 line heights high** (Crystal's factor lies between 1.2002 and 1.2018 for Arial 10, Arial 14 and Times 12, t06), so at least one line, and clips every line at the box, sideways and at the bottom. Where that is one line, a **left-aligned text object prints its first paragraph unwrapped**, cut at the box edge (t01, t05: what S3 took for "a long word stays whole"); a centred or right-aligned one prints its first wrapped line. A **field lower than 1.5 line heights** prints the first line of its value unwrapped, whatever its alignment (S3, t02); a taller field wraps like a text object. A growing element shows all its lines.
 - **Box properties (WP8):** `padding` narrows the text area inside the element's box; `vAlign` moves the lines of a fixed element inside it (a growing element always starts at the top); `backColor` fills the box and the border lines (1 pt, a double border as two lines 2 pt apart) follow its edges, around each fragment when a growing element splits. Crystal's border widths are not measured yet (its subreport frame printed 1.08 pt). Underline and strike-through are flags of the text item; the renderers draw them from the font's metrics.
-- **Fields do not wrap (S3):** a `Field` without `canGrow` emits one line with a clip rectangle at its box. Crystal draws the whole string under a clip, so the reference PDF contains the clipped glyphs too.
+- **Clipping (S3, WP6):** a line that leaves the text area sideways or the box at the bottom carries a clip rectangle at the element's box. Crystal draws the whole string under the clip; the printer driver keeps the glyphs that are partly visible.
 - **Number alignment (S3):** a non-negative number keeps the place of its minus sign. Left-aligned, it starts one width of "-" to the right of the box edge (3.17 pt for Arial 10 pt); centred, it moves by half of that; a negative number starts at the edge. Right-aligned numbers are not shifted. Positions are computed in font units and converted to pt with `double`, then rounded to 0.01 pt in the Page Model. Justified lines are emitted as one item per word at its final x (AD17); the last line of a paragraph is not justified.
 - **Widths (confirmed by K2):** Crystal's layout widths equal the unhinted TrueType widths within ±0.35 pt for all corpus fonts and sizes, so no correction factor is needed.
 - **AD25 – Line height like GDI at 600 dpi.** The distance between the lines of a text element is GDI's `tmHeight + tmExternalLeading` at 600 dpi, which matches Crystal's line pitch within about 0.05 pt (K2). Core computes it from the font file:
@@ -500,6 +510,8 @@ Consumes section instances and produces pages.
    Both flags are in the XSD with Crystal's defaults. RAS creates sections and text objects with both switched on. **K7:** element `keepTogether` is on for every object in the corpus, so the XSD default is `true`; section `keepTogether` varies per report (details: on in 324, off in 373 corpus reports). The converter writes both flags from each report.
 7. An element with `keepTogether` that does not fit even on an empty page **still moves** its section to a new page and is then split there by rule 1, with warning SR4030 (**w03**).
 8. **At the top of a page nothing moves:** what does not fit is split, and a single line or piece taller than the body overflows it.
+
+**Section height (WP6):** a section is as high as its design height, or as the bottom of its tallest grown element where that lies lower: the design space below a growing element is **not** added to its growth (WP6 t02, t03; all 102 comparable sections of w12). A subreport adds its growth to the design height (w05).
 
 **Open details settled in WP8** ([checks/WP8_layout.md](checks/WP8_layout.md)): the next section after a split growing element (rule 4, w01); a `keepTogether` element taller than a page (rule 7, w03); report-header pages (below, w04); the subreport continuation (below, w05).
 
@@ -551,6 +563,7 @@ The Page Model is the contract between layout and all outputs. It is specified i
 - Fonts (**AD15**): PDFsharp 6 reads its font resolver from the static `GlobalFontSettings.FontResolver`, which can be set only once per process.
   - The Pdf package sets one **content-addressed** resolver on first use, thread-safely. It holds no configuration: it is a registry of font files keyed by their content hash (the hash in the Page Model's font table).
   - Each render registers the files its Page Model references; registering a file twice is harmless. Engines with different font folders therefore coexist.
+  - **WP6:** a face of a font collection (Page Model `index`) is registered as a single font extracted from the collection. PDFsharp keeps one font per **face name** in a process and fails on a second file with the same name but other bytes (another version of a font in another engine's folder, or a TTC face also installed as a TTF); the resolver therefore gives such a file the key of the first one, so its text is drawn with the first file's glyphs. Positions come from the Page Model either way.
   - This is the one documented exception to "no static mutable state" (Q28). Hosts must not set their own PDFsharp resolver; if a foreign one is set, rendering fails with SR5020.
   - Fonts are subset-embedded.
 - **AD23 – PDFsharp 6.2.4, pinned, plus a post-save layer.** PDFsharp 6.5.0 and later are AGPL-3.0-only; 6.2.4 is the last MIT version and stays pinned (`Directory.Packages.props`; no updates). If a fix is ever needed, the 6.2.4 source is vendored (MIT allows it). Checks K1 and K1b showed what PDFsharp cannot do through its API; a small **post-save layer** (`PdfPostProcessor`) in `SimpleReports.Pdf` does it on the saved bytes:
@@ -646,7 +659,7 @@ public sealed class Report                           // one thread at a time
 | SR1xxx | Definition, XSD, references, layout rules, capabilities | SR1001 schema violation, SR1003 DTD, SR1004 file too large, SR1020 duplicate name, SR1027 subreport inside a subreport, SR1101 unknown field (with suggestion), SR1201 element outside its section, SR1202 overlap, SR1901 not supported by this engine version yet |
 | SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2104 data-phase formula uses a later value, SR2201 untranslated formula, SR2501 runtime error |
 | SR3xxx | Data | SR3001 database error (server, database, kind of error), SR3004 no data source (engine without provider, no host rows), SR3010 row limit exceeded, SR3020 host data without a column, SR3021 value does not convert, SR3022 malformed JSON/CSV, SR3023 column type does not fit the field type, SR3101 invalid identifier |
-| SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4010 image outside base folder, SR4011 image missing or not BMP/JPEG/PNG, SR4020 page count not stable, SR4030 keepTogether element taller than the page body |
+| SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4002 font not found, SR4003 character not in the font, SR4010 image outside base folder, SR4011 image missing or not BMP/JPEG/PNG, SR4020 page count not stable, SR4030 keepTogether element taller than the page body |
 | SR5xxx | Output, printing | SR5001 printer not valid, SR5002 output file cannot be written, SR5010 unknown Page Model major version, SR5020 foreign PDFsharp font resolver set, SR5030 printer font does not match the Page Model's font file |
 | SR9xxx | Internal errors | SR9000 unexpected exception (bug) |
 
@@ -791,6 +804,7 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 | AD39 | Formula-level null as a flag in the evaluation context: a null read outside `IsNull` makes the formula null at its entry point (WP3) | Reproduces Crystal exactly (K8, WP3 probe), including reads whose value is not needed, without exceptions on the hot path |
 | AD40 | Binder and closure compiler in one pass: each node becomes evaluator, static type and dependency flags at once (WP3) | The closure tree is the only consumer of a bound tree; one pass keeps the checks and the code in one place |
 | AD41 | `<Link enforced="false">` leaves a table without used fields out of the query, as Crystal's "Not Enforced" link; default `true` (WP5) | Crystal's RAS model does not expose the flag, so the safe default joins every declared table, as the S3 parity runs did |
+| AD43 | Fixed boxes: line k from (k − 1) · 1.201 line heights, clipped at the box; one-line left-aligned text objects and fields lower than 1.5 lines unwrapped (WP6) | Reproduces Crystal's line counts in all 66 t06 boxes and its one-line boxes at 8–14 pt; S3's "long word stays whole" is the unwrapped line |
 | AD42 | Subreport link parameters are **instance parameters**: compiled once, read from the evaluation context per instance; the selection conjuncts that use them are not pushed, the partition (`PartitionBy`/`PartitionValues`) stands for them; instances are cached by their exact link values (WP7) | One compile and one fetch per subreport and render; "ABC" and "abc" share a slice in a case-insensitive report, but each instance prints its own parameter value |
 | AD22 | Private repository; `build.ps1` run manually on the dev PC; workflow files manual-trigger only; local folder feed; no Linux job (AQ10) | No build infrastructure needed before the public release; one script for local runs and later CI |
 
@@ -969,9 +983,9 @@ No remote exists yet (spec §14). The test plan assumes hosted Windows CI runner
 
 ---
 
-## Appendix A – Page Model contract, version 1.1
+## Appendix A – Page Model contract, version 1.2
 
-Version 1.1 (WP8) adds two optional fields: `strokeStyle` on `rect` and `clip` on `image`. The document's `images` list is written only when a page has an image.
+Version 1.1 (WP8) adds two optional fields: `strokeStyle` on `rect` and `clip` on `image`. The document's `images` list is written only when a page has an image. Version 1.2 (WP6) adds `index` on a font: the face of a font collection (TTC), written only when it is not 0.
 
 ### A.1 General
 
@@ -988,7 +1002,8 @@ Version 1.1 (WP8) adds two optional fields: `strokeStyle` on `rect` and `clip` o
   "pageModelVersion": "1.0",
   "report": "InvoiceList",
   "fonts": [
-    { "id": "f1", "family": "Arial", "bold": false, "italic": false, "file": "arial.ttf", "hash": "sha256:…" }
+    { "id": "f1", "family": "Arial", "bold": false, "italic": false, "file": "arial.ttf", "hash": "sha256:…" },
+    { "id": "f2", "family": "Cambria", "bold": false, "italic": false, "file": "cambria.ttc", "index": 0, "hash": "sha256:…" }
   ],
   "images": [
     { "id": "i1", "source": "logo.png", "hash": "sha256:…", "pixelWidth": 400, "pixelHeight": 120 }

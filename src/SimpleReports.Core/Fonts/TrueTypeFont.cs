@@ -8,14 +8,23 @@ namespace SimpleReports.Fonts
     /// <summary>
     /// Minimal TrueType reader (architecture §8.2): advance widths (no kerning, no shaping), cmap
     /// formats 4 and 12, and the vertical metrics needed for GDI's line height at 600 dpi (AD25).
+    /// Reads single fonts (TTF) and the faces of a collection (TTC). Immutable after loading, so one
+    /// instance serves every thread (the metrics cache of architecture §8.2).
     /// </summary>
     internal sealed class TrueTypeFont
     {
         private const int ReferenceDpi = 600;
+        private const uint TtcTag = 0x74746366; // 'ttcf'
+
+        /// <summary>Code points below this have their advance in an array (Latin, Greek, Cyrillic); the rest is a lookup.</summary>
+        private const int DirectRange = 0x500;
 
         private readonly ushort[] _advances;
         private readonly Dictionary<int, int> _glyphs;
         private readonly Dictionary<int, (int Ascent, int Descent)> _vdmx;
+
+        /// <summary>Advance per code point below <see cref="DirectRange"/>; an unmapped one is stored as -1 - advance of glyph 0.</summary>
+        private readonly int[] _direct;
 
         private TrueTypeFont(
             int unitsPerEm, short hheaAscender, short hheaDescender, short hheaLineGap, ushort winAscent, ushort winDescent,
@@ -31,6 +40,9 @@ namespace SimpleReports.Fonts
             _glyphs = glyphs;
             _vdmx = vdmx;
             Names = names;
+            _direct = new int[DirectRange];
+            for (int cp = 0; cp < DirectRange; cp++)
+                _direct[cp] = _glyphs.TryGetValue(cp, out int g) ? AdvanceOfGlyph(g) : -1 - AdvanceOfGlyph(0);
         }
 
         public int UnitsPerEm { get; }
@@ -41,9 +53,10 @@ namespace SimpleReports.Fonts
         public ushort WinDescent { get; }
         public FontNames Names { get; }
 
-        public static TrueTypeFont Load(byte[] data)
+        /// <summary>Loads a font file; <paramref name="faceIndex"/> selects the face of a collection (TTC).</summary>
+        public static TrueTypeFont Load(byte[] data, int faceIndex = 0)
         {
-            var tables = ReadTableDirectory(data);
+            var tables = ReadTableDirectory(data, FaceOffset(data, faceIndex));
             int head = Table(tables, "head").Offset;
             int unitsPerEm = U16(data, head + 18);
 
@@ -68,12 +81,28 @@ namespace SimpleReports.Fonts
             return new TrueTypeFont(unitsPerEm, ascender, descender, lineGap, winAscent, winDescent, advances, glyphs, vdmx, names);
         }
 
-        /// <summary>Reads only the naming information (for font folder scans) without parsing the whole font.</summary>
-        public static FontNames ReadNames(Stream stream)
+        /// <summary>
+        /// Reads only the naming information of every face (one for a TTF, several for a TTC) without parsing the
+        /// whole file: for font folder scans.
+        /// </summary>
+        public static IReadOnlyList<FontNames> ReadFaceNames(Stream stream)
         {
             byte[] header = ReadAt(stream, 0, 12);
+            if (U32(header, 0) != TtcTag) return new[] { ReadNames(stream, 0) };
+            int count = (int)U32(header, 8);
+            if (count <= 0 || count > 1000) throw new InvalidDataException("Invalid font collection header.");
+            byte[] offsets = ReadAt(stream, 12, 4 * count);
+            var result = new List<FontNames>(count);
+            for (int i = 0; i < count; i++) result.Add(ReadNames(stream, U32(offsets, 4 * i)));
+            return result;
+        }
+
+        private static FontNames ReadNames(Stream stream, long offset)
+        {
+            byte[] header = ReadAt(stream, offset, 12);
+            CheckVersion(U32(header, 0));
             int count = U16(header, 4);
-            byte[] directory = ReadAt(stream, 12, 16 * count);
+            byte[] directory = ReadAt(stream, offset + 12, 16 * count);
             var tables = new Dictionary<string, (int Offset, int Length)>(StringComparer.Ordinal);
             for (int i = 0; i < count; i++)
             {
@@ -92,12 +121,51 @@ namespace SimpleReports.Fonts
             return ReadNames(data, tables);
         }
 
+        /// <summary>
+        /// One face of a font file as a standalone TrueType font: for a TTF the file itself, for a TTC the face's
+        /// tables under a table directory of their own (for renderers that take single fonts, e.g. the PDF writer).
+        /// </summary>
+        public static byte[] ExtractFace(byte[] data, int faceIndex)
+        {
+            int face = FaceOffset(data, faceIndex);
+            if (U32(data, 0) != TtcTag) return data;
+            int count = U16(data, face + 4);
+            int position = 12 + 16 * count;
+            int total = position;
+            for (int i = 0; i < count; i++) total += ((int)U32(data, face + 12 + 16 * i + 12) + 3) & ~3;
+            var result = new byte[total];
+            Buffer.BlockCopy(data, face, result, 0, 12);
+            for (int i = 0; i < count; i++)
+            {
+                int e = face + 12 + 16 * i, r = 12 + 16 * i;
+                int offset = (int)U32(data, e + 8), length = (int)U32(data, e + 12);
+                Buffer.BlockCopy(data, e, result, r, 16);
+                result[r + 8] = (byte)(position >> 24);
+                result[r + 9] = (byte)(position >> 16);
+                result[r + 10] = (byte)(position >> 8);
+                result[r + 11] = (byte)position;
+                Buffer.BlockCopy(data, offset, result, position, length);
+                position += (length + 3) & ~3;
+            }
+            return result;
+        }
+
         /// <summary>Advance width of one code point in font units; unmapped code points use glyph 0.</summary>
         public int Advance(int codePoint)
         {
-            int glyph = _glyphs.TryGetValue(codePoint, out int g) ? g : 0;
-            return _advances[Math.Min(glyph, _advances.Length - 1)];
+            if ((uint)codePoint < DirectRange)
+            {
+                int a = _direct[codePoint];
+                return a >= 0 ? a : -1 - a;
+            }
+            return AdvanceOfGlyph(_glyphs.TryGetValue(codePoint, out int g) ? g : 0);
         }
+
+        /// <summary>Whether the font maps the code point to a glyph; otherwise it prints the missing-glyph box.</summary>
+        public bool HasGlyph(int codePoint) =>
+            (uint)codePoint < DirectRange ? _direct[codePoint] >= 0 : _glyphs.ContainsKey(codePoint);
+
+        private int AdvanceOfGlyph(int glyph) => _advances[Math.Min(glyph, _advances.Length - 1)];
 
         /// <summary>Width of a string in pt at the given size (unhinted advance widths, K2).</summary>
         public double Measure(string text, double size)
@@ -142,16 +210,34 @@ namespace SimpleReports.Fonts
 
         // ------------------------------------------------------------------ tables
 
-        private static Dictionary<string, (int Offset, int Length)> ReadTableDirectory(byte[] data)
+        /// <summary>Offset of a face's table directory: 0 for a single font, from the TTC header for a collection.</summary>
+        private static int FaceOffset(byte[] data, int faceIndex)
         {
-            uint version = U32(data, 0);
+            if (U32(data, 0) != TtcTag)
+            {
+                if (faceIndex != 0) throw new ArgumentOutOfRangeException(nameof(faceIndex), "A single font has only face 0.");
+                return 0;
+            }
+            int count = (int)U32(data, 8);
+            if (faceIndex < 0 || faceIndex >= count)
+                throw new ArgumentOutOfRangeException(nameof(faceIndex), "The collection has " + count + " faces.");
+            return (int)U32(data, 12 + 4 * faceIndex);
+        }
+
+        private static void CheckVersion(uint version)
+        {
             if (version != 0x00010000 && version != 0x74727565) // 'true'
-                throw new InvalidDataException("Not a TrueType font (CFF outlines and collections are not supported).");
-            int count = U16(data, 4);
+                throw new InvalidDataException("Not a TrueType font (CFF outlines are not supported).");
+        }
+
+        private static Dictionary<string, (int Offset, int Length)> ReadTableDirectory(byte[] data, int face)
+        {
+            CheckVersion(U32(data, face));
+            int count = U16(data, face + 4);
             var tables = new Dictionary<string, (int, int)>(StringComparer.Ordinal);
             for (int i = 0; i < count; i++)
             {
-                int entry = 12 + 16 * i;
+                int entry = face + 12 + 16 * i;
                 string tag = Encoding.ASCII.GetString(data, entry, 4);
                 tables[tag] = ((int)U32(data, entry + 8), (int)U32(data, entry + 12));
             }

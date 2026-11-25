@@ -8,7 +8,7 @@ namespace SimpleReports.PageModel
     /// </summary>
     public sealed class PageModelDocument
     {
-        public const string CurrentVersion = "1.1";
+        public const string CurrentVersion = "1.2";
 
         public PageModelDocument(string report, IReadOnlyList<FontEntry> fonts, IReadOnlyList<Page> pages)
             : this(report, fonts, System.Array.Empty<ImageEntry>(), pages)
@@ -55,7 +55,14 @@ namespace SimpleReports.PageModel
     public sealed class FontEntry
     {
         public FontEntry(string id, string family, bool bold, bool italic, string path, string hash)
+            : this(id, family, bold, italic, path, 0, hash)
         {
+        }
+
+        /// <param name="index">The face in a font collection (TTC); 0 for a single font.</param>
+        public FontEntry(string id, string family, bool bold, bool italic, string path, int index, string hash)
+        {
+            Index = index;
             Id = id;
             Family = family;
             Bold = bold;
@@ -71,6 +78,9 @@ namespace SimpleReports.PageModel
 
         /// <summary>Full path of the font file; only its file name is serialized.</summary>
         public string Path { get; }
+
+        /// <summary>The face in a font collection (TTC); 0 for a single font. Serialized only when not 0 (contract 1.2).</summary>
+        public int Index { get; }
 
         public string Hash { get; }
     }

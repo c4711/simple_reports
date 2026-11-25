@@ -1,0 +1,31 @@
+# T-FONT-05 reference (test plan 4.4): GDI's TEXTMETRIC at 600 dpi for the corpus fonts, measured once on Windows in K2 (spikes/K2_textmetrics, K2.Gdi).
+# Numbers only: the Microsoft fonts themselves are not in the repository. Columns: font, bold, size (pt), ppem, tmHeight, tmAscent, tmDescent, tmExternalLeading.
+font	bold	size	ppem	tmHeight	tmAscent	tmDescent	tmExtLead
+Arial	0	7	58	66	53	13	2
+Arial	0	8	67	75	60	15	2
+Arial	0	9	75	83	67	16	2
+Arial	0	10	83	92	74	18	3
+Arial	0	11	92	103	83	20	3
+Arial	0	12	100	112	90	22	3
+Arial	0	14	117	131	105	26	4
+Arial	1	7	58	67	53	14	2
+Arial	1	8	67	78	62	16	2
+Arial	1	9	75	88	70	18	2
+Arial	1	10	83	96	77	19	3
+Arial	1	11	92	107	86	21	3
+Arial	1	12	100	115	93	22	3
+Arial	1	14	117	134	108	26	4
+Times New Roman	0	7	58	67	53	14	2
+Times New Roman	0	8	67	76	60	16	3
+Times New Roman	0	9	75	85	67	18	3
+Times New Roman	0	10	83	94	74	20	4
+Times New Roman	0	11	92	104	82	22	4
+Times New Roman	0	12	100	114	90	24	4
+Times New Roman	0	14	117	132	104	28	5
+Microsoft Sans Serif	0	7	58	67	54	13	0
+Microsoft Sans Serif	0	8	67	76	62	14	0
+Microsoft Sans Serif	0	9	75	85	69	16	0
+Microsoft Sans Serif	0	10	83	95	77	18	0
+Microsoft Sans Serif	0	11	92	104	85	19	0
+Microsoft Sans Serif	0	12	100	113	92	21	0
+Microsoft Sans Serif	0	14	117	132	108	24	0

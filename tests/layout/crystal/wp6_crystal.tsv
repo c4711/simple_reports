@@ -1,0 +1,323 @@
+# Crystal reference for the WP6 text cases (spikes/WP6_text): text lines of Crystal's printout through "Microsoft Print to PDF" (AD27),
+# extracted with PyMuPDF (extract.py). Glyphs wholly outside an element's clip are not in the PDF. Synthetic content only.
+case	page	kind	y	x	x2	y2	text
+t01_text_fixed	1	text	86.04	17.88			A01 Rechnung A02 Kunde A03 Lieferung A04 und A05 der A06 die A07 das A08 m
+t01_text_fixed	1	text	159.96	17.88			B01 Rechnung B02 Kunde B03 Lieferung B04 und B05 der B06 die
+t01_text_fixed	1	text	233.76	17.88			C01 Rechnung C02 Kunde C03 Lieferung C04 und C05 de
+t01_text_fixed	1	text	302.04	17.88			D01 Rechnung D02 Kunde D03 Lieferung D04 und D05 der D06 die D07 das
+t01_text_fixed	1	text	313.44	17.88			D08 mit D09 Betrag D10 offen D11 bitte D12 Zahlung D13 innerhalb D14 von
+t01_text_fixed	1	text	374.04	17.88			E01 Rechnung E02 Kunde E03 Lieferung E04 und E05 der E06 die E07 das E08 m
+t01_text_fixed	1	text	446.04	17.88			F1 erster Absatz
+t01_text_fixed	1	text	518.04	17.88			Gx Straßenverkehrsord
+t01_text_fixed	1	text	590.04	17.88			H1
+t01_text_fixed	1	text	601.44	17.88			Wartungs-Reparatur-
+t01_text_fixed	1	text	612.84	17.88			Ersatzteil-Gutachten
+t01_text_fixed	1	text	662.04	17.88			I01 Rechnung I02 Kunde I03 Lieferung I04 und I05 der I06 die I07 das I08 mit I09
+t01_text_fixed	1	text	734.04	14.52			J01 Rechnung J02 Kunde J03 Lieferung J04 und J05 der J06 die J07 das J08 mit
+t01_text_fixed	2	text	110.04	37.92			K1 CENTER-TRAIL
+t01_text_fixed	2	text	182.04	69.12			L1 RIGHT-TRAIL
+t01_text_fixed	2	text	255.96	17.88			M01 Rechnung M02 Kunde M03 Lieferung M04 und M05 der M06 die M0
+t01_text_fixed	2	text	326.04	17.88			N1 drei    Leerzeichen
+t01_text_fixed	2	text	337.44	17.88			N2 vor dem N3
+t01_text_fixed	2	text	348.84	17.88			Umbruch       N4 hier
+t01_text_fixed	2	text	360.24	17.88			N5 und N6 weiter
+t02_field_fixed	1	text	86.16	17.88			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05 der R06 die R07 das R08
+t02_field_fixed	1	text	158.04	17.88			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05 der R06 die R07 das
+t02_field_fixed	1	text	169.44	17.88			R08 mit R09 Betrag R10 offen R11 bitte R12 Zahlung R13 innerhalb R14 von
+t02_field_fixed	1	text	230.04	17.88			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05 der R06 die R07 das
+t02_field_fixed	1	text	241.44	17.88			R08 mit R09 Betrag R10 offen R11 bitte R12 Zahlung R13 innerhalb R14 von
+t02_field_fixed	1	text	252.84	17.88			R15 Tagen R16 ohne R17 Abzug R18 Vertrag R19 Anlage R20 Position R21
+t02_field_fixed	1	text	264.24	17.88			Menge R22 Preis R23 netto R24 brutto R25 Rechnung R26 Kunde R27 Lieferung
+t02_field_fixed	1	text	275.64	17.88			R28 und R29 der R30 die
+t02_field_fixed	1	text	302.04	17.88			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05 der R06 die R07 das
+t02_field_fixed	1	text	313.44	17.88			R08 mit R09 Betrag R10 offen R11 bitte R12 Zahlung R13 innerhalb R14 von
+t02_field_fixed	1	text	374.16	15.58			tto R24 brutto R25 Rechnung R26 Kunde R27 Lieferung R28 und R29 der R30 die
+t02_field_fixed	1	text	446.16	17.88			Q1 erste Zeile
+t02_field_fixed	1	text	518.04	17.88			Q1 erste Zeile
+t02_field_fixed	1	text	529.44	17.88			Q2 zweite Zeile
+t02_field_fixed	1	text	590.04	17.88			Q1 erste Zeile
+t02_field_fixed	1	text	601.44	17.88			Q2 zweite Zeile
+t02_field_fixed	1	text	662.04	17.88			Q1 erste Zeile
+t02_field_fixed	1	text	673.44	17.88			Q2 zweite Zeile
+t02_field_fixed	1	text	734.16	315.36			Q1 erste Zeile
+t03_text_grow	1	text	86.04	17.88			A01 Rechnung A02 Kunde A03 Lieferung A04 und A05 der A06 die A07 das A08
+t03_text_grow	1	text	97.44	17.88			mit A09 Betrag A10 offen A11 bitte A12 Zahlung A13 innerhalb A14 von A15
+t03_text_grow	1	text	108.84	17.88			Tagen A16 ohne A17 Abzug A18 Vertrag A19 Anlage A20 Position A21 Menge
+t03_text_grow	1	text	120.24	17.88			A22 Preis A23 netto A24 brutto A25 Rechnung A26 Kunde A27 Lieferung A28 und
+t03_text_grow	1	text	131.64	17.88			A29 der A30 die
+t03_text_grow	1	text	143.04	17.88			E01 Rechnung E02 Kunde E03 Lieferung E04 und E05 der E06 die E07 das E08
+t03_text_grow	1	text	154.44	17.88			mit E09 Betrag E10 offen E11 bitte E12 Zahlung E13 innerhalb E14 von E15
+t03_text_grow	1	text	165.84	17.88			Tagen E16 ohne E17 Abzug E18 Vertrag E19 Anlage E20 Position E21 Menge
+t03_text_grow	1	text	177.24	17.88			E22 Preis E23 netto E24 brutto
+t03_text_grow	1	text	188.64	15.6			01 Rechnung A02 Kunde A03 Lieferung A04 und A05 der A06 die A07 das A08 m
+t03_text_grow	1	text	208.68	14.52			J01 Rechnung J02 Kunde J03 Lieferung J04 und J05 der J06 die J07 das J08 mit
+t03_text_grow	1	text	220.08	15.0			J09 Betrag J10 offen J11 bitte J12 Zahlung J13 innerhalb J14 von J15 Tagen J16
+t03_text_grow	1	text	231.48	22.8			ohne J17 Abzug J18 Vertrag J19 Anlage J20 Position J21 Menge J22 Preis J23
+t03_text_grow	1	text	242.88	17.88			netto J24 brutto J25 Rechnung J26 Kunde J27 Lieferung J28 und J29 der J30 die
+t03_text_grow	1	text	254.28	17.88			I01 Rechnung I02 Kunde I03 Lieferung I04 und I05 der I06 die I07 das I08 mit I09
+t03_text_grow	1	text	265.68	21.12			Betrag I10 offen I11 bitte I12 Zahlung I13 innerhalb I14 von I15 Tagen I16 ohne
+t03_text_grow	1	text	277.08	19.8			I17 Abzug I18 Vertrag I19 Anlage I20 Position I21 Menge I22 Preis I23 netto I24
+t03_text_grow	1	text	288.48	46.44			brutto I25 Rechnung I26 Kunde I27 Lieferung I28 und I29 der I30 die
+t03_text_grow	1	text	299.88	17.88			Gx
+t03_text_grow	1	text	311.28	17.88			Straßenverkehrsordnu
+t03_text_grow	1	text	322.68	17.88			ngsbehördenleiterin
+t03_text_grow	1	text	334.08	17.88			G2 und G3 mehr
+t03_text_grow	1	text	345.48	17.88			H1
+t03_text_grow	1	text	356.88	17.88			Wartungs-Reparatur-
+t03_text_grow	1	text	368.28	17.88			Ersatzteil-Gutachten
+t03_text_grow	1	text	379.68	17.88			H2 und
+t03_text_grow	1	text	391.08	17.88			Fahrzeug-Kennzeiche
+t03_text_grow	1	text	402.48	17.88			n-Halter H3
+t03_text_grow	1	text	413.88	17.88			W1 kurz W2
+t03_text_grow	1	text	425.28	17.88			Donaudampfschifffahr
+t03_text_grow	1	text	436.68	17.88			tsgesellschaftskapitän
+t03_text_grow	1	text	448.08	17.88			W3 kurz W4 Ende
+t03_text_grow	1	text	459.48	17.88			P1 Kfz-Kennzeichen P2
+t03_text_grow	1	text	470.88	17.88			Wartungs-Vertrag P3
+t03_text_grow	1	text	482.28	17.88			Ersatz-Teil P4
+t03_text_grow	1	text	493.68	17.88			Halter-Wechsel P5
+t03_text_grow	1	text	505.08	17.88			Liefer-Termin P6
+t03_text_grow	1	text	516.48	17.88			Abhol-Datum P7
+t03_text_grow	1	text	527.88	17.88			Schaden-Gutachten P8
+t03_text_grow	1	text	539.28	17.88			Rechnungs-Betrag P9
+t03_text_grow	1	text	550.68	17.88			Zahlungs-Ziel P10
+t03_text_grow	1	text	562.08	17.88			Kunden-Nummer P11
+t03_text_grow	1	text	573.48	17.88			Mehrwert-Steuer P12
+t03_text_grow	1	text	584.88	17.88			Anlagen-Verzeichnis
+t03_text_grow	1	text	596.28	17.88			P1
+t03_text_grow	1	text	607.68	17.88			Kfz-Kennzeichen
+t03_text_grow	1	text	619.08	17.88			P2
+t03_text_grow	1	text	630.48	17.88			Wartungs-Vertrag
+t03_text_grow	1	text	641.88	17.88			P3 Ersatz-Teil P4
+t03_text_grow	1	text	653.28	17.88			Halter-Wechsel P5
+t03_text_grow	1	text	664.68	17.88			Liefer-Termin P6
+t03_text_grow	1	text	676.08	17.88			Abhol-Datum P7
+t03_text_grow	1	text	687.48	17.88			Schaden-Gutachte
+t03_text_grow	1	text	698.88	17.88			n P8
+t03_text_grow	1	text	710.28	17.88			Rechnungs-Betrag
+t03_text_grow	1	text	721.68	17.88			P9 Zahlungs-Ziel
+t03_text_grow	1	text	733.08	17.88			P10
+t03_text_grow	2	text	56.76	17.88			Kunden-Nummer
+t03_text_grow	2	text	68.16	17.88			P11
+t03_text_grow	2	text	79.56	17.88			Mehrwert-Steuer
+t03_text_grow	2	text	90.96	17.88			P12
+t03_text_grow	2	text	102.36	17.88			Anlagen-Verzeichn
+t03_text_grow	2	text	113.76	17.88			is
+t03_text_grow	2	text	125.16	37.92			K1 CENTER-TRAIL
+t03_text_grow	2	text	136.56	65.4			K2 zweiter
+t03_text_grow	2	text	147.96	31.92			R1 rechts R2
+t03_text_grow	2	text	159.36	17.88			Umbruch R3 mit
+t03_text_grow	2	text	170.76	20.16			R4 Leerzeichen
+t03_text_grow	2	text	182.16	45.24			R5 am R6
+t03_text_grow	2	text	193.56	43.44			Zeilenende
+t04_box_lines	1	text	86.04	17.88			T0_01 Rechnung T0_02 Kunde T0_03 Lieferung T0_04 u
+t04_box_lines	1	text	86.16	292.92			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05 d
+t04_box_lines	1	text	136.08	17.88			T1_01 Rechnung T1_02 Kunde T1_03 Lieferung T1_04
+t04_box_lines	1	text	136.2	292.92			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05 d
+t04_box_lines	1	text	147.48	23.36			nd T1 05 der T1 06 die T1 07 das T1 08 mit T1 09
+t04_box_lines	1	text	186.12	17.88			T2_01 Rechnung T2_02 Kunde T2_03 Lieferung T2_04
+t04_box_lines	1	text	186.24	292.92			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05 d
+t04_box_lines	1	text	197.52	17.88			und T2 05 der T2 06 die T2 07 das T2 08 mit T2 09
+t04_box_lines	1	text	236.04	17.88			T3_01 Rechnung T3_02 Kunde T3_03 Lieferung T3_04
+t04_box_lines	1	text	236.04	292.92			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05
+t04_box_lines	1	text	247.44	17.88			und T3 05 der T3 06 die T3 07 das T3 08 mit T3 09
+t04_box_lines	1	text	247.44	292.92			der R06 die R07 das R08 mit R09 Betrag R10 offen R11
+t04_box_lines	1	text	286.08	17.88			T4_01 Rechnung T4_02 Kunde T4_03 Lieferung T4_04
+t04_box_lines	1	text	286.08	292.92			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05
+t04_box_lines	1	text	297.48	17.88			und T4 05 der T4 06 die T4 07 das T4 08 mit T4 09
+t04_box_lines	1	text	297.48	292.92			der R06 die R07 das R08 mit R09 Betrag R10 offen R11
+t04_box_lines	1	text	336.12	17.88			T5_01 Rechnung T5_02 Kunde T5_03 Lieferung T5_04
+t04_box_lines	1	text	336.12	292.92			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05
+t04_box_lines	1	text	347.52	17.88			und T5_05 der T5_06 die T5_07 das T5_08 mit T5_09
+t04_box_lines	1	text	347.52	292.92			der R06 die R07 das R08 mit R09 Betrag R10 offen R11
+t04_box_lines	1	text	386.04	17.88			T6_01 Rechnung T6_02 Kunde T6_03 Lieferung T6_04
+t04_box_lines	1	text	386.04	292.92			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05
+t04_box_lines	1	text	397.44	17.88			und T6_05 der T6_06 die T6_07 das T6_08 mit T6_09
+t04_box_lines	1	text	397.44	292.92			der R06 die R07 das R08 mit R09 Betrag R10 offen R11
+t04_box_lines	1	text	408.84	17.88			Betrag T6 10 offen T6 11 bitte T6 12 Zahlung T6 13
+t04_box_lines	1	text	408.84	292.92			bitte R12 Zahlung R13 innerhalb R14 von R15 Tagen
+t04_box_lines	1	text	436.08	17.88			T7_01 Rechnung T7_02 Kunde T7_03 Lieferung T7_04
+t04_box_lines	1	text	436.08	292.92			R01 Rechnung R02 Kunde R03 Lieferung R04 und R05
+t04_box_lines	1	text	447.48	17.88			und T7_05 der T7_06 die T7_07 das T7_08 mit T7_09
+t04_box_lines	1	text	447.48	292.92			der R06 die R07 das R08 mit R09 Betrag R10 offen R11
+t04_box_lines	1	text	458.88	17.88			Betrag T7 10 offen T7 11 bitte T7 12 Zahlung T7 13
+t04_box_lines	1	text	458.88	292.92			bitte R12 Zahlung R13 innerhalb R14 von R15 Tagen
+t05_one_line	1	text	84.36	17.88			a8L_01 Rechnung a8L_02 Kunde a8L_03 Lieferung a8L_04 und a8L_0
+t05_one_line	1	text	109.44	17.88			a8R_01 Rechnung a8R_02 Kunde a8R_03 Lieferung a8R_04 und a8R
+t05_one_line	1	text	135.24	17.88			a9L_01 Rechnung a9L_02 Kunde a9L_03 Lieferung a9L_04 un
+t05_one_line	1	text	160.2	15.12			a9R_01 Rechnung a9R_02 Kunde a9R_03 Lieferung a9R_04 u
+t05_one_line	1	text	186.12	17.88			a10L_01 Rechnung a10L_02 Kunde a10L_03 Lieferung a
+t05_one_line	1	text	211.08	13.44			a10R_01 Rechnung a10R_02 Kunde a10R_03 Lieferung
+t05_one_line	1	text	237.12	17.88			a11L_01 Rechnung a11L_02 Kunde a11L_03 Liefer
+t05_one_line	1	text	262.2	13.32			a11R_01 Rechnung a11R_02 Kunde a11R_03 Liefe
+t05_one_line	1	text	288.0	17.88			a12L_01 Rechnung a12L_02 Kunde a12L_03 L
+t05_one_line	1	text	312.96	16.08			a12R_01 Rechnung a12R_02 Kunde a12R_03
+t05_one_line	1	text	339.84	17.88			a14L_01 Rechnung a14L_02 Kunde a14
+t05_one_line	1	text	364.8	11.28			a14R_01 Rechnung a14R_02 Kunde a14
+t05_one_line	1	text	384.36	17.88			t8L_01 Rechnung t8L_02 Kunde t8L_03 Lieferung t8L_04 und t8L_05 der t8
+t05_one_line	1	text	409.44	20.64			t8R_01 Rechnung t8R_02 Kunde t8R_03 Lieferung t8R_04 und t8R_05 der t
+t05_one_line	1	text	435.24	17.88			t9L_01 Rechnung t9L_02 Kunde t9L_03 Lieferung t9L_04 und t9L_0
+t05_one_line	1	text	460.2	17.04			t9R_01 Rechnung t9R_02 Kunde t9R_03 Lieferung t9R_04 und t9R_
+t05_one_line	1	text	486.12	17.88			t10L_01 Rechnung t10L_02 Kunde t10L_03 Lieferung t10L_0
+t05_one_line	1	text	511.08	16.44			10R_01 Rechnung t10R_02 Kunde t10R_03 Lieferung t10R_0
+t05_one_line	1	text	537.0	17.88			t11L_01 Rechnung t11L_02 Kunde t11L_03 Lieferung t1
+t05_one_line	1	text	562.08	17.52			t11R_01 Rechnung t11R_02 Kunde t11R_03 Lieferung t
+t05_one_line	1	text	588.0	17.88			t12L_01 Rechnung t12L_02 Kunde t12L_03 Lieferu
+t05_one_line	1	text	612.96	16.32			12R_01 Rechnung t12R_02 Kunde t12R_03 Lieferu
+t05_one_line	1	text	639.72	17.88			t14L_01 Rechnung t14L_02 Kunde t14L_03
+t05_one_line	1	text	664.68	15.72			14R_01 Rechnung t14R_02 Kunde t14R_03
+t06_line_scan	1	text	86.04	17.88			S00.01 Rechnung S00.02 Kunde S00.03 Lieferung S00.0
+t06_line_scan	1	text	122.04	17.88			S01.01 Rechnung S01.02 Kunde S01.03 Lieferung S01.0
+t06_line_scan	1	text	158.04	17.88			S02.01 Rechnung S02.02 Kunde S02.03 Lieferung S02.0
+t06_line_scan	1	text	194.04	17.88			S03.01 Rechnung S03.02 Kunde S03.03 Lieferung S03.0
+t06_line_scan	1	text	230.04	17.88			S04.01 Rechnung S04.02 Kunde S04.03 Lieferung S04.0
+t06_line_scan	1	text	241.44	17.88			4
+t06_line_scan	1	text	241.44	37.18			d S04 05 d
+t06_line_scan	1	text	241.44	96.97			S04 06 di
+t06_line_scan	1	text	241.44	147.1			S04 07 d
+t06_line_scan	1	text	241.44	200.18			S04 08
+t06_line_scan	1	text	241.44	243.03			it S04
+t06_line_scan	1	text	266.04	17.88			S05.01 Rechnung S05.02 Kunde S05.03 Lieferung
+t06_line_scan	1	text	277.44	17.88			S05 04
+t06_line_scan	1	text	277.44	63.22			d S05 05 d
+t06_line_scan	1	text	277.44	122.89			S05 06 di
+t06_line_scan	1	text	277.44	173.02			S05 07 d
+t06_line_scan	1	text	277.44	226.1			S05 08
+t06_line_scan	1	text	302.04	17.88			S06.01 Rechnung S06.02 Kunde S06.03 Lieferung
+t06_line_scan	1	text	313.44	17.88			S06 04 und S06 05 der S06 06 die S06 07 das S06 08
+t06_line_scan	1	text	338.04	17.88			S07.01 Rechnung S07.02 Kunde S07.03 Lieferung
+t06_line_scan	1	text	349.44	17.88			S07 04 und S07 05 der S07 06 die S07 07 das S07 08
+t06_line_scan	1	text	374.04	17.88			S08.01 Rechnung S08.02 Kunde S08.03 Lieferung
+t06_line_scan	1	text	385.44	17.88			S08 04 und S08 05 der S08 06 die S08 07 das S08 08
+t06_line_scan	1	text	410.04	17.88			S09.01 Rechnung S09.02 Kunde S09.03 Lieferung
+t06_line_scan	1	text	421.44	17.88			S09 04 und S09 05 der S09 06 die S09 07 das S09 08
+t06_line_scan	1	text	446.04	17.88			S10.01 Rechnung S10.02 Kunde S10.03 Lieferung
+t06_line_scan	1	text	457.44	17.88			S10 04 und S10 05 der S10 06 die S10 07 das S10 08
+t06_line_scan	1	text	482.04	17.88			S11.01 Rechnung S11.02 Kunde S11.03 Lieferung
+t06_line_scan	1	text	493.44	17.88			S11.04 und S11.05 der S11.06 die S11.07 das S11.08
+t06_line_scan	1	text	518.04	17.88			S12.01 Rechnung S12.02 Kunde S12.03 Lieferung
+t06_line_scan	1	text	529.44	17.88			S12.04 und S12.05 der S12.06 die S12.07 das S12.08
+t06_line_scan	1	text	554.04	17.88			S13.01 Rechnung S13.02 Kunde S13.03 Lieferung
+t06_line_scan	1	text	565.44	17.88			S13.04 und S13.05 der S13.06 die S13.07 das S13.08
+t06_line_scan	1	text	590.04	17.88			S14.01 Rechnung S14.02 Kunde S14.03 Lieferung
+t06_line_scan	1	text	601.44	17.88			S14.04 und S14.05 der S14.06 die S14.07 das S14.08
+t06_line_scan	1	text	626.04	17.88			S15.01 Rechnung S15.02 Kunde S15.03 Lieferung
+t06_line_scan	1	text	637.44	17.88			S15.04 und S15.05 der S15.06 die S15.07 das S15.08
+t06_line_scan	1	text	662.04	17.88			S16.01 Rechnung S16.02 Kunde S16.03 Lieferung
+t06_line_scan	1	text	673.44	17.88			S16.04 und S16.05 der S16.06 die S16.07 das S16.08
+t06_line_scan	1	text	684.84	17.88			mit S16 09 Betrag S16 10 offen S16 11 bitte S16 12
+t06_line_scan	1	text	698.04	17.88			S17.01 Rechnung S17.02 Kunde S17.03 Lieferung
+t06_line_scan	1	text	709.44	17.88			S17.04 und S17.05 der S17.06 die S17.07 das S17.08
+t06_line_scan	1	text	720.84	17.88			mit S17 09 Betrag S17 10 offen S17 11 bitte S17 12
+t06_line_scan	1	text	734.04	17.88			S18.01 Rechnung S18.02 Kunde S18.03 Lieferung
+t06_line_scan	2	text	56.76	17.88			S18.04 und S18.05 der S18.06 die S18.07 das S18.08
+t06_line_scan	2	text	68.16	17.88			mit S18.09 Betrag S18.10 offen S18.11 bitte S18.12
+t06_line_scan	2	text	76.2	17.88			S19.01 Rechnung S19.02 Kunde S19.03 Lieferung
+t06_line_scan	2	text	87.6	17.88			S19.04 und S19.05 der S19.06 die S19.07 das S19.08
+t06_line_scan	2	text	99.0	17.88			mit S19.09 Betrag S19.10 offen S19.11 bitte S19.12
+t06_line_scan	2	text	113.16	17.88			S20.01 Rechnung S20.02 Kunde S20.03 Lieferung
+t06_line_scan	2	text	124.56	17.88			S20.04 und S20.05 der S20.06 die S20.07 das S20.08
+t06_line_scan	2	text	135.96	17.88			mit S20.09 Betrag S20.10 offen S20.11 bitte S20.12
+t06_line_scan	2	text	151.2	17.88			S21.01 Rechnung S21.02 Kunde S21.03 Lieferung
+t06_line_scan	2	text	162.6	17.88			S21.04 und S21.05 der S21.06 die S21.07 das S21.08
+t06_line_scan	2	text	174.0	17.88			mit S21.09 Betrag S21.10 offen S21.11 bitte S21.12
+t06_line_scan	2	text	194.04	17.88			S22.01 Rechnung S22.02 Kunde S22.03
+t06_line_scan	2	text	230.04	17.88			S23.01 Rechnung S23.02 Kunde S23.03
+t06_line_scan	2	text	266.04	17.88			S24.01 Rechnung S24.02 Kunde S24.03
+t06_line_scan	2	text	302.04	17.88			S25.01 Rechnung S25.02 Kunde S25.03
+t06_line_scan	2	text	338.04	17.88			S26.01 Rechnung S26.02 Kunde S26.03
+t06_line_scan	2	text	374.04	17.88			S27.01 Rechnung S27.02 Kunde
+t06_line_scan	2	text	390.24	17.88			S27 03 Li f
+t06_line_scan	2	text	390.24	127.38			S27 04
+t06_line_scan	2	text	390.24	189.41			d S27 05
+t06_line_scan	2	text	410.04	17.88			S28.01 Rechnung S28.02 Kunde
+t06_line_scan	2	text	426.24	17.88			S28 03 Li f
+t06_line_scan	2	text	426.24	127.38			S28 04
+t06_line_scan	2	text	426.24	189.41			d S28 05
+t06_line_scan	2	text	446.04	17.88			S29.01 Rechnung S29.02 Kunde
+t06_line_scan	2	text	462.24	17.88			S29 03 Lieferung S29 04 und S29 05
+t06_line_scan	2	text	482.04	17.88			S30.01 Rechnung S30.02 Kunde
+t06_line_scan	2	text	498.24	17.88			S30 03 Lieferung S30 04 und S30 05
+t06_line_scan	2	text	518.04	17.88			S31.01 Rechnung S31.02 Kunde
+t06_line_scan	2	text	534.24	17.88			S3103 Lieferung S3104 und S3105
+t06_line_scan	2	text	554.04	17.88			S32.01 Rechnung S32.02 Kunde
+t06_line_scan	2	text	570.24	17.88			S32 03 Lieferung S32 04 und S32 05
+t06_line_scan	2	text	590.04	17.88			S33.01 Rechnung S33.02 Kunde
+t06_line_scan	2	text	606.24	17.88			S33.03 Lieferung S33.04 und S33.05
+t06_line_scan	2	text	627.24	17.88			S34.01 Rechnung S34.02 Kunde
+t06_line_scan	2	text	643.44	17.88			S34.03 Lieferung S34.04 und S34.05
+t06_line_scan	2	text	666.0	17.88			S35.01 Rechnung S35.02 Kunde
+t06_line_scan	2	text	682.2	17.88			S35.03 Lieferung S35.04 und S35.05
+t06_line_scan	2	text	706.44	17.88			S36.01 Rechnung S36.02 Kunde
+t06_line_scan	2	text	722.64	17.88			S36.03 Lieferung S36.04 und S36.05
+t06_line_scan	3	text	60.48	17.88			S37.01 Rechnung S37.02 Kunde
+t06_line_scan	3	text	76.68	17.88			S37.03 Lieferung S37.04 und S37.05
+t06_line_scan	3	text	104.16	17.88			S38.01 Rechnung S38.02 Kunde
+t06_line_scan	3	text	120.36	17.88			S38.03 Lieferung S38.04 und S38.05
+t06_line_scan	3	text	136.56	17.88			der S38 06 die S38 07 das S38 08 mit
+t06_line_scan	3	text	149.28	17.88			S39.01 Rechnung S39.02 Kunde
+t06_line_scan	3	text	165.48	17.88			S39.03 Lieferung S39.04 und S39.05
+t06_line_scan	3	text	181.68	17.88			der S39 06 die S39 07 das S39 08 mit
+t06_line_scan	3	text	196.08	17.88			S40.01 Rechnung S40.02 Kunde
+t06_line_scan	3	text	212.28	17.88			S40.03 Lieferung S40.04 und S40.05
+t06_line_scan	3	text	228.48	17.88			der S40 06 die S40 07 das S40 08 mit
+t06_line_scan	3	text	244.56	17.88			S41.01 Rechnung S41.02 Kunde
+t06_line_scan	3	text	260.76	17.88			S41.03 Lieferung S41.04 und S41.05
+t06_line_scan	3	text	276.96	17.88			der S41.06 die S41.07 das S41.08 mit
+t06_line_scan	3	text	294.48	17.88			S42.01 Rechnung S42.02 Kunde
+t06_line_scan	3	text	310.68	17.88			S42.03 Lieferung S42.04 und S42.05
+t06_line_scan	3	text	326.88	17.88			der S42.06 die S42.07 das S42.08 mit
+t06_line_scan	3	text	346.2	17.88			S43.01 Rechnung S43.02 Kunde
+t06_line_scan	3	text	362.4	17.88			S43.03 Lieferung S43.04 und S43.05
+t06_line_scan	3	text	378.6	17.88			der S43.06 die S43.07 das S43.08 mit
+t06_line_scan	3	text	397.68	17.88			S44.01 Rechnung S44.02 Kunde S44.03 Lieferung S
+t06_line_scan	3	text	433.68	17.88			S45.01 Rechnung S45.02 Kunde S45.03 Lieferung S
+t06_line_scan	3	text	469.68	17.88			S46.01 Rechnung S46.02 Kunde S46.03 Lieferung S
+t06_line_scan	3	text	505.68	17.88			S47.01 Rechnung S47.02 Kunde S47.03 Lieferung S
+t06_line_scan	3	text	541.68	17.88			S48.01 Rechnung S48.02 Kunde S48.03 Lieferung S
+t06_line_scan	3	text	577.68	17.88			S49.01 Rechnung S49.02 Kunde S49.03 Lieferung
+t06_line_scan	3	text	591.96	17.88			S49 04
+t06_line_scan	3	text	591.96	66.6			d S49 05 d
+t06_line_scan	3	text	591.96	130.01			S49 06 di S49 07 d
+t06_line_scan	3	text	613.68	17.88			S50.01 Rechnung S50.02 Kunde S50.03 Lieferung
+t06_line_scan	3	text	627.96	17.88			S50 04
+t06_line_scan	3	text	627.96	66.6			d S50 05 d
+t06_line_scan	3	text	627.96	130.01			S50 06 di S50 07 d
+t06_line_scan	3	text	649.68	17.88			S51.01 Rechnung S51.02 Kunde S51.03 Lieferung
+t06_line_scan	3	text	663.96	17.88			S51 04
+t06_line_scan	3	text	663.96	66.6			d S51 05 d
+t06_line_scan	3	text	663.96	130.01			S51 06 di S51 07 d
+t06_line_scan	3	text	685.68	17.88			S52.01 Rechnung S52.02 Kunde S52.03 Lieferung
+t06_line_scan	3	text	699.96	17.88			S52 04 und S52 05 der S52 06 die S52 07 das
+t06_line_scan	3	text	721.68	17.88			S53.01 Rechnung S53.02 Kunde S53.03 Lieferung
+t06_line_scan	3	text	735.96	17.88			S53 04 und S53 05 der S53 06 die S53 07 das
+t06_line_scan	4	text	61.68	17.88			S54.01 Rechnung S54.02 Kunde S54.03 Lieferung
+t06_line_scan	4	text	75.96	17.88			S54 04 und S54 05 der S54 06 die S54 07 das
+t06_line_scan	4	text	97.68	17.88			S55.01 Rechnung S55.02 Kunde S55.03 Lieferung
+t06_line_scan	4	text	111.96	17.88			S55.04 und S55.05 der S55.06 die S55.07 das
+t06_line_scan	4	text	133.68	17.88			S56.01 Rechnung S56.02 Kunde S56.03 Lieferung
+t06_line_scan	4	text	147.96	17.88			S56.04 und S56.05 der S56.06 die S56.07 das
+t06_line_scan	4	text	169.68	17.88			S57.01 Rechnung S57.02 Kunde S57.03 Lieferung
+t06_line_scan	4	text	183.96	17.88			S57.04 und S57.05 der S57.06 die S57.07 das
+t06_line_scan	4	text	205.8	17.88			S58.01 Rechnung S58.02 Kunde S58.03 Lieferung
+t06_line_scan	4	text	220.08	17.88			S58.04 und S58.05 der S58.06 die S58.07 das
+t06_line_scan	4	text	243.36	17.88			S59.01 Rechnung S59.02 Kunde S59.03 Lieferung
+t06_line_scan	4	text	257.64	17.88			S59.04 und S59.05 der S59.06 die S59.07 das
+t06_line_scan	4	text	282.36	17.88			S60.01 Rechnung S60.02 Kunde S60.03 Lieferung
+t06_line_scan	4	text	296.64	17.88			S60.04 und S60.05 der S60.06 die S60.07 das
+t06_line_scan	4	text	310.8	17.88			S60 08 mit S60 09 Betrag S60 10 offen S60 11 bitte
+t06_line_scan	4	text	322.68	17.88			S61.01 Rechnung S61.02 Kunde S61.03 Lieferung
+t06_line_scan	4	text	336.96	17.88			S61.04 und S61.05 der S61.06 die S61.07 das
+t06_line_scan	4	text	351.12	17.88			S61 08 mit S61 09 Betrag S61 10 offen S61 11 bitte
+t06_line_scan	4	text	364.56	17.88			S62.01 Rechnung S62.02 Kunde S62.03 Lieferung
+t06_line_scan	4	text	378.84	17.88			S62.04 und S62.05 der S62.06 die S62.07 das
+t06_line_scan	4	text	393.0	17.88			S62.08 mit S62.09 Betrag S62.10 offen S62.11 bitte
+t06_line_scan	4	text	407.76	17.88			S63.01 Rechnung S63.02 Kunde S63.03 Lieferung
+t06_line_scan	4	text	422.04	17.88			S63.04 und S63.05 der S63.06 die S63.07 das
+t06_line_scan	4	text	436.2	17.88			S63.08 mit S63.09 Betrag S63.10 offen S63.11 bitte
+t06_line_scan	4	text	452.4	17.88			S64.01 Rechnung S64.02 Kunde S64.03 Lieferung
+t06_line_scan	4	text	466.68	17.88			S64.04 und S64.05 der S64.06 die S64.07 das
+t06_line_scan	4	text	480.84	17.88			S64.08 mit S64.09 Betrag S64.10 offen S64.11 bitte
+t06_line_scan	4	text	498.48	17.88			S65.01 Rechnung S65.02 Kunde S65.03 Lieferung
+t06_line_scan	4	text	512.76	17.88			S65.04 und S65.05 der S65.06 die S65.07 das
+t06_line_scan	4	text	526.92	17.88			S65.08 mit S65.09 Betrag S65.10 offen S65.11 bitte

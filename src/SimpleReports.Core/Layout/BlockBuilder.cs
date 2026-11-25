@@ -25,7 +25,7 @@ namespace SimpleReports.Layout
         private readonly Dictionary<TextStyle, FontFace?> _faceByStyle = new Dictionary<TextStyle, FontFace?>();
         private readonly Dictionary<string, (ImageEntry Entry, ImageInfo Info)?> _imageByPath =
             new Dictionary<string, (ImageEntry, ImageInfo)?>(StringComparer.OrdinalIgnoreCase);
-        private readonly HashSet<ReportElement> _warned = new HashSet<ReportElement>();
+        private readonly HashSet<(ReportElement, string)> _warned = new HashSet<(ReportElement, string)>();
 
         public LayoutContext(ReportDefinition definition, ReportRun run, FontResolver fonts, DiagnosticBag diagnostics)
         {
@@ -72,11 +72,12 @@ namespace SimpleReports.Layout
 
         public string FontId(FontFace face)
         {
-            if (!_fontByPath.TryGetValue(face.Path, out FontEntry? entry))
+            string key = face.Path + "|" + face.Index.ToString(CultureInfo.InvariantCulture);
+            if (!_fontByPath.TryGetValue(key, out FontEntry? entry))
             {
-                entry = new FontEntry("f" + (FontEntries.Count + 1).ToString(CultureInfo.InvariantCulture), face.Family, face.Bold, face.Italic, face.Path, face.Hash);
+                entry = new FontEntry("f" + (FontEntries.Count + 1).ToString(CultureInfo.InvariantCulture), face.Family, face.Bold, face.Italic, face.Path, face.Index, face.Hash);
                 FontEntries.Add(entry);
-                _fontByPath.Add(face.Path, entry);
+                _fontByPath.Add(key, entry);
             }
             return entry!.Id;
         }
@@ -101,10 +102,10 @@ namespace SimpleReports.Layout
             return result;
         }
 
-        /// <summary>Emits a warning once per element.</summary>
+        /// <summary>Emits a warning once per element and code.</summary>
         public void WarnOnce(ReportElement element, string code, string message)
         {
-            if (_warned.Add(element)) Diagnostics.Add(new Diagnostic(code, DiagnosticSeverity.Warning, message, element.Location));
+            if (_warned.Add((element, code))) Diagnostics.Add(new Diagnostic(code, DiagnosticSeverity.Warning, message, element.Location));
         }
     }
 
@@ -115,6 +116,9 @@ namespace SimpleReports.Layout
     internal sealed class BlockBuilder
     {
         private const double Epsilon = 0.001;
+
+        /// <summary>The line pitch, in line heights, by which a fixed box counts the lines it shows (WP6 t06).</summary>
+        private const double FixedLinePitch = 1.201;
 
         /// <summary>Crystal starts a subreport's continuation this far below the top of the body (WP8 case w05, K4 d5).</summary>
         public const double SubreportContinuationGap = 2.16;
@@ -150,7 +154,9 @@ namespace SimpleReports.Layout
             EvalContext context = _ctx.Context(records, row);
             block.BackSeq = _ctx.NextSeq();
             block.BackColor = Color(section.Options.Conditionals.Get("backColor"), section.Options.BackColor, records, context);
-            double growth = 0;
+            // A growing text ends the section at its last line when it reaches below the design height: the design space
+            // under it is not kept (WP6 t02, t03; WP8 w12: 102 of 102 sections). A subreport adds its growth (w05).
+            double bottom = section.Height, growth = 0;
             foreach (ReportElement element in section.Elements)
             {
                 if (Suppressed(element.Options.Suppress, element.Options.Conditionals.Get("suppress"), records, context)) continue;
@@ -158,11 +164,11 @@ namespace SimpleReports.Layout
                 switch (element)
                 {
                     case TextElement text:
-                        growth = Math.Max(growth, Text(block, text, Style(text, records, context), text.Text, source));
+                        bottom = Math.Max(bottom, Text(block, text, Style(text, records, context), text.Text, source));
                         break;
 
                     case FieldElement field:
-                        growth = Math.Max(growth, Field(block, section, field, records, row, context, source));
+                        bottom = Math.Max(bottom, Field(block, section, field, records, row, context, source));
                         break;
 
                     case LineElement line:
@@ -202,7 +208,7 @@ namespace SimpleReports.Layout
                         break;
                 }
             }
-            block.Height = section.Height + growth;
+            block.Height = Math.Max(bottom, section.Height + growth);
             return block;
         }
 
@@ -260,7 +266,7 @@ namespace SimpleReports.Layout
         }
 
         /// <summary>
-        /// Lays out the lines of a text element; returns how much it grows the section. A fixed element becomes a piece; a
+        /// Lays out the lines of a text element; returns the bottom of a growing element that grew beyond its box (0 otherwise). A fixed element becomes a piece; a
         /// growing one a flow with one row per line (AD19). Padding narrows the text area; vAlign moves the lines of a
         /// fixed element inside it; borders and the background follow the element's box (of each fragment when it splits).
         /// </summary>
@@ -284,20 +290,25 @@ namespace SimpleReports.Layout
             (double ascent, double lineHeight) = face.Font.LineMetrics(style.Size);
             double ix = element.X + pad.Left, iy = element.Y + pad.Top;
             double iw = element.W - pad.Left - pad.Right, ih = element.H - pad.Top - pad.Bottom;
-            // S3: a fixed-size field prints one line, clipped at its box; text objects and growing elements wrap (K14).
-            List<string> lines = !canGrow && element is FieldElement
-                ? new List<string> { TextLayout.FirstLine(text) }
-                : TextLayout.Wrap(text, face, style.Size, iw);
-            int keep = lines.Count;
+            bool field = element is FieldElement;
+            int missing = TextLayout.MissingGlyph(text, face);
+            if (missing >= 0)
+                _ctx.WarnOnce(element, DiagnosticCodes.MissingGlyph, "Font '" + face.Family + "' has no glyph for U+" + missing.ToString("X4", CultureInfo.InvariantCulture)
+                    + " in '" + element.Name + "'; it prints as the font's missing-glyph box.");
+            // WP6 (t01, t02, t04, t06): a fixed box shows line k when its height is at least (k - 1) times 1.2 line
+            // heights (Crystal's factor lies between 1.2002 and 1.2018 for Arial 10, Arial 14 and Times 12), so at least
+            // one, clipped at the box. Where that is one line, a left-aligned text object prints its first paragraph
+            // unwrapped, up to the box edge (S3, t05); so does a fixed field whose box is less than 1.5 lines high, whatever
+            // its alignment. Otherwise the text wraps.
+            int fit = canGrow ? int.MaxValue : 1 + (int)Math.Floor(ih / (FixedLinePitch * lineHeight) + 1e-9);
+            bool unwrapped = !canGrow && (field ? ih < 1.5 * lineHeight - Epsilon : fit == 1 && style.Align == TextAlign.Left);
+            List<TextLine> lines = unwrapped
+                ? new List<TextLine> { TextLayout.FirstLine(text, face, style.Size) }
+                : TextLayout.Wrap(text, face, style.Size, iw, keepTrailingSpaces: !field);
+            int keep = Math.Min(lines.Count, fit);
             if (element.Options.MaxLines > 0) keep = Math.Min(keep, element.Options.MaxLines);
-            if (!canGrow)
-            {
-                // A fixed box shows the lines that fit its height, at least one (open detail, K14).
-                int fit = Math.Max(1, (int)Math.Floor((ih + Epsilon) / lineHeight));
-                keep = Math.Min(keep, fit);
-            }
             lines = lines.Take(keep).ToList();
-            if (lines.All(l => l.Length == 0))
+            if (lines.All(l => l.Text.Length == 0))
             {
                 Decorate(block, element, style, seq, source);
                 return 0;
@@ -307,14 +318,14 @@ namespace SimpleReports.Layout
             string font = _ctx.FontId(face);
             double sign = reserveSign ? face.Font.Measure("-", style.Size) : 0;
 
-            PText Line(string line, double baseline, ClipBox clip)
+            PText Line(TextLine line, double baseline, double bottom, ClipBox clip)
             {
-                double width = face.Font.Measure(line, style.Size);
                 double x = ix + sign;
-                if (style.Align == TextAlign.Right) x = ix + iw - width;
-                else if (style.Align == TextAlign.Center) x = ix + (iw - width + sign) / 2;
-                bool overflow = width > iw + 0.005;
-                return new PText(seq, source, x, baseline, font, style, line, width, overflow ? clip : null);
+                if (style.Align == TextAlign.Right) x = ix + iw - line.AlignWidth;
+                else if (style.Align == TextAlign.Center) x = Math.Max(ix, ix + (iw - line.AlignWidth + sign) / 2);   // WP6 t01/t03 I
+                // Clipped when the line leaves the text area sideways or the box at the bottom (WP6 t04).
+                bool overflow = x < ix - 0.005 || x + line.Width > ix + iw + 0.005 || bottom > clip.Y + clip.H + 0.005;
+                return new PText(seq, source, x, baseline, font, style, line.Text, line.Width, overflow ? clip : null);
             }
 
             if (!canGrow)
@@ -325,7 +336,7 @@ namespace SimpleReports.Layout
                 var prims = Decoration(element, style, seq, source, element.Y, element.H);
                 var clip = new ClipBox(element.X, element.Y, element.W, element.H);
                 for (int i = 0; i < lines.Count; i++)
-                    if (lines[i].Length > 0) prims.Add(Line(lines[i], iy + offset + ascent + i * lineHeight, clip));
+                    if (lines[i].Text.Length > 0) prims.Add(Line(lines[i], iy + offset + ascent + i * lineHeight, iy + offset + (i + 1) * lineHeight, clip));
                 block.Pieces.Add(new Piece(element.Y, element.Y + element.H, prims));
                 return 0;
             }
@@ -335,14 +346,14 @@ namespace SimpleReports.Layout
             {
                 double top = iy + i * lineHeight;
                 var prims = new List<Prim>();
-                if (lines[i].Length > 0) prims.Add(Line(lines[i], iy + ascent + i * lineHeight, new ClipBox(element.X, top, element.W, lineHeight)));
+                if (lines[i].Text.Length > 0) prims.Add(Line(lines[i], iy + ascent + i * lineHeight, top + lineHeight, new ClipBox(element.X, top, element.W, lineHeight)));
                 rows.Add(new Row(lineHeight, prims) { Origin = top });
             }
             Func<int, double, double, List<Prim>>? decor = null;
             if (style.BackColor != null || !element.Border.IsNone)
                 decor = (s, top, height) => Decoration(element, style, s, source, top - pad.Top, height + pad.Top + pad.Bottom);
             block.Flows.Add(new Flow(element, iy, ih, rows, element.Options.KeepTogether, 0, decor) { Seq = seq });
-            return Math.Max(0, lines.Count * lineHeight - ih);
+            return lines.Count * lineHeight > ih + Epsilon ? iy + lines.Count * lineHeight + pad.Bottom : 0;
         }
 
         /// <summary>Background and border of an element without text.</summary>

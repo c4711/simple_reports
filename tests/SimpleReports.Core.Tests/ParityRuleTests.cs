@@ -194,10 +194,14 @@ namespace SimpleReports.Core.Tests
         [Fact]
         public void FieldsPrintOneClippedLineAndTextObjectsWrapAtSpaces()
         {
+            // S3, refined by WP6 (doc/checks/WP6_text.md): a field less than 1.5 lines high prints one clipped line, a
+            // taller one wraps; a fixed box shows each line whose top is at least a quarter line above its bottom; a
+            // one-line left-aligned text object prints its text up to the box edge.
             string body = @"<Page size=""A4"" margins=""20 20 20 20""/>" + Data + @"
   <Sections>
     <Details height=""40"">
-      <Field name=""f"" x=""0"" y=""0"" w=""40"" h=""30"" font=""Liberation Sans"" value=""'alpha beta gamma'""/>
+      <Field name=""f"" x=""0"" y=""0"" w=""40"" h=""12"" font=""Liberation Sans"" value=""'alpha beta gamma'""/>
+      <Field name=""h"" x=""50"" y=""0"" w=""40"" h=""30"" font=""Liberation Sans"" value=""'alpha beta gamma'""/>
       <Text name=""t"" x=""100"" y=""0"" w=""40"" h=""30"" font=""Liberation Sans"">alpha beta gamma</Text>
       <Text name=""u"" x=""200"" y=""0"" w=""40"" h=""12"" font=""Liberation Sans"">TS-Preisänderung</Text>
     </Details>
@@ -207,8 +211,14 @@ namespace SimpleReports.Core.Tests
             TextItem field = t.Single(i => i.Source!.EndsWith("elem:f", StringComparison.Ordinal));
             Assert.Equal("alpha beta gamma", field.Text);
             Assert.NotNull(field.Clip);
-            Assert.Equal(new[] { "alpha", "beta" }, t.Where(i => i.Source!.EndsWith("elem:t", StringComparison.Ordinal)).Select(i => i.Text));
-            Assert.Equal("TS-Preisänderung", t.Single(i => i.Source!.EndsWith("elem:u", StringComparison.Ordinal)).Text);
+            Assert.Equal(new[] { "alpha", "beta", "gamma" }, t.Where(i => i.Source!.EndsWith("elem:h", StringComparison.Ordinal)).Select(i => i.Text));
+            List<TextItem> text = t.Where(i => i.Source!.EndsWith("elem:t", StringComparison.Ordinal)).ToList();
+            Assert.Equal(new[] { "alpha", "beta", "gamma" }, text.Select(i => i.Text));
+            Assert.Null(text[1].Clip);
+            Assert.NotNull(text[2].Clip);   // 2.58 lines high: the third line shows, clipped at the box
+            TextItem u = t.Single(i => i.Source!.EndsWith("elem:u", StringComparison.Ordinal));
+            Assert.Equal("TS-Preisänderung", u.Text);
+            Assert.NotNull(u.Clip);
         }
     }
 }
