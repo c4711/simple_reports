@@ -10,8 +10,8 @@ using SimpleReports.Pdf;
 namespace SimpleReports.WinForms
 {
     /// <summary>
-    /// The preview (spec §6, AD16 G3): the standard <see cref="PrintPreviewDialog"/> drawing through the same code as the
-    /// printout, with a "Save as PDF" button and, when printing is allowed, a print button that opens the print dialog
+    /// The preview (spec §6, AD16 G3): the standard <see cref="PrintPreviewDialog"/> drawing every item where the printout
+    /// puts it (text as smoothed glyph outlines), with a "Save as PDF" button and, when printing is allowed, a print button that opens the print dialog
     /// (the built-in one would print to the default printer without asking).
     /// </summary>
     public sealed class PageModelPreviewDialog : PrintPreviewDialog

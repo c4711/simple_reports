@@ -11,7 +11,7 @@ namespace SimpleReports.WinForms.Tests
 {
     /// <summary>
     /// T-GDI-07: the preview pages exactly as <c>PrintPreviewDialog</c> gets them, a <see cref="PreviewPrintController"/>
-    /// recording the document's drawing into one metafile per page, and the GDI text records in them.
+    /// recording the document's drawing into one metafile per page, and the records in them.
     /// </summary>
     internal static class PreviewCapture
     {
@@ -55,6 +55,22 @@ namespace SimpleReports.WinForms.Tests
                 });
             }
             return records;
+        }
+
+        /// <summary>The number of records of one type in a preview page.</summary>
+        public static int Count(Metafile metafile, EmfPlusRecordType type)
+        {
+            int count = 0;
+            using (var bitmap = new Bitmap(1, 1))
+            using (Graphics g = Graphics.FromImage(bitmap))
+            {
+                g.EnumerateMetafile(metafile, new Point(0, 0), (t, flags, size, data, callback) =>
+                {
+                    if (t == type) count++;
+                    return true;
+                });
+            }
+            return count;
         }
 
         /// <summary>

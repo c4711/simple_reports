@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -36,12 +37,27 @@ namespace SimpleReports.WinForms
         public int Y(double pt) => (int)Math.Round(pt * DpiY / 72.0, MidpointRounding.AwayFromZero) - OffsetY;
     }
 
+    /// <summary>How text is drawn: GDI text for printers (AD16 G1), glyph outlines for the screen preview (G3).</summary>
+    internal enum TextDrawing
+    {
+        /// <summary>GDI <c>ExtTextOutW</c>: real text with per-glyph advances in device pixels; for printers.</summary>
+        Gdi,
+
+        /// <summary>
+        /// GDI+ glyph outlines, filled anti-aliased, each glyph at its exact Page Model position; for the preview. GDI text
+        /// replayed from the preview metafile at screen size is hinted per glyph and snapped to screen pixels, which looks
+        /// jagged and spaces letters unevenly (M-02).
+        /// </summary>
+        Outlines,
+    }
+
     /// <summary>
     /// Draws Page Model pages on a <see cref="Graphics"/> of a printer, a preview metafile or a bitmap (architecture §9.2):
-    /// text with GDI <c>ExtTextOutW</c>, one advance per glyph from the font file in device pixels, rounded cumulatively,
-    /// on the Page Model baseline (AD16 G1), in fonts loaded from the Page Model's files (G2); lines, boxes and images
-    /// with GDI+. Hard margins are compensated with the exact device offset for both. Nothing is measured or wrapped.
-    /// Use from one thread; dispose to free the fonts and images.
+    /// for printers, text with GDI <c>ExtTextOutW</c>, one advance per glyph from the font file in device pixels, rounded
+    /// cumulatively, on the Page Model baseline (AD16 G1), in fonts loaded from the Page Model's files (G2); for the
+    /// preview, text as glyph outlines at the same positions (G3); lines, boxes and images with GDI+. Hard margins are
+    /// compensated with the exact device offset. Nothing is measured or wrapped. Use from one thread; dispose to free the
+    /// fonts and images.
     /// </summary>
     internal sealed class GdiPageRenderer : IDisposable
     {
@@ -51,6 +67,8 @@ namespace SimpleReports.WinForms
         private readonly Dictionary<(string, int, bool, bool), IntPtr> _handles = new Dictionary<(string, int, bool, bool), IntPtr>();
         private readonly Dictionary<string, ImageEntry> _imageEntries = new Dictionary<string, ImageEntry>(StringComparer.Ordinal);
         private readonly Dictionary<string, Image> _images = new Dictionary<string, Image>(StringComparer.Ordinal);
+        private readonly Dictionary<string, PrivateFontCollection> _collections = new Dictionary<string, PrivateFontCollection>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, (FontFamily Family, FontStyle Style)> _outlineFonts = new Dictionary<string, (FontFamily, FontStyle)>(StringComparer.Ordinal);
 
         /// <summary>Loads the fonts the pages use into the process (G2). Throws <see cref="ReportException"/> for another major version.</summary>
         public GdiPageRenderer(PageModelDocument model)
@@ -82,10 +100,18 @@ namespace SimpleReports.WinForms
             if (problems.Count > 0) throw new ReportException(problems);
         }
 
+        /// <summary>Draws one page in its item order, text with GDI (printers).</summary>
+        public void DrawPage(Graphics g, Page page, DeviceSpace device) => DrawPage(g, page, device, TextDrawing.Gdi);
+
         /// <summary>Draws one page in its item order.</summary>
-        public void DrawPage(Graphics g, Page page, DeviceSpace device)
+        public void DrawPage(Graphics g, Page page, DeviceSpace device, TextDrawing textDrawing)
         {
             IReadOnlyList<PageItem> items = page.Items;
+            if (textDrawing == TextDrawing.Outlines)
+            {
+                DrawGraphics(g, items, 0, items.Count, device);
+                return;
+            }
             int i = 0;
             while (i < items.Count)
             {
@@ -195,6 +221,9 @@ namespace SimpleReports.WinForms
                 {
                     switch (items[i])
                     {
+                        case TextItem text:
+                            DrawOutlines(g, text);
+                            break;
                         case LineItem line:
                             using (Pen pen = Pen(line.Color, line.Width, line.Style))
                                 g.DrawLine(pen, (float)line.X1, (float)line.Y1, (float)line.X2, (float)line.Y2);
@@ -212,6 +241,75 @@ namespace SimpleReports.WinForms
             {
                 g.Restore(state);
             }
+        }
+
+        // ------------------------------------------------------------------ text as outlines (G3, preview)
+
+        /// <summary>
+        /// One line as filled glyph outlines from the Page Model's font file: every glyph starts at x plus the advances
+        /// before it, on the baseline. Outlines carry no font reference, so the metafile replays them without the font
+        /// being installed, smoothed at any zoom.
+        /// </summary>
+        private void DrawOutlines(Graphics g, TextItem item)
+        {
+            if (item.Text.Length == 0) return;
+            (FontFamily family, FontStyle style) = OutlineFont(item.Font);
+            float em = (float)item.Size;
+            float top = (float)(item.Baseline - (double)family.GetCellAscent(style) * item.Size / family.GetEmHeight(style));
+            double[] advances = _metrics[item.Font].Advances(item.Text, item.Size);
+            using (var path = new GraphicsPath(FillMode.Winding))
+            {
+                double x = item.X;
+                for (int i = 0; i < item.Text.Length; i++)
+                {
+                    int length = char.IsHighSurrogate(item.Text[i]) && i + 1 < item.Text.Length ? 2 : 1;
+                    if (item.Text[i] != ' ') path.AddString(item.Text.Substring(i, length), family, (int)style, em, new PointF((float)x, top), StringFormat.GenericTypographic);
+                    for (int k = 0; k < length; k++) x += advances[i + k];
+                    i += length - 1;
+                }
+                // Underline and strike-through at the positions of the corpus fonts' metrics (post and OS/2 tables).
+                float width = (float)(x - item.X);
+                if (item.Underline) path.AddRectangle(new RectangleF((float)item.X, (float)(item.Baseline + 0.106 * item.Size), width, (float)(0.073 * item.Size)));
+                if (item.Strike) path.AddRectangle(new RectangleF((float)item.X, (float)(item.Baseline - 0.284 * item.Size), width, (float)(0.049 * item.Size)));
+
+                GraphicsState state = g.Save();
+                try
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    if (item.Clip != null) g.SetClip(new RectangleF((float)item.Clip.X, (float)item.Clip.Y, (float)item.Clip.W, (float)item.Clip.H), CombineMode.Intersect);
+                    using (var brush = new SolidBrush(Color(item.Color)))
+                        g.FillPath(brush, path);
+                }
+                finally
+                {
+                    g.Restore(state);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The GDI+ family of a Page Model font from a collection of its own file only (K3 finding 4: one collection for
+        /// several files picks wrong faces).
+        /// </summary>
+        private (FontFamily Family, FontStyle Style) OutlineFont(string id)
+        {
+            if (_outlineFonts.TryGetValue(id, out var cached)) return cached;
+            FontEntry font = _fonts[id];
+            if (!_collections.TryGetValue(font.Path, out PrivateFontCollection? collection))
+            {
+                collection = new PrivateFontCollection();
+                collection.AddFontFile(font.Path);
+                _collections.Add(font.Path, collection);
+            }
+            FontFamily family = collection.Families.FirstOrDefault(f => string.Equals(f.Name, font.Family, StringComparison.OrdinalIgnoreCase)) ?? collection.Families[0];
+            FontStyle style = (font.Bold ? FontStyle.Bold : FontStyle.Regular) | (font.Italic ? FontStyle.Italic : FontStyle.Regular);
+            if (!family.IsStyleAvailable(style))
+            {
+                style = new[] { FontStyle.Regular, FontStyle.Bold, FontStyle.Italic, FontStyle.Bold | FontStyle.Italic }.FirstOrDefault(family.IsStyleAvailable);
+            }
+            var result = (family, style);
+            _outlineFonts.Add(id, result);
+            return result;
         }
 
         private static void DrawRect(Graphics g, RectItem rect)
@@ -299,6 +397,9 @@ namespace SimpleReports.WinForms
             _handles.Clear();
             foreach (Image image in _images.Values) image.Dispose();
             _images.Clear();
+            _outlineFonts.Clear();
+            foreach (PrivateFontCollection collection in _collections.Values) collection.Dispose();
+            _collections.Clear();
         }
     }
 }

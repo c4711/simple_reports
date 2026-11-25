@@ -9,7 +9,7 @@ namespace SimpleReports.WinForms
 {
     /// <summary>
     /// A <see cref="PrintDocument"/> that prints a Page Model, one page per <c>PrintPage</c> event (architecture §9.2).
-    /// Printing and preview run the same code (AD16 G3). Paper size and orientation come from each page; a page range
+    /// Printing and preview share the layout of every item; the preview draws text as glyph outlines (AD16 G3). Paper size and orientation come from each page; a page range
     /// chosen in the print dialog is honoured. The fonts are checked before anything is spooled (SR5030).
     /// </summary>
     public class PageModelPrintDocument : PrintDocument
@@ -65,7 +65,9 @@ namespace SimpleReports.WinForms
             base.OnPrintPage(e);
             Graphics g = e.Graphics ?? throw new InvalidOperationException("The print controller gave no Graphics.");
             Page page = _pages[_next++];
-            _renderer.DrawPage(g, page, Device(g, PrintController?.IsPreview == true));
+            // The preview draws text as outlines (AD16 G3, M-02); the printer gets real GDI text (G1).
+            bool preview = PrintController?.IsPreview == true;
+            _renderer.DrawPage(g, page, Device(g, preview), preview ? TextDrawing.Outlines : TextDrawing.Gdi);
             e.HasMorePages = _next < _pages.Count;
         }
 

@@ -144,12 +144,15 @@ namespace SimpleReports.WinForms.Tests
 
 
         [Fact]
-        public void ThePreviewDrawsTheSameTextRecordsAsThePrintout()
+        public void ThePreviewDrawsTextAsOutlinesWhereThePrinterDrawsIt()
         {
-            // T-GDI-07 (AD16 G3): PrintPreviewDialog's controller records the pages into metafiles through the same code.
-            // Every text line is one ExtTextOutW record with the line start, the baseline and the glyph advances the
-            // printer gets, in device units of the preview's reference printer (600 dpi); T-GDI-01 measured where those
-            // land on paper. Rasterized as the preview control shows it, every line is visible ink at its place.
+            // T-GDI-07 (AD16 G3, M-02): PrintPreviewDialog's controller records the pages into metafiles. Text is in them as
+            // glyph outlines, not as text records: GDI text replayed at screen size looked jagged and unevenly spaced, and
+            // GDI+ text records would need the font installed when they are replayed. Rasterized at 300 dpi, every line
+            // of the preview starts and ends within 0.5 pt of where the printer's GDI path draws it (T-GDI-01 measured
+            // that path on paper).
+            const int Dpi = 300;
+            double tolerance = 0.5 * Dpi / 72;
             foreach (object[] golden in Printing.GoldenFiles())
             {
                 string name = (string)golden[0];
@@ -161,38 +164,51 @@ namespace SimpleReports.WinForms.Tests
                     for (int p = 0; p < pages.Length; p++)
                     {
                         var metafile = (Metafile)pages[p].Image;
-                        MetafileHeader header = metafile.GetMetafileHeader();
-                        var device = new DeviceSpace(Math.Round(header.DpiX), Math.Round(header.DpiY), 0, 0);
-                        Assert.Equal(600, device.DpiX);
-                        List<TextItem> texts = model.Pages[p].Items.OfType<TextItem>().Where(t => t.Text.Length > 0).ToList();
-                        List<PreviewCapture.TextRecord> records = PreviewCapture.TextRecords(metafile);
-                        Assert.True(texts.Count == records.Count, name + " page " + (p + 1) + ": " + records.Count + " text records for " + texts.Count + " lines");
-                        for (int i = 0; i < texts.Count; i++)
-                        {
-                            int[] dx = renderer.Advances(texts[i], device, out int x);
-                            Assert.Equal(texts[i].Text, records[i].Text);
-                            Assert.Equal(x, records[i].X);
-                            Assert.Equal(device.Y(texts[i].Baseline), records[i].Y);
-                            Assert.Equal(dx, records[i].Dx);
-                        }
+                        Assert.Empty(PreviewCapture.TextRecords(metafile));
+                        Assert.Equal(0, PreviewCapture.Count(metafile, EmfPlusRecordType.DrawString));
 
-                        const int Dpi = 150;
-                        using (Bitmap bitmap = PreviewCapture.Rasterize(pages[p], Dpi))
+                        PageModel.Page page = model.Pages[p];
+                        using (Bitmap preview = PreviewCapture.Rasterize(pages[p], Dpi))
+                        using (var printed = new Bitmap(preview.Width, preview.Height, PixelFormat.Format24bppRgb))
                         {
-                            foreach (TextItem text in texts.Where(t => t.Text.Trim().Length > 0 && t.Clip == null))
+                            printed.SetResolution(Dpi, Dpi);
+                            using (Graphics g = Graphics.FromImage(printed))
                             {
-                                int left = (int)(text.X * Dpi / 72), right = (int)Math.Ceiling((text.X + text.Width) * Dpi / 72);
-                                int top = (int)((text.Baseline - text.Size * 0.8) * Dpi / 72), bottom = (int)Math.Ceiling((text.Baseline + text.Size * 0.25) * Dpi / 72);
-                                bool ink = false;
-                                for (int y = top; y <= bottom && !ink; y++)
-                                    for (int x = left; x <= right && !ink; x++)
-                                        ink = bitmap.GetPixel(x, y).GetBrightness() < 0.35f;
-                                Assert.True(ink, name + ": no ink for '" + text.Text + "'");
+                                g.Clear(Color.White);
+                                renderer.DrawPage(g, page, new DeviceSpace(Dpi, Dpi, 0, 0), TextDrawing.Gdi);
+                            }
+                            foreach (TextItem text in page.Items.OfType<TextItem>().Where(t => t.Text.Trim().Length > 0 && t.Clip == null))
+                            {
+                                (int Left, int Right)? a = InkExtent(preview, text, Dpi), b = InkExtent(printed, text, Dpi);
+                                Assert.True(a != null && b != null, name + ": no ink for '" + text.Text + "'");
+                                Assert.True(Math.Abs(a!.Value.Left - b!.Value.Left) <= tolerance && Math.Abs(a.Value.Right - b.Value.Right) <= tolerance,
+                                    name + ": '" + text.Text + "' preview " + a + ", printer path " + b + " (px at " + Dpi + " dpi)");
                             }
                         }
                     }
                 }
             }
+        }
+
+        /// <summary>The first and last column with ink in the band of a text line (from 0.8 em above to 0.25 em below the baseline).</summary>
+        private static (int Left, int Right)? InkExtent(Bitmap bitmap, TextItem text, int dpi)
+        {
+            int left = Math.Max(0, (int)((text.X - 1) * dpi / 72)), right = Math.Min(bitmap.Width - 1, (int)Math.Ceiling((text.X + text.Width + 1) * dpi / 72));
+            int top = Math.Max(0, (int)((text.Baseline - text.Size * 0.8) * dpi / 72)), bottom = Math.Min(bitmap.Height - 1, (int)Math.Ceiling((text.Baseline + text.Size * 0.25) * dpi / 72));
+            int first = -1, last = -1;
+            for (int x = left; x <= right; x++)
+            {
+                for (int y = top; y <= bottom; y++)
+                {
+                    if (bitmap.GetPixel(x, y).GetBrightness() < 0.5f)
+                    {
+                        if (first < 0) first = x;
+                        last = x;
+                        break;
+                    }
+                }
+            }
+            return first < 0 ? ((int, int)?)null : (first, last);
         }
     }
 }

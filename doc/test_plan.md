@@ -158,7 +158,7 @@ Text measurement (T-FONT):
 - **T-FONT-03** (`FontTests`): the first folder with the face wins, a face missing there comes from the next folder, missing folders and broken files are skipped; Arial and Times New Roman fall back to Liberation with SR4001 naming both; an unknown font and Courier New without Liberation Mono are SR4002; a face is loaded once. The order configured folders → Windows folder is the facade's (`ReportEngineOptions`, T-API).
 - **T-FONT-05** (`FontTests`): line height and ascent equal GDI's at 600 dpi for the 28 font and size combinations measured in K2 (`tests/fonts/gdi_metrics_600dpi.tsv`); skipped without the Microsoft fonts.
 - Not yet: T-FONT-06 (line starts against K2's Crystal measurements) comes with the diff tool (WP14).
-- **T-FONT-04 (WP10):** the GDI renderer never breaks lines; T-GDI-01 finds every golden Page Model line, with its text, in the printed PDF, and T-GDI-07 finds it as one text record in the preview; T-PDF-01 does the same for our PDF.
+- **T-FONT-04 (WP10):** the GDI renderer never breaks lines; T-GDI-01 finds every golden Page Model line, with its text, in the printed PDF, and T-GDI-07 finds each line's ink in the preview where the printer draws it; T-PDF-01 does the same for our PDF.
 - A PDF test renders two files with the same face name in one process (AD15; PDFsharp failed on it before WP6).
 
 ### 4.5 SQL Server (T-SQL)
@@ -203,7 +203,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-GDI-01 | Printing through "Microsoft Print to PDF" (600 dpi GDI printer path): every glyph of every text line within 0.5 pt of the Page Model (K3 measured 0.17 pt), extracted with PdfPig; fonts from the Page Model's files (AD16, G2), also when they are not installed. |
 | T-GDI-05 | Text reaches the printer as **real text**: the printed PDF contains fonts and text operators and no images for text lines (K3 finding 1); file size stays in the range of the PDF renderer's output. |
 | T-GDI-06 | Font identity: a font with the same face name but a different file than the Page Model's (simulated by a renamed font) gives SR5030; a face that was registered twice is not duplicated. |
-| T-GDI-07 | Preview: the same Page Model rendered through `PreviewPrintController` into an image matches the printed positions (one code path, AD16 G3); the preview metafile contains text records. |
+| T-GDI-07 | Preview: the same Page Model rendered through `PreviewPrintController` into an image matches the printed positions (AD16 G3); text is in the preview metafile as glyph outlines, without text records that would need the font installed (M-02). |
 | T-GDI-02 | Hard-margin compensation: with simulated `HardMarginX/Y`, objects land at report positions. |
 | T-GDI-03 | `Print` with an invalid printer name gives SR5001; copies/collate/duplex set on `PrinterSettings`. |
 | T-GDI-04 | Preview "Save as PDF" writes the same bytes as `RenderPdf` for the same request. |
@@ -223,7 +223,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 - T-GDI-04: the preview's "Save as PDF" writes the bytes of `PdfRenderer` for the Page Model, and through the facade the bytes of `RenderPdf` for the same request (`PrintPreviewApiTests`).
 - T-GDI-05: the printed PDF embeds a TrueType program for every font used, has no Type 3 fonts, as many letters as the Page Model has glyphs, images only for image items, and stays below 4 × our PDF + 200 kB.
 - T-GDI-06: two files with the face name "Probe Gdi" (Liberation Sans and Serif renamed, `tests/Shared/FontRenamer.cs`) loaded in one process: GDI selects one of them, so exactly one of the two Page Models gives SR5030 with a suggestion; a file registered twice, or the same bytes under another path, is loaded once; every golden Page Model's fonts verify.
-- T-GDI-07: the pages `PreviewPrintController` records (as `PrintPreviewDialog` does) hold one `EMR_EXTTEXTOUTW` per line with exactly the start, baseline and glyph advances the printer gets; rasterized at 150 dpi, every unclipped line is ink at its place. The preview's metafile maps its reference printer's integer millimetre size, so a printer whose resolution does not divide evenly shows the preview up to 0.25 % wider or narrower on screen (text and graphics alike); the printout is not affected.
+- T-GDI-07: the pages `PreviewPrintController` records (as `PrintPreviewDialog` does) hold no text records (neither GDI `EMR_EXTTEXTOUTW` nor GDI+ `DrawString`): text is glyph outlines. Rasterized at 300 dpi, every unclipped line's ink starts and ends within 0.5 pt of where the printer's GDI path draws it. Before M-02 the preview replayed the printer's GDI text records, which looked jagged and unevenly spaced on screen. The preview's metafile maps its reference printer's integer millimetre size, so a printer whose resolution does not divide evenly shows the preview up to 0.25 % wider or narrower on screen (text and graphics alike); the printout is not affected.
 - G1: the per-glyph advances of every golden line end within half a device pixel of x + width at 96, 300 and 600 dpi.
 
 ### 4.7 API and host integration (T-API, T-HOST)
