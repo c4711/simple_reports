@@ -41,6 +41,10 @@ namespace SimpleReports.WinForms
             public int Bottom;
         }
 
+        /// <summary>The active window of the calling thread's message queue, or zero.</summary>
+        [DllImport("user32.dll", ExactSpelling = true)]
+        public static extern IntPtr GetActiveWindow();
+
         [DllImport("gdi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
         public static extern int AddFontResourceExW(string name, uint fl, IntPtr res);
 

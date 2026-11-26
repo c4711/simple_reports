@@ -243,6 +243,24 @@ namespace SimpleReports.WinForms.Tests
             });
         }
 
+        [Fact]
+        public void WithoutAnOwnerTheDialogsBelongToAnInvisibleTopmostWindow()
+        {
+            // M-02: called from a console program, the print dialog opened behind the console. Without an owner and without
+            // an active window, dialogs get an invisible topmost owner in the middle of the screen, so they open in front.
+            Models.OnSta(() =>
+            {
+                using (System.Windows.Forms.Form owner = PageModelPrinter.FrontOwner())
+                {
+                    Assert.True(owner.TopMost);
+                    Assert.False(owner.ShowInTaskbar);
+                    Assert.Equal(0, owner.Opacity);
+                    Assert.Equal(new Size(1, 1), owner.Size);
+                    Assert.True(System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea.Contains(owner.Location));
+                }
+            });
+        }
+
         // ------------------------------------------------------------------ T-GDI-06
 
         [Fact]

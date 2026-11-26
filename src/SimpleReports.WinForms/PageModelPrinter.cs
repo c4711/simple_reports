@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Drawing;
 using System.Drawing.Printing;
 using System.Globalization;
 using System.Threading;
@@ -148,13 +149,63 @@ namespace SimpleReports.WinForms
 
         /// <summary>
         /// Runs dialog code on the calling thread when it is an STA thread (every WinForms host), otherwise on a new STA
-        /// thread, without an owner (a window of another thread cannot own the dialog).
+        /// thread. Without an owner, the dialog belongs to the thread's active window (a host's form); without one (a console
+        /// program, a worker thread), to an invisible topmost window, so it opens in front instead of behind (M-02).
         /// </summary>
+        private static void WithOwner(IWin32Window? owner, Action<IWin32Window?> action)
+        {
+            if (owner != null)
+            {
+                action(owner);
+                return;
+            }
+            IntPtr active = NativeMethods.GetActiveWindow();
+            if (active != IntPtr.Zero)
+            {
+                action(new WindowHandle(active));
+                return;
+            }
+            using (Form front = FrontOwner())
+            {
+                front.Show();
+                front.Activate();
+                action(front);
+            }
+        }
+
+        /// <summary>
+        /// An invisible topmost window in the middle of the screen: dialogs it owns open in front of every other window
+        /// and centred on the screen.
+        /// </summary>
+        internal static Form FrontOwner()
+        {
+            Rectangle area = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1024, 768);
+            return new Form
+            {
+                FormBorderStyle = FormBorderStyle.None,
+                ShowInTaskbar = false,
+                StartPosition = FormStartPosition.Manual,
+                Bounds = new Rectangle(area.X + area.Width / 2, area.Y + area.Height / 2, 1, 1),
+                Opacity = 0,
+                TopMost = true,
+            };
+        }
+
+        private sealed class WindowHandle : IWin32Window
+        {
+            public WindowHandle(IntPtr handle)
+            {
+                Handle = handle;
+            }
+
+            public IntPtr Handle { get; }
+        }
+
         private static void OnUiThread(IWin32Window? owner, Action<IWin32Window?> action)
         {
             if (Thread.CurrentThread.GetApartmentState() == ApartmentState.STA)
             {
-                action(owner);
+                WithOwner(owner, action);
                 return;
             }
             Exception? error = null;
@@ -162,7 +213,7 @@ namespace SimpleReports.WinForms
             {
                 try
                 {
-                    action(null);
+                    WithOwner(null, action);
                 }
                 catch (Exception ex)
                 {
