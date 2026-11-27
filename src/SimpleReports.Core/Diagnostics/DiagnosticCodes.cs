@@ -118,7 +118,7 @@ namespace SimpleReports.Diagnostics
             [WrongArguments] = "A function is called with the wrong number or kind of arguments.",
             [TypeMismatch] = "A formula has the wrong type for its use.",
             [FormulaCycle] = "Formulas refer to each other in a cycle, or nest more than 64 deep.",
-            [SummaryOfPrintTimeFormula] = "A summary is over a formula that uses page numbers, Previous/Next, running totals or another summary (AD20).",
+            [SummaryOfPrintTimeFormula] = "A summary is over a formula that uses page numbers, Previous/Next, running totals or another summary.",
             [DataPhaseFormula] = "The record selection, a group or a sort key uses a value that is only known later: a summary, a running total, Previous/Next or a page number.",
             [UntranslatedFormula] = "A formula is marked untranslated by the converter and must be rewritten.",
             [FormulaRuntime] = "A formula failed at runtime, e.g. division by zero.",

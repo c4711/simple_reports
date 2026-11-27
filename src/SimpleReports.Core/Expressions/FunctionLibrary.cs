@@ -127,7 +127,7 @@ namespace SimpleReports.Expressions
         public static readonly IReadOnlyList<(string Name, SpecialField Field, string Type, string Description)> SpecialFields = new[]
         {
             ("PageNumber", SpecialField.PageNumber, "number", "The page number; reset by resetPageNumberAfter."),
-            ("TotalPageCount", SpecialField.TotalPageCount, "number", "The number of pages (filled in after layout, architecture §8.4)."),
+            ("TotalPageCount", SpecialField.TotalPageCount, "number", "The number of pages (filled in after layout)."),
             ("PageNofM", SpecialField.PageNofM, "string", "\"Seite N von M\" in German, \"Page N of M\" otherwise."),
             ("RecordNumber", SpecialField.RecordNumber, "number", "The record's position in print order, from 1."),
             ("OnFirstRecord", SpecialField.OnFirstRecord, "boolean", "True on the first record."),
@@ -135,7 +135,7 @@ namespace SimpleReports.Expressions
             ("PrintDate", SpecialField.PrintDate, "date", "The date of the render (RenderRequest.Now)."),
             ("PrintTime", SpecialField.PrintTime, "time", "The time of the render (RenderRequest.Now)."),
             ("CurrentDate", SpecialField.CurrentDate, "date", "The date of the render (RenderRequest.Now)."),
-            ("Today", SpecialField.CurrentDate, "date", "Crystal's synonym for CurrentDate (K15)."),
+            ("Today", SpecialField.CurrentDate, "date", "Crystal's synonym for CurrentDate."),
         };
 
         public static bool TrySpecialField(string name, out SpecialField field)
@@ -280,8 +280,8 @@ namespace SimpleReports.Expressions
             Add("ToText", new[] { "CStr" }, "Conversion",
                 "Converts a value to text. Numbers: default 2 decimals, the culture's separators, rounded half away from zero; "
                 + "or a Crystal number picture of 0 # , . (the value is first rounded to the decimals argument, default 2, then the picture "
-                + "truncates). Dates: the culture's short date, or a picture of d M yy yyyy (and h H m s t for date-times). Booleans: Wahr/Falsch in German.",
-                "ToText(1234.5) = \"1.234,50\"; ToText(1234.5, 0) = \"1.235\"; ToText(1234.5, \"0\") = \"1234\"; ToText(Date(2026, 3, 1), \"dd.MM.yyyy\") = \"01.03.2026\"",
+                + "truncates). Dates: the culture's short date, or a picture of d dd ddd dddd, M MM MMM MMMM, yy yyyy (and h H m s t for date-times), text in quotes literal; ddd/dddd and MMM/MMMM are day and month names in the report culture. Booleans: Wahr/Falsch in German, True/False otherwise.",
+                "ToText(1234.5) = \"1.234,50\"; ToText(1234.5, 0) = \"1.235\"; ToText(1234.5, \"0\") = \"1234\"; ToText(Date(2026, 3, 1), \"dd.MM.yyyy\") = \"01.03.2026\"; in en-US ToText(Date(2026, 3, 1), \"MMM d, yyyy\") = \"Mar 1, 2026\"",
                 O(new[] { "x", "decimals", "thousands", "decimalPoint" }, new[] { TypeSet.Numeric, TypeSet.Number, TypeSet.String, TypeSet.String }, 1, Fixed(FieldType.String), NumberText),
                 O(new[] { "x", "picture", "decimals" }, new[] { TypeSet.Numeric, TypeSet.String, TypeSet.Number }, 2, Fixed(FieldType.String), PictureText),
                 O(new[] { "x", "picture" }, new[] { TypeSet.DateLike | TypeSet.Time, TypeSet.String }, 1, Fixed(FieldType.String), DateText),
@@ -294,7 +294,7 @@ namespace SimpleReports.Expressions
 
             // -------------------------------------------------------------- numbers
             Add("Round", Array.Empty<string>(), "Math",
-                "Rounds half away from zero to the given decimals (default 0; at most 10; negative rounds to tens, hundreds, …). Numbers are taken with 15 significant digits first (AD29).",
+                "Rounds half away from zero to the given decimals (default 0; at most 10; negative rounds to tens, hundreds, …). Numbers are taken with 15 significant digits first.",
                 "Round(2.5) = 3; Round(-2.5) = -3; Round(1.005, 2) = 1.01; Round(1250, -2) = 1300",
                 O(new[] { "x", "decimals" }, new[] { TypeSet.Numeric, TypeSet.Number }, 1, SameAsFirst, k => RoundOrTruncate(k, truncate: false)));
             Add("Truncate", Array.Empty<string>(), "Math",
@@ -392,7 +392,7 @@ namespace SimpleReports.Expressions
                         return Number(d);
                     });
                 }));
-            Add("CCur", Array.Empty<string>(), "Conversion", "Converts to currency (decimal). Text is read in the report culture.", "CCur(1234.5) shows as \"1.234,50 €\"",
+            Add("CCur", Array.Empty<string>(), "Conversion", "Converts to currency (decimal). Text is read in the report culture. A currency shows with the culture's currency symbol.", "CCur(1234.5) shows as \"1.234,50 €\" in de-DE and \"$1,234.50\" in en-US",
                 O(new[] { "x" }, new[] { TypeSet.String | TypeSet.Numeric }, 1, Fixed(FieldType.Currency), k =>
                 {
                     CultureInfo culture = k.Semantics.Culture;
@@ -452,7 +452,7 @@ namespace SimpleReports.Expressions
 
             // -------------------------------------------------------------- special forms (built by the compiler)
             Special("IsNull", Array.Empty<string>(), "Null",
-                "True if a database field or formula field is null. Only a field is allowed (K8). A formula that reads a null field without this guard is null as a whole.",
+                "True if a database field or formula field is null. Only a field is allowed. A formula that reads a null field without this guard is null as a whole.",
                 "if IsNull({cust.Phone}) then \"-\" else {cust.Phone}", "IsNull(field) → boolean");
             Special("IIf", Array.Empty<string>(), "Control",
                 "Returns a if the condition is true, else b. Unlike if-then-else it evaluates all three arguments, so a null field in the unused branch still makes the formula null.",
@@ -470,10 +470,10 @@ namespace SimpleReports.Expressions
                 "True on the last record or if the field is null on the next record.", "NextIsNull({ord.Customer})",
                 "NextIsNull(field) → boolean");
             Special("Sum", Array.Empty<string>(), "Summary",
-                "Sum of a field or formula over the report, or per instance of the group on the given field (AD20). Nulls are skipped; no values give null.",
+                "Sum of a field or formula over the report, or per instance of the group on the given field. Nulls are skipped; no values give null.",
                 "Sum({inv.Amount}); Sum({inv.Amount}, {cust.Name})", "Sum(field) → number|currency", "Sum(field, groupField) → number|currency");
             Special("Count", Array.Empty<string>(), "Summary",
-                "The number of non-null values of a field or formula over the report or per group instance.",
+                "The number of non-null values of a field or formula over the report or per group instance. There is no null literal; to count only some records, use Sum of a formula that gives 1 or 0.",
                 "Count({inv.No}, {cust.Name})", "Count(field) → number", "Count(field, groupField) → number");
             Special("Average", Array.Empty<string>(), "Summary", "The average of the non-null values over the report or per group instance.",
                 "Average({inv.Amount}, {cust.Name})", "Average(field) → number|currency", "Average(field, groupField) → number|currency");

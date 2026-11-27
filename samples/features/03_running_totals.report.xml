@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Running totals and record functions: running totals with every evaluate and reset condition,
+     Previous/Next, PreviousIsNull/NextIsNull, RecordNumber, OnFirstRecord/OnLastRecord.
+     Running totals are evaluated record by record in print order; declared summaries (<Summaries>)
+     are known before printing. Data: 03_running_totals.data.json (one row per payment). -->
+<Report xmlns="urn:simplereports:v1" name="Account statement" version="1">
+  <Page size="A4" margins="15mm 15mm 15mm 20mm"/>
+
+  <Data>
+    <Table name="payments" alias="pay">
+      <Field name="Account" type="string"/>
+      <Field name="Date" type="date"/>
+      <Field name="Text" type="string"/>
+      <Field name="Kind" type="string"/>
+      <Field name="Amount" type="currency"/>
+    </Table>
+  </Data>
+
+  <Formulas>
+    <!-- Incoming payments count positive, outgoing ones negative. -->
+    <Formula name="Signed" type="currency">if {pay.Kind} = "in" then {pay.Amount} else -{pay.Amount}</Formula>
+    <Formula name="Month" type="number">Month({pay.Date})</Formula>
+    <Formula name="DaysSincePrevious" type="string">
+      // Previous() sees the record before in print order; on the first record it is null.
+      if PreviousIsNull({pay.Date}) or OnFirstRecord then ""
+      else if Previous({pay.Account}) &lt;&gt; {pay.Account} then ""
+      else ToText({pay.Date} - Previous({pay.Date}), 0) &amp; " d"
+    </Formula>
+  </Formulas>
+
+  <Styles>
+    <Style name="base" font="Arial" size="9pt"/>
+    <Style name="heading" basedOn="base" bold="true"/>
+    <Style name="money" basedOn="base" align="right" format="#,##0.00;-#,##0.00;0.00"/>
+  </Styles>
+
+  <Groups>
+    <Group name="ByAccount" on="{pay.Account}"/>
+  </Groups>
+  <Sort>
+    <By field="{pay.Date}"/>
+  </Sort>
+
+  <RunningTotals>
+    <!-- The balance of the account: every record, back to 0 for each account. -->
+    <RunningTotal name="Balance" fn="sum" of="{@Signed}" reset="group" resetGroup="ByAccount"/>
+    <!-- Incoming payments only: evaluated when the formula is true. -->
+    <RunningTotal name="Deposits" fn="count" of="{pay.Amount}" evaluate="formula" evaluateFormula="{pay.Kind} = 'in'" reset="group" resetGroup="ByAccount"/>
+    <!-- Booking days: counted when the date changes; reset when the account changes. -->
+    <RunningTotal name="BookingDays" fn="count" of="{pay.Date}" evaluate="change" evaluateOn="{pay.Date}" reset="change" resetOn="{pay.Account}"/>
+    <!-- The month's total: reset when the formula is true, i.e. on the first record of a new month. -->
+    <RunningTotal name="MonthTotal" fn="sum" of="{@Signed}" reset="formula" resetFormula="not OnFirstRecord and {@Month} &lt;&gt; Previous({@Month})"/>
+    <!-- The account number: counts once per group. -->
+    <RunningTotal name="AccountNo" fn="count" of="{pay.Account}" evaluate="group" evaluateGroup="ByAccount"/>
+    <!-- Largest and average payment over the whole report, never reset. -->
+    <RunningTotal name="Largest" fn="maximum" of="{pay.Amount}"/>
+    <RunningTotal name="Smallest" fn="minimum" of="{pay.Amount}"/>
+    <RunningTotal name="Average" fn="average" of="{pay.Amount}"/>
+  </RunningTotals>
+
+  <Sections>
+    <PageHeader height="14mm">
+      <Text x="0" y="0" w="100mm" h="6mm" style="heading" size="12pt">Account statement</Text>
+      <Text x="0" y="8mm" w="8mm" h="5mm" style="heading" align="right">#</Text>
+      <Text x="10mm" y="8mm" w="20mm" h="5mm" style="heading">Date</Text>
+      <Text x="32mm" y="8mm" w="12mm" h="5mm" style="heading" align="right">Gap</Text>
+      <Text x="47mm" y="8mm" w="38mm" h="5mm" style="heading">Text</Text>
+      <Text x="85mm" y="8mm" w="25mm" h="5mm" style="heading" align="right">Amount</Text>
+      <Text x="112mm" y="8mm" w="25mm" h="5mm" style="heading" align="right">Balance</Text>
+      <Text x="139mm" y="8mm" w="22mm" h="5mm" style="heading" align="right">Month</Text>
+      <Text x="163mm" y="8mm" w="12mm" h="5mm" style="heading" align="right">In</Text>
+    </PageHeader>
+
+    <GroupHeader group="ByAccount" height="8mm">
+      <Field x="0" y="2mm" w="100mm" h="5mm" style="heading" value="'Account ' &amp; ToText({#AccountNo}, 0) &amp; ': ' &amp; {pay.Account}"/>
+    </GroupHeader>
+
+    <Details height="4.5mm">
+      <Field x="0" y="0" w="8mm" h="4.5mm" style="base" align="right" value="RecordNumber" format="0"/>
+      <Field x="10mm" y="0" w="20mm" h="4.5mm" style="base" value="{pay.Date}" format="dd.MM.yyyy"/>
+      <Field x="32mm" y="0" w="12mm" h="4.5mm" style="base" align="right" value="{@DaysSincePrevious}"/>
+      <Field x="47mm" y="0" w="38mm" h="4.5mm" style="base" value="{pay.Text}"/>
+      <Field x="85mm" y="0" w="25mm" h="4.5mm" style="money" value="{@Signed}"/>
+      <Field x="112mm" y="0" w="25mm" h="4.5mm" style="money" bold="true" value="{#Balance}"/>
+      <Field x="139mm" y="0" w="22mm" h="4.5mm" style="money" value="{#MonthTotal}"/>
+      <Field x="163mm" y="0" w="12mm" h="4.5mm" style="base" align="right" value="{#Deposits}" format="0"/>
+    </Details>
+
+    <GroupFooter group="ByAccount" height="11mm">
+      <Line x1="112mm" y1="0.5mm" x2="137mm" y2="0.5mm" width="0.5pt"/>
+      <Field x="0" y="1mm" w="110mm" h="4.5mm" style="base" italic="true"
+             value="ToText({#Deposits}, 0) &amp; ' incoming payments on ' &amp; ToText({#BookingDays}, 0) &amp; ' booking days'"/>
+      <Field x="112mm" y="1mm" w="25mm" h="4.5mm" style="money" bold="true" value="{#Balance}"/>
+      <Field x="0" y="5.5mm" w="110mm" h="4.5mm" style="base" italic="true"
+             value="if NextIsNull({pay.Account}) then 'Last account.' else 'Next account: ' &amp; Next({pay.Account})"/>
+    </GroupFooter>
+
+    <ReportFooter height="12mm">
+      <Field x="0" y="2mm" w="175mm" h="4.5mm" style="base"
+             value="'Payments from ' &amp; ToText({#Smallest}, 2) &amp; ' to ' &amp; ToText({#Largest}, 2) &amp; ', on average ' &amp; ToText({#Average}, 2) &amp; '.'"/>
+      <Field x="0" y="7mm" w="175mm" h="4.5mm" style="base" value="if OnLastRecord then 'The footer prints after the last record.' else ''"/>
+    </ReportFooter>
+
+    <PageFooter height="8mm">
+      <Field x="120mm" y="2mm" w="55mm" h="5mm" style="base" align="right" value="'Page ' &amp; ToText(PageNumber, 0) &amp; ' of ' &amp; ToText(TotalPageCount, 0)"/>
+    </PageFooter>
+  </Sections>
+</Report>

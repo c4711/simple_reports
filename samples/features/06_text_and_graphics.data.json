@@ -1,0 +1,6 @@
+[
+  {"item.No": 1, "item.Name": "Normal", "item.Level": 0},
+  {"item.No": 2, "item.Name": "Warning", "item.Level": 1},
+  {"item.No": 3, "item.Name": "Critical", "item.Level": 2},
+  {"item.No": 4, "item.Name": "Normal again", "item.Level": 0}
+]

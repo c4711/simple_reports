@@ -10,8 +10,9 @@ using SimpleReports.Tests;
 namespace SimpleReports.Facade.Tests
 {
     /// <summary>
-    /// The repository's samples as the facade runs them: the spike report with its 150 synthetic orders, and every
-    /// golden layout report (tests/layout/golden) with its rows from name.data.json and name.Subreport.json.
+    /// The repository's samples as the facade runs them: the spike report with its 150 synthetic orders, the feature
+    /// samples (samples/features, WP16) and every golden layout report (tests/layout/golden), each with its rows from
+    /// name.data.json and name.Subreport.json next to it.
     /// </summary>
     internal static class Samples
     {
@@ -24,9 +25,17 @@ namespace SimpleReports.Facade.Tests
 
         public static string GoldenFolder => Path.Combine(TestPaths.Root, "tests", "layout", "golden");
 
-        /// <summary>The spike first, then the golden reports in ordinal order.</summary>
+        public static string FeatureFolder => Path.Combine(TestPaths.Root, "samples", "features");
+
+        /// <summary>The spike first, then the feature samples and the golden reports in ordinal order.</summary>
         public static IReadOnlyList<string> Names { get; } =
-            new[] { Spike }.Concat(Directory.GetFiles(GoldenFolder, "*.report.xml").Select(f => Path.GetFileName(f).Replace(".report.xml", "")).OrderBy(n => n, StringComparer.Ordinal)).ToList();
+            new[] { Spike }.Concat(ReportNames(FeatureFolder)).Concat(ReportNames(GoldenFolder)).ToList();
+
+        private static IEnumerable<string> ReportNames(string folder) =>
+            Directory.GetFiles(folder, "*.report.xml").Select(f => Path.GetFileName(f).Replace(".report.xml", "")).OrderBy(n => n, StringComparer.Ordinal);
+
+        private static string FolderOf(string name) =>
+            File.Exists(Path.Combine(FeatureFolder, name + ".report.xml")) ? FeatureFolder : GoldenFolder;
 
         public static IEnumerable<object[]> All() => Names.Select(n => new object[] { n });
 
@@ -34,7 +43,7 @@ namespace SimpleReports.Facade.Tests
         public static ReportEngine Engine() => new ReportEngine(new ReportEngineOptions(new[] { TestPaths.Fonts }, false, 500000));
 
         public static string PathOf(string name) =>
-            name == Spike ? TestPaths.SpikeReport : Path.Combine(GoldenFolder, name + ".report.xml");
+            name == Spike ? TestPaths.SpikeReport : Path.Combine(FolderOf(name), name + ".report.xml");
 
         /// <summary>Loads a sample and sets its data, culture and time.</summary>
         public static Report Load(ReportEngine engine, string name)
@@ -47,9 +56,10 @@ namespace SimpleReports.Facade.Tests
                 report.SetData(ToDataTable(SpikeData.Orders()));
                 return report;
             }
-            string data = Path.Combine(GoldenFolder, name + ".data.json");
+            string folder = FolderOf(name);
+            string data = Path.Combine(folder, name + ".data.json");
             if (File.Exists(data)) report.SetData(RowSource.FromJson(File.ReadAllText(data)));
-            foreach (string file in Directory.GetFiles(GoldenFolder, name + ".*.json"))
+            foreach (string file in Directory.GetFiles(folder, name + ".*.json"))
             {
                 if (file.EndsWith(".data.json", StringComparison.Ordinal) || file.EndsWith(".pagemodel.json", StringComparison.Ordinal)) continue;
                 string subreport = Path.GetFileName(file).Substring(name.Length + 1).Replace(".json", "");

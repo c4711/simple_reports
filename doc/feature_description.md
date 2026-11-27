@@ -1,6 +1,9 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.13** (2026-11-25) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.14** (2026-11-27) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.13 (WP16):
+- the special field `FileAuthor` moves from the MVP to phase 2: no host report uses it (K15), only 8 corpus reports; it comes with the corpus batch, or with WP13 if a host report turns out to need it (§3.5, §11).
 
 Changes from v1.12 (backlog B3, in-memory and CSV part; sample application [sample_bakery_app.md](sample_bakery_app.md)):
 - new optional package **`SimpleReports.Data.InMemory`**: an in-memory provider that joins tables registered by name along `<Link>` like a database, and `CsvDataProvider` that reads each table from a CSV file; the same report runs against SQL Server or CSV files unchanged (§2, §5, Q41);
@@ -362,7 +365,8 @@ Any property can be made conditional with `<Conditional property="...">expressio
 | Parameters: string, number, date, single discrete value | MVP | 102 |
 | Parameters: multi-value, ranges | dropped | 0 |
 | Subreport links (`Pm-…` parameters) | MVP | 112 |
-| Special fields: `PrintDate` (301), `PageNumber` (223), `PageNofM` (209; words from the report culture, Q36), `TotalPageCount` (13), `FileAuthor` (8), `PrintTime` (3), `RecordNumber` (1) | MVP | – |
+| Special fields: `PrintDate` (301), `PageNumber` (223), `PageNofM` (209; words from the report culture, Q36), `TotalPageCount` (13), `PrintTime` (3), `RecordNumber` (1) | MVP | – |
+| Special field `FileAuthor` (8; the author from Crystal's report summary, not used by the host reports) | phase 2 | – |
 
 **Processing model (Q25).** The row set of each (sub)report is **materialized**, as in Crystal. Processing then runs in three phases:
 
@@ -612,7 +616,7 @@ The corpus is proprietary customer material, while the engine is public. That le
 |---|---|
 | **0 – Feasibility spike** (1–2 weeks) | CrystalBridge inventory (prototype already done) and extraction of 5 representative reports into XML; a minimal engine that renders text, fields and lines with one group to PDF (PDFsharp) from an x86 .NET 4.8 host and from .NET 8, reading from SQL Server through `ReportConnection`; a text-position diff end to end; the PDFsharp checks from Q19; the first cases of the **formula conformance suite** (Q26); the TrueType metrics reader with identical line breaks in PDF and GDI+ (Q27). **Go/no-go.** |
 | **1 – MVP (host parity)** | All sections and subsections, nested groups, sorting, record selection, summaries, running totals, `Previous`/`Next`, formula subset (§4), conditional suppress and font formatting, styles, CanGrow/KeepTogether/suppressBlank, PageNofM, static images, lines and boxes spanning sections, **subreports**, parameters, PDF, **printing and preview** (Q20), CLI, XSD, diagnostics, the VB-friendly API, **`Data.SqlServer`** with `ReportConnection`, and converter, render and diff. **Acceptance:** the reports used by the three host applications (Q21, 46) pass the Q14 thresholds. The hosts switch **report by report** (§17). |
-| **2 – Corpus coverage and hardening** | Batch comparison over all corpus reports (546 in K7) and the long tail it finds, incl. formula and summary subreport links and the font "Arial (W1)" (Q35); performance; documentation; first public release. |
+| **2 – Corpus coverage and hardening** | Batch comparison over all corpus reports (546 in K7) and the long tail it finds, incl. formula and summary subreport links, the font "Arial (W1)" (Q35) and the special field `FileAuthor`; performance; documentation; first public release. |
 
 **Phase 0 result (2026-11-21): Go** (Q39). All go criteria are met; details in [checks/S4_gonogo.md](checks/S4_gonogo.md).
 

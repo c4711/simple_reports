@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Display formats and the formula language, in the en-US culture: number, percent, date, date-time, time and
+     boolean formats, nullText, and formulas with Select/Case, IIf, string, date and math functions, Like,
+     StartsWith and In. The report options make string comparison ignore case and turn null formula results
+     into default values. Data: 07_formats_and_formulas.data.json (six rows with nulls in different columns).
+     List the functions with: sr functions -->
+<Report xmlns="urn:simplereports:v1" name="Formats and formulas" version="1" culture="en-US">
+  <Page size="A4" orientation="landscape" margins="12mm"/>
+
+  <Options caseInsensitiveStrings="true" convertOtherNullsToDefault="true"/>
+
+  <Parameters>
+    <Parameter name="Threshold" type="number" default="100"/>
+    <Parameter name="KeyDate" type="date" default="2026-03-01"/>
+    <Parameter name="ShowCodes" type="boolean" default="true"/>
+  </Parameters>
+
+  <Data>
+    <Table name="values" alias="val">
+      <Field name="Id" type="number"/>
+      <Field name="Name" type="string"/>
+      <Field name="Amount" type="currency"/>
+      <Field name="Share" type="number"/>
+      <Field name="Due" type="date"/>
+      <Field name="Stamp" type="datetime"/>
+      <Field name="Start" type="time"/>
+      <Field name="Active" type="boolean"/>
+      <Field name="Code" type="string"/>
+    </Table>
+  </Data>
+
+  <Formulas>
+    <Formula name="NameCased" type="string">
+      // Text functions. A null name makes the whole formula null; IsNull tests for it.
+      if IsNull({val.Name}) then "?"
+      else UpperCase(Left(Trim({val.Name}), 1)) &amp; LowerCase(Mid(Trim({val.Name}), 2))
+    </Formula>
+    <Formula name="Size" type="string">
+      Select {val.Amount}
+        Case 0: "zero"
+        Case -1000000 to 0: "negative"
+        Case 0 to_ 1000: "small"
+        Default: "large"
+    </Formula>
+    <Formula name="AboveThreshold" type="string">IIf({val.Amount} &gt; {?Threshold}, "above", "not above")</Formula>
+    <Formula name="DaysToDue" type="number">{val.Due} - {?KeyDate}</Formula>
+    <Formula name="CodeChecks" type="string">
+      // With caseInsensitiveStrings, = ignores case; trailing blanks are always ignored.
+      (if {val.Code} = "a-17" then "=a-17 " else "")
+      &amp; (if {val.Code} like "?-1*" then "like " else "")
+      &amp; (if {val.Code} startswith "C" then "starts-C " else "")
+      &amp; (if Left({val.Code}, 1) in ["A", "B"] then "in-A,B" else "")
+    </Formula>
+    <!-- A null result: with convertOtherNullsToDefault it prints 0 instead of being empty. -->
+    <Formula name="AmountTwice" type="currency">{val.Amount} * 2</Formula>
+    <Formula name="Math" type="string">
+      ToText(Round({val.Share} * 100, 1), 1) &amp; " / " &amp; ToText(Truncate(Abs({val.Amount}) / 7, 2), 2)
+      &amp; " / " &amp; ToText(Remainder({val.Id}, 4), 0) &amp; " / " &amp; ToText(Val("12.5kg") + ToNumber("1.5"), 1)
+    </Formula>
+    <Formula name="DateParts" type="string">
+      ToText(Year({val.Due}), 0, "") &amp; "-" &amp; ToText(Month({val.Due}), "00") &amp; "-" &amp; ToText(Day({val.Due}), "00")
+      &amp; "  " &amp; ToText(Date(2026, 12, 31) - {val.Due}, 0) &amp; " days to year end"
+    </Formula>
+  </Formulas>
+
+  <Styles>
+    <Style name="base" font="Arial" size="8pt"/>
+    <Style name="label" basedOn="base" color="#808080"/>
+    <Style name="heading" basedOn="base" bold="true" backColor="#DDE4F0"/>
+    <Style name="number" basedOn="base" align="right" format="#,##0.00;(#,##0.00);-"/>
+  </Styles>
+
+  <Sort>
+    <By field="{val.Id}"/>
+  </Sort>
+
+  <Sections>
+    <ReportHeader height="16mm">
+      <Text x="0" y="0" w="150mm" h="7mm" font="Arial" size="14pt" bold="true">Formats and formulas (en-US)</Text>
+      <Field x="0" y="8mm" w="273mm" h="5mm" style="base"
+             value="'Printed ' &amp; ToText(PrintDate, 'MMMM d, yyyy') &amp; ' at ' &amp; ToText(PrintTime, 'HH:mm') &amp; '; threshold ' &amp; ToText({?Threshold}, 0) &amp; ', key date ' &amp; ToText({?KeyDate}) &amp; ', today is ' &amp; ToText(Today)"/>
+    </ReportHeader>
+
+    <PageHeader height="6mm">
+      <Text x="0" y="0" w="8mm" h="5mm" style="heading" align="right">Id</Text>
+      <Text x="10mm" y="0" w="32mm" h="5mm" style="heading">Name (nullText)</Text>
+      <Text x="44mm" y="0" w="26mm" h="5mm" style="heading" align="right">Amount</Text>
+      <Text x="72mm" y="0" w="16mm" h="5mm" style="heading" align="right">Share</Text>
+      <Text x="90mm" y="0" w="46mm" h="5mm" style="heading">Due</Text>
+      <Text x="138mm" y="0" w="32mm" h="5mm" style="heading">Stamp</Text>
+      <Text x="172mm" y="0" w="18mm" h="5mm" style="heading">Start</Text>
+      <Text x="192mm" y="0" w="18mm" h="5mm" style="heading">Active</Text>
+      <Text x="212mm" y="0" w="61mm" h="5mm" style="heading">Code checks</Text>
+    </PageHeader>
+
+    <!-- Details a: formats -->
+    <Details height="5mm">
+      <Field x="0" y="0.5mm" w="8mm" h="4mm" style="base" align="right" value="{val.Id}" format="0"/>
+      <Field x="10mm" y="0.5mm" w="32mm" h="4mm" style="base" value="{val.Name}" nullText="(no name)"/>
+      <Field x="44mm" y="0.5mm" w="26mm" h="4mm" style="number" value="{val.Amount}" nullText="n/a"/>
+      <Field x="72mm" y="0.5mm" w="16mm" h="4mm" style="base" align="right" value="{val.Share}" format="0.0%"/>
+      <Field x="90mm" y="0.5mm" w="46mm" h="4mm" style="base" value="{val.Due}" format="dddd, MMMM d, yyyy"/>
+      <Field x="138mm" y="0.5mm" w="32mm" h="4mm" style="base" value="{val.Stamp}" format="yyyy-MM-dd HH:mm"/>
+      <Field x="172mm" y="0.5mm" w="18mm" h="4mm" style="base" value="{val.Start}" format="h:mm tt"/>
+      <Field x="192mm" y="0.5mm" w="18mm" h="4mm" style="base" value="{val.Active}" format="Yes;No"/>
+      <Field x="212mm" y="0.5mm" w="61mm" h="4mm" style="base" value="{@CodeChecks}">
+        <Conditional property="suppress">not {?ShowCodes}</Conditional>
+      </Field>
+    </Details>
+
+    <!-- Details b: formulas -->
+    <Details height="5.5mm">
+      <Field x="10mm" y="0" w="26mm" h="4mm" style="base" value="{@NameCased}"/>
+      <Text x="36mm" y="0" w="8mm" h="4mm" style="label">size</Text>
+      <Field x="44mm" y="0" w="26mm" h="4mm" style="base" value="{@Size} &amp; ', ' &amp; {@AboveThreshold}"/>
+      <Text x="72mm" y="0" w="6mm" h="4mm" style="label">x 2</Text>
+      <Field x="78mm" y="0" w="10mm" h="4mm" style="number" value="{@AmountTwice}" format="0"/>
+      <Text x="90mm" y="0" w="10mm" h="4mm" style="label">dates</Text>
+      <Field x="100mm" y="0" w="70mm" h="4mm" style="base" value="{@DateParts} &amp; ', ' &amp; ToText({@DaysToDue}, 0) &amp; ' days from key date'"/>
+      <Text x="172mm" y="0" w="10mm" h="4mm" style="label">math</Text>
+      <Field x="182mm" y="0" w="50mm" h="4mm" style="base" value="{@Math}"/>
+      <Text x="234mm" y="0" w="10mm" h="4mm" style="label">text</Text>
+      <Field x="244mm" y="0" w="29mm" h="4mm" style="base"
+             value="'[' &amp; ReplicateString('*', Len(TrimRight({val.Code}))) &amp; Space(1) &amp; Right(TrimLeft(' ' &amp; {val.Code}), 2) &amp; ']'"/>
+      <Line x1="0" y1="5.2mm" x2="273mm" y2="5.2mm" width="0.25pt" color="#C0C0C0"/>
+    </Details>
+  </Sections>
+</Report>

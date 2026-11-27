@@ -1,0 +1,6 @@
+[
+  {"ship.ShipmentNo": 7001, "ship.Name": "Albrecht Bürobedarf GmbH", "ship.Street": "Hafenstraße 12", "ship.Zip": "20457", "ship.City": "Hamburg", "ship.Country": "Germany", "ship.Parcels": 2, "ship.Weight": 3.0},
+  {"ship.ShipmentNo": 7002, "ship.Name": "Bergmann & Söhne KG", "ship.Street": "Marienplatz 3", "ship.Zip": "80331", "ship.City": "München", "ship.Country": "Germany", "ship.Parcels": 3, "ship.Weight": 11.4},
+  {"ship.ShipmentNo": 7003, "ship.Name": "Café Kranz", "ship.Street": "Gohliser Str. 7", "ship.Zip": "04155", "ship.City": "Leipzig", "ship.Country": "Germany", "ship.Parcels": 2, "ship.Weight": null},
+  {"ship.ShipmentNo": 7004, "ship.Name": "Dorfladen Weber", "ship.Street": "Hauptplatz 1", "ship.Zip": "8010", "ship.City": "Graz", "ship.Country": "Austria", "ship.Parcels": 3, "ship.Weight": 13.9}
+]

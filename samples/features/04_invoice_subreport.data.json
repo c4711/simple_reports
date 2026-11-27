@@ -1,0 +1,7 @@
+[
+  {"inv.InvoiceNo": "R-2026-101", "inv.CustomerNo": 1001, "inv.Date": "2026-03-05", "cust.CustomerNo": 1001, "cust.Name": "Albrecht Bürobedarf GmbH", "cust.Street": "Hafenstraße 12", "cust.City": "Hamburg", "cust.Country": "Germany"},
+  {"inv.InvoiceNo": "R-2026-102", "inv.CustomerNo": 1002, "inv.Date": "2026-03-08", "cust.CustomerNo": 1002, "cust.Name": "Bergmann & Söhne KG", "cust.Street": "Marienplatz 3", "cust.City": "München", "cust.Country": "Germany"},
+  {"inv.InvoiceNo": "R-2026-103", "inv.CustomerNo": 1003, "inv.Date": "2026-03-11", "cust.CustomerNo": 1003, "cust.Name": "Café Kranz", "cust.Street": "Gohliser Str. 7", "cust.City": "Leipzig", "cust.Country": "Germany"},
+  {"inv.InvoiceNo": "R-2026-104", "inv.CustomerNo": 1004, "inv.Date": "2026-03-14", "cust.CustomerNo": 1004, "cust.Name": "Dorfladen Weber", "cust.Street": "Hauptplatz 1", "cust.City": "Graz", "cust.Country": "Austria"},
+  {"inv.InvoiceNo": "R-2026-105", "inv.CustomerNo": 1005, "inv.Date": "2026-03-17", "cust.CustomerNo": 1005, "cust.Name": "Edelweiss Papeterie AG", "cust.Street": "Marktgasse 40", "cust.City": "Bern", "cust.Country": "Switzerland"}
+]

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An invoice per page with its lines in a subreport. The subreport is embedded in this file, has its own
+     data, parameters, formulas, sort, summaries and running totals, and runs once for every invoice with the
+     lines of that invoice (the SubreportLink passes the invoice number).
+     Data: 04_invoice_subreport.data.json (invoices) and 04_invoice_subreport.Lines.json (the subreport "Lines");
+     invoice R-2026-104 has no lines, so its subreport is blank and suppressed. -->
+<Report xmlns="urn:simplereports:v1" name="Invoices" version="1">
+  <Page size="A4" margins="20mm 15mm 20mm 25mm"/>
+
+  <Data>
+    <Table name="invoices" alias="inv">
+      <Field name="InvoiceNo" type="string"/>
+      <Field name="CustomerNo" type="number"/>
+      <Field name="Date" type="date"/>
+    </Table>
+    <Table name="customers" alias="cust">
+      <Field name="CustomerNo" type="number"/>
+      <Field name="Name" type="string"/>
+      <Field name="Street" type="string"/>
+      <Field name="City" type="string"/>
+      <Field name="Country" type="string"/>
+    </Table>
+    <Link from="inv.CustomerNo" to="cust.CustomerNo"/>
+  </Data>
+
+  <Styles>
+    <Style name="base" font="Arial" size="10pt"/>
+    <Style name="small" basedOn="base" size="8pt" color="#404040"/>
+    <Style name="heading" basedOn="base" bold="true"/>
+    <Style name="money" basedOn="base" align="right" format="#,##0.00"/>
+  </Styles>
+
+  <Groups>
+    <Group name="ByInvoice" on="{inv.InvoiceNo}"/>
+  </Groups>
+
+  <Sections>
+    <PageHeader height="25mm">
+      <Text x="0" y="0" w="100mm" h="8mm" font="Times New Roman" size="18pt" bold="true" color="#1F3864">Papeterie Example</Text>
+      <Text x="0" y="9mm" w="100mm" h="4mm" style="small">Musterweg 1 · 12345 Beispielstadt · synthetic sample data</Text>
+      <Line x1="0" y1="15mm" x2="170mm" y2="15mm" width="1.5pt" color="#1F3864"/>
+    </PageHeader>
+
+    <GroupHeader group="ByInvoice" height="45mm">
+      <Field x="0" y="0" w="90mm" h="5mm" style="base" value="{cust.Name}"/>
+      <Field x="0" y="5mm" w="90mm" h="5mm" style="base" value="{cust.Street}"/>
+      <Field x="0" y="10mm" w="90mm" h="5mm" style="base" value="{cust.City}"/>
+      <Field x="0" y="15mm" w="90mm" h="5mm" style="base" value="UpperCase({cust.Country})"/>
+      <Field x="0" y="30mm" w="100mm" h="7mm" style="heading" size="14pt" value="'Invoice ' &amp; {inv.InvoiceNo}"/>
+      <Field x="120mm" y="30mm" w="50mm" h="5mm" style="base" align="right" value="{inv.Date}" format="dd.MM.yyyy"/>
+    </GroupHeader>
+
+    <Details height="12mm">
+      <!-- The subreport: 170mm wide, 10mm design height; it grows with its rows. keepTogether="false": it starts on
+           the current page and splits across pages, instead of moving to the next page when it does not fit. -->
+      <Subreport name="Lines" x="0" y="0" w="170mm" h="10mm" suppressBlank="true" keepTogether="false" fetch="shared">
+        <!-- A formula of the parent report decides whether the subreport prints. -->
+        <Conditional property="suppress">{inv.InvoiceNo} = ""</Conditional>
+        <!-- The parent's {inv.InvoiceNo} goes to the subreport's parameter; field names the subreport field it is
+             compared with, so one query can read the lines of all invoices. -->
+        <SubreportLink parentField="{inv.InvoiceNo}" parameter="Pm-inv.InvoiceNo" field="{pos.InvoiceNo}"/>
+        <Parameters>
+          <Parameter name="Pm-inv.InvoiceNo" type="string"/>
+        </Parameters>
+        <Data>
+          <Table name="invoice_lines" alias="pos">
+            <Field name="InvoiceNo" type="string"/>
+            <Field name="LineNo" type="number"/>
+            <Field name="ProductNo" type="number"/>
+            <Field name="Qty" type="number"/>
+            <Field name="Price" type="currency"/>
+          </Table>
+          <Table name="products" alias="prod">
+            <Field name="ProductNo" type="number"/>
+            <Field name="Name" type="string"/>
+          </Table>
+          <!-- A left outer join: a line keeps its row when the product is missing. -->
+          <Link from="pos.ProductNo" to="prod.ProductNo" type="leftOuter" enforced="false"/>
+        </Data>
+        <RecordSelection>{pos.InvoiceNo} = {?Pm-inv.InvoiceNo}</RecordSelection>
+        <Formulas>
+          <Formula name="LineTotal" type="currency">{pos.Qty} * {pos.Price}</Formula>
+          <Formula name="Vat" type="currency">Round({#Net} * 0.19, 2)</Formula>
+        </Formulas>
+        <Groups>
+          <Group name="All" on="{pos.InvoiceNo}"/>
+        </Groups>
+        <Sort>
+          <By field="{pos.LineNo}"/>
+        </Sort>
+        <Summaries>
+          <Summary name="Net" fn="sum" of="{@LineTotal}" scope="All"/>
+          <Summary name="Items" fn="sum" of="{pos.Qty}" scope="report"/>
+        </Summaries>
+        <RunningTotals>
+          <RunningTotal name="Carried" of="{@LineTotal}"/>
+        </RunningTotals>
+        <Sections>
+          <!-- A subreport's page header prints once, before its first row. -->
+          <PageHeader height="7mm" backColor="#DDE4F0">
+            <Text x="2mm" y="1mm" w="10mm" h="5mm" style="heading" align="right">Pos.</Text>
+            <Text x="15mm" y="1mm" w="85mm" h="5mm" style="heading">Product</Text>
+            <Text x="100mm" y="1mm" w="15mm" h="5mm" style="heading" align="right">Qty</Text>
+            <Text x="117mm" y="1mm" w="23mm" h="5mm" style="heading" align="right">Price</Text>
+            <Text x="142mm" y="1mm" w="26mm" h="5mm" style="heading" align="right">Total</Text>
+          </PageHeader>
+          <Details height="5.5mm">
+            <Field x="2mm" y="0.5mm" w="10mm" h="5mm" style="base" align="right" value="{pos.LineNo}" format="0"/>
+            <Field x="15mm" y="0.5mm" w="85mm" h="5mm" style="base" value="{prod.Name}" nullText="(unknown product)"/>
+            <Field x="100mm" y="0.5mm" w="15mm" h="5mm" style="base" align="right" value="{pos.Qty}" format="0"/>
+            <Field x="117mm" y="0.5mm" w="23mm" h="5mm" style="money" value="{pos.Price}"/>
+            <Field x="142mm" y="0.5mm" w="26mm" h="5mm" style="money" value="{@LineTotal}"/>
+          </Details>
+          <GroupFooter group="All" height="17mm">
+            <Line x1="117mm" y1="1mm" x2="168mm" y2="1mm" width="0.5pt"/>
+            <Text x="100mm" y="2mm" w="40mm" h="5mm" style="base" align="right">Net</Text>
+            <Field x="142mm" y="2mm" w="26mm" h="5mm" style="money" value="{#Net}"/>
+            <Text x="100mm" y="7mm" w="40mm" h="5mm" style="base" align="right">VAT 19 %</Text>
+            <Field x="142mm" y="7mm" w="26mm" h="5mm" style="money" value="{@Vat}"/>
+            <Text x="100mm" y="12mm" w="40mm" h="5mm" style="heading" align="right">Total</Text>
+            <Field x="142mm" y="12mm" w="26mm" h="5mm" style="money" bold="true" value="{#Net} + {@Vat}"/>
+            <Field x="2mm" y="2mm" w="90mm" h="5mm" style="small" value="ToText({#Items}, 0) &amp; ' items; running total ' &amp; ToText({#Carried}, 2)"/>
+          </GroupFooter>
+        </Sections>
+      </Subreport>
+    </Details>
+
+    <GroupFooter group="ByInvoice" height="15mm" newPageAfter="true">
+      <!-- No page break after the last invoice. -->
+      <Conditional property="newPageAfter">not OnLastRecord</Conditional>
+      <Text x="0" y="5mm" w="170mm" h="5mm" style="small">Payable within 14 days without deduction. Thank you for your order.</Text>
+    </GroupFooter>
+
+    <PageFooter height="8mm">
+      <Line x1="0" y1="1mm" x2="170mm" y2="1mm" width="0.5pt" color="#1F3864"/>
+      <Field x="110mm" y="2.5mm" w="60mm" h="4mm" style="small" align="right" value="PageNofM"/>
+    </PageFooter>
+  </Sections>
+</Report>

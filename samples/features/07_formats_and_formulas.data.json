@@ -1,0 +1,8 @@
+[
+  {"val.Id": 1, "val.Name": "Anna Schmidt", "val.Amount": 1234.5, "val.Share": 0.125, "val.Due": "2026-01-31", "val.Stamp": "2026-03-01T08:30:00", "val.Start": "08:30:00", "val.Active": true, "val.Code": "A-17"},
+  {"val.Id": 2, "val.Name": "bob miller", "val.Amount": -87.25, "val.Share": 0.5, "val.Due": "2026-02-28", "val.Stamp": "2026-03-01T17:05:09", "val.Start": "13:15:00", "val.Active": false, "val.Code": "b-17"},
+  {"val.Id": 3, "val.Name": "Chloé Dubois", "val.Amount": 0, "val.Share": 0.0333, "val.Due": null, "val.Stamp": null, "val.Start": null, "val.Active": true, "val.Code": "A-17 "},
+  {"val.Id": 4, "val.Name": null, "val.Amount": null, "val.Share": null, "val.Due": "2026-12-24", "val.Stamp": "2026-11-24T09:00:00", "val.Start": "00:00:00", "val.Active": null, "val.Code": "C-03"},
+  {"val.Id": 5, "val.Name": "Dmitri Ivanov", "val.Amount": 1000000, "val.Share": 1, "val.Due": "2025-06-01", "val.Stamp": "2025-12-31T23:59:59", "val.Start": "23:59:00", "val.Active": false, "val.Code": null},
+  {"val.Id": 6, "val.Name": "Eve O'Neil", "val.Amount": 0.005, "val.Share": 0.75, "val.Due": "2026-03-15", "val.Stamp": "2026-03-15T12:00:00", "val.Start": "12:00:00", "val.Active": true, "val.Code": "a-17"}
+]

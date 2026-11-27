@@ -36,7 +36,7 @@ namespace SimpleReports.Formatting
                 case ValueKind.Currency:
                     return value.AsCurrency.ToString(format, _culture);
                 case ValueKind.Boolean:
-                    return CrystalText.Boolean(value.AsBoolean, _culture);
+                    return FormatBoolean(value.AsBoolean, format);
                 case ValueKind.Date:
                 case ValueKind.DateTime:
                     return value.AsDateTime.ToString(format, _culture);
@@ -45,6 +45,17 @@ namespace SimpleReports.Formatting
                 default:
                     throw new ArgumentOutOfRangeException(nameof(value));
             }
+        }
+
+        /// <summary>
+        /// A boolean format is the text for true and the text for false, separated by a semicolon: Yes;No, Y;N, 1;0,
+        /// X; (spec §3.6). A format without a semicolon shows the default words.
+        /// </summary>
+        private string FormatBoolean(bool value, string format)
+        {
+            int separator = format.IndexOf(';');
+            if (separator < 0) return CrystalText.Boolean(value, _culture);
+            return value ? format.Substring(0, separator) : format.Substring(separator + 1);
         }
 
         private string FormatNumber(double number, string format)

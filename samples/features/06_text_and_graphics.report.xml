@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text and graphics: fonts and font styles, colors, alignment, vertical alignment, borders, padding,
+     background fills, lines and boxes in every style, images with the three fit modes, and the properties
+     that a formula can set for each kind of element (<Conditional>).
+     Data: 06_text_and_graphics.data.json (four items with a level 0, 1 or 2). Images: images/ next to this file. -->
+<Report xmlns="urn:simplereports:v1" name="Text and graphics" version="1">
+  <Page size="A4" margins="15mm"/>
+
+  <Data>
+    <Table name="items" alias="item">
+      <Field name="No" type="number"/>
+      <Field name="Name" type="string"/>
+      <Field name="Level" type="number"/>
+    </Table>
+  </Data>
+
+  <!-- Styles carry text properties; an element's own attributes override its style's. -->
+  <Styles>
+    <Style name="caption" font="Arial" size="8pt" italic="true" color="#808080" vAlign="bottom"/>
+    <Style name="link" font="Arial" underline="true" color="#0000C0"/>
+    <Style name="withdrawn" font="Arial" strike="true" color="#808080"/>
+  </Styles>
+
+  <Sections>
+    <ReportHeader height="145mm">
+      <!-- name: shown in diagnostics, layout dumps and diff reports. -->
+      <Image name="Logo" x="0" y="0" w="54mm" h="18mm" src="images/logo.png" keepTogether="true"/>
+      <Text name="Title" x="60mm" y="2mm" w="120mm" h="9mm" keepTogether="true" font="Times New Roman" size="20pt" bold="true" color="#1F3864">Text and graphics</Text>
+      <Text x="60mm" y="11mm" w="120mm" h="5mm" font="Times New Roman" size="10pt" italic="true">Every element is placed by x, y, w and h inside its section.</Text>
+
+      <!-- Fonts and styles -->
+      <Text x="0" y="24mm" w="58mm" h="5mm" font="Arial">Arial regular</Text>
+      <Text x="60mm" y="24mm" w="58mm" h="5mm" font="Arial" bold="true">Arial bold</Text>
+      <Text x="120mm" y="24mm" w="60mm" h="5mm" font="Arial" bold="true" italic="true">Arial bold italic</Text>
+      <Text x="0" y="30mm" w="58mm" h="5mm" font="Times New Roman" size="11pt">Times New Roman</Text>
+      <Text x="60mm" y="30mm" w="58mm" h="5mm" underline="true">Underlined</Text>
+      <Text x="120mm" y="30mm" w="60mm" h="5mm" strike="true" color="#C00000">Struck through, red</Text>
+
+      <!-- Horizontal and vertical alignment in a box with a border -->
+      <Text x="0" y="38mm" w="58mm" h="12mm" border="solid">left, top</Text>
+      <Text x="60mm" y="38mm" w="58mm" h="12mm" border="solid" align="center" vAlign="middle">center, middle</Text>
+      <Text x="120mm" y="38mm" w="60mm" h="12mm" border="solid" align="right" vAlign="bottom">right, bottom</Text>
+
+      <!-- Borders: one value for all sides or four values (top right bottom left); padding; background -->
+      <Text x="0" y="53mm" w="58mm" h="10mm" border="double" borderColor="#1F3864" padding="2mm" backColor="#DDE4F0">double border, padding</Text>
+      <Text x="60mm" y="53mm" w="58mm" h="10mm" border="dash" padding="1mm 2mm 1mm 2mm" vAlign="middle">dashed border</Text>
+      <Text x="120mm" y="53mm" w="60mm" h="10mm" border="none solid none solid" borderColor="#008000" padding="0 2mm 0 2mm" vAlign="middle" align="center">left and right only</Text>
+      <Text x="0" y="65mm" w="180mm" h="10mm" border="dot" padding="1mm" canGrow="true">A Text element keeps its line breaks.
+This is the second line. Braces such as {not.a.field} are printed as they are.</Text>
+
+      <!-- Lines: width, color, style -->
+      <Line x1="0" y1="80mm" x2="55mm" y2="80mm"/>
+      <Line x1="60mm" y1="80mm" x2="115mm" y2="80mm" width="2pt" color="#C00000" style="dash"/>
+      <Line x1="120mm" y1="80mm" x2="180mm" y2="80mm" width="1.5pt" color="#008000" style="dot"/>
+      <Line x1="90mm" y1="83mm" x2="90mm" y2="103mm" width="0.5pt"/>
+
+      <!-- Boxes: border, fill, rounded corners, dashed border, fill without border -->
+      <Box x="0" y="85mm" w="40mm" h="18mm"/>
+      <Box x="45mm" y="85mm" w="40mm" h="18mm" width="2pt" color="#1F3864" backColor="#DDE4F0" cornerRadius="3mm"/>
+      <Box x="95mm" y="85mm" w="40mm" h="18mm" style="dash" color="#C00000"/>
+      <Box x="140mm" y="85mm" w="40mm" h="18mm" width="0" backColor="#FFF2CC"/>
+
+      <!-- Images: fill (stretched), contain (keeps its aspect ratio), none (original size, clipped) -->
+      <Image x="0" y="108mm" w="55mm" h="25mm" src="images/logo.png" fit="fill"/>
+      <Box x="0" y="108mm" w="55mm" h="25mm" width="0.25pt" color="#808080"/>
+      <Image x="60mm" y="108mm" w="55mm" h="25mm" src="images/logo.png" fit="contain"/>
+      <Box x="60mm" y="108mm" w="55mm" h="25mm" width="0.25pt" color="#808080"/>
+      <Image x="120mm" y="108mm" w="30mm" h="25mm" src="images/logo.png" fit="none"/>
+      <Box x="120mm" y="108mm" w="30mm" h="25mm" width="0.25pt" color="#808080"/>
+      <Image x="160mm" y="108mm" w="10mm" h="10mm" src="images/check.bmp"/>
+      <Text x="0" y="133.5mm" w="180mm" h="4mm" style="caption">fill · contain · none (clipped at the box) · a BMP image</Text>
+      <Text x="0" y="138mm" w="40mm" h="4mm" style="link" size="8pt">www.example.com</Text>
+      <Text x="45mm" y="138mm" w="40mm" h="4mm" style="withdrawn" size="8pt">old price list</Text>
+      <!-- A field with its own font, border, padding and fill. -->
+      <Field name="Printed" x="120mm" y="138mm" w="60mm" h="5mm" font="Times New Roman" size="9pt" underline="true" strike="false"
+             backColor="#F2F2F2" border="solid" borderColor="#C0C0C0" padding="0.5mm 1mm 0.5mm 1mm" align="right"
+             value="'printed ' &amp; ToText(PrintDate, 'dd.MM.yyyy')"/>
+
+      <!-- suppress="true": kept in the file but never printed (Crystal: Suppress without a formula). -->
+      <Text name="Hidden note" x="0" y="0" w="10mm" h="4mm" suppress="true">internal</Text>
+      <Field name="Hidden field" x="10mm" y="0" w="10mm" h="4mm" suppress="true" value="PrintTime"/>
+      <Line name="Hidden line" x1="0" y1="0" x2="10mm" y2="0" suppress="true"/>
+      <Box name="Hidden box" x="0" y="0" w="10mm" h="4mm" suppress="true"/>
+      <Image name="Hidden image" x="0" y="0" w="10mm" h="4mm" src="images/check.bmp" suppress="true"/>
+    </ReportHeader>
+
+    <PageHeader height="8mm">
+      <Text x="0" y="0" w="15mm" h="6mm" bold="true" backColor="#DDE4F0" vAlign="middle" align="right">No</Text>
+      <Text x="15mm" y="0" w="80mm" h="6mm" bold="true" backColor="#DDE4F0" vAlign="middle" padding="0 0 0 2mm">Item</Text>
+      <Text x="95mm" y="0" w="85mm" h="6mm" bold="true" backColor="#DDE4F0" vAlign="middle">Conditional properties</Text>
+    </PageHeader>
+
+    <!-- Each item sets properties by formula: the formula is evaluated for every printed record. -->
+    <Details height="9mm">
+      <Field x="0" y="1mm" w="15mm" h="6mm" align="right" vAlign="middle" value="{item.No}" format="0"/>
+      <Field x="17mm" y="1mm" w="78mm" h="6mm" vAlign="middle" value="{item.Name}">
+        <Conditional property="color">Select {item.Level} Case 1: '#B07000' Case 2: '#C00000' Default: '#000000'</Conditional>
+        <Conditional property="bold">{item.Level} = 2</Conditional>
+        <Conditional property="italic">{item.Level} = 1</Conditional>
+        <Conditional property="underline">{item.Level} = 2</Conditional>
+        <Conditional property="backColor">if {item.Level} = 2 then '#FFD0D0' else ''</Conditional>
+      </Field>
+      <Field x="95mm" y="1mm" w="50mm" h="6mm" vAlign="middle" value="'level ' &amp; ToText({item.Level}, 0)">
+        <Conditional property="strike">{item.Level} = 0 and {item.No} &gt; 1</Conditional>
+      </Field>
+      <Text x="145mm" y="1mm" w="15mm" h="6mm" vAlign="middle" color="#808080">only 0<Conditional property="suppress">{item.Level} &gt; 0</Conditional></Text>
+      <Image x="162mm" y="1.5mm" w="5mm" h="5mm" src="images/check.bmp">
+        <Conditional property="suppress">{item.Level} &gt; 0</Conditional>
+      </Image>
+      <Box x="170mm" y="1.5mm" w="5mm" h="5mm">
+        <Conditional property="color">if {item.Level} = 0 then '#008000' else '#C00000'</Conditional>
+        <Conditional property="backColor">if {item.Level} = 2 then '#C00000' else ''</Conditional>
+        <Conditional property="suppress">{item.Level} = 1</Conditional>
+      </Box>
+      <Line x1="0" y1="8.5mm" x2="180mm" y2="8.5mm" width="0.25pt" color="#C0C0C0">
+        <Conditional property="color">if {item.Level} = 2 then '#C00000' else '#C0C0C0'</Conditional>
+        <Conditional property="suppress">OnLastRecord</Conditional>
+      </Line>
+    </Details>
+  </Sections>
+</Report>

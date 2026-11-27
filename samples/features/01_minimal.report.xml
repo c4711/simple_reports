@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The smallest useful report: one section with static text, no data.
+     Render it with: sr dump-layout 01_minimal.report.xml -->
+<Report xmlns="urn:simplereports:v1" name="Minimal" version="1">
+  <Page size="A4" margins="20mm"/>
+  <Sections>
+    <ReportHeader height="20mm">
+      <Text x="0" y="0" w="170mm" h="8mm" size="16pt" bold="true">Hello, SimpleReports</Text>
+      <Text x="0" y="10mm" w="170mm" h="5mm">A report is one XML file with sections; each section holds positioned elements.</Text>
+    </ReportHeader>
+  </Sections>
+</Report>

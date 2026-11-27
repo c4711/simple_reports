@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Layout features: growing text (canGrow, maxLines), subsections (Details a/b/c), keepTogether on elements,
+     sections and areas, suppressBlank, page breaks before and after sections, page numbers restarting
+     for each group, a group footer at the bottom of the page, an underlay group header, a group header repeated
+     on each page, and a line and a box that span from the group header to the group footer.
+     Data: 05_layout.data.json (notes with texts of different length, in three topics). -->
+<Report xmlns="urn:simplereports:v1" name="Notes" version="1">
+  <Page size="A5" margins="12mm"/>
+
+  <Data>
+    <Table name="notes" alias="note">
+      <Field name="Topic" type="string"/>
+      <Field name="No" type="number"/>
+      <Field name="Title" type="string"/>
+      <Field name="Text" type="string"/>
+      <Field name="Remark" type="string"/>
+      <Field name="Urgent" type="boolean"/>
+    </Table>
+  </Data>
+
+  <Styles>
+    <Style name="base" font="Arial" size="9pt"/>
+    <Style name="heading" basedOn="base" bold="true"/>
+  </Styles>
+
+  <Groups>
+    <Group name="ByTopic" on="{note.Topic}"/>
+  </Groups>
+  <Sort>
+    <By field="{note.No}"/>
+  </Sort>
+
+  <Sections>
+    <!-- A cover page: the report header has a page of its own, and page numbering starts after it. -->
+    <ReportHeader height="30mm" newPageAfter="true" resetPageNumberAfter="true">
+      <Text x="0" y="0" w="124mm" h="7mm" style="heading" size="14pt">Notes by topic</Text>
+      <!-- maxLines cuts a growing text after three lines. -->
+      <Text x="0" y="9mm" w="124mm" h="4mm" style="base" canGrow="true" maxLines="3">This sample shows how sections and elements behave at page ends. Each note has a title section, a text section that grows with its text, and a remark section that prints only when there is a remark. The cover page is not counted; each topic starts on a new page and has its own page numbers. This sentence is beyond the third line and is not printed.</Text>
+    </ReportHeader>
+
+    <PageHeader height="8mm">
+      <Text x="0" y="0" w="60mm" h="5mm" style="base" color="#808080">Notes by topic</Text>
+      <Line x1="0" y1="6mm" x2="124mm" y2="6mm" width="0.25pt" color="#808080"/>
+    </PageHeader>
+
+    <!-- underlay: the following sections print over this one, so the details start next to the topic name.
+         repeatOnNewPage: the topic name prints again at the top of each page of the topic. -->
+    <GroupHeader name="TopicHead" group="ByTopic" height="10mm" underlay="true" repeatOnNewPage="true">
+      <Field x="1mm" y="1mm" w="24mm" h="8mm" style="heading" size="10pt" color="#1F3864" canGrow="true" value="{note.Topic}"/>
+      <!-- A box and a line from here to the group footer; across a page break they continue on the next page. -->
+      <Box x="0" y="0" w="124mm" h="2mm" toSection="TopicFoot" width="0.5pt" color="#1F3864"/>
+      <Line x1="26mm" y1="0" x2="26mm" y2="0" toSection="TopicFoot" width="0.5pt" color="#1F3864" style="dot"/>
+    </GroupHeader>
+
+    <!-- Details a: the title. keepTogether: starts on the next page when its design height does not fit.
+         areaKeepTogether: Details a, b and c of one note stay together on one page if they fit on one. -->
+    <Details name="NoteTitle" height="6mm" keepTogether="true" areaKeepTogether="true">
+      <Conditional property="backColor">if {note.Urgent} then '#FFF2CC' else ''</Conditional>
+      <Field x="28mm" y="1mm" w="80mm" h="5mm" style="heading" value="{note.Title}"/>
+      <Text x="108mm" y="1mm" w="15mm" h="5mm" style="heading" color="#C00000" align="right"><Conditional property="suppress">not {note.Urgent}</Conditional>urgent</Text>
+    </Details>
+
+    <!-- Details b: the text grows with its content; keepTogether="false" lets it split across pages. -->
+    <Details name="NoteText" height="5mm">
+      <Field x="28mm" y="0" w="95mm" h="4mm" style="base" canGrow="true" keepTogether="false" value="{note.Text}"/>
+    </Details>
+
+    <!-- Details c: suppressBlank removes the section when all its elements are empty. -->
+    <Details name="NoteRemark" height="5mm" suppressBlank="true">
+      <Field x="28mm" y="0.5mm" w="95mm" h="4mm" style="base" italic="true" color="#008000" value="{note.Remark}"/>
+    </Details>
+
+    <!-- Details d: a section that never prints (Crystal: suppressed or hidden). -->
+    <Details height="5mm" suppress="true">
+      <Field x="28mm" y="0" w="95mm" h="4mm" style="base" value="{note.Title}"/>
+    </Details>
+
+    <!-- The group footer prints at the bottom of the page; the page number starts again after it. -->
+    <GroupFooter name="TopicFoot" group="ByTopic" height="6mm" printAtBottomOfPage="true" resetPageNumberAfter="true">
+      <Field x="28mm" y="0.5mm" w="95mm" h="4mm" style="base" italic="true" value="'End of topic ' &amp; GroupName({note.Topic})"/>
+    </GroupFooter>
+
+    <ReportFooter height="10mm" newPageBefore="true">
+      <Text x="0" y="0" w="124mm" h="5mm" style="heading">End of notes.</Text>
+    </ReportFooter>
+
+    <PageFooter height="7mm">
+      <Field x="64mm" y="2mm" w="60mm" h="4mm" style="base" align="right" value="PageNofM"/>
+    </PageFooter>
+  </Sections>
+</Report>

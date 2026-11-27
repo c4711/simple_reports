@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shipping labels on a custom paper size: 62 x 100 mm, printed landscape (100 mm wide), one label per page.
+     A database null becomes the type's default value (convertNullToDefault), so a missing weight prints 0.
+     Data: 08_custom_paper.data.json (four shipments; the third has no weight). -->
+<Report xmlns="urn:simplereports:v1" name="Shipping labels" version="1">
+  <Page width="62mm" height="100mm" orientation="landscape" margins="4mm 5mm 4mm 5mm"/>
+
+  <Options convertNullToDefault="true"/>
+
+  <Data>
+    <Table name="shipments" alias="ship">
+      <Field name="ShipmentNo" type="number"/>
+      <Field name="Name" type="string"/>
+      <Field name="Street" type="string"/>
+      <Field name="Zip" type="string"/>
+      <Field name="City" type="string"/>
+      <Field name="Country" type="string"/>
+      <Field name="Parcels" type="number"/>
+      <Field name="Weight" type="number"/>
+    </Table>
+  </Data>
+
+  <Styles>
+    <Style name="base" font="Arial" size="9pt"/>
+    <Style name="address" basedOn="base" size="11pt"/>
+  </Styles>
+
+  <Sort>
+    <By field="{ship.ShipmentNo}"/>
+  </Sort>
+
+  <Sections>
+    <!-- Details a, the label's frame and sender line. underlay: Details b prints over it, starting at its top. -->
+    <Details name="Frame" height="54mm" underlay="true">
+      <Box name="FrameBox" x="0" y="0" w="90mm" h="54mm" width="1pt" cornerRadius="2mm"/>
+      <Text name="Sender" x="3mm" y="2mm" w="84mm" h="4mm" style="base" size="7pt" color="#606060">Papeterie Example · Musterweg 1 · 12345 Beispielstadt</Text>
+      <Line name="SenderLine" x1="3mm" y1="6.5mm" x2="87mm" y2="6.5mm" width="0.5pt"/>
+    </Details>
+
+    <!-- Details b, the address. One label per record: a new page after each one. -->
+    <Details name="Address" height="54mm" newPageAfter="true">
+      <Field x="3mm" y="10mm" w="84mm" h="5mm" style="address" bold="true" value="{ship.Name}"/>
+      <Field x="3mm" y="16mm" w="84mm" h="5mm" style="address" value="{ship.Street}"/>
+      <Field x="3mm" y="22mm" w="84mm" h="5mm" style="address" value="{ship.Zip} &amp; ' ' &amp; {ship.City}"/>
+      <Field x="3mm" y="28mm" w="84mm" h="5mm" style="address" value="UpperCase({ship.Country})"/>
+      <Line x1="3mm" y1="40mm" x2="87mm" y2="40mm" width="0.5pt"/>
+      <Field x="3mm" y="42mm" w="40mm" h="5mm" style="base" value="'Shipment ' &amp; ToText({ship.ShipmentNo}, 0, '')"/>
+      <Field x="45mm" y="42mm" w="42mm" h="5mm" style="base" align="right"
+             value="ToText({ship.Parcels}, 0) &amp; ' parcel(s), ' &amp; ToText({ship.Weight}, 1) &amp; ' kg'"/>
+      <Field x="3mm" y="48mm" w="84mm" h="4mm" style="base" size="7pt" color="#606060" value="'Label ' &amp; ToText(RecordNumber, 0) &amp; ' of ' &amp; ToText(Count({ship.ShipmentNo}), 0)"/>
+    </Details>
+  </Sections>
+</Report>

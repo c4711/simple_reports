@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.17** (2026-11-25) · Based on: [feature_description.md](feature_description.md) v1.13
+Status: **Draft v1.18** (2026-11-26) · Based on: [feature_description.md](feature_description.md) v1.14
+
+Changes from v1.17:
+- WP16 built (§13.1, §14): `sr reference` writes `doc/reference.md` from the code; the feature samples in `samples/features`; a boolean field `format` is the text for true and for false (`Yes;No`), as the XSD documents it.
 
 Changes from v1.16:
 - M-02 found the preview's GDI text jagged and unevenly spaced on screen; the preview now uses G3's fallback in a form that suits metafiles: **text as GDI+ glyph outlines** from a `PrivateFontCollection` per font file, each glyph at its Page Model position (§9.2). Printing keeps GDI text (G1).
@@ -746,7 +749,7 @@ Suggestions for unknown names use Damerau–Levenshtein over the names in scope.
 
 ### 13.1 CLI (`sr`)
 
-`validate`, `render` (`--png`, `--overlay` via Compare's rasterizer, dev only), `dump-layout`, `schema`, `functions`, `diff`. **Built in WP2:** `validate <files> [--format text|json] [--culture] [--fonts]` (defaults: the report's culture, else de-DE; the Windows fonts folder) and `schema [report|diagnostics]`; the assembly is `sr` on net10.0. **Built in WP3:** `functions [<name>…] [--format text|json]` prints the function library with signatures, descriptions and examples, the special fields, operators and syntax (C5). **Built in WP9:** `dump-layout <report.xml> [--data file.json|csv] [--subreport-data name=file]… [--param name=value]… [--culture] [--now] [--fonts]… [--out file] [--format text|json]`: renders with file data (default: `<name>.data.json|csv` and `<name>.<subreport>.json|csv` next to `<name>.report.xml`) and writes the Page Model JSON to `--out` or standard output; diagnostics go to standard output with `--out`, else to standard error; a report that reads data without a data file is SR3004. `--server`/`--database` and `<SampleData>` come with WP12. Common options: `--data file.json|csv`, `--param name=value`, `--culture`, `--now`, `--server`/`--database` (or `SR_SERVER`/`SR_DATABASE`), `--format text|json`. Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error. The CLI runs reports through Core's `ReportProcessor` (AD14) and uses NLS culture data (AD18).
+`validate`, `render` (`--png`, `--overlay` via Compare's rasterizer, dev only), `dump-layout`, `schema`, `functions`, `diff`. **Built in WP2:** `validate <files> [--format text|json] [--culture] [--fonts]` (defaults: the report's culture, else de-DE; the Windows fonts folder) and `schema [report|diagnostics]`; the assembly is `sr` on net10.0. **Built in WP3:** `functions [<name>…] [--format text|json]` prints the function library with signatures, descriptions and examples, the special fields, operators and syntax (C5). **Built in WP9:** `dump-layout <report.xml> [--data file.json|csv] [--subreport-data name=file]… [--param name=value]… [--culture] [--now] [--fonts]… [--out file] [--format text|json]`: renders with file data (default: `<name>.data.json|csv` and `<name>.<subreport>.json|csv` next to `<name>.report.xml`) and writes the Page Model JSON to `--out` or standard output; diagnostics go to standard output with `--out`, else to standard error; a report that reads data without a data file is SR3004. **Built in WP16:** `reference [--out file]` prints `doc/reference.md` (C5), generated from the code: the usage text, every element and attribute of the XSD in document order with its documentation (element kinds of one XSD type, the sections, under one heading), the value types, the formula language from `FormulaLanguage` and the diagnostic codes from `DiagnosticCodes.Descriptions`; a test keeps the committed file equal to it. `--server`/`--database` and `<SampleData>` come with WP12. Common options: `--data file.json|csv`, `--param name=value`, `--culture`, `--now`, `--server`/`--database` (or `SR_SERVER`/`SR_DATABASE`), `--format text|json`. Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error. The CLI runs reports through Core's `ReportProcessor` (AD14) and uses NLS culture data (AD18).
 
 ### 13.2 CrystalBridge
 
@@ -808,7 +811,7 @@ A dev tool (`tools/SimpleReports.PrintCheck`, net48 x86 like the hosts) for the 
   SimpleReports.PrintCheck/  sr-printcheck: manual print checks M-01…M-03 (§13.5)
   inventory/              existing PowerShell prototype
 /tests                    see test_plan.md
-/samples                  synthetic example reports + data (C5, C8)
+/samples                  synthetic example reports + data (C5, C8); features/: one sample per topic, together every XSD element and attribute (WP16)
 /fonts                    Liberation Sans/Serif (SIL OFL) for tests
 /local                    git-ignored: corpus config, conversions, snapshots
 ```

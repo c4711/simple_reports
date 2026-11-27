@@ -59,6 +59,7 @@ namespace SimpleReports.Cli
                     case "validate": return Validate(rest, output, error);
                     case "schema": return Schema(rest, output, error);
                     case "functions": return Functions(rest, output);
+                    case "reference": return Reference(rest, output, error);
                     case "dump-layout": return DumpLayout(rest, output, error);
                     default:
                         error.WriteLine("Unknown command '" + command + "'. Run sr --help for the commands.");
@@ -80,7 +81,7 @@ namespace SimpleReports.Cli
         private static string Version =>
             typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0";
 
-        private const string Usage =
+        internal const string Usage =
 @"sr - the SimpleReports command line
 
 Usage:
@@ -95,19 +96,28 @@ Usage:
       Renders a report with file data and writes its Page Model (the positioned
       layout, JSON) to --out or to standard output.
       --data     rows of the main report: a JSON array of objects or a CSV file
-                 with a header line, columns named alias.field; default:
-                 <name>.data.json or <name>.data.csv next to <name>.report.xml
+                 with a header line; properties and columns are named
+                 alias.field, as in <Data>, e.g.
+                 [{ ""inv.No"": 17, ""inv.Date"": ""2026-01-31"", ""inv.Paid"": true }]
+                 Values in invariant notation: 1234.5, 2026-01-31,
+                 2026-01-31T08:30:00, 08:30:00, true/false; JSON null for null.
+                 Default: <name>.data.json or <name>.data.csv next to
+                 <name>.report.xml
       --subreport-data  rows of a subreport by its name; default:
                  <name>.<subreport>.json or .csv next to the report
       --param    a parameter value, invariant format (12.5, 2026-01-31)
       --now      print date and time, e.g. 2026-11-24T09:00:00; default: now
       --culture  default: the report's culture, else de-DE
+      --format   of the diagnostics; the Page Model is always JSON
       Diagnostics go to standard output with --out, else to standard error.
   sr schema [report|diagnostics]
       Prints the report XSD (default) or the JSON schema of --format json output.
   sr functions [<name>...] [--format text|json]
       Lists the formula language: functions with signatures and examples, special
       fields, operators and syntax. With names, only those functions.
+  sr reference [--out <file>]
+      Prints the reference (Markdown): this command line, every element and
+      attribute of the report XSD, the formula language and the diagnostic codes.
   sr --version
   sr --help
 
@@ -494,6 +504,34 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
                 json.WriteEndObject();
             }
             json.WriteEndArray();
+        }
+
+        // ------------------------------------------------------------------ reference
+
+        private static int Reference(string[] args, TextWriter output, TextWriter error)
+        {
+            string? outFile = null;
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "--out") outFile = Value(args, ref i);
+                else throw new UsageException("Unknown argument '" + args[i] + "' for reference.");
+            }
+            string text = ReferenceDocument.Build();
+            if (outFile == null)
+            {
+                output.Write(text);
+                return ExitOk;
+            }
+            try
+            {
+                ReferenceDocument.WriteFile(outFile, text);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is ArgumentException)
+            {
+                error.WriteLine("Cannot write " + outFile + ": " + ex.Message);
+                return ExitReportErrors;
+            }
+            return ExitOk;
         }
 
         // ------------------------------------------------------------------ schema

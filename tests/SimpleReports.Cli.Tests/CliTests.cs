@@ -129,6 +129,7 @@ namespace SimpleReports.Cli.Tests
         [InlineData("schema nope")]
         [InlineData("functions --format yaml")]
         [InlineData("functions NoSuchFunction")]
+        [InlineData("reference --bogus")]
         public void UsageErrorsExitWithTwo(string commandLine)
         {
             var (exit, output, error) = Run(commandLine.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A list report with the usual building blocks: two linked tables, parameters, a record selection,
+     formulas, styles, two nested groups, a record sort, declared summaries (also in a group header),
+     page header and footer with page numbers and the print date, and conditional formatting.
+     Data: 02_invoice_list.data.json next to this file (one row per invoice, columns alias.field).
+     Render it with: sr dump-layout 02_invoice_list.report.xml -->
+<Report xmlns="urn:simplereports:v1" name="Invoice list" version="1" culture="de-DE">
+  <Page size="A4" orientation="portrait" margins="15mm 15mm 15mm 20mm"/>
+
+  <Parameters>
+    <Parameter name="FromDate" type="date" default="2025-12-01"/>
+    <Parameter name="Title" type="string" default="Invoices by customer"/>
+  </Parameters>
+
+  <!-- The tables, the fields the report uses and the link between the tables. With a database the
+       engine writes the SELECT from this; with a data file the rows already hold the joined columns. -->
+  <Data>
+    <Table name="invoices" alias="inv">
+      <Field name="InvoiceNo" type="string"/>
+      <Field name="CustomerNo" type="number"/>
+      <Field name="Date" type="date"/>
+      <Field name="Amount" type="currency"/>
+      <Field name="Paid" type="boolean"/>
+      <Field name="Note" type="string"/>
+    </Table>
+    <Table name="customers" alias="cust">
+      <Field name="CustomerNo" type="number"/>
+      <Field name="Name" type="string"/>
+      <Field name="City" type="string"/>
+      <Field name="Country" type="string"/>
+    </Table>
+    <Link from="inv.CustomerNo" to="cust.CustomerNo" type="inner"/>
+  </Data>
+
+  <RecordSelection>{inv.Date} &gt;= {?FromDate}</RecordSelection>
+
+  <Formulas>
+    <Formula name="AmountNet" type="currency">Round({inv.Amount} / 1.19, 2)</Formula>
+    <Formula name="Status" type="string">if {inv.Paid} then "paid" else "open"</Formula>
+    <Formula name="CustomerLine" type="string">{cust.Name} &amp; ", " &amp; {cust.City}</Formula>
+  </Formulas>
+
+  <Styles>
+    <Style name="base" font="Arial" size="9pt"/>
+    <Style name="heading" basedOn="base" bold="true"/>
+    <Style name="title" basedOn="heading" size="14pt"/>
+    <Style name="money" basedOn="base" align="right" format="#,##0.00"/>
+    <Style name="total" basedOn="money" bold="true"/>
+  </Styles>
+
+  <!-- Groups, outermost first. Records are sorted by the group keys, then by <Sort>. -->
+  <Groups>
+    <Group name="ByCountry" on="{cust.Country}" sort="desc"/>
+    <Group name="ByCustomer" on="{cust.Name}" keepTogether="true"/>
+  </Groups>
+  <Sort>
+    <By field="{inv.Date}"/>
+    <By field="{inv.InvoiceNo}" direction="desc"/>
+  </Sort>
+
+  <!-- Declared summaries, referenced as {#name}. They are known before printing, so a group header can show them. -->
+  <Summaries>
+    <Summary name="CustomerTotal" fn="sum" of="{inv.Amount}" scope="ByCustomer"/>
+    <Summary name="CustomerCount" fn="count" of="{inv.InvoiceNo}" scope="ByCustomer"/>
+    <Summary name="CountryTotal" fn="sum" of="{inv.Amount}" scope="ByCountry"/>
+    <Summary name="GrandTotal" fn="sum" of="{inv.Amount}" scope="report"/>
+    <Summary name="AverageAmount" fn="average" of="{inv.Amount}" scope="report"/>
+    <Summary name="SmallestAmount" fn="minimum" of="{inv.Amount}" scope="report"/>
+    <Summary name="LargestAmount" fn="maximum" of="{inv.Amount}" scope="report"/>
+  </Summaries>
+
+  <Sections>
+    <ReportHeader height="18mm">
+      <Field x="0" y="0" w="120mm" h="7mm" style="title" value="{?Title}"/>
+      <Field x="0" y="8mm" w="120mm" h="5mm" style="base" value="'Invoices from ' &amp; ToText({?FromDate}, 'dd.MM.yyyy')"/>
+    </ReportHeader>
+
+    <PageHeader height="12mm">
+      <!-- The report header shows the title on page 1; later pages repeat it small. -->
+      <Conditional property="suppress">PageNumber = 1</Conditional>
+      <Field x="0" y="0" w="120mm" h="5mm" style="heading" value="{?Title}"/>
+      <Text x="0" y="6mm" w="25mm" h="5mm" style="heading">Invoice</Text>
+      <Text x="27mm" y="6mm" w="20mm" h="5mm" style="heading">Date</Text>
+      <Text x="50mm" y="6mm" w="15mm" h="5mm" style="heading">Status</Text>
+      <Text x="68mm" y="6mm" w="45mm" h="5mm" style="heading">Note</Text>
+      <Text x="115mm" y="6mm" w="25mm" h="5mm" style="heading" align="right">Net</Text>
+      <Text x="145mm" y="6mm" w="30mm" h="5mm" style="heading" align="right">Amount</Text>
+    </PageHeader>
+
+    <GroupHeader group="ByCountry" height="9mm">
+      <Field x="0" y="2mm" w="100mm" h="6mm" style="heading" size="11pt" value="GroupName({cust.Country})"/>
+      <Field x="145mm" y="2mm" w="30mm" h="6mm" style="total" size="11pt" value="{#CountryTotal}"/>
+    </GroupHeader>
+
+    <GroupHeader group="ByCustomer" height="8mm">
+      <Field x="0" y="2mm" w="110mm" h="5mm" style="heading" value="{@CustomerLine}"/>
+      <!-- A group total in the group header: summaries are computed before the layout. -->
+      <Field x="115mm" y="2mm" w="60mm" h="5mm" style="money" italic="true"
+             value="ToText({#CustomerCount}, 0) &amp; ' invoices, ' &amp; ToText({#CustomerTotal}, 2)"/>
+    </GroupHeader>
+
+    <Details height="5mm">
+      <Field x="0" y="0" w="25mm" h="5mm" style="base" value="{inv.InvoiceNo}"/>
+      <!-- A date is printed only when it differs from the line above. -->
+      <Field x="27mm" y="0" w="20mm" h="5mm" style="base" value="{inv.Date}" format="dd.MM.yyyy" suppressIfDuplicated="true"/>
+      <Field x="50mm" y="0" w="15mm" h="5mm" style="base" value="{@Status}">
+        <Conditional property="color">if {inv.Paid} then '#008000' else '#C00000'</Conditional>
+        <Conditional property="bold">not {inv.Paid}</Conditional>
+      </Field>
+      <Field x="68mm" y="0" w="45mm" h="5mm" style="base" italic="true" canGrow="true" maxLines="2" value="{inv.Note}" nullText="(no note)"/>
+      <Field x="115mm" y="0" w="25mm" h="5mm" style="money" value="{@AmountNet}"/>
+      <Field x="145mm" y="0" w="30mm" h="5mm" style="money" value="{inv.Amount}">
+        <Conditional property="bold">{inv.Amount} &gt;= 1000</Conditional>
+      </Field>
+    </Details>
+
+    <GroupFooter group="ByCustomer" height="7mm">
+      <Line x1="145mm" y1="0.5mm" x2="175mm" y2="0.5mm" width="0.5pt"/>
+      <Field x="145mm" y="1mm" w="30mm" h="5mm" style="total" value="{#CustomerTotal}"/>
+    </GroupFooter>
+
+    <GroupFooter group="ByCountry" height="3mm"/>
+
+    <PageFooter height="10mm">
+      <Line x1="0" y1="2mm" x2="175mm" y2="2mm" width="0.5pt"/>
+      <Field x="0" y="4mm" w="60mm" h="5mm" style="base" value="PrintDate" format="dd.MM.yyyy"/>
+      <Field x="120mm" y="4mm" w="55mm" h="5mm" style="base" align="right" value="PageNofM"/>
+    </PageFooter>
+
+    <!-- The totals print at the bottom of the last page. -->
+    <ReportFooter height="30mm" printAtBottomOfPage="true">
+      <Line x1="0" y1="1mm" x2="175mm" y2="1mm" width="1pt"/>
+      <Text x="0" y="3mm" w="60mm" h="5mm" style="heading">Grand total</Text>
+      <Field x="145mm" y="3mm" w="30mm" h="5mm" style="total" value="{#GrandTotal}"/>
+      <Text x="0" y="10mm" w="60mm" h="5mm" style="base">Average invoice</Text>
+      <Field x="145mm" y="10mm" w="30mm" h="5mm" style="money" value="{#AverageAmount}"/>
+      <Text x="0" y="15mm" w="60mm" h="5mm" style="base">Smallest / largest invoice</Text>
+      <Field x="100mm" y="15mm" w="40mm" h="5mm" style="money" value="{#SmallestAmount}"/>
+      <Field x="145mm" y="15mm" w="30mm" h="5mm" style="money" value="{#LargestAmount}"/>
+      <Field x="0" y="22mm" w="175mm" h="5mm" style="base" italic="true"
+             value="ToText(Count({inv.InvoiceNo}), 0) &amp; ' invoices; the selection started at ' &amp; ToText({?FromDate}, 'dd.MM.yyyy') &amp; '.'"/>
+    </ReportFooter>
+  </Sections>
+</Report>
