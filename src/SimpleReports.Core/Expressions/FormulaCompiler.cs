@@ -979,7 +979,7 @@ namespace SimpleReports.Expressions
                     }
                 default:
                     // K8 n06: IsNull({nn} + 1) is an error in Crystal ("A field is required here").
-                    site.Error(DiagnosticCodes.WrongArguments, "IsNull takes a field or a formula field, e.g. IsNull({cust.Phone}), not an expression.", arg.Position);
+                    site.Error(DiagnosticCodes.WrongArguments, "IsNull takes a field or a formula field, e.g. IsNull({cust.Phone}), not an expression, a summary or a running total; to test a summary, put it in a formula and test IsNull({@thatFormula}).", arg.Position);
                     Build(arg, site);
                     return new Bound(NullEvaluator, FieldType.Boolean);
             }

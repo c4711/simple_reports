@@ -58,6 +58,7 @@ namespace SimpleReports.Expressions
             new LanguageItem("{alias.field}", "A database field declared in <Data>, e.g. {inv.Amount}."),
             new LanguageItem("{@name}", "A formula declared in <Formulas>."),
             new LanguageItem("{?name}", "A parameter declared in <Parameters>."),
+            new LanguageItem("names in { }", "A name in braces is read up to the closing }, so it may contain - and . as in {?Pm-inv.InvoiceNo}; it is never an expression."),
             new LanguageItem("{#name}", "A running total or a declared summary."),
             new LanguageItem("123, 1.5", "Number literals (no exponent)."),
             new LanguageItem("\"text\", 'text'", "String literals; a doubled quote inside is one quote."),

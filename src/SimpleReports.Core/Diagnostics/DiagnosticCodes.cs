@@ -25,6 +25,7 @@ namespace SimpleReports.Diagnostics
         public const string InvalidSubreportLink = "SR1025";
         public const string TextNotAllowed = "SR1026";
         public const string NestedSubreport = "SR1027";
+        public const string SampleDataColumn = "SR1028";
         public const string UnknownField = "SR1101";
         public const string UnknownParameter = "SR1102";
         public const string UnknownFormula = "SR1103";
@@ -100,6 +101,7 @@ namespace SimpleReports.Diagnostics
             [InvalidSubreportLink] = "A subreport link refers to a parameter the subreport does not declare, or is not a plain field.",
             [TextNotAllowed] = "The element takes no text content.",
             [NestedSubreport] = "A subreport contains another subreport; Crystal allows one level.",
+            [SampleDataColumn] = "A column of <SampleData> is not a field declared in <Data>; it is ignored.",
             [UnknownField] = "A formula refers to a field that is not declared in <Data>.",
             [UnknownParameter] = "A formula refers to a parameter that is not declared.",
             [UnknownFormula] = "A formula refers to a formula that is not declared.",
@@ -128,8 +130,8 @@ namespace SimpleReports.Diagnostics
             [NoDataSource] = "The report reads data, but the engine has no data provider and the host set no data (SetData, SetSubreportData).",
             [RowLimit] = "The report reads more rows than the row limit.",
             [MissingColumn] = "Data supplied by the host (SetData, JSON, CSV) has no column for a field the report uses.",
-            [DataConversion] = "A value in data supplied by the host cannot be converted to the type the report declares for its field.",
-            [InvalidData] = "JSON or CSV data is malformed or not shaped as rows.",
+            [DataConversion] = "A value in data supplied by the host or in <SampleData> cannot be converted to the type the report declares for its field.",
+            [InvalidData] = "JSON or CSV data (a data file or <SampleData>) is malformed or not shaped as rows.",
             [ColumnType] = "A database column has a type that does not fit the type the report declares for its field.",
             [InvalidIdentifier] = "A table or field name is not a valid SQL identifier.",
             [FontFallback] = "A font is not installed; a metric-compatible fallback is used.",

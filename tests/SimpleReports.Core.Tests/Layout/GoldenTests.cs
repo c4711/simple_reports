@@ -41,11 +41,32 @@ namespace SimpleReports.Core.Tests.Layout
             Assert.Equal(File.ReadAllText(golden).Replace("\r\n", "\n"), json);
         }
 
-        public static PageModelDocument Render(string name)
+        [Theory]
+        [MemberData(nameof(Reports))]
+        public void ElementFramesLeaveTheLayoutAsItIs(string name)
+        {
+            // WP12, sr render --overlay: recording the frames changes neither the layout nor the Page Model, and every
+            // page has the frames of its sections; every element frame lies on its page.
+            PageModelDocument plain = Render(name);
+            PageModelDocument framed = Render(name, frames: true);
+            Assert.Equal(PageModelJsonWriter.Write(plain), PageModelJsonWriter.Write(framed));
+            Assert.All(plain.Pages, p => Assert.Empty(p.Frames));
+            foreach (Page page in framed.Pages)
+            {
+                Assert.Contains(page.Frames, f => f.IsSection);
+                foreach (ElementFrame f in page.Frames)
+                {
+                    Assert.True(f.X >= -0.01 && f.Y >= -0.01 && f.X + f.W <= page.Width + 0.01 && f.W >= 0 && f.H >= 0,
+                        name + " page " + page.Number + ": frame of " + f.Source + " at " + f.X + "," + f.Y + " " + f.W + "x" + f.H + " is not on the page.");
+                }
+            }
+        }
+
+        public static PageModelDocument Render(string name, bool frames = false)
         {
             var processor = new ReportProcessor(new ProcessorOptions(new[] { TestPaths.Fonts }));
             ReportDefinition definition = processor.Load(Path.Combine(Folder, name + ".report.xml"));
-            var request = new RenderRequest(LayoutKit.German, LayoutKit.Now);
+            var request = new RenderRequest(LayoutKit.German, LayoutKit.Now) { ElementFrames = frames };
             foreach (string file in Directory.GetFiles(Folder, name + ".*.json").Where(f => !f.EndsWith(".data.json", StringComparison.Ordinal) && !f.EndsWith(".pagemodel.json", StringComparison.Ordinal)))
             {
                 string subreport = Path.GetFileName(file).Substring(name.Length + 1).Replace(".json", "");

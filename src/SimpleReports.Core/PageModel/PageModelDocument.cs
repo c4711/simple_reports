@@ -96,6 +96,11 @@ namespace SimpleReports.PageModel
     public sealed class Page
     {
         public Page(int number, int logicalNumber, double width, double height, bool landscape, IReadOnlyList<PageItem> items)
+            : this(number, logicalNumber, width, height, landscape, items, System.Array.Empty<ElementFrame>())
+        {
+        }
+
+        public Page(int number, int logicalNumber, double width, double height, bool landscape, IReadOnlyList<PageItem> items, IReadOnlyList<ElementFrame> frames)
         {
             Number = number;
             LogicalNumber = logicalNumber;
@@ -103,6 +108,7 @@ namespace SimpleReports.PageModel
             Height = height;
             Landscape = landscape;
             Items = items;
+            Frames = frames;
         }
 
         public int Number { get; }
@@ -111,6 +117,43 @@ namespace SimpleReports.PageModel
         public double Height { get; }
         public bool Landscape { get; }
         public IReadOnlyList<PageItem> Items { get; }
+
+        /// <summary>
+        /// The boxes of the elements and sections on this page as laid out, for overlays (<c>sr render --overlay</c>);
+        /// empty unless the render asked for them (<see cref="Processing.RenderRequest.ElementFrames"/>). Dev tooling:
+        /// not part of the Page Model contract, never serialized, ignored by renderers.
+        /// </summary>
+        public IReadOnlyList<ElementFrame> Frames { get; }
+    }
+
+    /// <summary>
+    /// The box of an element or section fragment on a page (pt, origin at the top-left page corner). A growing element or
+    /// a section split across pages has one frame per page.
+    /// </summary>
+    public sealed class ElementFrame
+    {
+        public ElementFrame(double x, double y, double w, double h, string source)
+        {
+            X = x;
+            Y = y;
+            W = w;
+            H = h;
+            Source = source;
+        }
+
+        public double X { get; }
+        public double Y { get; }
+        public double W { get; }
+        public double H { get; }
+
+        /// <summary>
+        /// <c>section:Details</c> for a section, <c>section:Details/elem:Amount</c> for an element; in a subreport prefixed
+        /// with <c>subreport:Lines/</c>.
+        /// </summary>
+        public string Source { get; }
+
+        /// <summary>True for a section's frame, false for an element's.</summary>
+        public bool IsSection => Source.IndexOf("/elem:", System.StringComparison.Ordinal) < 0;
     }
 
     public abstract class PageItem

@@ -680,8 +680,10 @@ namespace SimpleReports.Definition
             IReadOnlyList<GroupDefinition> groups,
             IReadOnlyList<SortDefinition> sort,
             IReadOnlyList<SectionDefinition> sections,
-            bool isSubreport)
+            bool isSubreport,
+            SampleData? sampleData = null)
         {
+            SampleData = sampleData;
             Name = name;
             FilePath = filePath;
             Culture = culture;
@@ -719,5 +721,31 @@ namespace SimpleReports.Definition
 
         /// <summary>True for the body of a <see cref="SubreportElement"/>.</summary>
         public bool IsSubreport { get; }
+
+        /// <summary>The rows of <c>&lt;SampleData&gt;</c> for trying the report without a database (spec C8), or null. Only the CLI uses them.</summary>
+        public SampleData? SampleData { get; }
+    }
+
+    /// <summary>
+    /// Inline rows of a report or subreport (<c>&lt;SampleData&gt;</c>, spec C8): JSON or CSV text in the format of a data
+    /// file. The CLI renders with them when no other data is given; host applications never use them.
+    /// </summary>
+    public sealed class SampleData
+    {
+        public SampleData(bool csv, string text, SourceLocation location)
+        {
+            IsCsv = csv;
+            Text = text;
+            Location = location;
+        }
+
+        /// <summary>CSV with a header line; else a JSON array of objects.</summary>
+        public bool IsCsv { get; }
+
+        public string Text { get; }
+        public SourceLocation Location { get; }
+
+        /// <summary>The rows; throws <see cref="ReportException"/> (SR3022) when the text is malformed.</summary>
+        public RowSource ToRowSource() => IsCsv ? RowSource.FromCsv(Text) : RowSource.FromJson(Text);
     }
 }

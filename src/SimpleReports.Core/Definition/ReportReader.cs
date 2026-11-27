@@ -239,6 +239,7 @@ namespace SimpleReports.Definition
             {
                 IReadOnlyList<ParameterDefinition> parameters = ReadParameters(Child(container, "Parameters"));
                 DataModel data = ReadData(Child(container, "Data"));
+                SampleData? sampleData = ReadSampleData(Child(container, "SampleData"), data);
                 IReadOnlyList<FormulaDefinition> formulas = ReadFormulas(Child(container, "Formulas"));
 
                 FormulaSource? selection = null;
@@ -260,7 +261,65 @@ namespace SimpleReports.Definition
                     Error(container, DiagnosticCodes.SchemaViolation, "<" + container.Name.LocalName + "> needs a <Sections> element.");
 
                 return new ReportDefinition(name, _file, culture, page, options, data, parameters, formulas, summaries, runningTotals,
-                    selection, groups, sort, sections, isSubreport);
+                    selection, groups, sort, sections, isSubreport, sampleData);
+            }
+
+            /// <summary>
+            /// Inline sample rows (spec C8). Checked now, so that <c>sr validate</c> reports them: the text must be JSON or
+            /// CSV rows (SR3022), every column a declared field (SR1028), every value convertible to its field's type (SR3021).
+            /// </summary>
+            private SampleData? ReadSampleData(XElement? element, DataModel data)
+            {
+                if (element == null) return null;
+                bool csv = Str(element, "format") == "csv";
+                XText? first = element.Nodes().OfType<XText>().FirstOrDefault(t => t.Value.Trim().Length > 0);
+                SourceLocation location = first != null ? _raw.ElementText(first) : Location(element);
+                var sample = new SampleData(csv, Dedent(element.Value), Location(element));
+                RowSource rows;
+                try
+                {
+                    rows = sample.ToRowSource();
+                }
+                catch (ReportException ex)
+                {
+                    foreach (Diagnostic d in ex.Diagnostics) _diagnostics.Error(d.Code, "<SampleData>: " + d.Message, location);
+                    return sample;
+                }
+
+                var fields = new List<RowField>();
+                foreach (string column in rows.Columns)
+                {
+                    int dot = column.IndexOf('.');
+                    FieldRef? field = dot > 0 ? new FieldRef(column.Substring(0, dot), column.Substring(dot + 1)) : null;
+                    FieldDefinition? declared = field != null ? data.FindField(field) : null;
+                    if (declared == null)
+                    {
+                        string fieldNames = string.Join(", ", data.Tables.SelectMany(t => t.Fields.Select(f => t.Alias + "." + f.Name)).Take(12));
+                        _diagnostics.Warning(DiagnosticCodes.SampleDataColumn, "<SampleData> has the column '" + column + "', which is not a field declared in <Data>; it is ignored. "
+                            + (fieldNames.Length > 0 ? "Name columns alias.field, e.g. " + fieldNames + "." : "The report declares no fields."), location);
+                        continue;
+                    }
+                    if (!fields.Any(f => f.Field.Equals(field))) fields.Add(new RowField(field!, declared.Type));
+                }
+                try
+                {
+                    rows.ToRowSet(fields, int.MaxValue, System.Threading.CancellationToken.None);
+                }
+                catch (ReportException ex)
+                {
+                    foreach (Diagnostic d in ex.Diagnostics) _diagnostics.Error(d.Code, "<SampleData>: " + d.Message, location);
+                }
+                return sample;
+            }
+
+            /// <summary>The element text without its leading and trailing blank lines and without the indentation all lines share (CSV header names).</summary>
+            private static string Dedent(string text)
+            {
+                List<string> lines = text.Replace("\r\n", "\n").Split('\n').ToList();
+                while (lines.Count > 0 && lines[0].Trim().Length == 0) lines.RemoveAt(0);
+                while (lines.Count > 0 && lines[lines.Count - 1].Trim().Length == 0) lines.RemoveAt(lines.Count - 1);
+                int indent = lines.Where(l => l.Trim().Length > 0).Select(l => l.Length - l.TrimStart(' ', '\t').Length).DefaultIfEmpty(0).Min();
+                return string.Join("\n", lines.Select(l => l.Length >= indent ? l.Substring(indent) : l.TrimStart(' ', '\t'))) + "\n";
             }
 
             // ------------------------------------------------------------------ page, options

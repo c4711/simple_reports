@@ -78,7 +78,7 @@ namespace SimpleReports.Cli.Tests
         }
 
         /// <summary>A small check of the subset of JSON Schema that diagnostics.schema.json uses.</summary>
-        private static void AssertMatches(JsonElement schema, JsonElement value, string path)
+        internal static void AssertMatches(JsonElement schema, JsonElement value, string path)
         {
             if (schema.TryGetProperty("const", out JsonElement constant))
                 Assert.True(constant.GetRawText() == value.GetRawText(), path + " must be " + constant.GetRawText());

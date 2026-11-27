@@ -224,6 +224,7 @@
         </xs:element>
         <xs:element name="Parameters" type="ParametersType" minOccurs="0"/>
         <xs:element name="Data" type="DataType" minOccurs="0"/>
+        <xs:element name="SampleData" type="SampleDataType" minOccurs="0"/>
         <xs:element name="RecordSelection" type="FormulaText" minOccurs="0"/>
         <xs:element name="Formulas" type="FormulasType" minOccurs="0"/>
         <xs:element name="Styles" type="StylesType" minOccurs="0"/>
@@ -249,6 +250,23 @@
     <xs:annotation><xs:documentation>The record selection: a boolean formula; only records for which it is true are printed. The host can replace it at runtime.</xs:documentation></xs:annotation>
     <xs:simpleContent>
       <xs:extension base="xs:string"/>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="SampleDataType">
+    <xs:annotation><xs:documentation>Rows to try the report without a database. sr render and sr dump-layout use them when no data is passed with --data (--subreport-data for a subreport) and no data file lies next to the report; host applications never use them. JSON (default): an array of objects, one per row, with properties named alias.field as declared in Data, e.g. [{ "inv.No": 17, "inv.Date": "2026-01-31" }]. CSV: a header line of alias.field names, then one line per row. Values in invariant notation (1234.5, 2026-01-31, 2026-01-31T08:30:00, 08:30:00, true/false); JSON null for null. Wrap the text in a CDATA section so that &lt; and &amp; need no escaping.</xs:documentation></xs:annotation>
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="format">
+          <xs:annotation><xs:documentation>json (default) or csv.</xs:documentation></xs:annotation>
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="json"/>
+              <xs:enumeration value="csv"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
     </xs:simpleContent>
   </xs:complexType>
 
@@ -510,7 +528,7 @@
     <xs:annotation><xs:documentation>Named summaries, referenced as {#name}. Summaries are computed in the data phase, so group headers can show group totals. Formulas may also call Sum({field}, {groupField}) directly.</xs:documentation></xs:annotation>
     <xs:sequence>
       <xs:element name="Summary" minOccurs="0" maxOccurs="unbounded">
-        <xs:annotation><xs:documentation>A summary over all records of the report or of one group instance. Nulls are skipped: count counts the non-null values. To count or add up only some records, summarize a formula that gives 0 or 1 (or 0 and the value), or use a RunningTotal with evaluate="formula".</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>A summary over all records of the report or of one group instance. Nulls are skipped: count counts the non-null values. Over no rows at all (a report or subreport instance without rows) every summary is null, count too, as in Crystal; see Conditional. To count or add up only some records, summarize a formula that gives 0 or 1 (or 0 and the value), or use a RunningTotal with evaluate="formula".</xs:documentation></xs:annotation>
         <xs:complexType>
           <xs:attribute name="name" type="Name" use="required">
             <xs:annotation><xs:documentation>The summary name; unique among summaries and running totals.</xs:documentation></xs:annotation>
@@ -629,7 +647,7 @@
       <xs:annotation><xs:documentation>Starts a new page before the section. Default false.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="newPageAfter" type="Bool">
-      <xs:annotation><xs:documentation>Starts a new page after the section. Default false.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>Starts a new page after the section. Default false. One record per page: on the Details section, a Conditional newPageAfter with the formula not OnLastRecord (no empty page at the end); or a group on the record's key with newPageBefore on its group header (the first group starts on page 1).</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="resetPageNumberAfter" type="Bool">
       <xs:annotation><xs:documentation>Page numbering and PageNofM start again after the section. Default false.</xs:documentation></xs:annotation>
@@ -666,7 +684,7 @@
   </xs:complexType>
 
   <xs:complexType name="SectionConditional">
-    <xs:annotation><xs:documentation>A section property set by a formula, evaluated for each printed instance. A formula that is only a comment counts as absent.</xs:documentation></xs:annotation>
+    <xs:annotation><xs:documentation>A section property set by a formula, evaluated for each printed instance; with a formula, the design value of the property is ignored. A formula that is only a comment counts as absent. A boolean formula whose result is null counts as false, as in Crystal: a summary over no rows is null, so a section suppressed by Count({t.id}) = 0 prints when there are no rows. Test such cases with IsNull on a formula that holds the summary.</xs:documentation></xs:annotation>
     <xs:simpleContent>
       <xs:extension base="xs:string">
         <xs:attribute name="property" type="SectionConditionalProperty" use="required">
@@ -765,7 +783,7 @@
           <xs:annotation><xs:documentation>What the field shows: a formula, e.g. {inv.Amount}, {@AmountNet}, {?FromDate}, {#Total} or PageNofM.</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="format" type="xs:string">
-          <xs:annotation><xs:documentation>Display format in .NET custom syntax (not the picture syntax of ToText): #,##0.00 for numbers and currency (sections separated by ; for negative and zero values, e.g. #,##0.00;(#,##0.00);-; % multiplies by 100), dd.MM.yyyy or MMM d, yyyy for dates (month and day names in the report culture), HH:mm for times; for booleans the text for true and the text for false separated by ; (Yes;No, X;). Strings print as they are. Default: the style's format, else Crystal's default for the type.</xs:documentation></xs:annotation>
+          <xs:annotation><xs:documentation>Display format in .NET custom syntax (not the picture syntax of ToText): #,##0.00 for numbers and currency (sections separated by ; for negative and zero values, e.g. #,##0.00;(#,##0.00);-; % multiplies by 100), dd.MM.yyyy or MMM d, yyyy for dates (month and day names in the report culture), HH:mm for times; for booleans the text for true and the text for false separated by ; (Yes;No, X;). Other characters print as they are, e.g. a unit: #,##0.0 kg; put text in single quotes when it contains format characters (0 # . , % ; ' \ E e), e.g. 0' Stück'. A whole number without separators: 0. Strings print as they are. Default: the style's format, else Crystal's default for the type.</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="nullText" type="xs:string">
           <xs:annotation><xs:documentation>Text printed when the value is null. Default empty.</xs:documentation></xs:annotation>
@@ -778,7 +796,7 @@
   </xs:complexType>
 
   <xs:complexType name="TextConditional">
-    <xs:annotation><xs:documentation>An element property set by a formula, evaluated for each printed instance.</xs:documentation></xs:annotation>
+    <xs:annotation><xs:documentation>An element property set by a formula, evaluated for each printed instance; with a formula, the design value of the property is ignored. A boolean formula whose result is null counts as false, as in Crystal.</xs:documentation></xs:annotation>
     <xs:simpleContent>
       <xs:extension base="xs:string">
         <xs:attribute name="property" type="TextConditionalProperty" use="required">
@@ -917,7 +935,7 @@
   <!-- ====================================================================== subreports -->
 
   <xs:complexType name="SubreportType">
-    <xs:annotation><xs:documentation>An in-place subreport: it runs once for every printed instance of its section, on the rows that match the current parent record, and grows across pages inside its section. Its own page header and footer print once, as ordinary sections. It uses the report's styles and options.</xs:documentation></xs:annotation>
+    <xs:annotation><xs:documentation>An in-place subreport: it runs once for every printed instance of its section, on the rows that match the current parent record, and grows across pages inside its section: an instance taller than the rest of the page continues on the next pages, whatever keepTogether says (keepTogether only moves an instance that fits on an empty page). Its own page header and footer print once, as ordinary sections. Its report header and footer print also for an instance without rows (unless suppressBlank); its summaries are then null, so a "no items" text is a report header suppressed by a formula such as {@HasItems}, with HasItems = not IsNull({@ItemCount}) and ItemCount = Count({pos.ItemNo}). It uses the report's styles and options.</xs:documentation></xs:annotation>
     <xs:sequence>
       <xs:element name="Conditional" minOccurs="0" maxOccurs="unbounded">
         <xs:annotation><xs:documentation>A subreport property set by a formula of the parent report.</xs:documentation></xs:annotation>
@@ -941,12 +959,13 @@
             <xs:annotation><xs:documentation>The subreport parameter that receives the value, e.g. Pm-inv.InvoiceNo; declared in the subreport's Parameters.</xs:documentation></xs:annotation>
           </xs:attribute>
           <xs:attribute name="field" type="Formula">
-            <xs:annotation><xs:documentation>The subreport field the parameter is compared with in its record selection, e.g. {pos.InvoiceNo}. Lets the engine read the rows of all instances with one query.</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>The subreport field that must equal the parent's value, e.g. {pos.InvoiceNo}: each instance gets only its rows, as with Crystal's link, and the engine reads the rows of all instances with one query. No record selection is needed for it; a RecordSelection {pos.InvoiceNo} = {?Pm-inv.InvoiceNo} says the same and may stay. Without field, the subreport filters by its own RecordSelection with the parameter.</xs:documentation></xs:annotation>
           </xs:attribute>
         </xs:complexType>
       </xs:element>
       <xs:element name="Parameters" type="ParametersType" minOccurs="0"/>
       <xs:element name="Data" type="DataType" minOccurs="0"/>
+      <xs:element name="SampleData" type="SampleDataType" minOccurs="0"/>
       <xs:element name="RecordSelection" type="FormulaText" minOccurs="0"/>
       <xs:element name="Formulas" type="FormulasType" minOccurs="0"/>
       <xs:element name="Groups" type="GroupsType" minOccurs="0"/>
@@ -961,7 +980,7 @@
     <xs:attributeGroup ref="Box"/>
     <xs:attributeGroup ref="Placement"/>
     <xs:attribute name="suppressBlank" type="Bool">
-      <xs:annotation><xs:documentation>An instance without rows is not printed and takes no space (Crystal: "Suppress Blank Subreport"). Default false.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>An instance without rows is not printed and takes no space (Crystal: "Suppress Blank Subreport"). Default false: an instance without rows prints its report header and footer.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="fetch">
       <xs:annotation><xs:documentation>shared (default): one query reads the rows of all instances; perInstance: one query per instance, for very large tables.</xs:documentation></xs:annotation>

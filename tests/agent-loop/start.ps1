@@ -31,10 +31,10 @@ Copy-Item $taskFile (Join-Path $run 'TASK.md')
 $prompt = @"
 You are in an empty folder. A report engine called SimpleReports is installed as bin\sr.exe in this folder.
 Do the task in TASK.md. Learn the report format only from the tool itself: sr --help, sr schema, sr functions,
-and the diagnostics of sr validate and sr dump-layout. Do not search the web or look for other files on this
-computer. Work until sr dump-layout renders the report without errors, or until you have run sr validate and
-sr dump-layout 15 times in total. Then list every point where the tool's documentation or messages left you
-guessing, and what would have helped.
+and the diagnostics of sr validate and sr render (look at the pages with sr render --png --overlay).
+Do not search the web or look for other files on this computer. Work until sr render renders the report
+without errors, or until you have run sr validate and sr render 15 times in total. Then list every point
+where the tool's documentation or messages left you guessing, and what would have helped.
 "@
 
 Write-Host "Run folder: $run"

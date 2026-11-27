@@ -439,6 +439,47 @@ namespace SimpleReports.Core.Tests
             }
         }
 
+        // ------------------------------------------------------------------ <SampleData> (spec C8, WP12)
+
+        [Fact]
+        public void SampleDataIsReadAsJsonOrCsvWithoutItsIndentation()
+        {
+            ReportDefinition json = LoadOk(Report(extra: "<SampleData><![CDATA[\n    [{ \"t.g\": \"A & B\", \"t.n\": 1.5 }, { \"t.g\": null, \"t.n\": 2 }]\n  ]]></SampleData>"));
+            RowSet rows = json.SampleData!.ToRowSource().ToRowSet(Fields(), 100, CancellationToken.None);
+            Assert.Equal(2, rows.Rows.Count);
+            Assert.Equal("A & B", rows.Rows[0][0].AsString);
+            Assert.True(rows.Rows[1][0].IsNull);
+
+            ReportDefinition csv = LoadOk(Report(extra: "<SampleData format=\"csv\">\n      t.g,t.n\n      \"x, y\",3\n      z,4\n    </SampleData>"));
+            Assert.True(csv.SampleData!.IsCsv);
+            rows = csv.SampleData.ToRowSource().ToRowSet(Fields(), 100, CancellationToken.None);
+            Assert.Equal(new[] { "x, y", "z" }, rows.Rows.Select(r => r[0].AsString));
+            Assert.Equal(4.0, rows.Rows[1][1].AsNumber);
+
+            Assert.Null(LoadOk(Report()).SampleData);
+        }
+
+        [Fact]
+        public void SampleDataIsCheckedOnLoad()
+        {
+            // Malformed text (SR3022) and a value that does not convert (SR3021) are errors at the <SampleData> text; a
+            // column that is no declared field is a warning (SR1028).
+            Diagnostic malformed = Assert.Single(Errors(Report(extra: "<SampleData>[{ \"t.g\": \"a\" </SampleData>")));
+            Assert.Equal(DiagnosticCodes.InvalidData, malformed.Code);
+            Assert.Equal(9, malformed.Location.Line);
+
+            Diagnostic conversion = Assert.Single(Errors(Report(extra: "<SampleData>[{ \"t.g\": \"a\", \"t.n\": \"many\" }]</SampleData>")));
+            Assert.Equal(DiagnosticCodes.DataConversion, conversion.Code);
+            Assert.Contains("t.n", conversion.Message);
+
+            IReadOnlyList<Diagnostic> all = Validate(Report(extra: "<SampleData>[{ \"t.g\": \"a\", \"t.amount\": 1 }]</SampleData>"));
+            Diagnostic unknown = Assert.Single(all, d => d.Code == DiagnosticCodes.SampleDataColumn);
+            Assert.Equal(DiagnosticSeverity.Warning, unknown.Severity);
+            Assert.Contains("'t.amount'", unknown.Message);
+            Assert.Contains("t.n", unknown.Message);
+            Assert.DoesNotContain(all, d => d.Severity == DiagnosticSeverity.Error);
+        }
+
         // ------------------------------------------------------------------ diagnostic catalogue
 
         [Fact]

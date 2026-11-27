@@ -15,11 +15,25 @@ Usage:
       every formula, fonts, and features this engine version cannot render yet.
       --culture  culture for formula checks; default: the report's culture, else de-DE
       --fonts    font folder, searched in order; default: the Windows fonts folder
-  sr dump-layout <report.xml> [--data <file.json|csv>] [--subreport-data <name>=<file>]...
-                 [--param <name>=<value>]... [--culture <name>] [--now <date-time>]
-                 [--fonts <folder>]... [--out <file>] [--format text|json]
-      Renders a report with file data and writes its Page Model (the positioned
-      layout, JSON) to --out or to standard output.
+  sr render <report.xml> [data and render options] [--out <file.pdf>]
+            [--png] [--overlay] [--dpi <n>] [--pages <list>] [--format text|json]
+      Renders a report to PDF, and with --png or --overlay to one PNG image per
+      page, to look at the result.
+      --out      the PDF; default: <name>.pdf next to <name>.report.xml
+      --png      also writes each page as <pdf name>-<page>.png
+      --overlay  also writes <pdf name>-<page>.overlay.png: the page with the box
+                 and name of every element (magenta) and section (dashed blue)
+      --dpi      resolution of the images, 36 to 600; default 100
+      --pages    the pages to write as images, e.g. 1-3,7; default: all
+      Prints the files written and the diagnostics to standard output.
+  sr dump-layout <report.xml> [data and render options] [--out <file>]
+                 [--format text|json]
+      Renders a report and writes its Page Model (the positioned layout: every
+      text line, line, box and image with its position in pt, JSON) to --out or
+      to standard output.
+      --format   of the diagnostics; the Page Model is always JSON
+      Diagnostics go to standard output with --out, else to standard error.
+  Data and render options of render and dump-layout:
       --data     rows of the main report: a JSON array of objects or a CSV file
                  with a header line; properties and columns are named
                  alias.field, as in <Data>, e.g.
@@ -27,14 +41,20 @@ Usage:
                  Values in invariant notation: 1234.5, 2026-01-31,
                  2026-01-31T08:30:00, 08:30:00, true/false; JSON null for null.
                  Default: <name>.data.json or <name>.data.csv next to
-                 <name>.report.xml
-      --subreport-data  rows of a subreport by its name; default:
-                 <name>.<subreport>.json or .csv next to the report
-      --param    a parameter value, invariant format (12.5, 2026-01-31)
+                 <name>.report.xml, else the report's <SampleData>
+      --subreport-data <name>=<file>  rows of a subreport by its name; default:
+                 <name>.<subreport>.json or .csv next to the report, else the
+                 subreport's <SampleData>
+      --server <name> --database <name>  read the rows from SQL Server
+                 (Windows authentication) instead of files and <SampleData>;
+                 --data and --subreport-data still take precedence. Defaults
+                 for a missing one: the environment variables SR_SERVER and
+                 SR_DATABASE
+      --param <name>=<value>  a parameter value, invariant format (12.5,
+                 2026-01-31); repeat for more parameters
       --now      print date and time, e.g. 2026-11-24T09:00:00; default: now
       --culture  default: the report's culture, else de-DE
-      --format   of the diagnostics; the Page Model is always JSON
-      Diagnostics go to standard output with --out, else to standard error.
+      --fonts    font folder, searched in order; default: the Windows fonts folder
   sr schema [report|diagnostics]
       Prints the report XSD (default) or the JSON schema of --format json output.
   sr functions [<name>...] [--format text|json]
@@ -73,6 +93,7 @@ Report
     Table
       Field
     Link
+  SampleData
   RecordSelection
   Formulas
     Formula
@@ -108,6 +129,7 @@ Report
           Table
             Field
           Link
+        SampleData
         RecordSelection
         Formulas
           Formula
@@ -135,7 +157,7 @@ Report
 
 A report. One file per report (*.report.xml); subreports are embedded.
 
-Contains: [`<Page>`](#page), [`<Options>`](#options), [`<Parameters>`](#parameters), [`<Data>`](#data), [`<RecordSelection>`](#recordselection), [`<Formulas>`](#formulas), [`<Styles>`](#styles), [`<Groups>`](#groups), [`<Sort>`](#sort), [`<Summaries>`](#summaries), [`<RunningTotals>`](#runningtotals), [`<Sections>`](#sections).
+Contains: [`<Page>`](#page), [`<Options>`](#options), [`<Parameters>`](#parameters), [`<Data>`](#data), [`<SampleData>`](#sampledata), [`<RecordSelection>`](#recordselection), [`<Formulas>`](#formulas), [`<Styles>`](#styles), [`<Groups>`](#groups), [`<Sort>`](#sort), [`<Summaries>`](#summaries), [`<RunningTotals>`](#runningtotals), [`<Sections>`](#sections).
 
 | Attribute | Type | Required | Description |
 |---|---|---|---|
@@ -233,6 +255,17 @@ In: `<Data>`.
 | `to` | [FieldPath](#type-fieldpath) | yes | The field on the joined side (alias.field). |
 | `type` | `inner` \| `leftOuter` |  | inner (default) or leftOuter. |
 | `enforced` | [Bool](#type-bool) |  | true (default): the join is always made. false: as Crystal's "Not Enforced" link, a table that is joined only by unenforced links and of which the report uses no field is left out of the query, so it does not filter or repeat rows. |
+
+<a id="sampledata"></a>
+#### `<SampleData>`
+
+Rows to try the report without a database. sr render and sr dump-layout use them when no data is passed with --data (--subreport-data for a subreport) and no data file lies next to the report; host applications never use them. JSON (default): an array of objects, one per row, with properties named alias.field as declared in Data, e.g. [{ "inv.No": 17, "inv.Date": "2026-01-31" }]. CSV: a header line of alias.field names, then one line per row. Values in invariant notation (1234.5, 2026-01-31, 2026-01-31T08:30:00, 08:30:00, true/false); JSON null for null. Wrap the text in a CDATA section so that < and & need no escaping.
+
+In: `<Report>`, `<Subreport>`. Text content: yes.
+
+| Attribute | Type | Required | Description |
+|---|---|---|---|
+| `format` | `json` \| `csv` |  | json (default) or csv. |
 
 <a id="recordselection"></a>
 #### `<RecordSelection>`
@@ -341,7 +374,7 @@ In: `<Report>`, `<Subreport>`. Contains: [`<Summary>`](#summary).
 <a id="summary"></a>
 #### `<Summary>`
 
-A summary over all records of the report or of one group instance. Nulls are skipped: count counts the non-null values. To count or add up only some records, summarize a formula that gives 0 or 1 (or 0 and the value), or use a RunningTotal with evaluate="formula".
+A summary over all records of the report or of one group instance. Nulls are skipped: count counts the non-null values. Over no rows at all (a report or subreport instance without rows) every summary is null, count too, as in Crystal; see Conditional. To count or add up only some records, summarize a formula that gives 0 or 1 (or 0 and the value), or use a RunningTotal with evaluate="formula".
 
 In: `<Summaries>`.
 
@@ -411,7 +444,7 @@ In: `<Sections>`. Contains: [`<Conditional>`](#conditional-in-sections), [`<Text
 | `keepTogether` | [Bool](#type-bool) |  | A section whose design height does not fit on the rest of the page starts on the next page. Default false. |
 | `areaKeepTogether` | [Bool](#type-bool) |  | Keeps all subsections of one instance of this section kind together on one page, e.g. Details a/b/c of a record. Set on any subsection of the area; applies to the whole area. Default false. |
 | `newPageBefore` | [Bool](#type-bool) |  | Starts a new page before the section. Default false. |
-| `newPageAfter` | [Bool](#type-bool) |  | Starts a new page after the section. Default false. |
+| `newPageAfter` | [Bool](#type-bool) |  | Starts a new page after the section. Default false. One record per page: on the Details section, a Conditional newPageAfter with the formula not OnLastRecord (no empty page at the end); or a group on the record's key with newPageBefore on its group header (the first group starts on page 1). |
 | `resetPageNumberAfter` | [Bool](#type-bool) |  | Page numbering and PageNofM start again after the section. Default false. |
 | `printAtBottomOfPage` | [Bool](#type-bool) |  | Places the section at the bottom of the page body; the following content starts on the next page. Default false. |
 | `underlay` | [Bool](#type-bool) |  | The following sections print over this one (Crystal: Underlay Following Sections). Default false. |
@@ -420,7 +453,7 @@ In: `<Sections>`. Contains: [`<Conditional>`](#conditional-in-sections), [`<Text
 <a id="conditional-in-sections"></a>
 #### `<Conditional>` in every section
 
-A section property set by a formula, evaluated for each printed instance. A formula that is only a comment counts as absent.
+A section property set by a formula, evaluated for each printed instance; with a formula, the design value of the property is ignored. A formula that is only a comment counts as absent. A boolean formula whose result is null counts as false, as in Crystal: a summary over no rows is null, so a section suppressed by Count({t.id}) = 0 prints when there are no rows. Test such cases with IsNull on a formula that holds the summary.
 
 Text content: yes.
 
@@ -465,7 +498,7 @@ In: every section. Contains: [`<Conditional>`](#conditional-in-text). Text conte
 <a id="conditional-in-text"></a>
 #### `<Conditional>` in `<Text>`, `<Field>`
 
-An element property set by a formula, evaluated for each printed instance.
+An element property set by a formula, evaluated for each printed instance; with a formula, the design value of the property is ignored. A boolean formula whose result is null counts as false, as in Crystal.
 
 Text content: yes.
 
@@ -507,7 +540,7 @@ Contains: [`<Conditional>`](#conditional-in-text). Text content: yes.
 | `padding` | [Lengths](#type-lengths) |  | Space between the box edge and the text: one length, or four in the order top right bottom left. Default 0. |
 | `rotation` | [Rotation](#type-rotation) |  | Text rotation in degrees. Default 0. |
 | `value` | [Formula](#type-formula) | yes | What the field shows: a formula, e.g. {inv.Amount}, {@AmountNet}, {?FromDate}, {#Total} or PageNofM. |
-| `format` | text |  | Display format in .NET custom syntax (not the picture syntax of ToText): #,##0.00 for numbers and currency (sections separated by ; for negative and zero values, e.g. #,##0.00;(#,##0.00);-; % multiplies by 100), dd.MM.yyyy or MMM d, yyyy for dates (month and day names in the report culture), HH:mm for times; for booleans the text for true and the text for false separated by ; (Yes;No, X;). Strings print as they are. Default: the style's format, else Crystal's default for the type. |
+| `format` | text |  | Display format in .NET custom syntax (not the picture syntax of ToText): #,##0.00 for numbers and currency (sections separated by ; for negative and zero values, e.g. #,##0.00;(#,##0.00);-; % multiplies by 100), dd.MM.yyyy or MMM d, yyyy for dates (month and day names in the report culture), HH:mm for times; for booleans the text for true and the text for false separated by ; (Yes;No, X;). Other characters print as they are, e.g. a unit: #,##0.0 kg; put text in single quotes when it contains format characters (0 # . , % ; ' \ E e), e.g. 0' Stück'. A whole number without separators: 0. Strings print as they are. Default: the style's format, else Crystal's default for the type. |
 | `nullText` | text |  | Text printed when the value is null. Default empty. |
 | `suppressIfDuplicated` | [Bool](#type-bool) |  | Not printed when the value equals the value printed for the previous record. Acts in Details sections only and restarts on each page. Default false. |
 
@@ -608,9 +641,9 @@ Text content: yes.
 <a id="subreport"></a>
 #### `<Subreport>`
 
-An in-place subreport: it runs once for every printed instance of its section, on the rows that match the current parent record, and grows across pages inside its section. Its own page header and footer print once, as ordinary sections. It uses the report's styles and options.
+An in-place subreport: it runs once for every printed instance of its section, on the rows that match the current parent record, and grows across pages inside its section: an instance taller than the rest of the page continues on the next pages, whatever keepTogether says (keepTogether only moves an instance that fits on an empty page). Its own page header and footer print once, as ordinary sections. Its report header and footer print also for an instance without rows (unless suppressBlank); its summaries are then null, so a "no items" text is a report header suppressed by a formula such as {@HasItems}, with HasItems = not IsNull({@ItemCount}) and ItemCount = Count({pos.ItemNo}). It uses the report's styles and options.
 
-In: every section. Contains: [`<Conditional>`](#conditional-in-subreport), [`<SubreportLink>`](#subreportlink), [`<Parameters>`](#parameters), [`<Data>`](#data), [`<RecordSelection>`](#recordselection), [`<Formulas>`](#formulas), [`<Groups>`](#groups), [`<Sort>`](#sort), [`<Summaries>`](#summaries), [`<RunningTotals>`](#runningtotals), [`<Sections>`](#sections).
+In: every section. Contains: [`<Conditional>`](#conditional-in-subreport), [`<SubreportLink>`](#subreportlink), [`<Parameters>`](#parameters), [`<Data>`](#data), [`<SampleData>`](#sampledata), [`<RecordSelection>`](#recordselection), [`<Formulas>`](#formulas), [`<Groups>`](#groups), [`<Sort>`](#sort), [`<Summaries>`](#summaries), [`<RunningTotals>`](#runningtotals), [`<Sections>`](#sections).
 
 | Attribute | Type | Required | Description |
 |---|---|---|---|
@@ -621,7 +654,7 @@ In: every section. Contains: [`<Conditional>`](#conditional-in-subreport), [`<Su
 | `h` | [Length](#type-length) | yes | Height (the design height for growing elements). |
 | `suppress` | [Bool](#type-bool) |  | Never printed. Default false. |
 | `keepTogether` | [Bool](#type-bool) |  | Crystal's "Keep Object Together": if the element would be split across pages and fits on an empty page, its section moves to the next page. Default true, as in Crystal. |
-| `suppressBlank` | [Bool](#type-bool) |  | An instance without rows is not printed and takes no space (Crystal: "Suppress Blank Subreport"). Default false. |
+| `suppressBlank` | [Bool](#type-bool) |  | An instance without rows is not printed and takes no space (Crystal: "Suppress Blank Subreport"). Default false: an instance without rows prints its report header and footer. |
 | `fetch` | `shared` \| `perInstance` |  | shared (default): one query reads the rows of all instances; perInstance: one query per instance, for very large tables. |
 
 <a id="conditional-in-subreport"></a>
@@ -646,7 +679,7 @@ In: `<Subreport>`.
 |---|---|---|---|
 | `parentField` | [Formula](#type-formula) | yes | The parent's field, e.g. {inv.InvoiceNo}. |
 | `parameter` | [Name](#type-name) | yes | The subreport parameter that receives the value, e.g. Pm-inv.InvoiceNo; declared in the subreport's Parameters. |
-| `field` | [Formula](#type-formula) |  | The subreport field the parameter is compared with in its record selection, e.g. {pos.InvoiceNo}. Lets the engine read the rows of all instances with one query. |
+| `field` | [Formula](#type-formula) |  | The subreport field that must equal the parent's value, e.g. {pos.InvoiceNo}: each instance gets only its rows, as with Crystal's link, and the engine reads the rows of all instances with one query. No record selection is needed for it; a RecordSelection {pos.InvoiceNo} = {?Pm-inv.InvoiceNo} says the same and may stay. Without field, the subreport filters by its own RecordSelection with the parameter. |
 
 <a id="groupheader"></a>
 #### `<GroupHeader>`
@@ -664,7 +697,7 @@ In: `<Sections>`. Contains: [`<Conditional>`](#conditional-in-sections), [`<Text
 | `keepTogether` | [Bool](#type-bool) |  | A section whose design height does not fit on the rest of the page starts on the next page. Default false. |
 | `areaKeepTogether` | [Bool](#type-bool) |  | Keeps all subsections of one instance of this section kind together on one page, e.g. Details a/b/c of a record. Set on any subsection of the area; applies to the whole area. Default false. |
 | `newPageBefore` | [Bool](#type-bool) |  | Starts a new page before the section. Default false. |
-| `newPageAfter` | [Bool](#type-bool) |  | Starts a new page after the section. Default false. |
+| `newPageAfter` | [Bool](#type-bool) |  | Starts a new page after the section. Default false. One record per page: on the Details section, a Conditional newPageAfter with the formula not OnLastRecord (no empty page at the end); or a group on the record's key with newPageBefore on its group header (the first group starts on page 1). |
 | `resetPageNumberAfter` | [Bool](#type-bool) |  | Page numbering and PageNofM start again after the section. Default false. |
 | `printAtBottomOfPage` | [Bool](#type-bool) |  | Places the section at the bottom of the page body; the following content starts on the next page. Default false. |
 | `underlay` | [Bool](#type-bool) |  | The following sections print over this one (Crystal: Underlay Following Sections). Default false. |
@@ -688,7 +721,7 @@ In: `<Sections>`. Contains: [`<Conditional>`](#conditional-in-sections), [`<Text
 | `keepTogether` | [Bool](#type-bool) |  | A section whose design height does not fit on the rest of the page starts on the next page. Default false. |
 | `areaKeepTogether` | [Bool](#type-bool) |  | Keeps all subsections of one instance of this section kind together on one page, e.g. Details a/b/c of a record. Set on any subsection of the area; applies to the whole area. Default false. |
 | `newPageBefore` | [Bool](#type-bool) |  | Starts a new page before the section. Default false. |
-| `newPageAfter` | [Bool](#type-bool) |  | Starts a new page after the section. Default false. |
+| `newPageAfter` | [Bool](#type-bool) |  | Starts a new page after the section. Default false. One record per page: on the Details section, a Conditional newPageAfter with the formula not OnLastRecord (no empty page at the end); or a group on the record's key with newPageBefore on its group header (the first group starts on page 1). |
 | `resetPageNumberAfter` | [Bool](#type-bool) |  | Page numbering and PageNofM start again after the section. Default false. |
 | `printAtBottomOfPage` | [Bool](#type-bool) |  | Places the section at the bottom of the page body; the following content starts on the next page. Default false. |
 | `underlay` | [Bool](#type-bool) |  | The following sections print over this one (Crystal: Underlay Following Sections). Default false. |
@@ -855,6 +888,7 @@ Formulas use a subset of Crystal's formula syntax. They appear in `<Formula>`, `
 | `{alias.field}` | A database field declared in `<Data>`, e.g. {inv.Amount}. |
 | `{@name}` | A formula declared in `<Formulas>`. |
 | `{?name}` | A parameter declared in `<Parameters>`. |
+| `names in { }` | A name in braces is read up to the closing }, so it may contain - and . as in {?Pm-inv.InvoiceNo}; it is never an expression. |
 | `{#name}` | A running total or a declared summary. |
 | `123, 1.5` | Number literals (no exponent). |
 | `"text", 'text'` | String literals; a doubled quote inside is one quote. |
@@ -916,7 +950,7 @@ ToText(x: string|boolean) → string
 
 Converts a value to text. Numbers: default 2 decimals, the culture's separators, rounded half away from zero; or a Crystal number picture of 0 # , . (the value is first rounded to the decimals argument, default 2, then the picture truncates). Dates: the culture's short date, or a picture of d dd ddd dddd, M MM MMM MMMM, yy yyyy (and h H m s t for date-times), text in quotes literal; ddd/dddd and MMM/MMMM are day and month names in the report culture. Booleans: Wahr/Falsch in German, True/False otherwise.
 
-Example: `ToText(1234.5) = "1.234,50"; ToText(1234.5, 0) = "1.235"; ToText(1234.5, "0") = "1234"; ToText(Date(2026, 3, 1), "dd.MM.yyyy") = "01.03.2026"; in en-US ToText(Date(2026, 3, 1), "MMM d, yyyy") = "Mar 1, 2026"`
+Example: `ToText(1234.5) = "1.234,50"; ToText(1234.5, 0) = "1.235"; ToText(1234.5, "0") = "1234"; a whole number without decimals and separators, e.g. an invoice number: ToText(1001, 0, "") = "1001"; ToText(Date(2026, 3, 1), "dd.MM.yyyy") = "01.03.2026"; in en-US ToText(Date(2026, 3, 1), "MMM d, yyyy") = "Mar 1, 2026"`
 
 **ToNumber** (also CDbl)
 
@@ -1174,7 +1208,7 @@ Example: `Day(Date(2026, 1, 31)) = 31`
 IsNull(field) → boolean
 ```
 
-True if a database field or formula field is null. Only a field is allowed. A formula that reads a null field without this guard is null as a whole.
+True if a database field or formula field is null. Only a field is allowed, not an expression, a summary or a running total {#name}: to test a summary, put it in a formula, e.g. ItemCount = Count({pos.ItemNo}), and test IsNull({@ItemCount}). A formula that reads a null field without this guard is null as a whole.
 
 Example: `if IsNull({cust.Phone}) then "-" else {cust.Phone}`
 
@@ -1241,7 +1275,7 @@ Sum(field) → number|currency
 Sum(field, groupField) → number|currency
 ```
 
-Sum of a field or formula over the report, or per instance of the group on the given field. Nulls are skipped; no values give null.
+Sum of a field or formula over the report, or per instance of the group on the given field. Nulls are skipped; no values give null, also over no rows (a subreport instance without rows), as in Crystal.
 
 Example: `Sum({inv.Amount}); Sum({inv.Amount}, {cust.Name})`
 
@@ -1252,7 +1286,7 @@ Count(field) → number
 Count(field, groupField) → number
 ```
 
-The number of non-null values of a field or formula over the report or per group instance. There is no null literal; to count only some records, use Sum of a formula that gives 1 or 0.
+The number of non-null values of a field or formula over the report or per group instance. Over no rows at all (a report or subreport instance without rows) it is null, not 0, as in Crystal: a condition Count(…) = 0 is then null, which counts as false. There is no null literal; to count only some records, use Sum of a formula that gives 1 or 0.
 
 Example: `Count({inv.No}, {cust.Name})`
 
@@ -1321,6 +1355,7 @@ Every message has a stable code. `--format json` gives code, severity, file, lin
 | SR1025 | A subreport link refers to a parameter the subreport does not declare, or is not a plain field. |
 | SR1026 | The element takes no text content. |
 | SR1027 | A subreport contains another subreport; Crystal allows one level. |
+| SR1028 | A column of `<SampleData>` is not a field declared in `<Data>`; it is ignored. |
 | SR1101 | A formula refers to a field that is not declared in `<Data>`. |
 | SR1102 | A formula refers to a parameter that is not declared. |
 | SR1103 | A formula refers to a formula that is not declared. |
@@ -1349,8 +1384,8 @@ Every message has a stable code. `--format json` gives code, severity, file, lin
 | SR3004 | The report reads data, but the engine has no data provider and the host set no data (SetData, SetSubreportData). |
 | SR3010 | The report reads more rows than the row limit. |
 | SR3020 | Data supplied by the host (SetData, JSON, CSV) has no column for a field the report uses. |
-| SR3021 | A value in data supplied by the host cannot be converted to the type the report declares for its field. |
-| SR3022 | JSON or CSV data is malformed or not shaped as rows. |
+| SR3021 | A value in data supplied by the host or in `<SampleData>` cannot be converted to the type the report declares for its field. |
+| SR3022 | JSON or CSV data (a data file or `<SampleData>`) is malformed or not shaped as rows. |
 | SR3023 | A database column has a type that does not fit the type the report declares for its field. |
 | SR3101 | A table or field name is not a valid SQL identifier. |
 | SR4001 | A font is not installed; a metric-compatible fallback is used. |

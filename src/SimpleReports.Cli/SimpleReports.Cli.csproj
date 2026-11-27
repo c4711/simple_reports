@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The `sr` command line (spec C1, architecture §13.1). WP2: validate and schema; WP3: functions; WP9: dump-layout; WP12 adds the rest. -->
+  <!-- The `sr` command line (spec C1, architecture §13.1). WP2: validate and schema; WP3: functions; WP9: dump-layout;
+       WP16: reference; WP12: render (PDF, PNG and overlay images, SQL Server). diff comes with WP14. Dev tooling, not packed. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,7 +9,26 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SimpleReports.Core\SimpleReports.Core.csproj" />
+    <ProjectReference Include="..\SimpleReports.Pdf\SimpleReports.Pdf.csproj" />
+    <ProjectReference Include="..\SimpleReports.Data.SqlServer\SimpleReports.Data.SqlServer.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Rasterizes the PDF for the PNG and overlay images (C9). -->
+    <PackageReference Include="PDFtoImage" />
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- Only the English resources of Microsoft.Data.SqlClient. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <!-- PDFium and SkiaSharp bring native files for every platform, with SkiaSharp's native symbols (85 MB for each
+       Windows platform): sr keeps the libraries for Windows, Linux x64 and macOS, without the symbols. -->
+  <Target Name="TrimNativeAssets" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)"
+        Condition="!$([System.String]::Copy('%(RuntimeIdentifier)').StartsWith('win-')) And '%(RuntimeIdentifier)' != 'linux-x64' And '%(RuntimeIdentifier)' != 'osx' And '%(RuntimeIdentifier)' != 'unix'" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <EmbeddedResource Include="diagnostics.schema.json" LogicalName="SimpleReports.Cli.diagnostics.schema.json" />
   </ItemGroup>

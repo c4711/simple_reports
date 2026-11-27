@@ -76,6 +76,9 @@ namespace SimpleReports.Processing
 
         internal ReportRun? Run { get; }
 
+        /// <summary>The request's <see cref="RenderRequest.ElementFrames"/>.</summary>
+        internal bool ElementFrames { get; set; }
+
         /// <summary>The section instance stream, made by the first render (it also fetches the subreports' data).</summary>
         internal List<SectionInstance>? Bands { get; set; }
 
@@ -241,7 +244,7 @@ namespace SimpleReports.Processing
             if (provider == null) throw new ArgumentNullException(nameof(provider));
             var diagnostics = new DiagnosticBag();
             ReportRun? run = Guard(diagnostics, () => ReportRun.Execute(definition, ToRun(request), provider, _options.RowLimit, diagnostics, cancellationToken));
-            return new PreparedReport(definition, diagnostics.HasErrors ? null : run, diagnostics.Items.ToArray());
+            return new PreparedReport(definition, diagnostics.HasErrors ? null : run, diagnostics.Items.ToArray()) { ElementFrames = request.ElementFrames };
         }
 
         /// <summary>Renders to a Page Model. Never throws for report errors; check <see cref="RenderResult.Diagnostics"/>.</summary>
@@ -283,7 +286,7 @@ namespace SimpleReports.Processing
                 diagnostics.AddRange(prepared.BandDiagnostics);
                 if (diagnostics.HasErrors) return null;
                 run.Continue(diagnostics, cancellationToken);
-                model = LayoutPhase.Run(definition, run, _fonts, diagnostics, prepared.Bands);
+                model = LayoutPhase.Run(definition, run, _fonts, diagnostics, prepared.Bands, prepared.ElementFrames);
                 return null;
             });
             if (diagnostics.HasErrors) model = null;

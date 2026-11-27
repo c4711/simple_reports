@@ -39,6 +39,12 @@ namespace SimpleReports.Processing
         /// (spec §5.1). A subreport without an entry reads through the render's provider.
         /// </summary>
         public IDictionary<string, IDataProvider> SubreportProviders { get; } = new Dictionary<string, IDataProvider>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Dev tooling (<c>sr render --overlay</c>): record the box of every element and section on each page in
+        /// <see cref="Page.Frames"/>. The layout and the Page Model's items are the same either way.
+        /// </summary>
+        public bool ElementFrames { get; set; }
     }
 
     public sealed class RenderResult

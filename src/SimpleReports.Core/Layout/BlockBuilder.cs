@@ -54,6 +54,9 @@ namespace SimpleReports.Layout
 
         public bool Failed { get; set; }
 
+        /// <summary>Record the box of every element and section fragment (<see cref="PFrame"/>) for overlays.</summary>
+        public bool Frames { get; set; }
+
         private int _seq;
 
         public int NextSeq() => ++_seq;
@@ -151,6 +154,8 @@ namespace SimpleReports.Layout
         public Block Build(SectionDefinition section, Records records, int row)
         {
             var block = new Block(section, section.Height);
+            if (_ctx.Frames)
+                block.Source = (records.Report.Definition.IsSubreport ? "subreport:" + records.Report.Definition.Name + "/" : "") + "section:" + section.Name;
             EvalContext context = _ctx.Context(records, row);
             block.BackSeq = _ctx.NextSeq();
             block.BackColor = Color(section.Options.Conditionals.Get("backColor"), section.Options.BackColor, records, context);
@@ -182,7 +187,9 @@ namespace SimpleReports.Layout
                                 break;
                             }
                             var prim = new PLine(seq, source, line.X1, line.Y1, line.X2, line.Y2, line.Width, color, line.Style);
-                            block.Pieces.Add(new Piece(Math.Min(line.Y1, line.Y2), Math.Max(line.Y1, line.Y2), new List<Prim> { prim }));
+                            var prims = new List<Prim> { prim };
+                            Frame(prims, seq, source, Math.Min(line.X1, line.X2), Math.Min(line.Y1, line.Y2), Math.Abs(line.X2 - line.X1), Math.Abs(line.Y2 - line.Y1));
+                            block.Pieces.Add(new Piece(Math.Min(line.Y1, line.Y2), Math.Max(line.Y1, line.Y2), prims));
                             break;
                         }
 
@@ -195,7 +202,9 @@ namespace SimpleReports.Layout
                                 block.Spans.Add(new SpanStart(box, box.ToSection, records, seq, source, box.X, box.Y, box.X + box.W, box.H));
                                 break;
                             }
-                            block.Pieces.Add(new Piece(box.Y, box.Y + box.H, BoxPrims(box, seq, source, box.Y, box.H, records, context)));
+                            List<Prim> prims = BoxPrims(box, seq, source, box.Y, box.H, records, context);
+                            Frame(prims, seq, source, box.X, box.Y, box.W, box.H);
+                            block.Pieces.Add(new Piece(box.Y, box.Y + box.H, prims));
                             break;
                         }
 
@@ -204,12 +213,18 @@ namespace SimpleReports.Layout
                         break;
 
                     case SubreportElement subreport:
-                        growth = Math.Max(growth, Subreport(block, subreport, records, row));
+                        growth = Math.Max(growth, Subreport(block, subreport, records, row, source));
                         break;
                 }
             }
             block.Height = Math.Max(bottom, section.Height + growth);
             return block;
+        }
+
+        /// <summary>Adds the frame of an element's box to its prims when the render records frames (overlays).</summary>
+        private void Frame(List<Prim> prims, int seq, string source, double x, double y, double w, double h)
+        {
+            if (_ctx.Frames) prims.Add(new PFrame(seq, source, x, y, w, h));
         }
 
         /// <summary>The prims of a box between <paramref name="top"/> and top + <paramref name="height"/> (also a page segment of a spanning box).</summary>
@@ -243,7 +258,9 @@ namespace SimpleReports.Layout
             {
                 // Page-count phase (architecture §8.4): filled in once the total is known.
                 var prim = new PPlaceholder(_ctx.NextSeq(), source, field, style, records, row);
-                block.Pieces.Add(new Piece(field.Y, field.Y + field.H, new List<Prim> { prim }));
+                var prims = new List<Prim> { prim };
+                Frame(prims, prim.Seq, source, field.X, field.Y, field.W, field.H);
+                block.Pieces.Add(new Piece(field.Y, field.Y + field.H, prims));
                 block.HasContent = true;
                 return 0;
             }
@@ -337,6 +354,7 @@ namespace SimpleReports.Layout
                 var clip = new ClipBox(element.X, element.Y, element.W, element.H);
                 for (int i = 0; i < lines.Count; i++)
                     if (lines[i].Text.Length > 0) prims.Add(Line(lines[i], iy + offset + ascent + i * lineHeight, iy + offset + (i + 1) * lineHeight, clip));
+                Frame(prims, seq, source, element.X, element.Y, element.W, element.H);
                 block.Pieces.Add(new Piece(element.Y, element.Y + element.H, prims));
                 return 0;
             }
@@ -350,8 +368,13 @@ namespace SimpleReports.Layout
                 rows.Add(new Row(lineHeight, prims) { Origin = top });
             }
             Func<int, double, double, List<Prim>>? decor = null;
-            if (style.BackColor != null || !element.Border.IsNone)
-                decor = (s, top, height) => Decoration(element, style, s, source, top - pad.Top, height + pad.Top + pad.Bottom);
+            if (style.BackColor != null || !element.Border.IsNone || _ctx.Frames)
+                decor = (s, top, height) =>
+                {
+                    List<Prim> prims = Decoration(element, style, s, source, top - pad.Top, height + pad.Top + pad.Bottom);
+                    Frame(prims, s, source, element.X, top - pad.Top, element.W, height + pad.Top + pad.Bottom);
+                    return prims;
+                };
             block.Flows.Add(new Flow(element, iy, ih, rows, element.Options.KeepTogether, 0, decor) { Seq = seq });
             return lines.Count * lineHeight > ih + Epsilon ? iy + lines.Count * lineHeight + pad.Bottom : 0;
         }
@@ -360,7 +383,9 @@ namespace SimpleReports.Layout
         private void Decorate(Block block, TextBoxElement element, TextStyle style, int seq, string source)
         {
             List<Prim> prims = Decoration(element, style, seq, source, element.Y, element.H);
-            if (prims.Count > 0) block.Pieces.Add(new Piece(element.Y, element.Y + element.H, prims));
+            if (prims.Count == 0) return;   // no piece: an empty element does not take part in page breaks
+            Frame(prims, seq, source, element.X, element.Y, element.W, element.H);
+            block.Pieces.Add(new Piece(element.Y, element.Y + element.H, prims));
         }
 
         /// <summary>The background fill and the border lines of a text element's box from <paramref name="top"/>.</summary>
@@ -413,7 +438,9 @@ namespace SimpleReports.Layout
                 if (w > element.W + 0.005 || h > element.H + 0.005) clip = new ClipBox(element.X, element.Y, element.W, element.H);
             }
             var prim = new PImage(_ctx.NextSeq(), source, element.X, element.Y, w, h, image.Value.Entry.Id, fit, clip);
-            block.Pieces.Add(new Piece(element.Y, element.Y + element.H, new List<Prim> { prim }));
+            var prims = new List<Prim> { prim };
+            Frame(prims, prim.Seq, source, element.X, element.Y, element.W, element.H);
+            block.Pieces.Add(new Piece(element.Y, element.Y + element.H, prims));
             block.HasContent = true;
         }
 
@@ -422,7 +449,7 @@ namespace SimpleReports.Layout
         /// the box's top. It grows its section like a growing text and splits across pages like one (AD19 rule 1). A
         /// blank instance with "suppress blank subreport" prints nothing. Returns how much it grows the parent section.
         /// </summary>
-        private double Subreport(Block block, SubreportElement element, Records records, int row)
+        private double Subreport(Block block, SubreportElement element, Records records, int row, string source)
         {
             if (!records.Report.Subreports.TryGetValue(element, out CompiledSubreport? compiled)) return 0;
             SubreportInstance? instance = _ctx.Run.Instance(compiled!, records, row);
@@ -447,7 +474,10 @@ namespace SimpleReports.Layout
                 block.HasStrokes |= inner.HasStrokes;
                 foreach (var d in inner.Duplicates) block.Duplicates[d.Key] = d.Value;
             }
-            block.Flows.Add(new Flow(element, element.Y, element.H, rows, element.Options.KeepTogether, SubreportContinuationGap, null) { Seq = seq });
+            Func<int, double, double, List<Prim>>? frame = null;
+            if (_ctx.Frames)
+                frame = (s, top, height) => new List<Prim> { new PFrame(s, source, element.X, top, element.W, height) };
+            block.Flows.Add(new Flow(element, element.Y, element.H, rows, element.Options.KeepTogether, SubreportContinuationGap, frame) { Seq = seq });
             return Math.Max(0, y - element.H);
         }
 

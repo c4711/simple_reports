@@ -29,6 +29,12 @@ namespace SimpleReports.Data
     {
         private readonly Func<IEnumerable<object?[]>> _rows;
 
+        /// <summary>
+        /// A JSON array without rows: its columns come from the rows, so it has none, and it stands for no rows of any
+        /// fields (T-CLI-05 task 02, finding 13); SR3020 does not apply.
+        /// </summary>
+        private bool _noRowsAnyColumns;
+
         private RowSource(IReadOnlyList<string> columns, string? defaultAlias, Func<IEnumerable<object?[]>> rows)
         {
             Columns = columns;
@@ -164,7 +170,7 @@ namespace SimpleReports.Data
                 }
                 rows.Add(row);
             }
-            return new RowSource(columns, null, () => rows);
+            return new RowSource(columns, null, () => rows) { _noRowsAnyColumns = rows.Count == 0 };
         }
 
         /// <summary>CSV after RFC 4180 with a header line of <c>alias.field</c> names (see the class remarks of the CSV reader). Read now.</summary>
@@ -199,11 +205,13 @@ namespace SimpleReports.Data
         /// <summary>
         /// The rows as a <see cref="RowSet"/> with exactly <paramref name="fields"/>, in that order and of those types.
         /// Throws <see cref="ReportException"/>: SR3020 when a field has no column, SR3021 when a value does not convert,
-        /// SR3010 when there are more than <paramref name="rowLimit"/> rows.
+        /// SR3010 when there are more than <paramref name="rowLimit"/> rows. A JSON array without rows (<c>[]</c>) gives
+        /// no rows for any fields: it cannot name its columns.
         /// </summary>
         public RowSet ToRowSet(IReadOnlyList<RowField> fields, int rowLimit, CancellationToken cancellationToken)
         {
             if (fields == null) throw new ArgumentNullException(nameof(fields));
+            if (_noRowsAnyColumns) return new RowSet(fields, new List<Value[]>());
             var map = new int[fields.Count];
             for (int i = 0; i < fields.Count; i++)
             {

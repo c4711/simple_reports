@@ -12,17 +12,19 @@ Example reports with synthetic data, one topic each. Together they use every ele
 | [06_text_and_graphics](06_text_and_graphics.report.xml) | Fonts and font styles, alignment, borders, padding, fills, lines, boxes, images (`fill`, `contain`, `none`), styles, suppressed elements, and the properties a formula can set on each kind of element. |
 | [07_formats_and_formulas](07_formats_and_formulas.report.xml) | Number, percent, date, time and boolean formats in the en-US culture; the formula language: `Select`/`Case`, `IIf`, text, date and math functions, `like`, `startswith`, `in`; the report options for string comparison and null results. |
 | [08_custom_paper](08_custom_paper.report.xml) | Shipping labels on a custom paper size, landscape, one label per page; an underlay section; database nulls as default values. |
+| [09_sample_data](09_sample_data.report.xml) | Rows inside the report with `<SampleData>`: JSON for the main report, CSV for a subreport; no data file needed. |
 
 ## Running a sample
 
-Each report reads its rows from `<name>.data.json` next to it (a subreport from `<name>.<Subreport>.json`): a JSON array of objects whose properties are named `alias.field`, as declared in the report's `<Data>`.
+Each report reads its rows from `<name>.data.json` next to it (a subreport from `<name>.<Subreport>.json`): a JSON array of objects whose properties are named `alias.field`, as declared in the report's `<Data>`. A report without such a file reads the rows of its `<SampleData>` (09_sample_data).
 
 ```text
 sr validate 02_invoice_list.report.xml
+sr render 02_invoice_list.report.xml --now 2026-11-24T09:00 --png --overlay
 sr dump-layout 02_invoice_list.report.xml --now 2026-11-24T09:00 --out invoice_list.pagemodel.json
 ```
 
-`sr dump-layout` writes the Page Model: every page with its positioned text lines, lines, boxes and images. From a host application, the same report renders to PDF, prints or opens in a preview through `ReportEngine` (package `SimpleReports`).
+`sr render` writes the PDF (`02_invoice_list.pdf`); `--png` adds an image of each page (`02_invoice_list-1.png`, …) and `--overlay` one with the box and name of every element and section drawn on it (`02_invoice_list-1.overlay.png`). `sr dump-layout` writes the Page Model: every page with its positioned text lines, lines, boxes and images. From a host application, the same report renders to PDF, prints or opens in a preview through `ReportEngine` (package `SimpleReports`).
 
 ## Where to read more
 

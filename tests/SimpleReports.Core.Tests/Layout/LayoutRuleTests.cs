@@ -21,6 +21,39 @@ namespace SimpleReports.Core.Tests.Layout
         private static int PageOf(PageModelDocument model, string text) =>
             model.Pages.First(p => p.Items.OfType<TextItem>().Any(t => t.Text == text)).Number;
 
+        /// <summary>The markers of spikes/WP8b_empty in a report header and two sections suppressed by Count = 0 and Count > 0.</summary>
+        private static string EmptyMarkers(string prefix) =>
+            Section("ReportHeader", prefix + "RH", 600, Text(prefix + "P", 0, 0, 2400, 240, prefix + "RH-PRINTED")
+                + Field(prefix + "C", "'" + prefix + "RH-CNT[' & ToText(Count({T.id}), '0') & ']'", 2500, 0, 2400, 240)
+                + Field(prefix + "IC", "if IsNull({@cnt}) then '" + prefix + "RH-ISNULL-CNT' else '" + prefix + "RH-NOTNULL-CNT'", 0, 300, 2400, 240)
+                + Field(prefix + "IS", "if IsNull({@sum}) then '" + prefix + "RH-ISNULL-SUM' else '" + prefix + "RH-NOTNULL-SUM'", 2500, 300, 2400, 240))
+            + Section("ReportHeader", prefix + "EQ", 300, "<Conditional property=\"suppress\">Count({T.id}) = 0</Conditional>"
+                + Text(prefix + "EQ", 0, 0, 3000, 240, prefix + "EQ0-PRINTED"))
+            + Section("ReportHeader", prefix + "GT", 300, "<Conditional property=\"suppress\">Count({T.id}) &gt; 0</Conditional>"
+                + Text(prefix + "GT", 0, 0, 3000, 240, prefix + "GT0-PRINTED"));
+
+        private const string EmptyFormulas = "<Formulas><Formula name=\"cnt\" type=\"number\">Count({T.id})</Formula>"
+            + "<Formula name=\"sum\" type=\"number\">Sum({T.id})</Formula></Formulas>";
+
+        [Fact]
+        public void SummariesOverNoRowsAreNullAsInCrystal()
+        {
+            // WP8 follow-up, Crystal cases e01 and e04 (spikes/WP8b_empty): Count and Sum over no rows are null in the
+            // report header of a report and of a subreport instance; a null suppress condition counts as false, so the
+            // sections with Count = 0 and Count > 0 both print. The CNT[…] text is null as a whole and prints nothing.
+            string main = "<Report xmlns=\"urn:simplereports:v1\" name=\"empty\"><Page size=\"Letter\" margins=\"18\"/>" + LayoutKit.Data + EmptyFormulas
+                + "<Sections>" + EmptyMarkers("") + Section("Details", "D", 300, "") + "</Sections></Report>";
+            List<string> texts = Where(Model(main, Table(0)));
+            Assert.Equal(new[] { "1:RH-PRINTED", "1:RH-ISNULL-CNT", "1:RH-ISNULL-SUM", "1:EQ0-PRINTED", "1:GT0-PRINTED" }, texts);
+
+            string sub = "<Subreport name=\"Sub1\" x=\"0\" y=\"15\" w=\"300\" h=\"15\" keepTogether=\"false\">" + LayoutKit.Data + EmptyFormulas
+                + "<Sections>" + EmptyMarkers("SUB-") + "</Sections></Subreport>";
+            string parent = Frame("empty-sub", Section("Details", "D", 700, Field("D", "'DETAIL ' & ToText({T.id}, '0')", 0, 0, 3000, 240) + sub));
+            texts = Where(Model(parent, Table(1), new Dictionary<string, RowSet> { ["Sub1"] = Table(0) }));
+            Assert.Equal(new[] { "DETAIL 1", "SUB-RH-PRINTED", "SUB-RH-ISNULL-CNT", "SUB-RH-ISNULL-SUM", "SUB-EQ0-PRINTED", "SUB-GT0-PRINTED" },
+                texts.Select(t => t.Substring(2)).Where(t => t.StartsWith("DETAIL", StringComparison.Ordinal) || t.StartsWith("SUB-", StringComparison.Ordinal)));
+        }
+
         [Fact]
         public void TheFormulaDecidesASectionFlagEvenWhenTheDesignSetsIt()
         {

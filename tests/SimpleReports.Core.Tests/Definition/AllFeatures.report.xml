@@ -23,6 +23,9 @@
     </Table>
     <Link from="inv.CustomerNo" to="cust.CustomerNo" type="leftOuter"/>
   </Data>
+  <SampleData format="json"><![CDATA[
+    [{ "inv.InvoiceNo": "R-1", "inv.CustomerNo": 7, "inv.Date": "2026-01-31", "inv.Amount": 12.5, "inv.Note": null, "cust.CustomerNo": 7, "cust.Name": "A & B" }]
+  ]]></SampleData>
 
   <RecordSelection>{inv.Date} &gt;= {?FromDate}</RecordSelection>
 
@@ -98,6 +101,10 @@
             <Field name="Text" type="string"/>
           </Table>
         </Data>
+        <SampleData format="csv">
+          n.InvoiceNo,n.Line,n.Text
+          R-1,1,"First, note"
+        </SampleData>
         <RecordSelection>{n.InvoiceNo} = {?Pm-inv.InvoiceNo}</RecordSelection>
         <Formulas>
           <Formula name="Upper" type="string">UpperCase({n.Text})</Formula>

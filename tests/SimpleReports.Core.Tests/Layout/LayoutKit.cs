@@ -102,7 +102,8 @@ namespace SimpleReports.Core.Tests.Layout
         }
 
         /// <summary>Renders through the processor with the test fonts; asserts success.</summary>
-        public static RenderResult Render(string xml, RowSet rows, IDictionary<string, RowSet>? subreports = null, string? folder = null, string? fonts = null)
+        public static RenderResult Render(string xml, RowSet rows, IDictionary<string, RowSet>? subreports = null, string? folder = null, string? fonts = null,
+            bool frames = false)
         {
             string dir = folder ?? Path.GetTempPath();
             string path = Path.Combine(dir, "sr-layout-" + Guid.NewGuid().ToString("N") + ".report.xml");
@@ -111,7 +112,7 @@ namespace SimpleReports.Core.Tests.Layout
             {
                 var processor = new ReportProcessor(new ProcessorOptions(new[] { fonts ?? TestPaths.Fonts }));
                 ReportDefinition definition = processor.Load(path);
-                var request = new RenderRequest(German, Now);
+                var request = new RenderRequest(German, Now) { ElementFrames = frames };
                 if (subreports != null)
                     foreach (var pair in subreports) request.SubreportProviders[pair.Key] = new InMemoryDataProvider(pair.Value);
                 RenderResult result = processor.Render(definition, request, new InMemoryDataProvider(rows), CancellationToken.None);

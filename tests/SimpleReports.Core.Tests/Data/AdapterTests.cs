@@ -157,6 +157,20 @@ namespace SimpleReports.Core.Tests.Data
             Assert.Equal(new[] { "t.b", "t.a" }, source.Columns);
         }
 
+        [Fact]
+        public void AnEmptyJsonArrayIsNoRowsForAnyFields()
+        {
+            // T-CLI-05 task 02, finding 13: [] cannot name its columns, so it is no rows rather than SR3020. CSV names its
+            // columns in the header line, so it still needs them without rows.
+            var fields = new[] { new RowField(new FieldRef("t", "n"), FieldType.Number), new RowField(new FieldRef("t", "s"), FieldType.String) };
+            RowSet rows = RowSource.FromJson(" [ ] ").ToRowSet(fields, 10, CancellationToken.None);
+            Assert.Empty(rows.Rows);
+            Assert.Equal(2, rows.Fields.Count);
+            Assert.Empty(RowSource.FromCsv("t.n,t.s\n").ToRowSet(fields, 10, CancellationToken.None).Rows);
+            Assert.Equal(DiagnosticCodes.MissingColumn,
+                Assert.Throws<ReportException>(() => RowSource.FromCsv("t.n\n").ToRowSet(fields, 10, CancellationToken.None)).Diagnostics[0].Code);
+        }
+
         public static IEnumerable<object[]> ValidJson() => new[]
         {
             new object[] { "[]" },

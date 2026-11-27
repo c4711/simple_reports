@@ -150,11 +150,12 @@ if ($SkipTests) {
         default { throw "Host smoke failed with exit code $LASTEXITCODE." }
     }
 
-    # T-SQL-01..08 against SQL Server Express (test plan section 4.5), on net48 and net10.0.
+    # T-SQL-01..08 against SQL Server Express (test plan section 4.5), on net48 and net10.0; sr render --database (WP12).
     Write-Step 'SQL integration (T-SQL)'
     if ($sqlReachable) {
-        Invoke-Native dotnet @('test', (Join-Path $root 'tests\SimpleReports.Data.SqlServer.Tests\SimpleReports.Data.SqlServer.Tests.csproj'),
-            '--no-build', '--nologo', '-c', $Configuration, '--filter', 'Category=Sql')
+        foreach ($project in @('tests\SimpleReports.Data.SqlServer.Tests\SimpleReports.Data.SqlServer.Tests.csproj', 'tests\SimpleReports.Cli.Tests\SimpleReports.Cli.Tests.csproj')) {
+            Invoke-Native dotnet @('test', (Join-Path $root $project), '--no-build', '--nologo', '-c', $Configuration, '--filter', 'Category=Sql')
+        }
     } else {
         Write-Warning 'SQL integration skipped: SQL Server Express is not reachable.'
     }

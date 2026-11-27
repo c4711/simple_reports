@@ -11,6 +11,10 @@ obj/
 TestResults/
 artifacts/
 
+# sr render output next to the samples: <name>.pdf, <name>-<page>.png, <name>-<page>.overlay.png
+/samples/**/*.pdf
+/samples/**/*-[0-9]*.png
+
 # Crystal / corpus artifacts anywhere in the tree
 *.rpt
 *.conversion.json

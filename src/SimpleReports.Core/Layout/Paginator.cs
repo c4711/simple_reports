@@ -51,11 +51,13 @@ namespace SimpleReports.Layout
         private IReadOnlyList<SectionInstance> _instances = Array.Empty<SectionInstance>();
 
         /// <param name="previousTotals">The TotalPageCount of every page from the previous pass (§8.4), or null in the first.</param>
-        public Paginator(ReportDefinition definition, ReportRun run, FontResolver fonts, DiagnosticBag diagnostics, IReadOnlyList<int>? previousTotals = null)
+        /// <param name="frames">Record element and section frames on the pages (<see cref="Page.Frames"/>), for overlays.</param>
+        public Paginator(ReportDefinition definition, ReportRun run, FontResolver fonts, DiagnosticBag diagnostics, IReadOnlyList<int>? previousTotals = null,
+            bool frames = false)
         {
             _definition = definition;
             _main = run.Main;
-            _ctx = new LayoutContext(definition, run, fonts, diagnostics);
+            _ctx = new LayoutContext(definition, run, fonts, diagnostics) { Frames = frames };
             _builder = new BlockBuilder(_ctx);
             _previousTotals = previousTotals;
         }
@@ -155,7 +157,8 @@ namespace SimpleReports.Layout
             ResolvePlaceholders();
             if (_ctx.Failed) return null;
 
-            var pages = _pages.Select(p => new Page(p.Number, p.LogicalNumber, Setup.Width, Setup.Height, Setup.Landscape, p.Items.Select(x => x!).ToArray())).ToArray();
+            var pages = _pages.Select(p => new Page(p.Number, p.LogicalNumber, Setup.Width, Setup.Height, Setup.Landscape, p.Items.Select(x => x!).ToArray(),
+                p.Frames.ToArray())).ToArray();
             return new PageModelDocument(_definition.Name, _ctx.FontEntries.ToArray(), _ctx.ImageEntries.ToArray(), pages);
         }
 
@@ -426,10 +429,15 @@ namespace SimpleReports.Layout
         private void Place(Block block, double top, bool spans = true)
         {
             var collected = new List<(Prim Prim, double Dx, double Dy)>();
-            Collect(block, Setup.MarginLeft, top, collected);
+            Collect(block, Setup.MarginLeft, top, Setup.BodyWidth, collected);
             PageBuilder page = _page!;
             foreach (var (prim, dx, dy) in collected.Select((c, i) => (c, i)).OrderBy(x => (int)x.c.Prim.Layer).ThenBy(x => x.c.Prim.Seq).ThenBy(x => x.i).Select(x => x.c))
             {
+                if (prim is PFrame f)
+                {
+                    page.Frames.Add(new ElementFrame(Points.Round(dx + f.X), Points.Round(dy + f.Y), Points.Round(f.W), Points.Round(f.H), f.Source));
+                    continue;
+                }
                 if (prim is PPlaceholder p)
                 {
                     page.Placeholders.Add(new Placeholder(p, page.Items.Count, dx, dy));
@@ -443,8 +451,9 @@ namespace SimpleReports.Layout
                 foreach (SpanStart span in block.Spans) _spans.Add(new OpenSpan(span, page, top + span.Y));
         }
 
-        private void Collect(Block block, double left, double top, List<(Prim, double, double)> output)
+        private void Collect(Block block, double left, double top, double width, List<(Prim, double, double)> output)
         {
+            if (_ctx.Frames && block.Source != null) output.Add((new PFrame(block.BackSeq, block.Source, 0, 0, width, block.Height), left, top));
             if (block.BackColor != null)
                 output.Add((new PRect(block.BackSeq, "section:" + block.Section?.Name, 0, 0, Setup.BodyWidth, block.Height, null, 0, LineStyle.Solid, block.BackColor, 0), Setup.MarginLeft, top));
             foreach (Piece piece in block.Pieces)
@@ -459,7 +468,7 @@ namespace SimpleReports.Layout
                 double y = Splitter.RowsTop(flow);
                 foreach (Row row in flow.Rows)
                 {
-                    if (row.Inner != null) Collect(row.Inner, left + row.DX, top + y, output);
+                    if (row.Inner != null) Collect(row.Inner, left + row.DX, top + y, (flow.Element as SubreportElement)?.W ?? width, output);
                     else
                     {
                         double dy = top + (y - row.Origin);
@@ -629,6 +638,7 @@ namespace SimpleReports.Layout
             public bool HeaderPrinted { get; set; }
             public List<PageItem?> Items { get; } = new List<PageItem?>();
             public List<Placeholder> Placeholders { get; } = new List<Placeholder>();
+            public List<ElementFrame> Frames { get; } = new List<ElementFrame>();
         }
 
         private sealed class Placeholder
@@ -660,14 +670,14 @@ namespace SimpleReports.Layout
         public const int MaxPasses = 3;
 
         public static PageModelDocument? Run(ReportDefinition definition, ReportRun run, FontResolver fonts, DiagnosticBag diagnostics,
-            IReadOnlyList<SectionInstance> instances)
+            IReadOnlyList<SectionInstance> instances, bool frames = false)
         {
             bool dependsOnTotal = UsesTotalPageCount(run.Compiled);
             IReadOnlyList<int>? totals = null;
             for (int pass = 1; ; pass++)
             {
                 var bag = new DiagnosticBag();
-                var paginator = new Paginator(definition, run, fonts, bag, totals);
+                var paginator = new Paginator(definition, run, fonts, bag, totals, frames);
                 PageModelDocument? model = paginator.Layout(instances);
                 IReadOnlyList<int> now = paginator.Totals;
                 bool settled = !dependsOnTotal || (totals != null && totals.SequenceEqual(now));

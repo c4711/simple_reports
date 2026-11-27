@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Throw-away prototype for WP8 follow-up cases (summaries over no rows) (implementation_plan.md §4.1). Needs the SAP Crystal runtime (dev PC only). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Gac>C:\Windows\Microsoft.NET\assembly\GAC_MSIL</Gac>
+    <V>v4.0_13.0.4000.0__692fbea5521e1304</V>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="CrystalDecisions.CrystalReports.Engine"><HintPath>$(Gac)\CrystalDecisions.CrystalReports.Engine\$(V)\CrystalDecisions.CrystalReports.Engine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="CrystalDecisions.Shared"><HintPath>$(Gac)\CrystalDecisions.Shared\$(V)\CrystalDecisions.Shared.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="CrystalDecisions.ReportAppServer.ClientDoc"><HintPath>$(Gac)\CrystalDecisions.ReportAppServer.ClientDoc\$(V)\CrystalDecisions.ReportAppServer.ClientDoc.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="CrystalDecisions.ReportAppServer.ReportDefModel"><HintPath>$(Gac)\CrystalDecisions.ReportAppServer.ReportDefModel\$(V)\CrystalDecisions.ReportAppServer.ReportDefModel.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="CrystalDecisions.ReportAppServer.Controllers"><HintPath>$(Gac)\CrystalDecisions.ReportAppServer.Controllers\$(V)\CrystalDecisions.ReportAppServer.Controllers.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="CrystalDecisions.ReportAppServer.CommonObjectModel"><HintPath>$(Gac)\CrystalDecisions.ReportAppServer.CommonObjectModel\$(V)\CrystalDecisions.ReportAppServer.CommonObjectModel.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="CrystalDecisions.ReportAppServer.DataDefModel"><HintPath>$(Gac)\CrystalDecisions.ReportAppServer.DataDefModel\$(V)\CrystalDecisions.ReportAppServer.DataDefModel.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="CrystalDecisions.ReportAppServer.DataSetConversion"><HintPath>$(Gac)\CrystalDecisions.ReportAppServer.DataSetConversion\$(V)\CrystalDecisions.ReportAppServer.DataSetConversion.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+</Project>

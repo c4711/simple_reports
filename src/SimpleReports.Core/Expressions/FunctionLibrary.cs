@@ -281,7 +281,7 @@ namespace SimpleReports.Expressions
                 "Converts a value to text. Numbers: default 2 decimals, the culture's separators, rounded half away from zero; "
                 + "or a Crystal number picture of 0 # , . (the value is first rounded to the decimals argument, default 2, then the picture "
                 + "truncates). Dates: the culture's short date, or a picture of d dd ddd dddd, M MM MMM MMMM, yy yyyy (and h H m s t for date-times), text in quotes literal; ddd/dddd and MMM/MMMM are day and month names in the report culture. Booleans: Wahr/Falsch in German, True/False otherwise.",
-                "ToText(1234.5) = \"1.234,50\"; ToText(1234.5, 0) = \"1.235\"; ToText(1234.5, \"0\") = \"1234\"; ToText(Date(2026, 3, 1), \"dd.MM.yyyy\") = \"01.03.2026\"; in en-US ToText(Date(2026, 3, 1), \"MMM d, yyyy\") = \"Mar 1, 2026\"",
+                "ToText(1234.5) = \"1.234,50\"; ToText(1234.5, 0) = \"1.235\"; ToText(1234.5, \"0\") = \"1234\"; a whole number without decimals and separators, e.g. an invoice number: ToText(1001, 0, \"\") = \"1001\"; ToText(Date(2026, 3, 1), \"dd.MM.yyyy\") = \"01.03.2026\"; in en-US ToText(Date(2026, 3, 1), \"MMM d, yyyy\") = \"Mar 1, 2026\"",
                 O(new[] { "x", "decimals", "thousands", "decimalPoint" }, new[] { TypeSet.Numeric, TypeSet.Number, TypeSet.String, TypeSet.String }, 1, Fixed(FieldType.String), NumberText),
                 O(new[] { "x", "picture", "decimals" }, new[] { TypeSet.Numeric, TypeSet.String, TypeSet.Number }, 2, Fixed(FieldType.String), PictureText),
                 O(new[] { "x", "picture" }, new[] { TypeSet.DateLike | TypeSet.Time, TypeSet.String }, 1, Fixed(FieldType.String), DateText),
@@ -452,7 +452,7 @@ namespace SimpleReports.Expressions
 
             // -------------------------------------------------------------- special forms (built by the compiler)
             Special("IsNull", Array.Empty<string>(), "Null",
-                "True if a database field or formula field is null. Only a field is allowed. A formula that reads a null field without this guard is null as a whole.",
+                "True if a database field or formula field is null. Only a field is allowed, not an expression, a summary or a running total {#name}: to test a summary, put it in a formula, e.g. ItemCount = Count({pos.ItemNo}), and test IsNull({@ItemCount}). A formula that reads a null field without this guard is null as a whole.",
                 "if IsNull({cust.Phone}) then \"-\" else {cust.Phone}", "IsNull(field) → boolean");
             Special("IIf", Array.Empty<string>(), "Control",
                 "Returns a if the condition is true, else b. Unlike if-then-else it evaluates all three arguments, so a null field in the unused branch still makes the formula null.",
@@ -470,10 +470,10 @@ namespace SimpleReports.Expressions
                 "True on the last record or if the field is null on the next record.", "NextIsNull({ord.Customer})",
                 "NextIsNull(field) → boolean");
             Special("Sum", Array.Empty<string>(), "Summary",
-                "Sum of a field or formula over the report, or per instance of the group on the given field. Nulls are skipped; no values give null.",
+                "Sum of a field or formula over the report, or per instance of the group on the given field. Nulls are skipped; no values give null, also over no rows (a subreport instance without rows), as in Crystal.",
                 "Sum({inv.Amount}); Sum({inv.Amount}, {cust.Name})", "Sum(field) → number|currency", "Sum(field, groupField) → number|currency");
             Special("Count", Array.Empty<string>(), "Summary",
-                "The number of non-null values of a field or formula over the report or per group instance. There is no null literal; to count only some records, use Sum of a formula that gives 1 or 0.",
+                "The number of non-null values of a field or formula over the report or per group instance. Over no rows at all (a report or subreport instance without rows) it is null, not 0, as in Crystal: a condition Count(…) = 0 is then null, which counts as false. There is no null literal; to count only some records, use Sum of a formula that gives 1 or 0.",
                 "Count({inv.No}, {cust.Name})", "Count(field) → number", "Count(field, groupField) → number");
             Special("Average", Array.Empty<string>(), "Summary", "The average of the non-null values over the report or per group instance.",
                 "Average({inv.Amount}, {cust.Name})", "Average(field) → number|currency", "Average(field, groupField) → number|currency");

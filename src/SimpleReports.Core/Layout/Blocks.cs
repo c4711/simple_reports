@@ -17,6 +17,9 @@ namespace SimpleReports.Layout
         Text = 1,
         Stroke = 2,
         Placeholder = 3,
+
+        /// <summary>Element and section frames for overlays (<see cref="PFrame"/>); never drawn.</summary>
+        Frame = 4,
     }
 
     /// <summary>A drawing primitive relative to its container's origin. <see cref="Seq"/> is the element order.</summary>
@@ -133,6 +136,28 @@ namespace SimpleReports.Layout
         public string Fit { get; }
         public ClipBox? Clip { get; }
         public override Layer Layer => Layer.Fill;
+    }
+
+    /// <summary>
+    /// The box of an element or section fragment as laid out, for overlays (<c>sr render --overlay</c>). Made only when
+    /// the render asks for frames; it becomes a <see cref="PageModel.ElementFrame"/>, never a page item.
+    /// </summary>
+    internal sealed class PFrame : Prim
+    {
+        public PFrame(int seq, string source, double x, double y, double w, double h)
+            : base(seq, source)
+        {
+            X = x;
+            Y = y;
+            W = w;
+            H = h;
+        }
+
+        public double X { get; }
+        public double Y { get; }
+        public double W { get; }
+        public double H { get; }
+        public override Layer Layer => Layer.Frame;
     }
 
     /// <summary>A field whose text waits for the page count (architecture §8.4).</summary>
@@ -290,6 +315,9 @@ namespace SimpleReports.Layout
 
         public SectionDefinition? Section { get; }
 
+        /// <summary>The section's origin for frames, e.g. <c>section:Details</c> or <c>subreport:Lines/section:Details</c>.</summary>
+        public string? Source { get; set; }
+
         /// <summary>The section's height in the design (keepTogether is checked against it, AD19 rule 6).</summary>
         public double DesignHeight { get; }
 
@@ -321,7 +349,7 @@ namespace SimpleReports.Layout
 
         public Block Shell(double height)
         {
-            var b = new Block(Section, DesignHeight) { Height = height, KeepTogether = KeepTogether, BackColor = BackColor, BackSeq = BackSeq };
+            var b = new Block(Section, DesignHeight) { Height = height, KeepTogether = KeepTogether, BackColor = BackColor, BackSeq = BackSeq, Source = Source };
             b.HasContent = HasContent;
             b.HasStrokes = HasStrokes;
             return b;

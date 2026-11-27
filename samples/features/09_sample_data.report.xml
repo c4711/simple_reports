@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sample data inside the report: <SampleData> holds rows to try the report without a database or a data file.
+     sr render and sr dump-layout use it when no data is passed and no <name>.data.json lies next to the report;
+     host applications never use it. The main report has JSON rows, the subreport "Items" CSV rows.
+     Render it with: sr render 09_sample_data.report.xml -->
+<Report xmlns="urn:simplereports:v1" name="SampleData" version="1">
+  <Page size="A5" margins="15mm"/>
+
+  <Data>
+    <Table name="orders" alias="ord">
+      <Field name="OrderNo" type="number"/>
+      <Field name="Customer" type="string"/>
+      <Field name="Date" type="date"/>
+      <Field name="Paid" type="boolean"/>
+    </Table>
+  </Data>
+
+  <!-- JSON: an array of objects, one per row, with properties named alias.field. CDATA keeps < and & as they are. -->
+  <SampleData format="json"><![CDATA[
+    [
+      { "ord.OrderNo": 1001, "ord.Customer": "Café Kringel & Söhne", "ord.Date": "2026-11-02", "ord.Paid": true },
+      { "ord.OrderNo": 1002, "ord.Customer": "Bäckerei Krume", "ord.Date": "2026-11-03", "ord.Paid": false },
+      { "ord.OrderNo": 1003, "ord.Customer": "Konditorei Zuckerguss", "ord.Date": "2026-11-05", "ord.Paid": true }
+    ]
+  ]]></SampleData>
+
+  <Styles>
+    <Style name="base" font="Arial" size="9pt"/>
+    <Style name="heading" basedOn="base" bold="true"/>
+  </Styles>
+
+  <Sort>
+    <By field="{ord.OrderNo}"/>
+  </Sort>
+
+  <Sections>
+    <ReportHeader height="12mm">
+      <Text x="0" y="0" w="118mm" h="7mm" style="heading" size="14pt">Orders (sample data)</Text>
+    </ReportHeader>
+
+    <Details height="8mm">
+      <Field x="0" y="1mm" w="15mm" h="5mm" style="heading" value="{ord.OrderNo}" format="0"/>
+      <Field x="17mm" y="1mm" w="60mm" h="5mm" style="base" value="{ord.Customer}"/>
+      <Field x="79mm" y="1mm" w="20mm" h="5mm" style="base" value="{ord.Date}" format="dd.MM.yyyy"/>
+      <Field x="101mm" y="1mm" w="17mm" h="5mm" style="base" align="right" value="{ord.Paid}" format="paid;open"/>
+    </Details>
+
+    <Details name="Items" height="6mm">
+      <Subreport name="Items" x="17mm" y="0" w="101mm" h="5mm" suppressBlank="true">
+        <SubreportLink parentField="{ord.OrderNo}" parameter="Pm-ord.OrderNo" field="{item.OrderNo}"/>
+        <Parameters>
+          <Parameter name="Pm-ord.OrderNo" type="number"/>
+        </Parameters>
+        <Data>
+          <Table name="order_items" alias="item">
+            <Field name="OrderNo" type="number"/>
+            <Field name="Article" type="string"/>
+            <Field name="Qty" type="number"/>
+          </Table>
+        </Data>
+        <!-- CSV: a header line of alias.field names, then one line per row. Common indentation is ignored. -->
+        <SampleData format="csv"><![CDATA[
+          item.OrderNo,item.Article,item.Qty
+          1001,Croissant,24
+          1001,"Kringel, groß",6
+          1003,Streuselkuchen,2
+        ]]></SampleData>
+        <RecordSelection>{item.OrderNo} = {?Pm-ord.OrderNo}</RecordSelection>
+        <Sections>
+          <Details height="4.5mm">
+            <Field x="0" y="0" w="12mm" h="4mm" style="base" align="right" value="{item.Qty}" format="0"/>
+            <Field x="14mm" y="0" w="85mm" h="4mm" style="base" value="{item.Article}"/>
+          </Details>
+        </Sections>
+      </Subreport>
+    </Details>
+  </Sections>
+</Report>

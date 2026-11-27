@@ -10,6 +10,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 | B2 | Generate and embed a valid ZUGFeRD file through the API | new | 2026-11-18 |
 | B3 | Additional data providers (PostgreSQL, ODBC, in-memory data, CSV files) | **accepted** for in-memory and CSV (spec Q41, WP20); new for PostgreSQL and ODBC | 2026-11-18 |
 | B4 | Named lengths (layout variables) for coordinates in the report XML | new | 2026-11-24 |
+| B5 | Smaller deployments: replace dependencies with smaller alternatives or own code reduced to what is used | new | 2026-11-27 |
 
 ---
 
@@ -155,3 +156,50 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
    - (c) Later, when hand-editing reports becomes common.
 
    **Recommendation: (b).** It does not help host parity (M3) and would widen the XSD while the converter is still being finished. It does help everyone who writes reports by hand or with Claude, so it should be in the first public version, and since the names are resolved at load time it is a contained change (reader, XSD, docs, T-DEF tests).
+
+## B5 – Smaller deployments: replace dependencies with smaller alternatives or own code
+
+**Requirement:** Analyse what the deployed files of SimpleReports consist of, and reduce their size by replacing dependencies with smaller alternatives or with own code that implements only the functionality SimpleReports uses.
+
+**Measured (2026-11-27, after WP12):** `dotnet publish` of the `sr` command line (framework-dependent, Release) is 97 MB; for Windows x64 alone, `sr.exe` with what it loads is about 28 MB.
+
+| Part | Size | Used for |
+|---|---|---|
+| `sr.exe` and the SimpleReports assemblies | 1.0 MB | everything |
+| PDFsharp (with System.Security.Cryptography.Pkcs) | 1.8 MB | PDF output (AD23) |
+| Microsoft.Data.SqlClient with Azure.Identity, Microsoft.Identity.Client, IdentityModel, ConfigurationManager … | 4.9 MB managed, 0.5 MB native per platform | `--server`/`--database` with Windows authentication only |
+| PDFtoImage + SkiaSharp (managed) | 0.6 MB | `--png`, `--overlay` |
+| SkiaSharp native (`libSkiaSharp`) | 12 MB per platform | rasterizing and drawing the overlay |
+| PDFium native (`pdfium.dll`) | 7 MB per platform | rasterizing the PDF |
+| native files of the other platforms (win-x86, win-arm64, linux-x64, osx) | ~70 MB | nothing on the dev PC |
+
+The CLI project already drops SkiaSharp's native symbols (85 MB per Windows platform) and the native files of platforms other than Windows, Linux x64 and macOS (WP12).
+
+**Scope of the analysis**
+
+- The `sr` command line and the other dev tools (`sr-compare`, `sr-printcheck`, later CrystalBridge and `sr-synth`).
+- The product packages as the hosts deploy them (`SimpleReports`, `.Core`, `.Pdf`, `.Data.Sql`, `.Data.SqlServer`, `.WinForms`, on net48 x86 and net10.0): every file a host's setup has to ship, per target.
+
+**Candidates** (to be measured and decided in the analysis)
+
+1. **Rasterizer of `--png`/`--overlay` (19 MB per platform):**
+   - (a) Windows' own PDF renderer (`Windows.Data.Pdf`, WinRT): nothing to ship, Windows only, rasterizes the PDF as today.
+   - (b) An own rasterizer of the Page Model (text from the font files, lines, boxes, images), with an own PNG encoder over `System.IO.Compression` (a few hundred lines). Nothing native, but it shows the Page Model, not the PDF; spec C9 and §8.3 say the PDF is rasterized, so the spec would change, and the level-3 comparison of `sr diff` (WP14) still needs a PDF rasterizer for Crystal's side.
+   - (c) Keep PDFium, drop SkiaSharp: render with PDFium into a plain pixel buffer and draw the overlay and encode the PNG with own code (−12 MB per platform).
+2. **SQL Server client (5 MB):** only Windows authentication against SQL Server is used. Options: load `Data.SqlServer` only when `--server` is given (no size gain, but no load time); an `sr` build on net48 with the in-box `System.Data.SqlClient`; trimming (`PublishTrimmed`) to drop the Azure and identity code paths, if SqlClient tolerates it.
+3. **Platforms:** publish per runtime identifier (`-r win-x64`, 28 MB) instead of a portable folder; decide which platforms the dev tools support at all (the hosts and the dev PC are Windows).
+4. **PDFsharp (1.8 MB):** used for writing PDF only; its barcode, charting, snippet and quality assemblies are not used. Check whether they can be left out of the deployment, or whether an own PDF writer for the Page Model's primitives (text with embedded font subsets, lines, rectangles, images) would be smaller and as deterministic. AD23 pins PDFsharp 6.2.4 for its licence, so a replacement also removes that constraint.
+5. **Self-contained and single-file** publishing for the tools, with trimming, compared with framework-dependent output.
+
+**Notes**
+
+- Product packages carry no native binaries (T-HOST-02, `tools/check-packages.ps1`); any replacement must keep that.
+- Own code must keep the determinism of the outputs (G5, T-DET-01…04) and is covered by the same tests as the dependency it replaces (T-PDF-*, T-CLI-04).
+- Licences of replacements must allow redistribution in the open-source repository (MIT or compatible).
+
+**Open questions**
+
+1. What size is acceptable for the dev tools, and for a host's deployment?
+2. Is an own Page Model rasterizer acceptable for `sr render --png` (spec C9 says the PDF is rasterized)?
+3. Which platforms must the dev tools support besides Windows x64?
+4. Which phase? Not needed for host parity (M1–M3); a candidate before the public release.

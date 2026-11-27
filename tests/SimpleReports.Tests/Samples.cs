@@ -5,6 +5,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using SimpleReports.Data;
+using SimpleReports.Definition;
+using SimpleReports.Diagnostics;
 using SimpleReports.Tests;
 
 namespace SimpleReports.Facade.Tests
@@ -59,6 +61,7 @@ namespace SimpleReports.Facade.Tests
             string folder = FolderOf(name);
             string data = Path.Combine(folder, name + ".data.json");
             if (File.Exists(data)) report.SetData(RowSource.FromJson(File.ReadAllText(data)));
+            else SetSampleData(report, PathOf(name));
             foreach (string file in Directory.GetFiles(folder, name + ".*.json"))
             {
                 if (file.EndsWith(".data.json", StringComparison.Ordinal) || file.EndsWith(".pagemodel.json", StringComparison.Ordinal)) continue;
@@ -66,6 +69,19 @@ namespace SimpleReports.Facade.Tests
                 report.SetSubreportData(subreport, RowSource.FromJson(File.ReadAllText(file)));
             }
             return report;
+        }
+
+        /// <summary>
+        /// A sample without data files (09_sample_data): its &lt;SampleData&gt; rows, which the facade itself never reads,
+        /// set as the host's data, as sr render uses them.
+        /// </summary>
+        private static void SetSampleData(Report report, string path)
+        {
+            var bag = new DiagnosticBag();
+            ReportDefinition definition = ReportReader.Load(path, bag) ?? throw new InvalidOperationException(string.Join("\n", bag.Items));
+            if (definition.SampleData != null) report.SetData(definition.SampleData.ToRowSource());
+            foreach (SubreportElement subreport in definition.Sections.SelectMany(s => s.Elements).OfType<SubreportElement>())
+                if (subreport.Report.SampleData != null) report.SetSubreportData(subreport.Name!, subreport.Report.SampleData.ToRowSource());
         }
 
         /// <summary>A DataTable with columns <c>alias.field</c>, as a host builds it (AD3).</summary>
