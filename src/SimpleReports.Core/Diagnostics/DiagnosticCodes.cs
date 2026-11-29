@@ -107,7 +107,7 @@ namespace SimpleReports.Diagnostics
             [UnknownFormula] = "A formula refers to a formula that is not declared.",
             [NoSuchParameter] = "A value was passed for a parameter the report does not have.",
             [ParameterConversion] = "A parameter value cannot be converted to the parameter's type.",
-            [SummaryGroupMissing] = "A summary refers to a group key that no group uses, or to a group that is not on a plain field.",
+            [SummaryGroupMissing] = "A summary refers to a field or formula that no group is on.",
             [UnknownRunningTotal] = "A formula refers to a running total or summary {#name} that is not declared.",
             [ParameterWithoutValue] = "A parameter has no value and no default.",
             [OutsideSection] = "An element extends beyond the top or bottom of its section.",

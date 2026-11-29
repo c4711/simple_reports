@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.19** (2026-11-27) · Based on: [feature_description.md](feature_description.md) v1.14
+Status: **Draft v1.20** (2026-11-29) · Based on: [feature_description.md](feature_description.md) v1.15
+
+Changes from v1.19:
+- WP13 built (§2, §13.2, §14): CrystalBridge as two projects, the converter without the Crystal runtime (`SimpleReports.CrystalBridge.Extraction`, in the solution, with tests) and the net48 program around it (built by `build.ps1` when the runtime is installed); AD41 written by the converter from Crystal's SQL; summaries per instance of a group on a formula; an untranslated formula is not compiled.
 
 Changes from v1.18:
 - WP12 built (§13.1, Appendix A): `sr render` writes the PDF and, with `--png`/`--overlay`, PNG images rasterized from it by PDFium (PDFtoImage, dev tooling in the CLI, not in Compare); the overlay draws element and section frames the layout records on request (`RenderRequest.ElementFrames`, `Page.Frames`, not serialized); `<SampleData>` in the XSD (C8); `--server`/`--database` for render and dump-layout. `sr diff` stays with WP14.
@@ -197,7 +200,8 @@ This document turns the feature description (the "spec") into a buildable struct
 
    SimpleReports.Cli (net10.0) → Core, Pdf, Data.SqlServer
    SimpleReports.Compare (net10.0, dev) → Core, PdfPig, PDFtoImage
-   SimpleReports.CrystalBridge (net48 x64/x86, dev, Windows) → Core, Crystal SDK
+   SimpleReports.CrystalBridge.Extraction (netstandard2.0, net10.0, dev) → Core
+   SimpleReports.CrystalBridge (net48 x64, dev, Windows) → Extraction, Core, Data.SqlServer, PdfPig, Crystal SDK
 ```
 
 | Assembly | TFMs | Depends on | Ships as NuGet |
@@ -211,7 +215,8 @@ This document turns the feature description (the "spec") into a buildable struct
 | `SimpleReports` (facade) | net48, net10.0-windows | all four above | yes |
 | `SimpleReports.Cli` (`sr`) | net10.0 | Core, Pdf, Data.SqlServer | dotnet tool, later |
 | `SimpleReports.Compare` | net10.0 | Core, PdfPig, PDFtoImage | no (dev) |
-| `SimpleReports.CrystalBridge` | net48 | Core, Crystal SDK 13.0.4000.0 (GAC) | no (dev, needs SAP runtime) |
+| `SimpleReports.CrystalBridge.Extraction` | netstandard2.0, net10.0 | Core | no (dev) |
+| `SimpleReports.CrystalBridge` | net48 x64 | Extraction, Core, Data.SqlServer, PdfPig, Crystal SDK 13.0.4000.0 (GAC) | no (dev, needs SAP runtime) |
 
 **AD1 – Facade package.** Core cannot reference Pdf, WinForms or Data.SqlServer, yet the host API in §5.1/§15.1 puts `RenderPdf`, `Print`, `ShowPreview` and the connection on one `Report` object. A thin facade assembly `SimpleReports` owns the host-facing `ReportEngine` and `Report`. They wrap Core's `ReportProcessor` (AD14) and add the outputs: PDF, print and preview. Hosts reference only this package. The facade references Data.SqlServer only for convenience (the hosts need it); its API is typed against `IDataProvider`, not against SQL Server (AD10). The CLI uses `ReportProcessor` and the Pdf package directly. This adds one package to the list in spec §17.
 
@@ -771,6 +776,17 @@ A .NET Framework 4.8 console app (built x64; x86 build for the 32-bit runtime if
 - **Non-unique sort keys (spec Q38):** the extractor writes a warning to the conversion log when the group fields and record sort of a report do not identify a record uniquely, judged from the table's primary key and unique indexes over the sorted fields.
 - Corpus and output paths come from `local/` configuration; never from the repository.
 
+**Built in WP13** ([checks/WP13_crystalbridge.md](checks/WP13_crystalbridge.md)):
+- **Two projects.** `SimpleReports.CrystalBridge.Extraction` (in the solution) holds everything that needs no Crystal runtime: reading the RAS XML dump (`ReportDump`), `Converter`, `ConversionCheck`, `FormatMapping`, `FormulaText`, `SortKeys`, `PictureMatcher`, `Inventory`, `TableSnapshot`, `ConformanceFile`; T-CB-03 tests it with synthetic RAS XML. `SimpleReports.CrystalBridge` is the net48 x64 program (`CrystalBridge.exe`), outside the solution; `build.ps1` builds it when the runtime is in the GAC.
+- **`inventory [<folder>]`** dumps every report through Crystal's XML serializer and counts the features (`inventory.tsv`: feature, reports, occurrences).
+- **`extract <report | folder> --out <folder>`** writes the dump, the pictures, `<name>.report.xml`, `<name>.conversion.json` and, for a folder, `summary.tsv`. `--server`/`--database` add the sort key warning (Q38): a table's row is identified when the known columns contain one of its unique keys; known are the group and sort fields, a subreport's link fields, everything linked to them (outer links only in their direction) and all columns of identified tables. Crystal's SQL (`GetSQLStatement`, ODBC sources only, 60 s limit) tells which tables Crystal leaves out (AD41); `--no-sql` skips it.
+- **`ConversionCheck`** validates the written file with the engine and repairs until nothing changes: a formula's type from the SR2101 suggestion; an unused formula that does not compile is left out; a used one is marked untranslated; a conditional formula, selection or formula attribute that does not compile moves into a named untranslated formula. Every step but the type is logged.
+- **Pictures** come from a Crystal PDF export on one made-up row per table, without links and with only the sections that hold pictures; `PictureMatcher` assigns them by size and place in print order.
+- **`render`** takes `--database` (tables redirected as the hosts do, checked with a connection test) or `--data` (a snapshot bound table by table), `--select`, `--param`, `--replace`, `--culture`.
+- **`export-data`** writes every table of the report as `<name>.tables.json` for `render --data` and, with the converted report, the joined rows for `sr render` (`<name>.data.json`, `<name>.<subreport>.json`).
+- **`eval-formulas <file | folder> [--write]`** runs each run of a case file in a process of its own (Crystal takes the process culture), compares with or writes the expected texts; a case may refer to other cases of its file.
+- Defaults (`corpus`, `out`, `template`, `server`, `database`) come from `local/crystalbridge.json`. Exit codes: 0 ok, 1 errors or differences, 2 usage.
+
 ### 13.3 Compare
 
 **AD35 – `sr diff <reference.pdf> <ours>` compares a Crystal PDF with our Page Model (K14).** Our runs come from the Page Model (the companion JSON of our PDF, or `sr` renders it), because a PDF alone cannot separate text objects that share a baseline (one host report has 42 such gaps). A **text run is one line of a text object**. For each run, longest first, the matcher searches the reference PDF's glyphs (PdfPig, sorted by x per baseline) within 1 line of the expected baseline for an unused glyph sequence with the same content, **whitespace removed** (the "Microsoft Print to PDF" output misplaces spaces). It reports PASS, MOVED, OTHER PAGE (found only on a neighbouring page, which separates page-break differences from content differences, S3) or MISSING, plus left-over glyphs as extra text. Each baseline is also searched in content-stream order, because an overflowing field interleaves with its neighbour when sorted by x (S3). A run with leading blanks is anchored at its first non-blank glyph (S3). Level 2 compares the **start of the first glyph** with the run's start x for every alignment: Crystal places the line start with unhinted widths, while the printed centre and right edge drift with the printer's hinting (K2, K14). Output: JSON and a self-contained HTML report. Batch mode over a folder writes a summary table.
@@ -809,7 +825,8 @@ A dev tool (`tools/SimpleReports.PrintCheck`, net48 x86 like the hosts) for the 
   SimpleReports/          facade
   SimpleReports.Cli/
 /tools
-  SimpleReports.CrystalBridge/
+  SimpleReports.CrystalBridge/             dev PC only, not in the solution (§13.2)
+  SimpleReports.CrystalBridge.Extraction/  the converter, without the Crystal runtime
   SimpleReports.Compare/
   SimpleReports.PrintCheck/  sr-printcheck: manual print checks M-01…M-03 (§13.5)
   inventory/              existing PowerShell prototype
@@ -825,7 +842,7 @@ A dev tool (`tools/SimpleReports.PrintCheck`, net48 x86 like the hosts) for the 
 - `build.ps1`: the tests of category `Print` (T-GDI, through "Microsoft Print to PDF") run in a step of their own and are skipped with a warning where that printer is missing; `-RequireSql`, `-Full` (adds the tests of category `Full`), `-Pack` (into `artifacts/packages`), `-Publish -Version x.y.z` (into `SR_LOCAL_FEED`; an existing version is never overwritten). `tools/setup-devpc.ps1` checks and prepares the dev PC (SDK, runtimes, fonts, hooks, SQL Server Express, feed, Crystal runtime).
 - `Directory.Packages.props` pins all package versions centrally.
 - `Directory.Build.props` adds `<RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />` to all net8+ executables and test projects (AD18).
-- CrystalBridge is excluded from the default solution filter so the solution builds without the SAP runtime.
+- CrystalBridge is not in the solution, so the solution builds without the SAP runtime; `build.ps1` builds it in a step of its own when the runtime is in the GAC.
 
 **AD22 – Build, test and package execution (AQ10).**
 

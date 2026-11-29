@@ -4,7 +4,7 @@ Crystal's behaviour is normative (spec Q26). Every case here is a synthetic form
 
 ## Files
 
-- `record.json` – the one record of table `T` that every case reads, and the runs: report options and culture per run.
+- `record.json` – the one record of table `T` that every case reads, and the runs: report options and culture per run. `column` names the DataSet column type Crystal reads where `type` does not say it (`decimal`, `int`, `short`).
 - `k8-*.cases.json` – the 337 cases of check K8 ([doc/checks/K8_semantics.md](../../doc/checks/K8_semantics.md)), runs `base`, `ci0`, `nd1`, `ond1`, `enus`.
 - `wp3-*.cases.json` – 274 cases from the WP3 probes (K8 addendum), run `base` (the null-reference cases also `nd1` and `ond1`).
 
@@ -26,10 +26,11 @@ Crystal's behaviour is normative (spec Q26). Every case here is a synthetic form
 
 ## Adding cases
 
-Every formula difference found later adds a case (test plan §4.2). Until `CrystalBridge eval-formulas` exists (WP13), run new formulas through the K8 harness on the dev PC:
+Every formula difference found later adds a case (test plan §4.2). On the dev PC, add the case without `expected` to a file (ids are unique across the suite), let Crystal evaluate it and look at the result:
 
 ```
-spikes/K8_semantics/K8.Crystal/bin/Release/net48/K8.Crystal.exe local/k2/blank.rpt cases.tsv out.tsv [nullDefault=1] [otherNullDefault=1] [caseInsensitive=0] [locale=en-US]
+tools/SimpleReports.CrystalBridge/bin/Release/net48/CrystalBridge.exe eval-formulas tests/conformance/wp3-functions.cases.json
+tools/SimpleReports.CrystalBridge/bin/Release/net48/CrystalBridge.exe eval-formulas tests/conformance/wp3-functions.cases.json --write
 ```
 
-`cases.tsv` has one case per line: `id <TAB> type <TAB> formula`. Copy each result into a case file; keep ids unique across the suite.
+Without `--write` the command lists the differences between Crystal and the file; over the whole folder it checks that the suite still shows what Crystal shows. Cases of one file may refer to each other as formulas (`{@h01}`).

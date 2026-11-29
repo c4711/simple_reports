@@ -6,7 +6,8 @@
     Steps:
       1. install the git hooks and run the corpus check (risk RK12);
       2. check the .NET SDK pinned by global.json;
-      3. restore and build every target framework;
+      3. restore and build every target framework; CrystalBridge (tools\SimpleReports.CrystalBridge, not in the solution)
+         when the SAP Crystal runtime is installed;
       4. run the automated test suites on every target framework (net48, net10.0),
          without the long-running "Full" category unless -Full is given;
       5. run the print tests (T-GDI, Category=Print) through the "Microsoft Print to PDF" printer; skipped with a
@@ -111,6 +112,15 @@ Invoke-Native dotnet (@('restore', $solution, '--nologo') + $versionArgs)
 
 Write-Step "Build ($Configuration)"
 Invoke-Native dotnet (@('build', $solution, '--no-restore', '--nologo', '-c', $Configuration) + $versionArgs)
+
+# Architecture 13.2: CrystalBridge needs the SAP Crystal runtime in the GAC, so it is not in the solution.
+Write-Step 'CrystalBridge'
+$crystalGac = Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_MSIL\CrystalDecisions.CrystalReports.Engine'
+if (Test-Path (Join-Path $crystalGac 'v4.0_13.0.4000.0__692fbea5521e1304')) {
+    Invoke-Native dotnet (@('build', (Join-Path $root 'tools\SimpleReports.CrystalBridge\SimpleReports.CrystalBridge.csproj'), '--nologo', '-c', $Configuration) + $versionArgs)
+} else {
+    Write-Warning 'CrystalBridge skipped: the SAP Crystal runtime 13.0.4000.0 is not in the GAC (dev PC only).'
+}
 
 if ($SkipTests) {
     Write-Step 'Tests skipped (-SkipTests)'

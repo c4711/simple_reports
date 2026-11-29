@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dev tool (architecture §13.2): everything that needs the SAP Crystal runtime (13.0.39, dev PC only). Not in
+       SimpleReports.sln, so the solution builds without the runtime; build.ps1 builds it in a step of its own. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>SimpleReports.CrystalBridge</RootNamespace>
+    <AssemblyName>CrystalBridge</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <!-- Crystal's COM wrappers have no nullability information. -->
+    <Nullable>annotations</Nullable>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <CrystalGac>$(WINDIR)\Microsoft.NET\assembly\GAC_MSIL</CrystalGac>
+    <CrystalVersion>v4.0_13.0.4000.0__692fbea5521e1304</CrystalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <CrystalAssembly Include="CrystalDecisions.CrystalReports.Engine" />
+    <CrystalAssembly Include="CrystalDecisions.Shared" />
+    <CrystalAssembly Include="CrystalDecisions.ReportAppServer.ClientDoc" />
+    <CrystalAssembly Include="CrystalDecisions.ReportAppServer.CommonObjectModel" />
+    <CrystalAssembly Include="CrystalDecisions.ReportAppServer.Controllers" />
+    <CrystalAssembly Include="CrystalDecisions.ReportAppServer.DataDefModel" />
+    <CrystalAssembly Include="CrystalDecisions.ReportAppServer.DataSetConversion" />
+    <CrystalAssembly Include="CrystalDecisions.ReportAppServer.ReportDefModel" />
+    <CrystalAssembly Include="CrystalDecisions.ReportAppServer.XmlSerialize" />
+    <Reference Include="@(CrystalAssembly)" HintPath="$(CrystalGac)\%(Identity)\$(CrystalVersion)\%(Identity).dll" Private="false" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PdfPig" />
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SimpleReports.CrystalBridge.Extraction\SimpleReports.CrystalBridge.Extraction.csproj" />
+    <ProjectReference Include="..\..\src\SimpleReports.Data.SqlServer\SimpleReports.Data.SqlServer.csproj" />
+  </ItemGroup>
+</Project>

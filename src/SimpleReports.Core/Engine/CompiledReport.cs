@@ -109,7 +109,7 @@ namespace SimpleReports.Engine
         private readonly HashSet<string> _compiling = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, CompiledFormula> _declaredSummaries = new Dictionary<string, CompiledFormula>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, int> _summaryKeys = new Dictionary<string, int>(StringComparer.Ordinal);
-        private readonly List<FieldRef?> _groupFields = new List<FieldRef?>();
+        private readonly List<string?> _groupKeys = new List<string?>();
 
         private Node? _selectionNode;
         private FormulaSource? _selectionSource;
@@ -381,7 +381,7 @@ namespace SimpleReports.Engine
             foreach (GroupDefinition group in definition.Groups)
             {
                 Node? node = FormulaCompiler.TryParse(group.On.Text, group.On.Location, new DiagnosticBag());
-                _groupFields.Add(node is FieldNode fn ? fn.Field : null);
+                _groupKeys.Add(FormulaCompiler.GroupKey(node));
             }
 
             _compiler = new FormulaCompiler(this, Semantics);
@@ -654,19 +654,24 @@ namespace SimpleReports.Engine
             }
         }
 
-        public override int Summary(SummaryFunction function, Evaluator argument, string key, FieldRef? group, SourceLocation location, List<Diagnostic> errors)
+        public override int Summary(SummaryFunction function, Evaluator argument, string key, string? group, SourceLocation location, List<Diagnostic> errors)
         {
             if (_summaryKeys.TryGetValue(key, out int existing)) return existing;
             int level = -1;
             if (group != null)
             {
-                level = _groupFields.FindIndex(f => f != null && f.Equals(group));
+                level = _groupKeys.IndexOf(group);
                 if (level < 0)
                 {
                     errors.Add(new Diagnostic(DiagnosticCodes.SummaryGroupMissing, DiagnosticSeverity.Error, "No group on " + group + " for this summary.", location));
                     return -1;
                 }
             }
+            return AddSummary(function, argument, key, level);
+        }
+
+        private int AddSummary(SummaryFunction function, Evaluator argument, string key, int level)
+        {
             Plan.Summaries.Add(new SummarySpec(function, argument, level));
             _summaryKeys.Add(key, Plan.Summaries.Count - 1);
             return Plan.Summaries.Count - 1;
@@ -709,20 +714,11 @@ namespace SimpleReports.Engine
                     "Summary '" + summary.Name + "' cannot summarize a value that is only known while the pages are laid out (page numbers, Previous/Next, running totals, summaries; AD20).",
                     summary.Of.Location));
 
-            FieldRef? group = null;
-            if (summary.Group != null)
-            {
-                int level = IndexOfGroup(summary.Group);
-                group = level >= 0 && level < _groupFields.Count ? _groupFields[level] : null;
-                if (group == null)
-                {
-                    errors.Add(new Diagnostic(DiagnosticCodes.SummaryGroupMissing, DiagnosticSeverity.Error,
-                        "Summary '" + summary.Name + "' is scoped to group '" + summary.Group + "', which is not grouped on a plain field.", summary.Location));
-                    return new CompiledFormula(_ => Value.Null, null, FormulaFlags.Summary);
-                }
-            }
+            int level = summary.Group == null ? -1 : IndexOfGroup(summary.Group);
+            if (summary.Group != null && level < 0)
+                return new CompiledFormula(_ => Value.Null, null, FormulaFlags.Summary);   // SR1021 when the report was read
 
-            int id = Summary(Function(summary.Function), argument.Evaluate, "declared|" + summary.Name.ToLowerInvariant(), group, location, errors);
+            int id = AddSummary(Function(summary.Function), argument.Evaluate, "declared|" + summary.Name.ToLowerInvariant(), level);
             Evaluator evaluate = c =>
             {
                 Value v = c.State == null || c.RowIndex < 0 || id < 0 ? Value.Null : c.State.Summary(id, c.RowIndex);

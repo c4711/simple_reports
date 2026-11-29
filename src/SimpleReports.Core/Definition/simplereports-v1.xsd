@@ -540,7 +540,7 @@
             <xs:annotation><xs:documentation>The summarized value: a field or a formula.</xs:documentation></xs:annotation>
           </xs:attribute>
           <xs:attribute name="scope" type="Name" use="required">
-            <xs:annotation><xs:documentation>report (all records of the (sub)report), or the name of a group. A group scope requires a group on a plain field. report always means the whole report, so a group named report cannot be a scope.</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>report (all records of the (sub)report), or the name of a group. report always means the whole report, so a group named report cannot be a scope.</xs:documentation></xs:annotation>
           </xs:attribute>
         </xs:complexType>
       </xs:element>

@@ -383,7 +383,7 @@ In: `<Summaries>`.
 | `name` | [Name](#type-name) | yes | The summary name; unique among summaries and running totals. |
 | `fn` | [AggregateFunction](#type-aggregatefunction) | yes | The aggregate function. |
 | `of` | [Formula](#type-formula) | yes | The summarized value: a field or a formula. |
-| `scope` | [Name](#type-name) | yes | report (all records of the (sub)report), or the name of a group. A group scope requires a group on a plain field. report always means the whole report, so a group named report cannot be a scope. |
+| `scope` | [Name](#type-name) | yes | report (all records of the (sub)report), or the name of a group. report always means the whole report, so a group named report cannot be a scope. |
 
 <a id="runningtotals"></a>
 #### `<RunningTotals>`
@@ -1275,7 +1275,7 @@ Sum(field) → number|currency
 Sum(field, groupField) → number|currency
 ```
 
-Sum of a field or formula over the report, or per instance of the group on the given field. Nulls are skipped; no values give null, also over no rows (a subreport instance without rows), as in Crystal.
+Sum of a field or formula over the report, or per instance of the group on the given field or formula. Nulls are skipped; no values give null, also over no rows (a subreport instance without rows), as in Crystal.
 
 Example: `Sum({inv.Amount}); Sum({inv.Amount}, {cust.Name})`
 
@@ -1361,7 +1361,7 @@ Every message has a stable code. `--format json` gives code, severity, file, lin
 | SR1103 | A formula refers to a formula that is not declared. |
 | SR1104 | A value was passed for a parameter the report does not have. |
 | SR1105 | A parameter value cannot be converted to the parameter's type. |
-| SR1106 | A summary refers to a group key that no group uses, or to a group that is not on a plain field. |
+| SR1106 | A summary refers to a field or formula that no group is on. |
 | SR1107 | A formula refers to a running total or summary {#name} that is not declared. |
 | SR1108 | A parameter has no value and no default. |
 | SR1201 | An element extends beyond the top or bottom of its section. |

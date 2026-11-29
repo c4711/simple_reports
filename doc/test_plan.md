@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.22** (2026-11-27) · Based on: [feature_description.md](feature_description.md) v1.14 (the "spec") and [architecture.md](architecture.md) v1.19
+Status: **Draft v0.23** (2026-11-29) · Based on: [feature_description.md](feature_description.md) v1.15 (the "spec") and [architecture.md](architecture.md) v1.20
+
+Changes from v0.22: WP13 built: T-CB-03 runs in `build.ps1`; T-CB-01 and T-CB-02 passed on the corpus (§4.12 as built); `CrystalBridge eval-formulas` replaces the K8 harness for new conformance cases.
 
 Changes from v0.21: WP12 built: T-CLI-01 for `sr render`, T-CLI-03 and T-CLI-04 run in `build.ps1`, `sr render --database` in the SQL step; the element frames of the overlay leave every golden Page Model unchanged (§4.11 as built).
 
@@ -306,6 +308,8 @@ Results are tracked over time; a regression > 20 % against the last release fail
 | T-CB-02 | `extract` on every corpus report finishes without exceptions; every output validates or reports only SR2201 untranslated formulas and listed approximations in `conversion.json`. Local only. |
 | T-CB-03 | Extractor unit tests on synthetic `.rpt`-free inputs: twips → pt, condition-formula slots read by index, link and join type mapping. |
 | T-CB-04 | `sr diff` self-test (K14): runs built from a reference PDF score 100 % against it; injected errors (1.5 pt shift passes, 3 pt shift and a move by 1.5 lines fail, a changed letter is missing) are detected exactly; page-count mismatch fails level 1; runs are lines of text objects, compared by the start of the first glyph and by content without whitespace (spec §8.3, AD35). |
+
+**As built (WP13, 2026-11-29, [checks/WP13_crystalbridge.md](checks/WP13_crystalbridge.md)):** T-CB-03 in `tests/SimpleReports.CrystalBridge.Tests` (net48, net10.0; 83 tests on synthetic RAS XML: units, colors, data model and links, unenforced links, groups, sorts, running totals, conditional slots by name, area page breaks (one case rendered), formats, pictures, subreports, sort keys, formula repair, snapshots, the notation of the conformance files, inventory). T-CB-01: `CrystalBridge inventory` over 551 reports gives the figures of spec §12 ± the added reports. T-CB-02: `CrystalBridge extract --no-sql` over 551 reports: 548 valid, 3 with only SR2201, no exception. `CrystalBridge eval-formulas tests/conformance` reproduces the whole suite. `build.ps1` builds CrystalBridge where the runtime is installed.
 
 ---
 

@@ -1,6 +1,11 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.14** (2026-11-27) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.15** (2026-11-29) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.14 (WP13, [checks/WP13_crystalbridge.md](checks/WP13_crystalbridge.md)):
+- summaries over a group on a formula: `Sum({field}, {@groupFormula})`, and any group as the scope of a declared summary (§3.5); 5 host reports use them;
+- mapping rules of the converter: area page breaks, area keep-together, unused formulas and parameters, `enforced="false"` from Crystal's SQL (§8.2);
+- Q42 decided: a number too wide for its field prints as `#` characters, as in Crystal, unless clipping is allowed (§13).
 
 Changes from v1.13 (WP16):
 - the special field `FileAuthor` moves from the MVP to phase 2: no host report uses it (K15), only 8 corpus reports; it comes with the corpus batch, or with WP13 if a host report turns out to need it (§3.5, §11).
@@ -556,11 +561,17 @@ These requirements are the reason the project exists and have the same priority 
   - Crystal number options map to .NET format sections (no sign, suppress if zero, no leading zero);
   - the printer's "default paper size" becomes A4 (the hosts' printer) and is logged as an approximation;
   - trailing whitespace runs in another font are dropped.
+- Mapping rules found in WP13 ([checks/WP13_crystalbridge.md](checks/WP13_crystalbridge.md)):
+  - page breaks and page number reset of an **area** act also when its sections are suppressed; the converter writes them on the area's last or first section, or on an empty section next to it when that one can be suppressed;
+  - "Keep Together" of an area becomes `areaKeepTogether`;
+  - a group "for each day" on a Date field is a plain group; on a DateTime field it groups by `Date(…)`;
+  - unused formulas that do not compile are left out (logged); unused parameters are left out of subreports and get a default in the main report;
+  - a subreport link filters (`field`) only when the subreport's selection still holds the link's condition.
 - Tables, table links (with join type) and used fields are mapped to `<Data>` (§5, Q23).
 - **Pictures (K15):** neither the RAS XML serialization nor the RAS object model returns the picture bytes. The converter takes them from a Crystal PDF export of the report, which embeds each picture at its original pixel size, and maps them to the picture objects by position.
 - Output: `report.xml` plus a **conversion log** (`report.conversion.json`) that lists:
   - unsupported features (each with object name and Crystal property),
-  - formulas that could not be translated, kept verbatim in `<Formula status="untranslated">` so that Claude can rewrite them,
+  - formulas that could not be translated, kept verbatim in `<Formula status="untranslated">` so that Claude can rewrite them (a conditional formula, selection or field source moves into a named formula for that),
   - approximations made (e.g. a font replaced, a printer-default paper size).
 - Coordinates: Crystal uses twips; the converter converts to pt exactly.
 - Formulas: Crystal syntax is passed through 1:1 and only validated against the supported subset.
@@ -740,10 +751,11 @@ The second pass dumps the complete report model of every report through Crystal'
 | Q39 | Phase 0 go/no-go (S4) | **Decided 2026-11-21: Go.** Every go criterion of the implementation plan (§3) and the test plan (§8) is met: K1, K3 and K9 pass; K2 passes without its fallback; K4 found Crystal's rule; K8 has 337 cases; the x86 smoke passes; level 2 is 88.8–100 % on the five S3 host reports, with level 1 passing on all five; K13 is 6× below its limit. T-DET-02 passes after a fix found in S4 (the XMP UUIDs now come from the Page Model hash). T-FONT-04 holds by design and gets its test in WP10. Subreports, and the line breaks of growing text, are not measured on host reports yet; they are tracked as risks (RK24, RK20, RK22). The spike code in `src/` is the base of phase 1; WP7 and WP8 restructure the band processor and the paginator. Phase 1 is re-estimated at 79–124 days. Review: [checks/S4_gonogo.md](checks/S4_gonogo.md). |
 | Q40 | Parity data without capture mode | **Decided 2026-11-21: synthetic data.** The owner ruled out capture mode (snapshots written by the host helper module on the test systems). Reports whose data the local test copy lacks (subreports: 4–13 rows; staging tables) are compared against Crystal on a **synthetic parity database** on the dev PC: same table definitions as the test copy, filled per report by a generator from a data profile that covers the subreport cases and the report's conditional branches (test plan §5.1). Both engines read it live. Real data is checked only in the human sign-off on the test system. Risk RK26: synthetic data can miss patterns of real data. |
 | Q41 | Data that is not in a database (backlog B3, in-memory and CSV part) | **Decided 2026-11-25:** a new optional package `SimpleReports.Data.InMemory` (netstandard2.0, net10.0; depends only on Core): an in-memory provider that joins registered tables along `<Link>` with a hash join in SQL Server's semantics (null never matches, Crystal's string equality, AD41 for unenforced links), plus `CsvDataProvider(folder)` with one CSV file per table (§5). Q3 stays: Core does no joins. First consumer: the sample application ([sample_bakery_app.md](sample_bakery_app.md)). Work package WP20. PostgreSQL and ODBC stay in backlog B3. |
+| Q42 | Numbers too wide for their field (WP13 finding 14) | **Decided 2026-11-29, as recommended:** a number that does not fit its field prints as `#` characters, as Crystal does by default; an attribute allows clipping instead (Crystal: "Allow Field Clipping"; RAS does not expose it, so the converter cannot read it). Until then the engine clips the text, which can show a wrong number. The exact rule (when a number counts as too wide, how many `#`) comes from a Crystal case first (WP8 follow-up). |
 
 ### Open
 
-None. The architecture-readiness review (§16), the K7 questions (Q30–Q35) and the spike questions (Q36–Q40) are resolved.
+None. The architecture-readiness review (§16), the K7 questions (Q30–Q35), the spike questions (Q36–Q40) and Q41–Q42 are resolved.
 
 ---
 

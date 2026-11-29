@@ -121,6 +121,21 @@ namespace SimpleReports.Core.Tests.Data
         }
 
         [Fact]
+        public void SummariesPerInstanceOfAGroupOnAFormula()
+        {
+            // WP13: host reports total over a group on a formula, Sum({t.n}, {@key}).
+            ReportDefinition report = Report(@"<Formulas><Formula name=""key"" type=""string"">Left({t.g}, 1)</Formula></Formulas><Groups><Group name=""G"" on=""{@Key}""/></Groups>"
+                + @"<Summaries><Summary name=""GS"" fn=""sum"" of=""{t.n}"" scope=""G""/></Summaries>", Field("implicit", "Sum({t.n}, {@key})") + Field("declared", "{#GS}"));
+            ReportRun run = Execute(report, Json("[{'t.g':'a1','t.n':1},{'t.g':'a2','t.n':2},{'t.g':'b1','t.n':4}]"));
+            Assert.Equal(new[] { "3", "3", "4" }, Column(run, "implicit"));
+            Assert.Equal(new[] { "3", "3", "4" }, Column(run, "declared"));
+
+            report = Report(@"<Formulas><Formula name=""key"" type=""string"">Left({t.g}, 1)</Formula></Formulas><Groups><Group name=""G"" on=""{t.g}""/></Groups>", Field("f", "Sum({t.n}, {@key})"));
+            Execute(report, new InMemoryDataProvider(Json("[{'t.g':'a1','t.n':1}]")), out DiagnosticBag bag);
+            Assert.Contains(bag.Items, d => d.Code == "SR1106" && d.Message.Contains("{@key}"));
+        }
+
+        [Fact]
         public void GroupHeadersShowTheSameSummaryAsTheFooters()
         {
             string body = @"<Page size=""A4"" margins=""20 20 20 20""/>" + DataKit.Data + @"

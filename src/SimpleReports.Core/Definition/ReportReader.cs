@@ -462,12 +462,15 @@ namespace SimpleReports.Definition
                 {
                     string? name = Str(f, "name");
                     FieldType type = Type(f, "type");
-                    if (Str(f, "status") == "untranslated")
+                    bool untranslated = Str(f, "status") == "untranslated";
+                    if (untranslated)
                         Error(f, DiagnosticCodes.UntranslatedFormula, "Formula '" + name + "' is marked untranslated; rewrite it in the supported subset (spec §4) and remove status.");
                     if (name == null) continue;
                     if (result.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
                         Error(f, DiagnosticCodes.DuplicateName, "Duplicate formula '" + name + "'.");
-                    result.Add(new FormulaDefinition(name, type, ElementFormula(f)));
+                    // An untranslated formula is not compiled: SR2201 says all there is to say about it.
+                    FormulaSource text = ElementFormula(f);
+                    result.Add(new FormulaDefinition(name, type, untranslated ? new FormulaSource("", text.Location) : text));
                 }
                 return result;
             }

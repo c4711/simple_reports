@@ -65,6 +65,18 @@ namespace SimpleReports.Cli.Tests
 
         // ------------------------------------------------------------------ T-CLI-01
 
+        /// <summary>
+        /// The trimmed runtimes folder of the built sr.exe still holds the Windows assembly of Microsoft.Data.SqlClient: without it
+        /// --database fails with "not supported on this platform", which tests in their own process do not notice.
+        /// </summary>
+        [Fact]
+        public void TheBuiltToolCanReachSqlServer()
+        {
+            string output = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);   // …/bin/<configuration>/net10.0
+            string cli = Path.Combine(TestPaths.Root, "src", "SimpleReports.Cli", "bin", Path.GetFileName(Path.GetDirectoryName(output)!), "net10.0");
+            Assert.NotEmpty(Directory.GetFiles(Path.Combine(cli, "runtimes", "win", "lib"), "Microsoft.Data.SqlClient.dll", SearchOption.AllDirectories));
+        }
+
         [Fact]
         public void WritesThePdfNextToTheReport()
         {

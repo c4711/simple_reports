@@ -147,8 +147,8 @@ namespace SimpleReports.Expressions
 
         public abstract bool TryGetRunningTotal(string name, out int id, out FieldType type);
 
-        /// <summary>Registers a summary over all rows (<paramref name="group"/> null) or per instance of the group on that field.</summary>
-        public abstract int Summary(SummaryFunction function, Evaluator argument, string key, FieldRef? group, SourceLocation location, List<Diagnostic> errors);
+        /// <summary>Registers a summary over all rows (<paramref name="group"/> null) or per instance of the group on that field or formula, written as <see cref="FormulaCompiler.GroupKey"/> gives it.</summary>
+        public abstract int Summary(SummaryFunction function, Evaluator argument, string key, string? group, SourceLocation location, List<Diagnostic> errors);
 
         /// <summary>A declared summary {#name} (spec §3.5), or null if there is none of that name.</summary>
         public abstract CompiledFormula? DeclaredSummary(string name, SourceLocation location, List<Diagnostic> errors);
@@ -1080,11 +1080,12 @@ namespace SimpleReports.Expressions
             if ((function == SummaryFunction.Minimum || function == SummaryFunction.Maximum) && args.Count == 1 && args[0] is ArrayNode array)
                 return BuildArrayExtreme(array, function == SummaryFunction.Maximum, site);
 
-            string usage = display + " takes a field or formula and optionally the field of a group, e.g. " + display + "({inv.Amount}, {cust.Name}).";
+            string usage = display + " takes a field or formula and optionally the field or formula of a group, e.g. " + display + "({inv.Amount}, {cust.Name}).";
             if (!RequireArgs(call, 1, 2, usage, site)) return new Bound(NullEvaluator, null);
-            if (args.Count == 2 && !(args[1] is FieldNode))
+            string? group = args.Count == 2 ? GroupKey(args[1]) : null;
+            if (args.Count == 2 && group == null)
             {
-                site.Error(DiagnosticCodes.WrongArguments, usage + " The second argument must be the field the group is on.", args[1].Position);
+                site.Error(DiagnosticCodes.WrongArguments, usage + " The second argument must be the field or formula the group is on.", args[1].Position);
                 Build(args[0], site);
                 return new Bound(NullEvaluator, null);
             }
@@ -1114,8 +1115,7 @@ namespace SimpleReports.Expressions
                     break;
             }
 
-            FieldRef? group = args.Count == 2 ? ((FieldNode)args[1]).Field : null;
-            string key = name + "|" + Key(args[0]) + "|" + (group?.Name.ToLowerInvariant() ?? "");
+            string key = name + "|" + Key(args[0]) + "|" + (group ?? "");
             Evaluator wrapped = TopLevel(argument.Eval, site.Location, null);
             int id = _scope.Summary(function, wrapped, key, group, site.Location.Offset(call.Position), site.Errors);
             return new Bound(c => id < 0 || c.RowIndex < 0 || c.State == null ? ReadNull(c) : Read(c, c.State.Summary(id, c.RowIndex)), type, FormulaFlags.Summary);
@@ -1154,6 +1154,9 @@ namespace SimpleReports.Expressions
         }
 
         /// <summary>A canonical text for a summary argument, so identical calls share one summary.</summary>
+        /// <summary>The key of a group on a field or a named formula, e.g. {t.x} or {@f}; null for any other group expression.</summary>
+        public static string? GroupKey(Node? node) => node is FieldNode || node is FormulaRefNode ? Key(node) : null;
+
         private static string Key(Node node)
         {
             switch (node)

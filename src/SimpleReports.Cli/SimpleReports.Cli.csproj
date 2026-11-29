@@ -21,12 +21,12 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <!-- PDFium and SkiaSharp bring native files for every platform, with SkiaSharp's native symbols (85 MB for each
-       Windows platform): sr keeps the libraries for Windows, Linux x64 and macOS, without the symbols. -->
+       Windows platform): sr keeps the libraries for Windows, Linux x64 and macOS, without the symbols. 'win' holds Microsoft.Data.SqlClient itself. -->
   <Target Name="TrimNativeAssets" AfterTargets="ResolvePackageAssets">
     <ItemGroup>
       <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Extension)' == '.pdb'" />
       <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)"
-        Condition="!$([System.String]::Copy('%(RuntimeIdentifier)').StartsWith('win-')) And '%(RuntimeIdentifier)' != 'linux-x64' And '%(RuntimeIdentifier)' != 'osx' And '%(RuntimeIdentifier)' != 'unix'" />
+        Condition="!$([System.String]::Copy('%(RuntimeIdentifier)').StartsWith('win-')) And '%(RuntimeIdentifier)' != 'win' And '%(RuntimeIdentifier)' != 'linux-x64' And '%(RuntimeIdentifier)' != 'osx' And '%(RuntimeIdentifier)' != 'unix'" />
     </ItemGroup>
   </Target>
   <ItemGroup>

@@ -470,7 +470,7 @@ namespace SimpleReports.Expressions
                 "True on the last record or if the field is null on the next record.", "NextIsNull({ord.Customer})",
                 "NextIsNull(field) → boolean");
             Special("Sum", Array.Empty<string>(), "Summary",
-                "Sum of a field or formula over the report, or per instance of the group on the given field. Nulls are skipped; no values give null, also over no rows (a subreport instance without rows), as in Crystal.",
+                "Sum of a field or formula over the report, or per instance of the group on the given field or formula. Nulls are skipped; no values give null, also over no rows (a subreport instance without rows), as in Crystal.",
                 "Sum({inv.Amount}); Sum({inv.Amount}, {cust.Name})", "Sum(field) → number|currency", "Sum(field, groupField) → number|currency");
             Special("Count", Array.Empty<string>(), "Summary",
                 "The number of non-null values of a field or formula over the report or per group instance. Over no rows at all (a report or subreport instance without rows) it is null, not 0, as in Crystal: a condition Count(…) = 0 is then null, which counts as false. There is no null literal; to count only some records, use Sum of a formula that gives 1 or 0.",

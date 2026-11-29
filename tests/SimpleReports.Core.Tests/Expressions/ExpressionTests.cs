@@ -124,7 +124,7 @@ namespace SimpleReports.Core.Tests.Expressions
         [InlineData("Mid(\"a\", 1, 2, 3)", "SR2003", "Mid takes 2 to 3 arguments")]
         [InlineData("IsNull({t.n} + 1)", "SR2003", "IsNull takes a field")]
         [InlineData("Previous(1)", "SR2003", "Previous takes one field or formula")]
-        [InlineData("Sum({t.n}, 1)", "SR2003", "must be the field the group is on")]
+        [InlineData("Sum({t.n}, 1)", "SR2003", "must be the field or formula the group is on")]
         [InlineData("Sum({t.s})", "SR2101", "Sum needs a number or currency")]
         [InlineData("Sum({@page})", "SR2103", "it uses PageNumber")]
         [InlineData("Count(Previous({t.n}))", "SR2103", "Previous/Next")]
@@ -521,7 +521,7 @@ namespace SimpleReports.Core.Tests.Expressions
                 return false;
             }
 
-            public override int Summary(SummaryFunction function, Evaluator argument, string key, FieldRef? group, SourceLocation location, List<Diagnostic> errors)
+            public override int Summary(SummaryFunction function, Evaluator argument, string key, string? group, SourceLocation location, List<Diagnostic> errors)
             {
                 _summaries.Add((function, argument));
                 return _summaries.Count - 1;

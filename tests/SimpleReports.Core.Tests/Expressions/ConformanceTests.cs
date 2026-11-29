@@ -265,7 +265,7 @@ namespace SimpleReports.Core.Tests.Expressions
                 return false;
             }
 
-            public override int Summary(SummaryFunction function, Evaluator argument, string key, FieldRef? group, SourceLocation location, List<Diagnostic> errors)
+            public override int Summary(SummaryFunction function, Evaluator argument, string key, string? group, SourceLocation location, List<Diagnostic> errors)
             {
                 _summaries.Add((function, argument));
                 return _summaries.Count - 1;

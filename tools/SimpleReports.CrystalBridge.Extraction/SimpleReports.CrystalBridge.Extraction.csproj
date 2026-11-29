@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dev tool (architecture §13.2): the part of CrystalBridge that needs no Crystal runtime. It converts Crystal's own XML
+       serialization of a report (RAS) into a report definition, so the converter builds and is tested everywhere (T-CB-03).
+       SimpleReports.CrystalBridge is the net48 program around it. -->
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <RootNamespace>SimpleReports.CrystalBridge</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Condition="'$(TargetFramework)' == 'netstandard2.0'" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SimpleReports.Core\SimpleReports.Core.csproj" />
+  </ItemGroup>
+</Project>
