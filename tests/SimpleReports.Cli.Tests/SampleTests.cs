@@ -41,6 +41,17 @@ namespace SimpleReports.Cli.Tests
         }
 
         [Theory]
+        [InlineData("invoice.report.xml")]
+        [InlineData("daily_revenue.report.xml")]
+        public void TheReportsOfTheSampleApplicationValidate(string report)
+        {
+            // T-BK-09: sr validate on the report files of samples/Bakery.
+            var (exit, output, _) = Run("validate", Path.Combine(TestPaths.Root, "samples", "Bakery", "Reports", report), "--fonts", TestPaths.Fonts);
+            Assert.Equal(Program.ExitOk, exit);
+            Assert.DoesNotContain(output.Split('\n'), l => l.Contains(": warning ") && !l.Contains(" SR4001:"));
+        }
+
+        [Theory]
         [MemberData(nameof(Reports))]
         public void RendersWithTheDataFilesNextToIt(string report)
         {

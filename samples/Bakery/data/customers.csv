@@ -1,4 +1,4 @@
-customer_no,name,street,postal_code,city,country,email,phone,payment_term,active,note
+﻿customer_no,name,street,postal_code,city,country,email,phone,payment_term,active,note
 10001,Friedrich Hagedorn,Puderzuckerweg 3,80331,München,DE,friedrich.hagedorn@example.com,089 99998 101,N30,true,
 10002,Margarete Ebbinghaus,Glasurgasse 12,50667,Köln,DE,margarete.ebbinghaus@example.com,0221 4710 102,N14,true,Rechnung bitte per E-Mail
 10003,Heinrich Stellmacher,Streuselstraße 7,60311,Frankfurt am Main,DE,heinrich.stellmacher@example.com,069 90009 103,SOFORT,true,

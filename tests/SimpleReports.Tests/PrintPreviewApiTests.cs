@@ -81,6 +81,24 @@ namespace SimpleReports.Facade.Tests
         }
 
         [Fact]
+        public void ThePreviewOfAPrinterOpensWithoutCheckingItAndSaysThatThereIsNoDialog()
+        {
+            // WP19 (BK-R22): the print button prints to the named printer without a dialog, so its text has no "…"; the
+            // printer is checked when the button is used. Without a name it opens the dialog.
+            Report report = Samples.Load(Samples.Engine(), Samples.Spike);
+            OnSta(() =>
+            {
+                using (PageModelPreviewDialog dialog = report.CreatePreview(true, "SimpleReports no such printer"))
+                    Assert.Equal("Drucken", dialog.PrintButton!.Text);
+                using (PageModelPreviewDialog dialog = report.CreatePreview(true))
+                    Assert.Equal("Drucken…", dialog.PrintButton!.Text);
+            });
+            Assert.Throws<ArgumentNullException>(() => report.ShowPreview(null, (string)null!));
+            report.RecordSelection = "{ord.Amout} > 1";
+            Assert.Throws<ReportException>(() => report.ShowPreview(null, PdfPrinter));
+        }
+
+        [Fact]
         [Trait("Category", "Print")]
         public void PrintKeepsTheWarningsOfTheLayout()
         {

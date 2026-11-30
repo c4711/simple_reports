@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The daily revenue of the sample application „Krümel und Kringel“ (doc/sample_bakery_app.md §7.2): the invoices of one day
+     (parameter Day) by category and product, with two subreports in the report footer. „Totals“ adds up the VAT per rate from
+     the rounded VAT of each invoice, so the day's total is the sum of its invoices to the cent; „Invoices“ lists them.
+     A day without invoices prints a hint instead. -->
+<Report xmlns="urn:simplereports:v1" name="Tagesumsatz" version="1" culture="de-DE">
+  <Page size="A4" margins="15mm 15mm 10mm 25mm"/>
+
+  <Parameters>
+    <Parameter name="Day" type="date"/>
+    <Parameter name="CompanyName" type="string"/>
+  </Parameters>
+
+  <Data>
+    <Table name="invoices" alias="inv">
+      <Field name="invoice_no" type="string"/>
+      <Field name="order_no" type="string"/>
+      <Field name="invoice_date" type="date"/>
+    </Table>
+    <Table name="order_lines" alias="line">
+      <Field name="order_no" type="string"/>
+      <Field name="line_no" type="number"/>
+      <Field name="product_no" type="number"/>
+      <Field name="name" type="string"/>
+      <Field name="quantity" type="number"/>
+      <Field name="unit_price" type="currency"/>
+      <Field name="vat_rate" type="number"/>
+    </Table>
+    <Table name="products" alias="prod">
+      <Field name="product_no" type="number"/>
+      <Field name="category" type="string"/>
+    </Table>
+    <Link from="inv.order_no" to="line.order_no"/>
+    <Link from="line.product_no" to="prod.product_no" type="leftOuter"/>
+  </Data>
+
+  <RecordSelection>{inv.invoice_date} = {?Day}</RecordSelection>
+
+  <Formulas>
+    <Formula name="Category" type="string">if IsNull({prod.category}) then "Sonstiges" else {prod.category}</Formula>
+    <Formula name="Amount" type="currency">Round({line.quantity} * {line.unit_price}, 2)</Formula>
+    <!-- The VAT of a line, not rounded: by product it is a share, the exact tax is in the totals. -->
+    <Formula name="Vat" type="currency">{@Amount} * {line.vat_rate} / 100</Formula>
+    <!-- A summary over no rows is null, so this is how to ask for "no rows". -->
+    <Formula name="LineCount" type="number">Count({inv.invoice_no})</Formula>
+    <Formula name="HasRows" type="boolean">not IsNull({@LineCount})</Formula>
+  </Formulas>
+
+  <Styles>
+    <Style name="base" font="Arial" size="10pt"/>
+    <Style name="small" basedOn="base" size="8pt" color="#505050"/>
+    <Style name="bold" basedOn="base" bold="true"/>
+    <Style name="head" basedOn="bold" size="9pt" color="#8C2F52"/>
+    <Style name="money" basedOn="base" align="right" format="#,##0.00 '€'"/>
+    <Style name="whole" basedOn="base" align="right" format="#,##0"/>
+  </Styles>
+
+  <Groups>
+    <Group name="ByCategory" on="{@Category}"/>
+    <Group name="ByProduct" on="{line.product_no}"/>
+  </Groups>
+  <Sort>
+    <By field="{inv.invoice_no}"/>
+    <By field="{line.line_no}"/>
+  </Sort>
+
+  <Summaries>
+    <Summary name="ProductQty" fn="sum" of="{line.quantity}" scope="ByProduct"/>
+    <Summary name="ProductNet" fn="sum" of="{@Amount}" scope="ByProduct"/>
+    <Summary name="ProductVat" fn="sum" of="{@Vat}" scope="ByProduct"/>
+    <Summary name="CategoryQty" fn="sum" of="{line.quantity}" scope="ByCategory"/>
+    <Summary name="CategoryNet" fn="sum" of="{@Amount}" scope="ByCategory"/>
+    <Summary name="CategoryVat" fn="sum" of="{@Vat}" scope="ByCategory"/>
+  </Summaries>
+
+  <Sections>
+    <PageHeader height="14mm">
+      <Field x="0" y="0" w="110mm" h="7mm" style="bold" size="14pt" color="#8C2F52" value="'Tagesumsatz ' &amp; ToText({?Day}, 'dddd, dd.MM.yyyy')"/>
+      <Field x="110mm" y="1.5mm" w="60mm" h="5mm" style="base" align="right" value="{?CompanyName}"/>
+      <Line x1="0" y1="9mm" x2="170mm" y2="9mm" width="0.75pt" color="#8C2F52"/>
+    </PageHeader>
+    <PageHeader height="7mm">
+      <Conditional property="suppress">not {@HasRows}</Conditional>
+      <Text x="0" y="0" w="100mm" h="5mm" style="head">Nach Kategorie und Artikel</Text>
+      <Text x="100mm" y="0" w="20mm" h="5mm" style="head" align="right">Menge</Text>
+      <Text x="120mm" y="0" w="25mm" h="5mm" style="head" align="right">netto</Text>
+      <Text x="145mm" y="0" w="25mm" h="5mm" style="head" align="right">USt</Text>
+    </PageHeader>
+
+    <GroupHeader group="ByCategory" height="7mm" repeatOnNewPage="true">
+      <Field x="0" y="1.5mm" w="100mm" h="5mm" style="bold" value="{@Category}"/>
+    </GroupHeader>
+
+    <Details height="5mm" suppress="true">
+      <Field x="10mm" y="0" w="90mm" h="5mm" style="base" value="{line.name}"/>
+    </Details>
+
+    <GroupFooter group="ByProduct" height="5.5mm">
+      <Field x="5mm" y="0" w="12mm" h="5mm" style="base" value="{line.product_no}" format="0"/>
+      <Field x="18mm" y="0" w="82mm" h="5mm" style="base" value="{line.name}"/>
+      <Field x="100mm" y="0" w="20mm" h="5mm" style="whole" value="{#ProductQty}"/>
+      <Field x="120mm" y="0" w="25mm" h="5mm" style="money" value="{#ProductNet}"/>
+      <Field x="145mm" y="0" w="25mm" h="5mm" style="money" value="{#ProductVat}"/>
+    </GroupFooter>
+
+    <GroupFooter group="ByCategory" height="8mm">
+      <Line x1="100mm" y1="0.5mm" x2="170mm" y2="0.5mm" width="0.5pt"/>
+      <Field x="5mm" y="1mm" w="95mm" h="5mm" style="bold" value="'Summe ' &amp; {@Category}"/>
+      <Field x="100mm" y="1mm" w="20mm" h="5mm" style="whole" bold="true" value="{#CategoryQty}"/>
+      <Field x="120mm" y="1mm" w="25mm" h="5mm" style="money" bold="true" value="{#CategoryNet}"/>
+      <Field x="145mm" y="1mm" w="25mm" h="5mm" style="money" bold="true" value="{#CategoryVat}"/>
+    </GroupFooter>
+
+    <ReportFooter height="30mm">
+      <Conditional property="suppress">not {@HasRows}</Conditional>
+      <Line x1="0" y1="1mm" x2="170mm" y2="1mm" width="0.75pt" color="#8C2F52"/>
+      <Subreport name="Totals" x="0" y="4mm" w="170mm" h="22mm">
+        <SubreportLink parentField="{inv.invoice_date}" parameter="Pm-inv.invoice_date" field="{inv.invoice_date}"/>
+        <Parameters>
+          <Parameter name="Pm-inv.invoice_date" type="date"/>
+        </Parameters>
+        <Data>
+          <Table name="invoices" alias="inv">
+            <Field name="invoice_no" type="string"/>
+            <Field name="order_no" type="string"/>
+            <Field name="invoice_date" type="date"/>
+          </Table>
+          <Table name="order_lines" alias="line">
+            <Field name="order_no" type="string"/>
+            <Field name="quantity" type="number"/>
+            <Field name="unit_price" type="currency"/>
+            <Field name="vat_rate" type="number"/>
+          </Table>
+          <Link from="inv.order_no" to="line.order_no"/>
+        </Data>
+        <Formulas>
+          <Formula name="Amount" type="currency">Round({line.quantity} * {line.unit_price}, 2)</Formula>
+          <Formula name="Net7" type="currency">if {line.vat_rate} = 7 then {@Amount} else CCur(0)</Formula>
+          <Formula name="Net19" type="currency">if {line.vat_rate} = 19 then {@Amount} else CCur(0)</Formula>
+          <!-- The invoice's VAT per rate, rounded as on the invoice. -->
+          <Formula name="InvoiceVat7" type="currency">Round(Sum({@Net7}, {inv.invoice_no}) * 7 / 100, 2)</Formula>
+          <Formula name="InvoiceVat19" type="currency">Round(Sum({@Net19}, {inv.invoice_no}) * 19 / 100, 2)</Formula>
+          <Formula name="Gross" type="currency">Sum({@Amount}) + {#Vat7} + {#Vat19}</Formula>
+        </Formulas>
+        <Groups>
+          <Group name="ByInvoice" on="{inv.invoice_no}"/>
+        </Groups>
+        <RunningTotals>
+          <!-- Once per invoice. -->
+          <RunningTotal name="Vat7" of="{@InvoiceVat7}" evaluate="group" evaluateGroup="ByInvoice"/>
+          <RunningTotal name="Vat19" of="{@InvoiceVat19}" evaluate="group" evaluateGroup="ByInvoice"/>
+        </RunningTotals>
+        <Sections>
+          <ReportFooter height="21mm">
+            <Text x="0" y="0" w="50mm" h="5mm" style="base">Summe netto 7 %</Text>
+            <Field x="50mm" y="0" w="30mm" h="5mm" style="money" value="Sum({@Net7})"/>
+            <Text x="90mm" y="0" w="30mm" h="5mm" style="base">USt 7 %</Text>
+            <Field x="140mm" y="0" w="30mm" h="5mm" style="money" value="{#Vat7}"/>
+            <Text x="0" y="6mm" w="50mm" h="5mm" style="base">Summe netto 19 %</Text>
+            <Field x="50mm" y="6mm" w="30mm" h="5mm" style="money" value="Sum({@Net19})"/>
+            <Text x="90mm" y="6mm" w="30mm" h="5mm" style="base">USt 19 %</Text>
+            <Field x="140mm" y="6mm" w="30mm" h="5mm" style="money" value="{#Vat19}"/>
+            <Line x1="0" y1="12mm" x2="170mm" y2="12mm" width="0.5pt"/>
+            <Text x="0" y="13.5mm" w="50mm" h="5mm" style="bold">Umsatz brutto</Text>
+            <Field x="140mm" y="13.5mm" w="30mm" h="5mm" style="money" bold="true" value="{@Gross}"/>
+          </ReportFooter>
+        </Sections>
+      </Subreport>
+    </ReportFooter>
+
+    <ReportFooter height="20mm">
+      <Conditional property="suppress">not {@HasRows}</Conditional>
+      <Subreport name="Invoices" x="0" y="2mm" w="170mm" h="15mm" keepTogether="false">
+        <SubreportLink parentField="{inv.invoice_date}" parameter="Pm-inv.invoice_date" field="{inv.invoice_date}"/>
+        <Parameters>
+          <Parameter name="Pm-inv.invoice_date" type="date"/>
+        </Parameters>
+        <Data>
+          <Table name="invoices" alias="inv">
+            <Field name="invoice_no" type="string"/>
+            <Field name="order_no" type="string"/>
+            <Field name="invoice_date" type="date"/>
+            <Field name="name" type="string"/>
+            <Field name="net_total" type="currency"/>
+            <Field name="gross_total" type="currency"/>
+          </Table>
+          <Table name="orders" alias="ord">
+            <Field name="order_no" type="string"/>
+            <Field name="payment_term" type="string"/>
+            <Field name="state" type="string"/>
+          </Table>
+          <Link from="inv.order_no" to="ord.order_no"/>
+        </Data>
+        <Sort>
+          <By field="{inv.invoice_no}"/>
+        </Sort>
+        <Sections>
+          <ReportHeader height="8mm">
+            <Text x="0" y="1mm" w="95mm" h="5mm" style="head">Rechnungen des Tages</Text>
+            <Text x="97mm" y="1mm" w="25mm" h="5mm" style="head" align="right">netto</Text>
+            <Text x="124mm" y="1mm" w="25mm" h="5mm" style="head" align="right">brutto</Text>
+          </ReportHeader>
+          <Details height="5.5mm">
+            <Field x="0" y="0" w="30mm" h="5mm" style="base" value="{inv.invoice_no}"/>
+            <Field x="31mm" y="0" w="50mm" h="5mm" style="base" value="{inv.name}"/>
+            <Field x="82mm" y="0" w="18mm" h="5mm" style="base" value="{ord.payment_term}"/>
+            <Field x="100mm" y="0" w="22mm" h="5mm" style="money" value="{inv.net_total}"/>
+            <Field x="124mm" y="0" w="25mm" h="5mm" style="money" value="{inv.gross_total}"/>
+            <Field x="153mm" y="0" w="17mm" h="5mm" style="base" value="if {ord.state} = 'Paid' then 'bezahlt' else 'offen'">
+              <Conditional property="bold">{ord.state} &lt;&gt; "Paid"</Conditional>
+            </Field>
+          </Details>
+          <ReportFooter height="9mm">
+            <Line x1="0" y1="1mm" x2="170mm" y2="1mm" width="0.5pt"/>
+            <Field x="0" y="3mm" w="100mm" h="5mm" style="base" value="'Anzahl Rechnungen: ' &amp; ToText(Count({inv.invoice_no}), 0)"/>
+          </ReportFooter>
+        </Sections>
+      </Subreport>
+    </ReportFooter>
+
+    <ReportFooter height="12mm">
+      <Conditional property="suppress">{@HasRows}</Conditional>
+      <Text x="0" y="3mm" w="170mm" h="5mm" style="base">Keine Rechnungen an diesem Tag.</Text>
+    </ReportFooter>
+
+    <PageFooter height="8mm">
+      <Field x="0" y="2mm" w="100mm" h="4mm" style="small" value="'Gedruckt am ' &amp; ToText(PrintDate, 'dd.MM.yyyy')"/>
+      <Field x="140mm" y="2mm" w="30mm" h="4mm" style="small" align="right" value="PageNofM"/>
+    </PageFooter>
+  </Sections>
+</Report>

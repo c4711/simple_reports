@@ -1,0 +1,120 @@
+<UserControl x:Class="Bakery.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <UserControl.Resources>
+    <Style x:Key="Field" TargetType="StackPanel"><Setter Property="Margin" Value="0,0,0,12"/></Style>
+  </UserControl.Resources>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="32,24,32,32" MaxWidth="1000">
+      <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Title}" Margin="0,0,0,16"/>
+      <ContentControl Content="{Binding Message}" Focusable="False"/>
+
+      <ui:Card Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource SectionTitle}" Text="Daten"/>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="Datenordner"/>
+          <TextBlock Style="{StaticResource Text}" Text="{Binding DataFolder}" Margin="0,0,0,8" AutomationProperties.AutomationId="DataFolder"/>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="Geöffnet zum Schreiben von"/>
+          <TextBlock Style="{StaticResource Text}" Text="{Binding LockText}" Margin="0,0,0,8" AutomationProperties.AutomationId="LockHolder"/>
+          <TextBlock Style="{StaticResource FieldLabel}" Text="Nächste Nummern"/>
+          <TextBlock Style="{StaticResource Text}" Text="{Binding NextNumbers}" Margin="0,0,0,12" AutomationProperties.AutomationId="NextNumbers"/>
+          <WrapPanel>
+            <ui:Button Content="Ordner wählen …" Icon="{ui:SymbolIcon Folder24}" Command="{Binding ChooseFolderCommand}" Margin="0,0,8,4" AutomationProperties.AutomationId="ChooseFolder"/>
+            <ui:Button Content="Im Explorer öffnen" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenFolderCommand}" Margin="0,0,8,4" AutomationProperties.AutomationId="OpenFolder"/>
+            <ui:Button Content="Beispieldaten zurücksetzen …" Icon="{ui:SymbolIcon ArrowReset24}" Command="{Binding ResetCommand}" Margin="0,0,8,4" AutomationProperties.AutomationId="ResetSampleData"/>
+          </WrapPanel>
+        </StackPanel>
+      </ui:Card>
+
+      <ui:Card Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource SectionTitle}" Text="Drucker für „Drucken“"/>
+          <ComboBox ItemsSource="{Binding Printers}" SelectedItem="{Binding Printer}" MaxWidth="480" HorizontalAlignment="Left" MinWidth="320" AutomationProperties.Name="Drucker" AutomationProperties.AutomationId="Printer"/>
+          <TextBlock Style="{StaticResource FieldError}" Text="{Binding PrinterError}"/>
+          <TextBlock Style="{StaticResource Note}" Text="{Binding PrinterNote}" Margin="0,4,0,0"/>
+        </StackPanel>
+      </ui:Card>
+
+      <ui:Card Style="{StaticResource Card}">
+        <StackPanel IsEnabled="{Binding CanEdit}">
+          <TextBlock Style="{StaticResource SectionTitle}" Text="Firmendaten (Briefkopf)"/>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition/>
+              <ColumnDefinition Width="16"/>
+              <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Name"/>
+                <ui:TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Firmenname" AutomationProperties.AutomationId="CompanyName"/>
+                <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[Name]}"/>
+              </StackPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Straße"/>
+                <ui:TextBox Text="{Binding Street, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Straße" AutomationProperties.AutomationId="CompanyStreet"/>
+                <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[Street]}"/>
+              </StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="110"/>
+                  <ColumnDefinition Width="12"/>
+                  <ColumnDefinition/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Style="{StaticResource Field}">
+                  <TextBlock Style="{StaticResource FieldLabel}" Text="PLZ"/>
+                  <ui:TextBox Text="{Binding PostalCode, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Postleitzahl" AutomationProperties.AutomationId="CompanyPostalCode"/>
+                  <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[PostalCode]}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Style="{StaticResource Field}">
+                  <TextBlock Style="{StaticResource FieldLabel}" Text="Ort"/>
+                  <ui:TextBox Text="{Binding City, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Ort" AutomationProperties.AutomationId="CompanyCity"/>
+                  <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[City]}"/>
+                </StackPanel>
+              </Grid>
+              <TextBlock Style="{StaticResource FieldLabel}" Text="Logo"/>
+              <DockPanel>
+                <Border DockPanel.Dock="Left" Width="88" Height="88" Background="White" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" Padding="4" Margin="0,0,12,0">
+                  <Image Source="{Binding Logo}" Stretch="Uniform" AutomationProperties.Name="Logo"/>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                  <ui:Button Content="Logo wählen …" Icon="{ui:SymbolIcon Image24}" Command="{Binding ChooseLogoCommand}" Margin="0,0,0,4" AutomationProperties.AutomationId="ChooseLogo"/>
+                  <ui:Button Content="Entfernen" Command="{Binding RemoveLogoCommand}" AutomationProperties.AutomationId="RemoveLogo"/>
+                </StackPanel>
+              </DockPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Steuernummer"/>
+                <ui:TextBox Text="{Binding TaxNumber, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Steuernummer" AutomationProperties.AutomationId="TaxNumber"/>
+                <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[TaxNumber]}"/>
+              </StackPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Style="{StaticResource FieldLabel}" Text="USt-IdNr."/>
+                <ui:TextBox Text="{Binding VatId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Umsatzsteuer-Identifikationsnummer" AutomationProperties.AutomationId="VatId"/>
+              </StackPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Bank"/>
+                <ui:TextBox Text="{Binding BankName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bank" AutomationProperties.AutomationId="BankName"/>
+              </StackPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Style="{StaticResource FieldLabel}" Text="IBAN"/>
+                <ui:TextBox Text="{Binding Iban, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="IBAN" AutomationProperties.AutomationId="Iban"/>
+              </StackPanel>
+              <StackPanel Style="{StaticResource Field}">
+                <TextBlock Style="{StaticResource FieldLabel}" Text="BIC"/>
+                <ui:TextBox Text="{Binding Bic, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="BIC" AutomationProperties.AutomationId="Bic"/>
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <ui:Button Content="Verwerfen" Icon="{ui:SymbolIcon ArrowReset24}" Command="{Binding DiscardCommand}" Margin="0,0,8,0" AutomationProperties.AutomationId="DiscardCompany"/>
+            <ui:Button Content="Speichern" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Command="{Binding SaveCommand}" AutomationProperties.AutomationId="SaveCompany"/>
+          </StackPanel>
+        </StackPanel>
+      </ui:Card>
+      <TextBlock Style="{StaticResource Note}" Text="{Binding Versions}" AutomationProperties.AutomationId="Versions"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The sample application without its user interface (doc/sample_bakery_app.md §9.1): domain, workflow, calculation,
+       CSV store and report service. net10.0-windows, because the facade SimpleReports (print and preview) is. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>Bakery</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\SimpleReports\SimpleReports.csproj" />
+    <ProjectReference Include="..\..\..\src\SimpleReports.Data.InMemory\SimpleReports.Data.InMemory.csproj" />
+  </ItemGroup>
+</Project>

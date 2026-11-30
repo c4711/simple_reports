@@ -1,0 +1,14 @@
+{
+  "name": "Krümel & Kringel GmbH",
+  "street": "Puderzuckerweg 1",
+  "postalCode": "10115",
+  "city": "Berlin",
+  "taxNumber": "00/000/00000",
+  "vatId": "DE000000000",
+  "bankName": "Musterbank",
+  "iban": "DE89 3704 0044 0532 0130 00",
+  "bic": "MUSTDEXXXXX",
+  "logo": "logo.png",
+  "nextOrderNumbers": {},
+  "nextInvoiceNumbers": {}
+}

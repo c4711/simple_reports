@@ -398,12 +398,24 @@ namespace SimpleReports
             Output(() => PageModelPrinter.ShowPreview(model, new PdfOptions(_preparedNow), allowPrint, owner, _culture));
         }
 
+        /// <summary>
+        /// The preview whose print button prints one copy, one-sided, to <paramref name="printerName"/> without a dialog, as
+        /// <see cref="Print(string)"/> does. The printer is checked when the button is used, so the preview also opens when it
+        /// is not reachable.
+        /// </summary>
+        public void ShowPreview(IWin32Window? owner, string printerName)
+        {
+            if (printerName == null) throw new ArgumentNullException(nameof(printerName));
+            PageModelDocument model = Layout();
+            Output(() => PageModelPrinter.ShowPreview(model, new PdfOptions(_preparedNow), printerName, owner, _culture));
+        }
+
         /// <summary>The preview dialog of the current request, not shown (tests).</summary>
-        internal PageModelPreviewDialog CreatePreview(bool allowPrint)
+        internal PageModelPreviewDialog CreatePreview(bool allowPrint, string? printerName = null)
         {
             PageModelDocument model = Layout();
             PageModelPreviewDialog? dialog = null;
-            Output(() => dialog = PageModelPrinter.CreatePreview(model, new PdfOptions(_preparedNow), allowPrint, _culture));
+            Output(() => dialog = PageModelPrinter.CreatePreview(model, new PdfOptions(_preparedNow), allowPrint, _culture, printerName));
             return dialog!;
         }
 

@@ -1,0 +1,58 @@
+<UserControl x:Class="Bakery.App.Views.ProductEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <StackPanel>
+    <StackPanel.Resources>
+      <Style TargetType="StackPanel"><Setter Property="Margin" Value="0,0,0,12"/></Style>
+    </StackPanel.Resources>
+    <StackPanel>
+      <TextBlock Style="{StaticResource FieldLabel}" Text="Artikel-Nr."/>
+      <ui:TextBox Text="{Binding ProductNo, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsNew}" AutomationProperties.Name="Artikel-Nr." AutomationProperties.AutomationId="ProductNo"/>
+      <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[ProductNo]}"/>
+    </StackPanel>
+    <StackPanel>
+      <TextBlock Style="{StaticResource FieldLabel}" Text="Bezeichnung"/>
+      <ui:TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bezeichnung" AutomationProperties.AutomationId="ProductName"/>
+      <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[Name]}"/>
+    </StackPanel>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition/>
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Kategorie"/>
+        <ComboBox IsEditable="True" ItemsSource="{Binding Categories}" Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Kategorie" AutomationProperties.AutomationId="Category"/>
+        <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[Category]}"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2">
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Einheit"/>
+        <ComboBox IsEditable="True" ItemsSource="{Binding Units}" Text="{Binding Unit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Einheit" AutomationProperties.AutomationId="Unit"/>
+        <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[Unit]}"/>
+      </StackPanel>
+    </Grid>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition/>
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Preis netto (€)"/>
+        <ui:TextBox Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" ClearButtonEnabled="False" AutomationProperties.Name="Preis netto" AutomationProperties.AutomationId="UnitPrice"/>
+        <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[UnitPrice]}"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2">
+        <TextBlock Style="{StaticResource FieldLabel}" Text="USt (%)"/>
+        <ComboBox ItemsSource="{Binding VatRates}" SelectedItem="{Binding VatRate}" HorizontalContentAlignment="Right" AutomationProperties.Name="Umsatzsteuer" AutomationProperties.AutomationId="VatRate"/>
+        <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[VatRate]}"/>
+      </StackPanel>
+    </Grid>
+    <StackPanel Margin="0">
+      <TextBlock Style="{StaticResource FieldLabel}" Text="Beschreibung"/>
+      <ui:TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AutomationProperties.Name="Beschreibung" AutomationProperties.AutomationId="ProductDescription"/>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

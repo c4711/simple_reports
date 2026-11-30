@@ -1,0 +1,48 @@
+<UserControl x:Class="Bakery.App.Views.PaymentTermEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <StackPanel>
+    <StackPanel.Resources>
+      <Style TargetType="StackPanel"><Setter Property="Margin" Value="0,0,0,12"/></Style>
+    </StackPanel.Resources>
+    <StackPanel>
+      <TextBlock Style="{StaticResource FieldLabel}" Text="Schlüssel"/>
+      <ui:TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsNew}" CharacterCasing="Upper" AutomationProperties.Name="Schlüssel" AutomationProperties.AutomationId="Code"/>
+      <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[Code]}"/>
+    </StackPanel>
+    <StackPanel>
+      <TextBlock Style="{StaticResource FieldLabel}" Text="Text auf der Rechnung"/>
+      <ui:TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AutomationProperties.Name="Text auf der Rechnung" AutomationProperties.AutomationId="TermDescription"/>
+      <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[Description]}"/>
+    </StackPanel>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition/>
+        <ColumnDefinition Width="12"/>
+        <ColumnDefinition/>
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Tage netto"/>
+        <ui:TextBox Text="{Binding NetDays, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" ClearButtonEnabled="False" AutomationProperties.Name="Tage netto" AutomationProperties.AutomationId="NetDays"/>
+        <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[NetDays]}"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2">
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Skonto (%)"/>
+        <ui:TextBox Text="{Binding DiscountPercent, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" ClearButtonEnabled="False" AutomationProperties.Name="Skonto" AutomationProperties.AutomationId="DiscountPercent"/>
+        <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[DiscountPercent]}"/>
+      </StackPanel>
+      <StackPanel Grid.Column="4">
+        <TextBlock Style="{StaticResource FieldLabel}" Text="Skonto-Tage"/>
+        <ui:TextBox Text="{Binding DiscountDays, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" ClearButtonEnabled="False" AutomationProperties.Name="Skonto-Tage" AutomationProperties.AutomationId="DiscountDays"/>
+        <TextBlock Style="{StaticResource FieldError}" Text="{Binding Errors[DiscountDays]}"/>
+      </StackPanel>
+    </Grid>
+    <StackPanel Margin="0">
+      <TextBlock Style="{StaticResource FieldLabel}" Text="So steht es auf einer Rechnung von heute über 100,00 €"/>
+      <TextBlock Style="{StaticResource Text}" Text="{Binding Preview}" AutomationProperties.AutomationId="TermPreview"/>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

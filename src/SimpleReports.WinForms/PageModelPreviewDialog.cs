@@ -12,18 +12,20 @@ namespace SimpleReports.WinForms
     /// <summary>
     /// The preview (spec §6, AD16 G3): the standard <see cref="PrintPreviewDialog"/> drawing every item where the printout
     /// puts it (text as smoothed glyph outlines), with a "Save as PDF" button and, when printing is allowed, a print button that opens the print dialog
-    /// (the built-in one would print to the default printer without asking).
+    /// (the built-in one would print to the default printer without asking) or, with a printer name, prints to that printer.
     /// </summary>
     public sealed class PageModelPreviewDialog : PrintPreviewDialog
     {
         private readonly PageModelPrintDocument _document;
         private readonly PdfOptions _pdfOptions;
         private readonly bool _german;
+        private readonly string? _printerName;
 
-        internal PageModelPreviewDialog(PageModelPrintDocument document, PdfOptions pdfOptions, bool allowPrint, CultureInfo culture)
+        internal PageModelPreviewDialog(PageModelPrintDocument document, PdfOptions pdfOptions, bool allowPrint, CultureInfo culture, string? printerName)
         {
             _document = document;
             _pdfOptions = pdfOptions;
+            _printerName = printerName;
             _german = culture.TwoLetterISOLanguageName == "de";
             Document = document;
             UseAntiAlias = true;
@@ -41,7 +43,9 @@ namespace SimpleReports.WinForms
 
             if (allowPrint)
             {
-                PrintButton = new ToolStripButton(_german ? "Drucken…" : "Print…", builtInPrint.Image, (s, e) => PrintWithDialog())
+                // "…" announces the print dialog; with a printer name there is none.
+                string text = (_german ? "Drucken" : "Print") + (printerName == null ? "…" : "");
+                PrintButton = new ToolStripButton(text, builtInPrint.Image, (s, e) => PrintNow())
                 {
                     Name = "srPrint",
                     DisplayStyle = ToolStripItemDisplayStyle.ImageAndText,
@@ -97,11 +101,12 @@ namespace SimpleReports.WinForms
             }
         }
 
-        private void PrintWithDialog()
+        private void PrintNow()
         {
             try
             {
-                PageModelPrinter.PrintWithDialog(_document.Model, this);
+                if (_printerName == null) PageModelPrinter.PrintWithDialog(_document.Model, this);
+                else PageModelPrinter.Print(_document.Model, _printerName, 1, false, false);
             }
             catch (ReportException ex)
             {

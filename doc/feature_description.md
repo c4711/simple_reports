@@ -519,7 +519,7 @@ The host applications let Crystal read SQL Server directly (Q18, §15). The norm
 - **Output**: **PDF** (Q6) is the only file format. The Page Model JSON dump stays as a dev/test artifact. PNG images exist only inside the dev tooling, rasterized from the PDF (§8.3), so they never become a product dependency.
 - **Printing and screen preview** (Q20) come from the package `SimpleReports.WinForms`. It draws the same Page Model onto a `System.Drawing.Printing.PrintDocument`: text with GDI and explicit per-glyph positions, lines, boxes and images with GDI+ (architecture AD16, check K3):
   - `Print(printerName)`: silent printing to a named printer, with copies, collation, duplex (default simplex, as in the hosts today), paper size and orientation from the report, and an `IsValid` check of the printer.
-  - `ShowPreview()`: a modal `PrintPreviewDialog` with zoom, page navigation and a print button, plus a "Save as PDF" button added to its toolbar.
+  - `ShowPreview()`: a modal `PrintPreviewDialog` with zoom, page navigation and a print button, plus a "Save as PDF" button added to its toolbar. The print button opens the print dialog, or prints without one when the host passes a printer name.
   - Every glyph is placed at its position from the Page Model; the renderer never wraps or re-flows text. Text reaches the printer as real text with embedded fonts (not as images), so PDF and archive printers keep it searchable. The fonts are loaded from the Page Model's font files; they do not have to be installed. Hard printer margins are compensated, so objects land at their report positions (checked on the hosts' printer in M-01).
   - Not supported inside Windows services (a `System.Drawing` printing limitation). The hosts only print interactively.
 

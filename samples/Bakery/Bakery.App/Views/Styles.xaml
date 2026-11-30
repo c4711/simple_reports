@@ -1,0 +1,178 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                    xmlns:app="clr-namespace:Bakery.App"
+                    xmlns:v="clr-namespace:Bakery.App.Views">
+  <v:VisibleConverter x:Key="Visible"/>
+  <v:NotConverter x:Key="Not"/>
+  <v:PercentConverter x:Key="Percent"/>
+  <v:EqualsConverter x:Key="Equals"/>
+
+  <!-- Text (§8.1) -->
+  <Style x:Key="Text" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="PageTitle" TargetType="TextBlock" BasedOn="{StaticResource Text}">
+    <Setter Property="FontSize" Value="28"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource Text}">
+    <Setter Property="FontSize" Value="20"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Margin" Value="0,0,0,8"/>
+  </Style>
+  <Style x:Key="Note" TargetType="TextBlock" BasedOn="{StaticResource Text}">
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+    <Setter Property="FontSize" Value="13"/>
+  </Style>
+  <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Note}">
+    <Setter Property="Margin" Value="0,0,0,4"/>
+  </Style>
+  <Style x:Key="FieldError" TargetType="TextBlock" BasedOn="{StaticResource Text}">
+    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="Margin" Value="0,3,0,0"/>
+    <Style.Triggers>
+      <Trigger Property="Text" Value="">
+        <Setter Property="Visibility" Value="Collapsed"/>
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+  <Style x:Key="Number" TargetType="TextBlock" BasedOn="{StaticResource Text}">
+    <Setter Property="TextAlignment" Value="Right"/>
+    <Setter Property="TextWrapping" Value="NoWrap"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="Cell" TargetType="TextBlock" BasedOn="{StaticResource Text}">
+    <Setter Property="TextWrapping" Value="NoWrap"/>
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="ColumnHead" TargetType="TextBlock" BasedOn="{StaticResource Note}">
+    <Setter Property="TextWrapping" Value="NoWrap"/>
+  </Style>
+
+  <Style x:Key="Card" TargetType="ui:Card" BasedOn="{StaticResource {x:Type ui:Card}}">
+    <Setter Property="Padding" Value="20,16"/>
+    <Setter Property="Margin" Value="0,0,0,16"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="VerticalContentAlignment" Value="Top"/>
+    <Setter Property="VerticalAlignment" Value="Top"/>
+    <Setter Property="IsTabStop" Value="False"/>
+    <Setter Property="Focusable" Value="False"/>
+  </Style>
+
+  <Style TargetType="DatePicker" BasedOn="{StaticResource {x:Type DatePicker}}">
+    <Setter Property="SelectedDateFormat" Value="Short"/>
+  </Style>
+
+  <!-- A row of a list that opens something. -->
+  <Style x:Key="RowButton" TargetType="Button">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Row" Background="{TemplateBinding Background}" CornerRadius="4" Padding="8,7">
+            <ContentPresenter HorizontalAlignment="Stretch"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="Row" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- The coloured badge of an order's state; the Tag is the state. White text on every colour. -->
+  <Style x:Key="Badge" TargetType="Border">
+    <Setter Property="CornerRadius" Value="9"/>
+    <Setter Property="Padding" Value="9,1,9,2"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Background" Value="#6B6B6B"/>
+    <Style.Triggers>
+      <Trigger Property="Tag" Value="{x:Static app:OrderStates.Confirmed}"><Setter Property="Background" Value="#0F6CBD"/></Trigger>
+      <Trigger Property="Tag" Value="{x:Static app:OrderStates.Ready}"><Setter Property="Background" Value="#8A3FB0"/></Trigger>
+      <Trigger Property="Tag" Value="{x:Static app:OrderStates.Invoiced}"><Setter Property="Background" Value="#A4590B"/></Trigger>
+      <Trigger Property="Tag" Value="{x:Static app:OrderStates.Paid}"><Setter Property="Background" Value="#0E7A0D"/></Trigger>
+      <Trigger Property="Tag" Value="{x:Static app:OrderStates.Cancelled}"><Setter Property="Background" Value="#B3261E"/></Trigger>
+    </Style.Triggers>
+  </Style>
+  <Style x:Key="BadgeText" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="FontSize" Value="12"/>
+  </Style>
+
+  <!-- One row of an order list: number, delivery or note, customer, state, gross. -->
+  <DataTemplate x:Key="OrderRow">
+    <Button Style="{StaticResource RowButton}" Command="{Binding Open}" AutomationProperties.AutomationId="{Binding OrderNo, StringFormat=Order-{0}}" AutomationProperties.Name="{Binding}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="120"/>
+          <ColumnDefinition Width="100"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto" MinWidth="0"/>
+          <ColumnDefinition Width="104"/>
+          <ColumnDefinition Width="100"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Style="{StaticResource Cell}" Text="{Binding OrderNo}"/>
+        <TextBlock Grid.Column="1" Style="{StaticResource Cell}" Text="{Binding Delivery}"/>
+        <TextBlock Grid.Column="2" Style="{StaticResource Cell}" Text="{Binding Customer}" Margin="0,0,12,0"/>
+        <TextBlock Grid.Column="3" Text="{Binding Extra}" Margin="0,0,16,0" VerticalAlignment="Center">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource Note}">
+              <Setter Property="TextWrapping" Value="NoWrap"/>
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                  <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <Border Grid.Column="4" Style="{StaticResource Badge}" Tag="{Binding State}">
+          <TextBlock Style="{StaticResource BadgeText}" Text="{Binding StateName}"/>
+        </Border>
+        <TextBlock Grid.Column="5" Style="{StaticResource Number}" Text="{Binding Gross}"/>
+      </Grid>
+    </Button>
+  </DataTemplate>
+
+  <!-- The message of a page; placed at its top. -->
+  <DataTemplate DataType="{x:Type app:PageMessage}">
+    <Grid Margin="0,0,0,16">
+      <ui:InfoBar Title="{Binding Title}" Message="{Binding Text}" Severity="{Binding Severity}" IsOpen="True" IsClosable="False" AutomationProperties.AutomationId="Message"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,10,0">
+        <ui:Button Content="{Binding ActionText}" Command="{Binding Action}" Visibility="{Binding ActionText, Converter={StaticResource Visible}}" Margin="0,0,8,0" AutomationProperties.AutomationId="MessageAction"/>
+        <ui:Button Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="6" ToolTip="Schließen" AutomationProperties.Name="Schließen" AutomationProperties.AutomationId="MessageClose"
+                   Command="{Binding DataContext.CloseMessageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+      </StackPanel>
+    </Grid>
+  </DataTemplate>
+
+  <!-- The pages. -->
+  <DataTemplate DataType="{x:Type app:OverviewViewModel}"><v:OverviewView/></DataTemplate>
+  <DataTemplate DataType="{x:Type app:OrdersViewModel}"><v:OrdersView/></DataTemplate>
+  <DataTemplate DataType="{x:Type app:OrderViewModel}"><v:OrderView/></DataTemplate>
+  <DataTemplate DataType="{x:Type app:CustomersViewModel}"><v:MasterView/></DataTemplate>
+  <DataTemplate DataType="{x:Type app:ProductsViewModel}"><v:MasterView/></DataTemplate>
+  <DataTemplate DataType="{x:Type app:PaymentTermsViewModel}"><v:MasterView/></DataTemplate>
+  <DataTemplate DataType="{x:Type app:ReportsViewModel}"><v:ReportsView/></DataTemplate>
+  <DataTemplate DataType="{x:Type app:SettingsViewModel}"><v:SettingsView/></DataTemplate>
+
+  <!-- The editors of the master data pages. -->
+  <DataTemplate DataType="{x:Type app:CustomerEditor}"><v:CustomerEditorView/></DataTemplate>
+  <DataTemplate DataType="{x:Type app:ProductEditor}"><v:ProductEditorView/></DataTemplate>
+  <DataTemplate DataType="{x:Type app:PaymentTermEditor}"><v:PaymentTermEditorView/></DataTemplate>
+</ResourceDictionary>

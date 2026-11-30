@@ -1,4 +1,4 @@
-code,description,net_days,discount_percent,discount_days,active
+﻿code,description,net_days,discount_percent,discount_days,active
 SOFORT,Zahlbar sofort ohne Abzug,0,0,0,true
 BAR,Barzahlung bei Abholung,0,0,0,true
 N14,Zahlbar innerhalb von 14 Tagen ohne Abzug,14,0,0,true

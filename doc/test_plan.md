@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.24** (2026-11-30) · Based on: [feature_description.md](feature_description.md) v1.15 (the "spec") and [architecture.md](architecture.md) v1.21
+Status: **Draft v0.25** (2026-11-30) · Based on: [feature_description.md](feature_description.md) v1.15 (the "spec") and [architecture.md](architecture.md) v1.22
+
+Changes from v0.24: WP19 built: the sample application's tests T-BK-01…10 ([sample_bakery_app.md](sample_bakery_app.md) §11) are `tests/Bakery.Tests` and run in `build.ps1`: T-BK-10 in the SQL step, the reprint of an archived invoice in the print step; T-BK-09 also as `sr validate` in `SampleTests`. Besides: the view models without windows, every page in both themes (no binding errors, an automation id on every control), the preview with a printer name (T-GDI-03/T-API-05 tests). Manual: M-BK-01 (owner).
 
 Changes from v0.23: WP20 built: the in-memory and CSV providers' unit tests (`SimpleReports.Data.InMemory.Tests`) and their parity with SQL Server (`InMemoryParityTests`, SQL step) run in `build.ps1` (§4.5 as built). T-BK-10 follows with WP19.
 

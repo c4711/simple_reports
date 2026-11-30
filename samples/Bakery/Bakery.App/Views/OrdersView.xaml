@@ -1,0 +1,59 @@
+<UserControl x:Class="Bakery.App.Views.OrdersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="32,24,32,32" MaxWidth="1200">
+      <DockPanel Margin="0,0,0,16">
+        <ui:Button DockPanel.Dock="Right" Content="Neuer Auftrag" Icon="{ui:SymbolIcon Add24}" Appearance="Primary" Command="{Binding NewOrderCommand}" IsEnabled="{Binding CanEdit}" AutomationProperties.AutomationId="NewOrder"/>
+        <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Title}"/>
+      </DockPanel>
+      <ContentControl Content="{Binding Message}" Focusable="False"/>
+
+      <WrapPanel Margin="0,0,0,8">
+        <WrapPanel.Resources>
+          <Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
+            <Setter Property="Margin" Value="0,0,16,0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="GroupName" Value="OrderFilter"/>
+          </Style>
+        </WrapPanel.Resources>
+        <RadioButton Content="Alle" IsChecked="{Binding Filter, Converter={StaticResource Equals}, ConverterParameter=Alle}" AutomationProperties.AutomationId="FilterAll"/>
+        <RadioButton Content="Offen" IsChecked="{Binding Filter, Converter={StaticResource Equals}, ConverterParameter=Offen}" AutomationProperties.AutomationId="FilterOpen"/>
+        <RadioButton Content="Berechnet" IsChecked="{Binding Filter, Converter={StaticResource Equals}, ConverterParameter=Berechnet}" AutomationProperties.AutomationId="FilterInvoiced"/>
+        <RadioButton Content="Bezahlt" IsChecked="{Binding Filter, Converter={StaticResource Equals}, ConverterParameter=Bezahlt}" AutomationProperties.AutomationId="FilterPaid"/>
+        <RadioButton Content="Storniert" IsChecked="{Binding Filter, Converter={StaticResource Equals}, ConverterParameter=Storniert}" AutomationProperties.AutomationId="FilterCancelled"/>
+      </WrapPanel>
+      <WrapPanel Margin="0,0,0,16">
+        <ui:TextBox Width="260" Margin="0,0,16,8" Tag="Search" PlaceholderText="Nummer oder Kunde suchen" Icon="{ui:SymbolIcon Search24}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="OrderSearch"/>
+        <TextBlock Style="{StaticResource Note}" Text="Lieferung von" VerticalAlignment="Center" Margin="0,0,8,8"/>
+        <DatePicker Width="140" Margin="0,0,8,8" SelectedDate="{Binding From}" AutomationProperties.AutomationId="DeliveryFrom"/>
+        <TextBlock Style="{StaticResource Note}" Text="bis" VerticalAlignment="Center" Margin="0,0,8,8"/>
+        <DatePicker Width="140" Margin="0,0,8,8" SelectedDate="{Binding To}" AutomationProperties.AutomationId="DeliveryTo"/>
+        <ui:Button Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Margin="0,0,0,8" ToolTip="Zeitraum löschen" Command="{Binding ClearDatesCommand}" AutomationProperties.Name="Zeitraum löschen" AutomationProperties.AutomationId="ClearDates"/>
+      </WrapPanel>
+
+      <ui:Card Style="{StaticResource Card}" Margin="0">
+        <StackPanel>
+          <Grid Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="120"/>
+              <ColumnDefinition Width="100"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="104"/>
+              <ColumnDefinition Width="100"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource ColumnHead}" Text="Nummer"/>
+            <TextBlock Grid.Column="1" Style="{StaticResource ColumnHead}" Text="Lieferung"/>
+            <TextBlock Grid.Column="2" Style="{StaticResource ColumnHead}" Text="Kunde"/>
+            <TextBlock Grid.Column="3" Style="{StaticResource ColumnHead}" Text="Status"/>
+            <TextBlock Grid.Column="4" Style="{StaticResource ColumnHead}" Text="Brutto" TextAlignment="Right"/>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource OrderRow}" Margin="-8,0" Focusable="False" AutomationProperties.AutomationId="OrderList"/>
+          <TextBlock Style="{StaticResource Note}" Text="{Binding CountText}" Margin="0,8,0,0" AutomationProperties.AutomationId="OrderCount"/>
+        </StackPanel>
+      </ui:Card>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

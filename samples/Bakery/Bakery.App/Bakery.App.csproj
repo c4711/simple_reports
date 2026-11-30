@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The sample application (doc/sample_bakery_app.md): WPF shell and pages, dialogs, preview and printing. The Windows SDK
+       version in the target framework is for Windows.Data.Pdf, which draws the archived invoices for reprints (BK-R15). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <AssemblyName>Bakery</AssemblyName>
+    <RootNamespace>Bakery.App</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <!-- Report.ShowPreview takes a Windows Forms owner. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+    <!-- The DPI mode is in the manifest; WinForms' analyzer asks for ApplicationConfiguration, which a WPF application has not. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- WPF and Windows Forms both bring namespaces whose types collide. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bakery.Core\Bakery.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\Reports\**" Link="Reports\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\data\**" Link="SampleData\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bakery.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,2 +1,4 @@
 # Git hooks run under Git for Windows' sh and need LF line endings.
 tools/git-hooks/* text eol=lf
+# The sample application's CSV files: RFC 4180 line ends on every machine (T-BK-01 compares bytes).
+samples/Bakery/data/*.csv text eol=crlf

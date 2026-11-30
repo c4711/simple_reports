@@ -109,14 +109,31 @@ namespace SimpleReports.WinForms
             });
         }
 
+        /// <summary>
+        /// The preview whose print button prints one copy, one-sided, to <paramref name="printerName"/> without a dialog. The
+        /// printer is checked when the button is used.
+        /// </summary>
+        public static void ShowPreview(PageModelDocument model, PdfOptions pdfOptions, string printerName, IWin32Window? owner, CultureInfo culture)
+        {
+            if (model == null) throw new ArgumentNullException(nameof(model));
+            if (pdfOptions == null) throw new ArgumentNullException(nameof(pdfOptions));
+            if (printerName == null) throw new ArgumentNullException(nameof(printerName));
+            if (culture == null) throw new ArgumentNullException(nameof(culture));
+            OnUiThread(owner, o =>
+            {
+                using (PageModelPreviewDialog dialog = CreatePreview(model, pdfOptions, true, culture, printerName))
+                    dialog.ShowDialog(o);
+            });
+        }
+
         /// <summary>The preview dialog, fonts checked (SR5030 before any window opens), not shown yet.</summary>
-        internal static PageModelPreviewDialog CreatePreview(PageModelDocument model, PdfOptions pdfOptions, bool allowPrint, CultureInfo culture)
+        internal static PageModelPreviewDialog CreatePreview(PageModelDocument model, PdfOptions pdfOptions, bool allowPrint, CultureInfo culture, string? printerName = null)
         {
             var document = new PageModelPrintDocument(model);
             try
             {
                 document.Renderer.Verify();
-                return new PageModelPreviewDialog(document, pdfOptions, allowPrint, culture);
+                return new PageModelPreviewDialog(document, pdfOptions, allowPrint, culture, printerName);
             }
             catch
             {

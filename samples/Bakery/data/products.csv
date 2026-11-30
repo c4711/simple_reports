@@ -1,4 +1,4 @@
-product_no,name,category,unit,unit_price,vat_rate,active,description
+﻿product_no,name,category,unit,unit_price,vat_rate,active,description
 1101,Blaubeer-Muffin,Muffin,Stück,2.20,7,true,Rührteig mit ganzen Blaubeeren und Streuseln
 1102,Schoko-Muffin,Muffin,Stück,2.20,7,true,Kakaoteig mit Schokostückchen
 1103,Double-Chocolate-Muffin,Muffin,Stück,2.50,7,true,Dunkler Kakaoteig mit flüssigem Schokokern

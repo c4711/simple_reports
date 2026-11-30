@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.21** (2026-11-30) · Based on: [feature_description.md](feature_description.md) v1.15
+Status: **Draft v1.22** (2026-11-30) · Based on: [feature_description.md](feature_description.md) v1.15
+
+Changes from v1.21:
+- WP19 built (§9.2, §10): the sample application `samples/Bakery`; `ShowPreview(owner, printerName)`, whose print button prints without a dialog.
 
 Changes from v1.20:
 - WP20 built (§6.2, §6.4, §7.2, §11, §14): package `SimpleReports.Data.InMemory`. Core gains three public pieces that both kinds of provider share: `JoinPlan` (moved from `Data.Sql`), `ValueEquality` (Crystal's equality, moved out of `CrystalSemantics` and `InstanceSlices`) and `RowSource.ReadTable`; `DataRequest` carries the link fields' types and the report's equality. New codes SR3024 and SR3025.
@@ -667,8 +670,8 @@ The Page Model is the contract between layout and all outputs. It is specified i
 - `DeviceSpace`: resolution and origin offset in device pixels. A printer page uses `LOGPIXELSX/Y` and `PHYSICALOFFSETX/Y` of its device context. A preview page (`PrintController.IsPreview`) has offset 0: `PreviewPrintController` records each page into a metafile whose origin is the paper corner, while a printer's origin is its printable area.
 - `GdiFonts` (G2): `AddFontResourceEx(FR_PRIVATE)` once per file hash, never removed; a file Windows cannot load is SR5030. `Verify` selects every font of the Page Model (face name, weight 400 or 700, italic, `OUT_TT_ONLY_PRECIS`) into a memory DC and compares the SHA-256 of the data GDI returns (`GetFontData` with `'ttcf'` for a collection, else the whole font) with the Page Model's hash.
 - `PageModelPrintDocument : PrintDocument` (public): fonts verified in `OnBeginPrint`, before the device context exists; paper per page in `OnQueryPageSettings` (a paper of the printer within 1 mm of the page's portrait size, else a custom size; landscape when the page is wider than high; no margins); a page range from the print dialog is honoured.
-- `PageModelPrinter` (public): `Print(model, printer, copies, collate, duplex)` (duplex long edge, else simplex; SR5001 for an invalid printer and for `InvalidPrinterException` or `Win32Exception` during the job), `CheckPrinter`, `PrintWithDialog` (`PrintDialog` with page range, `UseEXDialog`), `ShowPreview(model, pdfOptions, allowPrint, owner, culture)`. Dialogs run on the calling thread when it is STA (every WinForms host), otherwise on an STA thread of their own. Without an owner they belong to the thread's active window (a host's form); without one (a console program, a worker thread) to an invisible topmost window in the middle of the screen, so they open in front (found in M-02: the print dialog opened behind the console).
-- `PageModelPreviewDialog : PrintPreviewDialog` (public): anti-aliased; the built-in print button is hidden and, with `allowPrint`, replaced by one that opens the print dialog; "Save as PDF…" writes `PdfRenderer`'s bytes for the `PdfOptions` the facade passes (the request's print time), so the file equals `RenderPdf`'s. The added toolbar texts are German for a German report culture, else English; the dialog's own texts follow the .NET language pack.
+- `PageModelPrinter` (public): `Print(model, printer, copies, collate, duplex)` (duplex long edge, else simplex; SR5001 for an invalid printer and for `InvalidPrinterException` or `Win32Exception` during the job), `CheckPrinter`, `PrintWithDialog` (`PrintDialog` with page range, `UseEXDialog`), `ShowPreview(model, pdfOptions, allowPrint, owner, culture)`, and (WP19) `ShowPreview(model, pdfOptions, printerName, owner, culture)`. Dialogs run on the calling thread when it is STA (every WinForms host), otherwise on an STA thread of their own. Without an owner they belong to the thread's active window (a host's form); without one (a console program, a worker thread) to an invisible topmost window in the middle of the screen, so they open in front (found in M-02: the print dialog opened behind the console).
+- `PageModelPreviewDialog : PrintPreviewDialog` (public): anti-aliased; the built-in print button is hidden and, with `allowPrint`, replaced by one that opens the print dialog, or with a printer name by one that prints one copy there without a dialog (its text then has no "…"; the printer is checked when it is used); "Save as PDF…" writes `PdfRenderer`'s bytes for the `PdfOptions` the facade passes (the request's print time), so the file equals `RenderPdf`'s. The added toolbar texts are German for a German report culture, else English; the dialog's own texts follow the .NET language pack.
 - Outline text (preview): each glyph is added at x plus the advances before it, its em box's top at the baseline minus the cell ascent; underline and strike-through are rectangles at the corpus fonts' positions (0.106 and −0.259 em, 0.073 and 0.049 em thick); clips are GDI+ clips.
 - Preview on screen: the preview control scales each page's metafile by its reference printer's size in millimetres, which GDI reports as whole millimetres. On a printer whose resolution does not divide evenly into that size, the preview is up to 0.25 % wider or narrower (text and graphics together). The printout is not affected.
 
@@ -718,6 +721,7 @@ public sealed class Report                           // one thread at a time
     public void ShowPreview(bool allowPrint);                    // AD34: print button shown or hidden
     public void ShowPreview(IWin32Window owner);
     public void ShowPreview(IWin32Window owner, bool allowPrint);
+    public void ShowPreview(IWin32Window owner, string printerName); // WP19: the print button prints there without a dialog
     public Diagnostic[] Diagnostics { get; }                     // diagnostics of the last call (AD21)
 }
 ```
@@ -850,7 +854,7 @@ A dev tool (`tools/SimpleReports.PrintCheck`, net48 x86 like the hosts) for the 
 ```
 
 - One `SimpleReports.sln`; `Directory.Build.props` sets `LangVersion=latest`, nullable enabled, warnings as errors, deterministic builds, `ContinuousIntegrationBuild` in release builds, and the package metadata (MIT; version `0.1.0-dev`, overridden by `build.ps1 -Version`). Only the seven product libraries are packable (Core, Pdf, Data.Sql, Data.SqlServer, Data.InMemory, WinForms and the facade).
-- `global.json` pins the .NET SDK (10.0.404, `latestPatch`), so a new SDK on the dev PC cannot change the build unnoticed.
+- `global.json` pins the .NET SDK (10.0.115, `latestPatch`), so a new SDK on the dev PC cannot change the build unnoticed. Band 10.0.1xx is the only .NET 10 band Visual Studio 2022 (17.14) can load; later bands need MSBuild 18 (Visual Studio 2026). Targeting net10.0 in 17.14 works but is not officially supported by Microsoft (NETSDK1233, silenced).
 - `Directory.Build.targets` applies the banned-API list `src/BannedSymbols.txt` (Microsoft.CodeAnalysis.BannedApiAnalyzers, RS0030 as an error) to Core, Pdf, Data.Sql, Data.SqlServer, Data.InMemory and WinForms (§12).
 - `build.ps1`: the tests of category `Print` (T-GDI, through "Microsoft Print to PDF") run in a step of their own and are skipped with a warning where that printer is missing; `-RequireSql`, `-Full` (adds the tests of category `Full`), `-Pack` (into `artifacts/packages`), `-Publish -Version x.y.z` (into `SR_LOCAL_FEED`; an existing version is never overwritten). `tools/setup-devpc.ps1` checks and prepares the dev PC (SDK, runtimes, fonts, hooks, SQL Server Express, feed, Crystal runtime).
 - `Directory.Packages.props` pins all package versions centrally.

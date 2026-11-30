@@ -132,12 +132,12 @@ if ($SkipTests) {
     if ($Full) { $testArgs += @('--filter', 'Category!=Sql&Category!=Print') } else { $testArgs += @('--filter', 'Category!=Full&Category!=Sql&Category!=Print') }
     Invoke-Native dotnet $testArgs
 
-    # T-GDI-01, -05, -07 and the print case of T-API-05 print through the 600 dpi GDI printer path of K3 into PDF files.
+    # T-GDI-01, -05, -07, the print case of T-API-05 and the sample application's reprint (BK-R15) print through the 600 dpi GDI printer path of K3 into PDF files.
     Write-Step 'Print (T-GDI)'
     Add-Type -AssemblyName System.Drawing
     $pdfPrinter = 'Microsoft Print to PDF'
     if ([System.Drawing.Printing.PrinterSettings]::InstalledPrinters -contains $pdfPrinter) {
-        foreach ($project in @('tests\SimpleReports.WinForms.Tests\SimpleReports.WinForms.Tests.csproj', 'tests\SimpleReports.Tests\SimpleReports.Tests.csproj')) {
+        foreach ($project in @('tests\SimpleReports.WinForms.Tests\SimpleReports.WinForms.Tests.csproj', 'tests\SimpleReports.Tests\SimpleReports.Tests.csproj', 'tests\Bakery.Tests\Bakery.Tests.csproj')) {
             Invoke-Native dotnet @('test', (Join-Path $root $project), '--no-build', '--nologo', '-c', $Configuration, '--filter', 'Category=Print')
         }
     } else {
@@ -160,10 +160,10 @@ if ($SkipTests) {
         default { throw "Host smoke failed with exit code $LASTEXITCODE." }
     }
 
-    # T-SQL-01..08 against SQL Server Express (test plan section 4.5), on net48 and net10.0; sr render --database (WP12).
+    # T-SQL-01..08 against SQL Server Express (test plan section 4.5), on net48 and net10.0; sr render --database (WP12); T-BK-10 (WP19).
     Write-Step 'SQL integration (T-SQL)'
     if ($sqlReachable) {
-        foreach ($project in @('tests\SimpleReports.Data.SqlServer.Tests\SimpleReports.Data.SqlServer.Tests.csproj', 'tests\SimpleReports.Cli.Tests\SimpleReports.Cli.Tests.csproj')) {
+        foreach ($project in @('tests\SimpleReports.Data.SqlServer.Tests\SimpleReports.Data.SqlServer.Tests.csproj', 'tests\SimpleReports.Cli.Tests\SimpleReports.Cli.Tests.csproj', 'tests\Bakery.Tests\Bakery.Tests.csproj')) {
             Invoke-Native dotnet @('test', (Join-Path $root $project), '--no-build', '--nologo', '-c', $Configuration, '--filter', 'Category=Sql')
         }
     } else {

@@ -1,6 +1,6 @@
 # SimpleReports – Sample Application „Krümel & Kringel“ (order processing)
 
-Status: **Draft v0.3** (2026-11-25) · Changes from v0.2: all questions BK-Q01 … BK-Q14 decided; the document follows the decisions: German UI with the labels in §8.4 (BK-Q04), invented customer names (§10.1, BK-Q10), „Drucken …“ with the print dialog (BK-R22, BK-Q11), the lock file (BK-R35, BK-Q12), the work packages WP19 and WP20 in the implementation plan (BK-Q14); the in-memory and CSV providers are spec Q41 (package `SimpleReports.Data.InMemory`). · Changes from v0.1: BK-Q01 decided (a); BK-Q02 recommends the engine's CSV data provider (B3), §1, §9.3, §11 (T-BK-10), §12 BK-Q14 and §13 follow. · Based on: [feature_description.md](feature_description.md) v1.13, [architecture.md](architecture.md) v1.15, [implementation_plan.md](implementation_plan.md) v0.2
+Status: **Draft v0.4** (2026-11-30) · Changes from v0.3: built as WP19; what differs from the plan is in §14. · Changes from v0.2: all questions BK-Q01 … BK-Q14 decided; the document follows the decisions: German UI with the labels in §8.4 (BK-Q04), invented customer names (§10.1, BK-Q10), „Drucken …“ with the print dialog (BK-R22, BK-Q11), the lock file (BK-R35, BK-Q12), the work packages WP19 and WP20 in the implementation plan (BK-Q14); the in-memory and CSV providers are spec Q41 (package `SimpleReports.Data.InMemory`). · Changes from v0.1: BK-Q01 decided (a); BK-Q02 recommends the engine's CSV data provider (B3), §1, §9.3, §11 (T-BK-10), §12 BK-Q14 and §13 follow. · Based on: [feature_description.md](feature_description.md) v1.13, [architecture.md](architecture.md) v1.15, [implementation_plan.md](implementation_plan.md) v0.2
 
 **Written for:** the owner and Claude Code. It specifies a sample application that shows how a C# desktop application uses SimpleReports: what it does (§2–§7), how it looks (§8), how it is built (§9), its sample data (§10) and tests (§11). Open questions with options and a recommendation each are in §12; the rest of this document follows the recommendations until the owner decides otherwise.
 
@@ -312,9 +312,9 @@ All texts the user sees are German (BK-Q04): labels, info bars, dialogs, validat
 
 | Project | Target | Content |
 |---|---|---|
-| `samples/Bakery/Bakery.Core` | `net10.0` | Domain (customer, product, payment term, order, invoice), workflow rules (§5), calculation (§7.3), CSV store (§6), number counters, lock file (BK-R35), report service (creates the CSV provider, sets the record selection and the parameters, renders; §9.3). No UI, no clock: time comes in through an `IClock`. |
-| `samples/Bakery/Bakery.App` | `net10.0-windows` (BK-Q03) | WPF + WPF-UI shell and pages, view models (CommunityToolkit.Mvvm, BK-Q13), dialogs, preview and printing through `SimpleReports.WinForms` (WP10). Output `Bakery.exe`; `Reports\` and `SampleData\` are copied next to it. |
-| `tests/Bakery.Tests` | `net10.0-windows` | xUnit tests of §11. |
+| `samples/Bakery/Bakery.Core` | `net10.0-windows` (the facade is, §14) | Domain (customer, product, payment term, order, invoice), workflow rules (§5), calculation (§7.3), CSV store (§6), number counters, lock file (BK-R35), report service (creates the CSV provider, sets the record selection and the parameters, renders; §9.3). No UI, no clock: time comes in through an `IClock`. |
+| `samples/Bakery/Bakery.App` | `net10.0-windows10.0.19041.0` (BK-Q03, §14) | WPF + WPF-UI shell and pages, view models (CommunityToolkit.Mvvm, BK-Q13), dialogs, preview and printing through `SimpleReports.WinForms` (WP10). Output `Bakery.exe`; `Reports\` and `SampleData\` are copied next to it. |
+| `tests/Bakery.Tests` | as Bakery.App | xUnit tests of §11. |
 
 The projects are part of `SimpleReports.sln` in a solution folder `samples` and reference the SimpleReports projects directly (not the packages), so the sample always builds against the current engine. `build.ps1` builds and tests them like the other projects. Package versions go into `Directory.Packages.props` under a new label „Samples“ (WPF-UI, CommunityToolkit.Mvvm). The banned-API list does not apply: the sample is a host, above the facade.
 
@@ -592,3 +592,30 @@ The customers carry the names of real public figures, most of them living. The s
 | SA5 | Preview, „Print“ and „Print …“, README | WP10 | 1–2 |
 
 Total 6–9 days: work package **WP19** of the [implementation plan](implementation_plan.md). It depends on **WP20** (in-memory and CSV providers, backlog B3, 4–6 days) and WP10, and starts when both are done (BK-Q01 decision a). WP11 is done.
+
+---
+
+## 14. As built (WP19, 2026-11-30)
+
+Steps SA1–SA5 are built in `samples/Bakery` and `tests/Bakery.Tests`; T-BK-01 … T-BK-10 run in `build.ps1` (T-BK-10 in the SQL step, the reprint in the print step). **Open: M-BK-01** (owner), on the office printer and in both themes.
+
+Where the build differs from, or completes, the sections above:
+
+| Section | As built |
+|---|---|
+| §9.1 targets | `Bakery.Core` is `net10.0-windows`, because a `net10.0` project cannot reference the facade. `Bakery.App` names the Windows SDK version 10.0.19041 for `Windows.Data.Pdf` (next row). |
+| BK-R15 reprint | SimpleReports does not read PDF files, so „Rechnung anzeigen“ and „Rechnung drucken“ draw the archived PDF with Windows' own PDF renderer (`ArchivedPdf`, printed at 600 dpi), without another package. The invoice card of the reports page uses the archived PDF too. If the file is missing, it is made again from the stored data. |
+| BK-R14 create invoice | The PDF is rendered **before** anything is written: the new tables are registered at a `CsvDataProvider` and take the place of their files. Order, invoice, counter and PDF are then written in one save; a report error takes no number. |
+| BK-R22 preview | The engine's preview button always opened the print dialog. New overload `Report.ShowPreview(owner, printerName)`: its print button prints to that printer without a dialog (architecture §10). |
+| BK-R32, §7.1 logo | A report finds images in its own folder only (SR4010). The report service copies the report file and the logo side by side into a temporary working folder, again when one of them changes; BK-R24 holds. |
+| §7.2 totals | The VAT of a day must be the sum of its invoices' rounded VAT (T-BK-07), which rows grouped by category cannot give. The totals block is a subreport of its own, grouped by invoice, with running totals evaluated once per invoice. The VAT by product and category is the unrounded share, so it can differ from the total by cents. |
+| §7.2 subreports | Both are linked by the invoice date, because a subreport link takes a field of the parent, not a parameter. |
+| BK-R07 | Changes stay with their record while another record of the page is selected (the list marks them); leaving the page saves or discards all of them. |
+| BK-R33, §6.3 | Several files are written as one: temporary files, a commit file, then the replacements; a crash after the commit file is completed at the next start, a file that cannot be replaced (open in Excel) undoes the save. |
+| BK-R33 data errors | Also errors: a missing file, a missing known column, a duplicate key, a line without its order, a VAT rate other than 7 or 19. |
+| BK-R35 | The lock also holds the process number and its start time, and stays open while the application runs. A lock left by **another** machine must be deleted by hand. |
+| §10.4 | The two invoices longer than one page have 36 and 45 lines, all other orders 1 to 8. |
+| BK-R31 | Reset replaces the application's own files and archived invoices; other files in the folder stay. |
+| §9.1 | Option `--home <folder>` in place of `%LOCALAPPDATA%\SimpleReports.Bakery`. |
+
+Findings for the engine: a running total that counted no record is **null**, so `{#Net7} = 0` is not true and an amount added to it is null; the invoice asks `IsNull` through a formula. The reference does not say it, and no Crystal case has checked it (implementation plan §7).
