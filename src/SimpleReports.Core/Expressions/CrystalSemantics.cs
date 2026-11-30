@@ -22,6 +22,7 @@ namespace SimpleReports.Expressions
             _equality = caseInsensitiveStrings ? CompareOptions.IgnoreCase : CompareOptions.None;
             CaseInsensitiveStrings = caseInsensitiveStrings;
             ConvertOtherNullsToDefault = convertOtherNullsToDefault;
+            Equality = new ValueEquality(culture, caseInsensitiveStrings);
             Formatter = new ValueFormatter(culture);
         }
 
@@ -38,17 +39,22 @@ namespace SimpleReports.Expressions
         /// <summary>Crystal's default text of a value, as <c>&amp;</c>, <c>CStr</c> and <c>ToText(x)</c> produce it.</summary>
         public string Text(Value value) => CrystalText.Default(value, Culture);
 
+        /// <summary>The equality behind <see cref="Equal"/>, for hash tables.</summary>
+        public ValueEquality Equality { get; }
+
+        /// <summary>True when two non-null values are equal for <c>=</c>, <c>&lt;&gt;</c>, <c>in</c> and <c>Select</c>.</summary>
+        public bool Equal(Value a, Value b)
+        {
+            if (!ValueEquality.Comparable(a.Kind, b.Kind)) throw new FormulaRuntimeException("Cannot compare " + Describe(a.Kind) + " with " + Describe(b.Kind) + ".");
+            return Equality.Equals(a, b);
+        }
+
         /// <summary>
         /// Compares two non-null values (K8): numbers and currency by value; strings through the culture collation with
         /// trailing blanks ignored, ignoring case for equality when the report option says so (ordering keeps the
         /// collation's own case order); DateTime against Date by the date part.
         /// </summary>
-        public int Compare(Value a, Value b) => Compare(a, b, ordering: true);
-
-        /// <summary>0 when two non-null values are equal for <c>=</c>, <c>&lt;&gt;</c>, <c>in</c> and <c>Select</c>.</summary>
-        public bool Equal(Value a, Value b) => Compare(a, b, ordering: false) == 0;
-
-        private int Compare(Value a, Value b, bool ordering)
+        public int Compare(Value a, Value b)
         {
             if (a.IsNumeric && b.IsNumeric)
             {
@@ -58,13 +64,9 @@ namespace SimpleReports.Expressions
             if (a.Kind == ValueKind.String && b.Kind == ValueKind.String)
             {
                 string x = a.AsString.TrimEnd(' '), y = b.AsString.TrimEnd(' ');
-                if (ordering)
-                {
-                    // K8: "a" < "B" in both case modes; equal strings under the option compare equal.
-                    int r = _compare.Compare(x, y, CompareOptions.None);
-                    return r != 0 && _equality == CompareOptions.IgnoreCase && _compare.Compare(x, y, CompareOptions.IgnoreCase) == 0 ? 0 : r;
-                }
-                return _compare.Compare(x, y, _equality);
+                // K8: "a" < "B" in both case modes; equal strings under the option compare equal.
+                int r = _compare.Compare(x, y, CompareOptions.None);
+                return r != 0 && _equality == CompareOptions.IgnoreCase && _compare.Compare(x, y, CompareOptions.IgnoreCase) == 0 ? 0 : r;
             }
             if (IsDateLike(a) && IsDateLike(b))
             {
@@ -81,43 +83,8 @@ namespace SimpleReports.Expressions
             throw new FormulaRuntimeException("Cannot compare " + Describe(a.Kind) + " with " + Describe(b.Kind) + ".");
         }
 
-        /// <summary>
-        /// A hash code consistent with <see cref="Equal"/>: values that are equal for <c>=</c> get the same code (numbers
-        /// and currency by value, strings by their collation sort key under the case option, dates by the day).
-        /// </summary>
-        public int HashCode(Value value)
-        {
-            switch (value.Kind)
-            {
-                case ValueKind.Number:
-                case ValueKind.Currency:
-                    {
-                        // Number = Currency compares as decimal; Number = Number as double, which maps to one decimal.
-                        double d = value.AsNumber;
-                        if (value.Kind == ValueKind.Currency || (!double.IsNaN(d) && Math.Abs(d) < 7.9e28)) return value.AsCurrency.GetHashCode();
-                        return d.GetHashCode();
-                    }
-                case ValueKind.String:
-                    {
-                        byte[] key = _compare.GetSortKey(value.AsString.TrimEnd(' '), _equality).KeyData;
-                        unchecked
-                        {
-                            int hash = (int)2166136261;
-                            foreach (byte b in key) hash = (hash ^ b) * 16777619;
-                            return hash;
-                        }
-                    }
-                case ValueKind.Date:
-                case ValueKind.DateTime:
-                    return value.AsDateTime.Date.GetHashCode();
-                case ValueKind.Boolean:
-                    return value.AsBoolean ? 1 : 0;
-                case ValueKind.Time:
-                    return value.AsTime.GetHashCode();
-                default:
-                    return 0;
-            }
-        }
+        /// <summary>A hash code consistent with <see cref="Equal"/>: values that are equal for <c>=</c> get the same code.</summary>
+        public int HashCode(Value value) => Equality.GetHashCode(value);
 
         /// <summary>Sort order: nulls first, then <see cref="Compare(Value, Value)"/>.</summary>
         public int SortCompare(Value a, Value b)

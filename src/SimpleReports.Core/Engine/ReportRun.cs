@@ -218,7 +218,7 @@ namespace SimpleReports.Engine
             DataRequest r = subreport.Report.Request!;
             return subreport.PartitionBy.Length == 0
                 ? r
-                : new DataRequest(r.Model, r.TableReplacements, r.Filters, r.Sort, r.RowLimit, subreport.PartitionBy, keys);
+                : r.WithPartition(subreport.PartitionBy, keys);
         }
 
         /// <summary>The subreport's shared fetch (§7.4), made once per render on the first instance; null when it failed.</summary>

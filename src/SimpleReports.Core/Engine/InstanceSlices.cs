@@ -7,7 +7,7 @@ namespace SimpleReports.Engine
 {
     /// <summary>
     /// Splits the rows of one subreport fetch into per-instance slices by the link value tuple (spec §3.7, architecture
-    /// §7.4). Keys match with <see cref="CrystalSemantics.Equal"/>, as the subreport's link selection compares them; a
+    /// §7.4). Keys match with <see cref="CrystalSemantics.Equality"/>, as the subreport's link selection compares them; a
     /// key with a null matches no row. Each slice is a list of its own, in fetched order, so <c>Previous</c>/<c>Next</c>
     /// and record numbers of one instance never see another instance's rows. The band processor (WP7) runs the
     /// subreport's data phase on each slice.
@@ -17,13 +17,8 @@ namespace SimpleReports.Engine
         private static readonly IReadOnlyList<Value[]> Empty = Array.Empty<Value[]>();
 
         private readonly Dictionary<Value[], List<Value[]>> _slices;
-        private readonly TupleComparer _comparer;
 
-        private InstanceSlices(Dictionary<Value[], List<Value[]>> slices, TupleComparer comparer)
-        {
-            _slices = slices;
-            _comparer = comparer;
-        }
+        private InstanceSlices(Dictionary<Value[], List<Value[]>> slices) { _slices = slices; }
 
         /// <summary>The number of distinct keys that have rows.</summary>
         public int Count => _slices.Count;
@@ -38,8 +33,7 @@ namespace SimpleReports.Engine
                 if (columns[i] < 0) throw new ArgumentException("The row set has no column " + by[i] + ".", nameof(by));
             }
 
-            var comparer = new TupleComparer(semantics);
-            var slices = new Dictionary<Value[], List<Value[]>>(comparer);
+            var slices = new Dictionary<Value[], List<Value[]>>(semantics.Equality);
             foreach (Value[] row in rows.Rows)
             {
                 var key = new Value[columns.Length];
@@ -53,7 +47,7 @@ namespace SimpleReports.Engine
                 if (!slices.TryGetValue(key, out List<Value[]>? slice)) slices.Add(key, slice = new List<Value[]>());
                 slice.Add(row);
             }
-            return new InstanceSlices(slices, comparer);
+            return new InstanceSlices(slices);
         }
 
         /// <summary>The rows of the instance with link values <paramref name="key"/>; empty when none match.</summary>
@@ -70,7 +64,7 @@ namespace SimpleReports.Engine
         /// </summary>
         public static IReadOnlyList<Value[]> DistinctKeys(IEnumerable<Value[]> tuples, CrystalSemantics semantics)
         {
-            var seen = new HashSet<Value[]>(new TupleComparer(semantics));
+            var seen = new HashSet<Value[]>(semantics.Equality);
             var result = new List<Value[]>();
             foreach (Value[] tuple in tuples)
             {
@@ -79,40 +73,6 @@ namespace SimpleReports.Engine
                 if (!hasNull && seen.Add(tuple)) result.Add(tuple);
             }
             return result;
-        }
-
-        private sealed class TupleComparer : IEqualityComparer<Value[]>
-        {
-            private readonly CrystalSemantics _semantics;
-
-            public TupleComparer(CrystalSemantics semantics) { _semantics = semantics; }
-
-            public bool Equals(Value[]? x, Value[]? y)
-            {
-                if (x == null || y == null || x.Length != y.Length) return false;
-                for (int i = 0; i < x.Length; i++)
-                {
-                    try
-                    {
-                        if (!_semantics.Equal(x[i], y[i])) return false;
-                    }
-                    catch (FormulaRuntimeException)
-                    {
-                        return false;   // values of kinds that cannot be compared never match
-                    }
-                }
-                return true;
-            }
-
-            public int GetHashCode(Value[] obj)
-            {
-                unchecked
-                {
-                    int hash = 17;
-                    foreach (Value v in obj) hash = hash * 31 + _semantics.HashCode(v);
-                    return hash;
-                }
-            }
         }
     }
 }

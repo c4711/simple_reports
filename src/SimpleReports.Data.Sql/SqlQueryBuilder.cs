@@ -45,8 +45,7 @@ namespace SimpleReports.Data.Sql
             if (request == null) throw new ArgumentNullException(nameof(request));
             if (dialect == null) throw new ArgumentNullException(nameof(dialect));
             DataModel model = request.Model;
-            if (model.Tables.Count == 0)
-                throw Error("SR3002", "The report has no tables in <Data>.");
+            IReadOnlyList<JoinStep> plan = JoinPlan.Create(model);
 
             var sql = new StringBuilder("SELECT ");
             IReadOnlyList<RowField> fields = request.Fields;
@@ -58,7 +57,7 @@ namespace SimpleReports.Data.Sql
             }
 
             sql.Append(" FROM ");
-            AppendJoins(sql, JoinPlan(model), request.TableReplacements, dialect);
+            AppendJoins(sql, plan, request.TableReplacements, dialect);
 
             // Filters first (AD13); then the subreport partition with the parameters that are left (§7.4).
             var parameters = new List<DbParameter>();
@@ -108,81 +107,9 @@ namespace SimpleReports.Data.Sql
         internal static string Column(FieldRef field, ISqlDialect dialect) =>
             dialect.QuoteIdentifier(field.Alias) + "." + dialect.QuoteIdentifier(field.Field);
 
-        // ------------------------------------------------------------------ join tree (§7.2)
+        // ------------------------------------------------------------------ joins (§7.2, JoinPlan)
 
-        /// <summary>One table joined to the tables before it, with all links between them.</summary>
-        private sealed class JoinStep
-        {
-            public JoinStep(TableDefinition table, IReadOnlyList<LinkDefinition> links)
-            {
-                Table = table;
-                Links = links;
-            }
-
-            public TableDefinition Table { get; }
-            public IReadOnlyList<LinkDefinition> Links { get; }
-            public LinkType Type => Links.Count > 0 && Links[0].Type == LinkType.LeftOuter ? LinkType.LeftOuter : LinkType.Inner;
-
-            public bool Mentions(string alias) => Links.Any(l => Same(l.From.Alias, alias) || Same(l.To.Alias, alias));
-        }
-
-        private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
-
-        /// <summary>
-        /// Links form a tree rooted at the first table, joined in link order (Crystal's link order). Then tables of which
-        /// the request uses no field and that are joined only by unenforced links, and that no other table is joined
-        /// through, are left out, as Crystal leaves them out (AD41).
-        /// </summary>
-        private static List<JoinStep> JoinPlan(DataModel model)
-        {
-            var plan = new List<JoinStep> { new JoinStep(model.Tables[0], Array.Empty<LinkDefinition>()) };
-            var joined = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { model.Tables[0].Alias };
-            var pending = model.Links.ToList();
-
-            while (pending.Count > 0)
-            {
-                LinkDefinition? next = pending.FirstOrDefault(l => joined.Contains(l.From.Alias) != joined.Contains(l.To.Alias));
-                if (next == null)
-                {
-                    LinkDefinition dangling = pending[0];
-                    if (joined.Contains(dangling.From.Alias) && joined.Contains(dangling.To.Alias))
-                        throw Error("SR3003", "Link " + dangling.From + " → " + dangling.To + " closes a cycle; links must form a tree.");
-                    throw Error("SR3003", "Link " + dangling.From + " → " + dangling.To + " is not connected to the first table.");
-                }
-
-                // All links that bring in the same new table (multi-field joins).
-                string newAlias = joined.Contains(next.From.Alias) ? next.To.Alias : next.From.Alias;
-                var links = pending.Where(l =>
-                    (Same(l.From.Alias, newAlias) && joined.Contains(l.To.Alias)) ||
-                    (Same(l.To.Alias, newAlias) && joined.Contains(l.From.Alias))).ToList();
-
-                TableDefinition table = model.FindTable(newAlias) ?? throw Error("SR3003", "Unknown table alias '" + newAlias + "' in a link.");
-                plan.Add(new JoinStep(table, links));
-                joined.Add(newAlias);
-                foreach (LinkDefinition l in links) pending.Remove(l);
-            }
-
-            foreach (TableDefinition t in model.Tables)
-                if (!joined.Contains(t.Alias))
-                    throw Error("SR3003", "Table '" + t.Alias + "' is not linked to the first table.");
-
-            bool changed = true;
-            while (changed)
-            {
-                changed = false;
-                for (int i = plan.Count - 1; i >= 1; i--)
-                {
-                    JoinStep step = plan[i];
-                    if (step.Table.Fields.Count > 0 || step.Links.Any(l => l.Enforced)) continue;
-                    if (plan.Any(other => other != step && other.Mentions(step.Table.Alias))) continue;
-                    plan.RemoveAt(i);
-                    changed = true;
-                }
-            }
-            return plan;
-        }
-
-        private static void AppendJoins(StringBuilder sql, List<JoinStep> plan, IReadOnlyDictionary<string, string> replacements, ISqlDialect dialect)
+        private static void AppendJoins(StringBuilder sql, IReadOnlyList<JoinStep> plan, IReadOnlyDictionary<string, string> replacements, ISqlDialect dialect)
         {
             sql.Append(TableReference(plan[0].Table, replacements, dialect));
             for (int i = 1; i < plan.Count; i++)

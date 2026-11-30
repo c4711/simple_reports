@@ -80,6 +80,24 @@ namespace SimpleReports.Data
             int rowLimit,
             IReadOnlyList<FieldRef> partitionBy,
             IReadOnlyList<Value[]> partitionValues)
+            : this(model, tableReplacements, filters, sort, rowLimit, partitionBy, partitionValues, Array.Empty<RowField>(), ValueEquality.Invariant)
+        {
+        }
+
+        /// <param name="partitionBy">The subreport-side link fields; empty for a main report.</param>
+        /// <param name="partitionValues">The distinct link value tuples of the parent.</param>
+        /// <param name="linkFields">The fields of the model's links with their declared types, used by the report or not.</param>
+        /// <param name="equality">How the report compares link values.</param>
+        public DataRequest(
+            DataModel model,
+            IReadOnlyDictionary<string, string> tableReplacements,
+            IReadOnlyList<FilterNode> filters,
+            IReadOnlyList<SortKey> sort,
+            int rowLimit,
+            IReadOnlyList<FieldRef> partitionBy,
+            IReadOnlyList<Value[]> partitionValues,
+            IReadOnlyList<RowField> linkFields,
+            ValueEquality equality)
         {
             Model = model ?? throw new ArgumentNullException(nameof(model));
             TableReplacements = tableReplacements ?? throw new ArgumentNullException(nameof(tableReplacements));
@@ -88,6 +106,8 @@ namespace SimpleReports.Data
             RowLimit = rowLimit;
             PartitionBy = partitionBy ?? throw new ArgumentNullException(nameof(partitionBy));
             PartitionValues = partitionValues ?? throw new ArgumentNullException(nameof(partitionValues));
+            LinkFields = linkFields ?? throw new ArgumentNullException(nameof(linkFields));
+            Equality = equality ?? throw new ArgumentNullException(nameof(equality));
             foreach (FieldRef field in partitionBy)
                 if (model.FindField(field) == null)
                     throw new ArgumentException("Partition field " + field + " is not a field of the request's model.", nameof(partitionBy));
@@ -125,6 +145,27 @@ namespace SimpleReports.Data
         /// null never matches a row, as in the subreport's selection.
         /// </summary>
         public IReadOnlyList<Value[]> PartitionValues { get; }
+
+        /// <summary>
+        /// The fields of the model's links with their declared types. <see cref="Model"/> holds only the fields the report
+        /// uses, so a provider that joins itself (AD44) reads the types of the other link fields here.
+        /// </summary>
+        public IReadOnlyList<RowField> LinkFields { get; }
+
+        /// <summary>How the report compares link values: its culture and its case option. A database uses its collation instead.</summary>
+        public ValueEquality Equality { get; }
+
+        /// <summary>The declared type of a link field, or null when the request does not know it.</summary>
+        public FieldType? LinkFieldType(FieldRef field)
+        {
+            foreach (RowField f in LinkFields)
+                if (f.Field.Equals(field)) return f.Type;
+            return Model.FindField(field)?.Type;
+        }
+
+        /// <summary>This request restricted to a subreport's partition (§7.4).</summary>
+        internal DataRequest WithPartition(IReadOnlyList<FieldRef> partitionBy, IReadOnlyList<Value[]> partitionValues) =>
+            new DataRequest(Model, TableReplacements, Filters, Sort, RowLimit, partitionBy, partitionValues, LinkFields, Equality);
 
         /// <summary>The requested fields in row-set order.</summary>
         public IReadOnlyList<RowField> Fields =>

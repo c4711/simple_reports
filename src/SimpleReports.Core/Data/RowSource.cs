@@ -45,6 +45,9 @@ namespace SimpleReports.Data
         /// <summary>The column names of the source, in source order.</summary>
         public IReadOnlyList<string> Columns { get; }
 
+        /// <summary>False for a JSON array without rows, which cannot name its columns and stands for no rows of any fields.</summary>
+        public bool HasColumns => !_noRowsAnyColumns;
+
         /// <summary>The alias plain column names belong to, or null.</summary>
         public string? DefaultAlias { get; }
 
@@ -211,7 +214,7 @@ namespace SimpleReports.Data
         public RowSet ToRowSet(IReadOnlyList<RowField> fields, int rowLimit, CancellationToken cancellationToken)
         {
             if (fields == null) throw new ArgumentNullException(nameof(fields));
-            if (_noRowsAnyColumns) return new RowSet(fields, new List<Value[]>());
+            if (!HasColumns) return new RowSet(fields, new List<Value[]>());
             var map = new int[fields.Count];
             for (int i = 0; i < fields.Count; i++)
             {
@@ -221,6 +224,34 @@ namespace SimpleReports.Data
                         + "'. The data has the columns: " + Describe(Columns) + ".");
             }
 
+            return Read(fields, map, rowLimit, "", cancellationToken);
+        }
+
+        /// <summary>
+        /// The rows read as one database table (AD44): columns carry plain field names, whatever alias the report gives the
+        /// table (<see cref="TableColumnOf"/>); no row limit. Throws <see cref="ReportException"/>: SR3020, SR3021.
+        /// </summary>
+        /// <param name="tableName">The name the table is known by.</param>
+        /// <param name="origin">How messages name the table, e.g. <c>table 'invoice'</c>.</param>
+        /// <param name="fields">The fields to read; a field may appear with more than one type.</param>
+        /// <param name="cancellationToken">Checked for every row.</param>
+        public RowSet ReadTable(string tableName, string origin, IReadOnlyList<RowField> fields, CancellationToken cancellationToken)
+        {
+            if (fields == null) throw new ArgumentNullException(nameof(fields));
+            if (!HasColumns) return new RowSet(fields, new List<Value[]>());
+            var map = new int[fields.Count];
+            for (int i = 0; i < fields.Count; i++)
+            {
+                map[i] = TableColumnOf(tableName, fields[i].Field);
+                if (map[i] < 0)
+                    throw Error(DiagnosticCodes.MissingColumn, "The " + origin + " has no column '" + fields[i].Field.Field + "' for " + fields[i].Field
+                        + ". Its columns: " + Describe(Columns) + ".");
+            }
+            return Read(fields, map, int.MaxValue, "In " + origin + ": ", cancellationToken);
+        }
+
+        private RowSet Read(IReadOnlyList<RowField> fields, int[] map, int rowLimit, string where, CancellationToken cancellationToken)
+        {
             var rows = new List<Value[]>();
             foreach (object?[] source in _rows())
             {
@@ -236,7 +267,7 @@ namespace SimpleReports.Data
                     }
                     catch (Exception ex) when (ex is FormatException || ex is InvalidCastException || ex is OverflowException)
                     {
-                        throw Error(DiagnosticCodes.DataConversion, "Row " + (rows.Count + 1).ToString(CultureInfo.InvariantCulture) + ", column '" + Columns[map[i]] + "': "
+                        throw Error(DiagnosticCodes.DataConversion, where + "Row " + (rows.Count + 1).ToString(CultureInfo.InvariantCulture) + ", column '" + Columns[map[i]] + "': "
                             + ValueConversion.Describe(raw) + " is " + Reason(ex) + "; the field " + fields[i].Field + " is declared as " + TypeName(fields[i].Type) + ".");
                     }
                 }
@@ -254,6 +285,15 @@ namespace SimpleReports.Data
             if (DefaultAlias != null && string.Equals(DefaultAlias, field.Alias, StringComparison.OrdinalIgnoreCase))
                 for (int i = 0; i < Columns.Count; i++)
                     if (string.Equals(Columns[i], field.Field, StringComparison.OrdinalIgnoreCase)) return i;
+            return -1;
+        }
+
+        /// <summary>The column of a field when the source is table <paramref name="tableName"/>: <c>field</c>, <c>alias.field</c> or <c>table.field</c>; or -1.</summary>
+        public int TableColumnOf(string tableName, FieldRef field)
+        {
+            foreach (string name in new[] { field.Field, field.Name, tableName + "." + field.Field, (DefaultAlias ?? tableName) + "." + field.Field })
+                for (int i = 0; i < Columns.Count; i++)
+                    if (string.Equals(Columns[i], name, StringComparison.OrdinalIgnoreCase)) return i;
             return -1;
         }
 

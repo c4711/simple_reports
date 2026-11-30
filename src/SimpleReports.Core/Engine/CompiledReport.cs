@@ -411,7 +411,10 @@ namespace SimpleReports.Engine
             }
 
             var replacements = new Dictionary<string, string>(request.TableReplacements, StringComparer.OrdinalIgnoreCase);
-            Request = new DataRequest(model, replacements, filters, sortKeys, rowLimit);
+            RowField[] linkFields = definition.Data.Links.SelectMany(l => new[] { l.From, l.To }).Distinct()
+                .Select(f => new RowField(f, definition.Data.FindField(f)!.Type)).ToArray();   // declared: SR1024
+            Request = new DataRequest(model, replacements, filters, sortKeys, rowLimit, Array.Empty<FieldRef>(), Array.Empty<Value[]>(),
+                linkFields, Semantics.Equality);
 
             if (!compileSubreports) return true;
             foreach (var pair in subreportParents)

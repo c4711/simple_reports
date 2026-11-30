@@ -61,6 +61,8 @@ namespace SimpleReports.Diagnostics
         public const string DataConversion = "SR3021";
         public const string InvalidData = "SR3022";
         public const string ColumnType = "SR3023";
+        public const string CsvFile = "SR3024";
+        public const string CsvColumn = "SR3025";
         public const string InvalidIdentifier = "SR3101";
 
         // ---------------------------------------------------------------- SR4xxx layout, fonts, images
@@ -129,11 +131,13 @@ namespace SimpleReports.Diagnostics
             [InvalidLinks] = "The table links do not connect all tables to the first one, or form a cycle.",
             [NoDataSource] = "The report reads data, but the engine has no data provider and the host set no data (SetData, SetSubreportData).",
             [RowLimit] = "The report reads more rows than the row limit.",
-            [MissingColumn] = "Data supplied by the host (SetData, JSON, CSV) has no column for a field the report uses.",
+            [MissingColumn] = "Data supplied by the host (SetData, JSON, CSV, a registered table) has no column for a field the report uses, or no data is registered for a table.",
             [DataConversion] = "A value in data supplied by the host or in <SampleData> cannot be converted to the type the report declares for its field.",
             [InvalidData] = "JSON or CSV data (a data file or <SampleData>) is malformed or not shaped as rows.",
-            [ColumnType] = "A database column has a type that does not fit the type the report declares for its field.",
-            [InvalidIdentifier] = "A table or field name is not a valid SQL identifier.",
+            [ColumnType] = "A database column has a type that does not fit the type the report declares for its field, or a link joins fields of different kinds in memory.",
+            [CsvFile] = "The CSV file of a table does not exist or cannot be read.",
+            [CsvColumn] = "The CSV file of a table has no column for a field the report uses.",
+            [InvalidIdentifier] = "A table or field name is not a valid SQL identifier, or a table name is not a plain file name (CSV folder).",
             [FontFallback] = "A font is not installed; a metric-compatible fallback is used.",
             [FontNotFound] = "A font is not found and there is no fallback.",
             [MissingGlyph] = "A character is not in the element's font; it prints as the font's missing-glyph box.",

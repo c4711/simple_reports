@@ -1383,11 +1383,13 @@ Every message has a stable code. `--format json` gives code, severity, file, lin
 | SR3003 | The table links do not connect all tables to the first one, or form a cycle. |
 | SR3004 | The report reads data, but the engine has no data provider and the host set no data (SetData, SetSubreportData). |
 | SR3010 | The report reads more rows than the row limit. |
-| SR3020 | Data supplied by the host (SetData, JSON, CSV) has no column for a field the report uses. |
+| SR3020 | Data supplied by the host (SetData, JSON, CSV, a registered table) has no column for a field the report uses, or no data is registered for a table. |
 | SR3021 | A value in data supplied by the host or in `<SampleData>` cannot be converted to the type the report declares for its field. |
 | SR3022 | JSON or CSV data (a data file or `<SampleData>`) is malformed or not shaped as rows. |
-| SR3023 | A database column has a type that does not fit the type the report declares for its field. |
-| SR3101 | A table or field name is not a valid SQL identifier. |
+| SR3023 | A database column has a type that does not fit the type the report declares for its field, or a link joins fields of different kinds in memory. |
+| SR3024 | The CSV file of a table does not exist or cannot be read. |
+| SR3025 | The CSV file of a table has no column for a field the report uses. |
+| SR3101 | A table or field name is not a valid SQL identifier, or a table name is not a plain file name (CSV folder). |
 | SR4001 | A font is not installed; a metric-compatible fallback is used. |
 | SR4002 | A font is not found and there is no fallback. |
 | SR4003 | A character is not in the element's font; it prints as the font's missing-glyph box. |

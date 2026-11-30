@@ -15,5 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\SimpleReports.Core\SimpleReports.Core.csproj" />
     <ProjectReference Include="..\..\src\SimpleReports.Data.SqlServer\SimpleReports.Data.SqlServer.csproj" />
+    <ProjectReference Include="..\..\src\SimpleReports.Data.InMemory\SimpleReports.Data.InMemory.csproj" />
   </ItemGroup>
 </Project>

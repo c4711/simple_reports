@@ -66,7 +66,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 
 - **PostgreSQL** (`SimpleReports.Data.PostgreSql`): a dialect over `Data.Sql` (quoting `"x"`, parameters `$1`, type mapping) plus a connection class. Check that the chosen Npgsql version still supports .NET Framework 4.8.
 - **ODBC** (`SimpleReports.Data.Odbc`): the database behind the DSN is unknown. Parameters as `?`, quote character from the driver; push down only a conservative standard-SQL subset, or nothing. Note: ODBC drivers are native, so x86 hosts need the 32-bit driver; this provider breaks the "pure managed" rule (spec §9) for its users, not for the engine.
-- **In-memory data** (package `SimpleReports.Data.InMemory`; **accepted**, spec §5 and Q41, architecture §6.4, AD44): the host registers the data for each `<Data>` table under its table name (`DataTable`, `IDataReader`, `IEnumerable<T>`, JSON or CSV). The provider then does in memory what the database does for the SQL provider:
+- **In-memory data** (package `SimpleReports.Data.InMemory`; **built** in WP20, spec §5 and Q41, architecture §6.4, AD44): the host registers the data for each `<Data>` table under its table name (`DataTable`, `IDataReader`, `IEnumerable<T>`, JSON or CSV). The provider then does in memory what the database does for the SQL provider:
   - joins the tables along the `<Link>` elements (inner and left outer), with the rule of AD41 for unenforced links (a table joined only by unenforced links and without used fields is left out);
   - applies the table replacements (`ReplaceTable`, H6);
   - restricts a subreport's rows to the parent's link values (`DataRequest.PartitionBy`/`PartitionValues`) and reports `PartitionFilterApplied`;
@@ -85,7 +85,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 
 **Open questions**
 
-1. ~~Which provider first, and is there a concrete consumer for it?~~ **Answered 2026-11-25:** the **in-memory provider with the CSV layer** first. Consumer: the sample application „Krümel & Kringel“ ([sample_bakery_app.md](sample_bakery_app.md), BK-Q02), whose reports read its CSV files as a host reads SQL Server. Scheduled as **WP20** of the [implementation plan](implementation_plan.md), before the sample application WP19 (BK-Q14).
+1. ~~Which provider first, and is there a concrete consumer for it?~~ **Answered 2026-11-25:** the **in-memory provider with the CSV layer** first. Consumer: the sample application „Krümel & Kringel“ ([sample_bakery_app.md](sample_bakery_app.md), BK-Q02), whose reports read its CSV files as a host reads SQL Server. Built as **WP20** of the [implementation plan](implementation_plan.md) (2026-11-30), before the sample application WP19 (BK-Q14).
 2. **In-memory joins: algorithm and semantics.** **Decided 2026-11-25: (a)** (spec Q41, AD44).
    - (a) Hash join on the link fields; semantics of the SQL provider against SQL Server, i.e. what Crystal sees through the database: a null link value never matches, strings compare with Crystal's equality (case as the report option says, trailing blanks ignored, as `Engine/InstanceSlices`), link fields of different types are SR30xx at load; unenforced links as AD41; the order of the joined rows is the order of the first table, then of the second (the engine sorts anyway, AD6; ties as spec Q38).
    - (b) Nested loops, same semantics: simpler, but quadratic (two tables of 10,000 rows = 10⁸ comparisons).

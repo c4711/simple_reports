@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.23** (2026-11-29) · Based on: [feature_description.md](feature_description.md) v1.15 (the "spec") and [architecture.md](architecture.md) v1.20
+Status: **Draft v0.24** (2026-11-30) · Based on: [feature_description.md](feature_description.md) v1.15 (the "spec") and [architecture.md](architecture.md) v1.21
+
+Changes from v0.23: WP20 built: the in-memory and CSV providers' unit tests (`SimpleReports.Data.InMemory.Tests`) and their parity with SQL Server (`InMemoryParityTests`, SQL step) run in `build.ps1` (§4.5 as built). T-BK-10 follows with WP19.
 
 Changes from v0.22: WP13 built: T-CB-03 runs in `build.ps1`; T-CB-01 and T-CB-02 passed on the corpus (§4.12 as built); `CrystalBridge eval-formulas` replaces the K8 harness for new conformance cases.
 
@@ -56,7 +58,7 @@ This plan defines what is tested, how, with which data, where it runs, and when 
 
 | Suite | Project | Runs where | Data | Gate |
 |---|---|---|---|---|
-| Unit | `tests/SimpleReports.Core.Tests`, `….Pdf.Tests`, `….Data.SqlServer.Tests` (unit part) | `build.ps1`, before every commit | inline | must pass |
+| Unit | `tests/SimpleReports.Core.Tests`, `….Pdf.Tests`, `….Data.SqlServer.Tests` (unit part), `….Data.InMemory.Tests` | `build.ps1`, before every commit | inline | must pass |
 | Formula conformance | `tests/SimpleReports.Conformance.Tests` | `build.ps1` | committed cases + Crystal results | must pass |
 | Golden layout | `tests/SimpleReports.Golden.Tests` | `build.ps1` | `/samples`, `/tests/golden` | must pass |
 | SQL integration | `tests/SimpleReports.Data.SqlServer.IntegrationTests` | `build.ps1` (needs SQL Server Express) | synthetic schema script | must pass |
@@ -195,6 +197,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-SQL-05 | `InjectionTests`: hostile values in `=`, `startswith`, `like`, `in`; nine hostile `ReplaceTable` names and a hostile table name in the XML (SR3101 before connecting); hostile column names and aliases (quoted; SR3001). An **Extended Events** session records every statement of the test's connection: all 28 are one parameterized `SELECT`; the canary table is unchanged. |
 | T-SQL-06 | `SubreportFetchTests`: `IN` over 50 and 2,000 values, no predicate at 2,001; filters and the `IN` list share the 2,000 parameters; two link fields; null link values; string links sliced with the report's case option; every slice equals the per-instance (`perInstance`) fetch. |
 | T-SQL-07 | `ErrorTests`: unreachable server, missing database, table and column, each SR3001 with server, database and reason; a 1 s command timeout against a table lock; cancellation of a blocked query. **Permission denied is not automated:** the dev PC's instance has Windows authentication only and the test login is sysadmin; its message comes from the same mapping (SQL errors 229/230/262/300). |
+| WP20 (Q41) | `InMemoryParityTests`: the test database written to a folder of CSV files; the T-SQL-01, -04 and -06 cases give the same row sets from `CsvDataProvider` as from SQL Server: inner and outer joins and their chains, enforced and unenforced links, joins over two field pairs, `ReplaceTable`, another folder for another database, subreport partitions (shared and `perInstance`), every mapped type read and joined with itself, mixed numeric and date types, K10's strings under the case option; the same from registered `DataTable`s; customers and payment terms of the bakery sample. Pinned difference: without `caseInsensitiveStrings` the in-memory join is case-sensitive. |
 | T-SQL-08 | `ProviderParityTests`: a canonical dump (kinds, literals, the bits of every double) of 36 row sets is compared with `tests/sql/golden/rowsets.txt` on both runtimes, so both providers give the same rows. |
 
 ### 4.6 Rendering (T-PDF, T-GDI)

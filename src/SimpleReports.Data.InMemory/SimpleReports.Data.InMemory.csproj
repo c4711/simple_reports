@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- In-memory joins and CSV files (spec Q41, AD44): depends only on Core; referenced by the host, not by the facade. -->
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <RootNamespace>SimpleReports.Data.InMemory</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <Description>In-memory and CSV data providers for SimpleReports: joins registered tables or a folder of CSV files as a database does.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SimpleReports.Core\SimpleReports.Core.csproj" />
+  </ItemGroup>
+</Project>

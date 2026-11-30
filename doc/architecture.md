@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.20** (2026-11-29) · Based on: [feature_description.md](feature_description.md) v1.15
+Status: **Draft v1.21** (2026-11-30) · Based on: [feature_description.md](feature_description.md) v1.15
+
+Changes from v1.20:
+- WP20 built (§6.2, §6.4, §7.2, §11, §14): package `SimpleReports.Data.InMemory`. Core gains three public pieces that both kinds of provider share: `JoinPlan` (moved from `Data.Sql`), `ValueEquality` (Crystal's equality, moved out of `CrystalSemantics` and `InstanceSlices`) and `RowSource.ReadTable`; `DataRequest` carries the link fields' types and the report's equality. New codes SR3024 and SR3025.
 
 Changes from v1.19:
 - WP13 built (§2, §13.2, §14): CrystalBridge as two projects, the converter without the Crystal runtime (`SimpleReports.CrystalBridge.Extraction`, in the solution, with tests) and the net48 program around it (built by `build.ps1` when the runtime is installed); AD41 written by the converter from Crystal's SQL; summaries per instance of a group on a formula; an untranslated formula is not compiled.
@@ -370,6 +373,8 @@ public sealed class DataRequest
     public IReadOnlyList<FieldRef> PartitionBy { get; }   // subreport link fields (§7.4)
     public IReadOnlyList<Value[]> PartitionValues { get; } // distinct parent link values (§7.4)
     public int RowLimit { get; }
+    public IReadOnlyList<RowField> LinkFields { get; }    // types of all link fields, used or not (AD44, WP20)
+    public ValueEquality Equality { get; }                // the report's culture and case option (AD44, WP20)
 }
 
 public sealed class FetchResult                           // AD12
@@ -429,6 +434,14 @@ As built (WP4), steps 1–4 plus "convert null to default" run in `Engine/DataPh
   No filter is pushed (`AppliedFilters` empty, AD12); the engine sorts anyway (AD6). Row order before the sort: the root table's order, then the joined tables' order (ties as spec Q38).
 - **`CsvDataProvider(folder)`** is a `TableDataProvider` whose tables are files: `<folder>\<name>.csv`, header with plain field names, invariant values, UTF-8 with or without BOM, converted to the declared field types (WP4 conversion). Files are read on first use and cached per path, last-write time and length (as AD9); a changed file is read again. Missing file or column: new SR30xx codes with table, file and field (§11).
 - **Thread safety:** registration before the first render; `Fetch` reads only immutable snapshots, so one provider serves the engine's threads.
+- **As built (WP20):**
+  - *Shared with Data.Sql:* the join tree is Core's `JoinPlan` (§7.2), so both kinds of provider join alike. The request's model holds only the fields the report uses, so `DataRequest.LinkFields` brings the declared types of all link fields, and `DataRequest.Equality` the report's culture and case option.
+  - *Join:* tables are read completely, without a row limit (a large table joined to few rows is fine); then the first table's rows are extended step by step, so only the result is held, and the row limit counts the result. No filter is pushed, so it counts rows **before** the record selection, unlike SQL.
+  - *Dates:* link and partition values compare with their stored time, also for a field declared `date`, because SQL Server does not know the declared type; a parent's date as partition value is midnight. Below a second values compare equal (K10: second resolution), where the database distinguishes them.
+  - *Case:* the in-memory join follows the report option `caseInsensitiveStrings` (default false), the database its collation. A report without the option joins `a1` to `A1` in a case-insensitive database but not in memory; `InMemoryParityTests` pins this. Reports that must give the same rows from both set the option.
+  - *Names:* ignore case; `dbo` is the default schema (`dbo.invoice` = `invoice`); a column matches as `field`, `alias.field` or `table.field`. Overloads: `Register` (RowSource, `DataTable`, `IDataReader`), `RegisterObjects`, `RegisterJson`, `RegisterCsv`. A registered `DataTable` is copied. Registering again replaces a table for later fetches, at any time.
+  - *CSV:* a table name must be a plain file name (no path parts, streams, wildcards or device names; SR3101), in the report and as a replacement, so it cannot leave the folder; a schema is part of the file name (`archive.invoice.csv`). A missing or locked file is **SR3024**, a missing column **SR3025** (SR3020 for a registered table); all missing tables and columns of a request are reported at once; SR3021 and SR3022 name table and file. A file that changes while it is read is read again.
+  - *`fetch="perInstance"`* works but reads and joins the tables for every instance; `shared` (the default) is the right choice in memory.
 - **Tests (WP20):** the T-SQL-01 (joins) and T-SQL-04 (replacements, subreports) cases run on the same data as CSV files and must give the same row sets as SQL Server; unit tests for the equality rules; the sample application's T-BK-10.
 
 ---
@@ -460,7 +473,7 @@ As built (WP5):
 ### 7.2 SQL generation (Q23)
 
 - **Input**: `DataModel` with tables, aliases, links (`inner`, `leftOuter`), used fields with types.
-- **Join tree**: links form a tree rooted at the first table (Crystal's link order); all links that bring in the same table form one `JOIN … ON a AND b`, also when they come from two different tables. A table is **left out** when the request uses none of its fields, all links that join it have `enforced="false"`, and no other table is joined through it (repeated until nothing changes), as Crystal leaves out tables of "Not Enforced" links (**AD41**).
+- **Join tree** (Core's `JoinPlan`, shared with Data.InMemory since WP20): links form a tree rooted at the first table (Crystal's link order); all links that bring in the same table form one `JOIN … ON a AND b`, also when they come from two different tables. A table is **left out** when the request uses none of its fields, all links that join it have `enforced="false"`, and no other table is joined through it (repeated until nothing changes), as Crystal leaves out tables of "Not Enforced" links (**AD41**).
 - **Identifiers**: table names (and `ReplaceTable` targets) are validated by the dialect: `\A[A-Za-z_][A-Za-z0-9_ $#@.]*\z`, at most `schema.name` (no database part, so the connection's database applies, H3); then quoted (SQL Server: brackets, `]` doubled). Column names and aliases come from the report and may contain anything but NUL; quoting alone makes them safe (§9 security, T-SQL-05).
 - **Values**: always parameters created by the dialect (SQL Server: `SqlParameter` with explicit `SqlDbType`: `nvarchar(4000)`, or `nvarchar(max)` for longer strings, `float`, `decimal`, `bit`, `datetime2`, `time`); never concatenated.
 - **Output**: `SELECT <used columns AS [alias.field]> FROM … JOIN … WHERE <pushed> ORDER BY <pushed>`; the database override is applied with the connection's `Initial Catalog`, so table names stay unqualified.
@@ -732,7 +745,7 @@ public sealed class Report                           // one thread at a time
 |---|---|---|
 | SR1xxx | Definition, XSD, references, layout rules, capabilities | SR1001 schema violation, SR1003 DTD, SR1004 file too large, SR1020 duplicate name, SR1027 subreport inside a subreport, SR1101 unknown field (with suggestion), SR1201 element outside its section, SR1202 overlap, SR1901 not supported by this engine version yet |
 | SR2xxx | Formulas | SR2001 syntax error, SR2101 type mismatch, SR2104 data-phase formula uses a later value, SR2201 untranslated formula, SR2501 runtime error |
-| SR3xxx | Data | SR3001 database error (server, database, kind of error), SR3004 no data source (engine without provider, no host rows), SR3010 row limit exceeded, SR3020 host data without a column, SR3021 value does not convert, SR3022 malformed JSON/CSV, SR3023 column type does not fit the field type, SR3101 invalid identifier |
+| SR3xxx | Data | SR3001 database error (server, database, kind of error), SR3004 no data source (engine without provider, no host rows), SR3010 row limit exceeded, SR3020 host data without a column, SR3021 value does not convert, SR3022 malformed JSON/CSV, SR3023 column type does not fit the field type, SR3024 CSV file missing or unreadable, SR3025 CSV file without a column, SR3101 invalid identifier |
 | SR4xxx | Layout, fonts, images | SR4001 font fallback, SR4002 font not found, SR4003 character not in the font, SR4010 image outside base folder, SR4011 image missing or not BMP/JPEG/PNG, SR4020 page count not stable, SR4030 keepTogether element taller than the page body |
 | SR5xxx | Output, printing | SR5001 printer not valid, SR5002 output file cannot be written, SR5010 unknown Page Model major version, SR5011 invalid Page Model JSON, SR5012 font or image file of a Page Model JSON not found or changed, SR5020 foreign PDFsharp font resolver set, SR5030 printer font does not match the Page Model's font file |
 | SR9xxx | Internal errors | SR9000 unexpected exception (bug) |
@@ -836,9 +849,9 @@ A dev tool (`tools/SimpleReports.PrintCheck`, net48 x86 like the hosts) for the 
 /local                    git-ignored: corpus config, conversions, snapshots
 ```
 
-- One `SimpleReports.sln`; `Directory.Build.props` sets `LangVersion=latest`, nullable enabled, warnings as errors, deterministic builds, `ContinuousIntegrationBuild` in release builds, and the package metadata (MIT; version `0.1.0-dev`, overridden by `build.ps1 -Version`). Only the six product libraries are packable (Core, Pdf, Data.Sql, Data.SqlServer, WinForms and the facade).
+- One `SimpleReports.sln`; `Directory.Build.props` sets `LangVersion=latest`, nullable enabled, warnings as errors, deterministic builds, `ContinuousIntegrationBuild` in release builds, and the package metadata (MIT; version `0.1.0-dev`, overridden by `build.ps1 -Version`). Only the seven product libraries are packable (Core, Pdf, Data.Sql, Data.SqlServer, Data.InMemory, WinForms and the facade).
 - `global.json` pins the .NET SDK (10.0.404, `latestPatch`), so a new SDK on the dev PC cannot change the build unnoticed.
-- `Directory.Build.targets` applies the banned-API list `src/BannedSymbols.txt` (Microsoft.CodeAnalysis.BannedApiAnalyzers, RS0030 as an error) to Core, Pdf, Data.Sql, Data.SqlServer and WinForms (§12).
+- `Directory.Build.targets` applies the banned-API list `src/BannedSymbols.txt` (Microsoft.CodeAnalysis.BannedApiAnalyzers, RS0030 as an error) to Core, Pdf, Data.Sql, Data.SqlServer, Data.InMemory and WinForms (§12).
 - `build.ps1`: the tests of category `Print` (T-GDI, through "Microsoft Print to PDF") run in a step of their own and are skipped with a warning where that printer is missing; `-RequireSql`, `-Full` (adds the tests of category `Full`), `-Pack` (into `artifacts/packages`), `-Publish -Version x.y.z` (into `SR_LOCAL_FEED`; an existing version is never overwritten). `tools/setup-devpc.ps1` checks and prepares the dev PC (SDK, runtimes, fonts, hooks, SQL Server Express, feed, Crystal runtime).
 - `Directory.Packages.props` pins all package versions centrally.
 - `Directory.Build.props` adds `<RuntimeHostConfigurationOption Include="System.Globalization.UseNls" Value="true" />` to all net8+ executables and test projects (AD18).
