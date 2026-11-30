@@ -74,14 +74,15 @@ Write-Host ''
 
 # --- .NET SDK and runtimes -----------------------------------------------------------------------
 $pinned = (Get-Content (Join-Path $root 'global.json') -Raw | ConvertFrom-Json).sdk.version
-$pinnedBand = ($pinned -split '\.')[0..1] -join '.'
+# latestPatch stays in the feature band: 10.0.404 does not serve a pinned 10.0.115 (band 10.0.1xx).
+$pinnedBand = $pinned.Substring(0, $pinned.Length - 2)
 $sdks = @()
 if (Get-Command dotnet -ErrorAction SilentlyContinue) { $sdks = @(& dotnet --list-sdks) }
-$matching = @($sdks | Where-Object { $_ -match "^$([regex]::Escape($pinnedBand))\.(\d+)" -and [version](($_ -split ' ')[0]) -ge [version]$pinned })
+$matching = @($sdks | Where-Object { $_ -match "^$([regex]::Escape($pinnedBand))\d\d " -and [version](($_ -split ' ')[0]) -ge [version]$pinned })
 if ($matching.Count -gt 0) {
     Write-Result 'OK' '.NET SDK' (($matching[-1] -split ' ')[0] + " (global.json: $pinned)")
 } else {
-    Write-Result 'MISSING' '.NET SDK' "$pinned or a later patch: winget install Microsoft.DotNet.SDK.$(($pinned -split '\.')[0])"
+    Write-Result 'MISSING' '.NET SDK' "$pinned or a later patch of band ${pinnedBand}xx: https://builds.dotnet.microsoft.com/dotnet/Sdk/$pinned/dotnet-sdk-$pinned-win-x64.exe"
 }
 
 $runtimes = @()

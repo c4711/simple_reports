@@ -10,6 +10,9 @@
          otherwise unchanged build when a new advisory is published. -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
     <Deterministic>true</Deterministic>
+    <!-- NETSDK1233: net10.0 in Visual Studio 2022 17.14 is not officially supported. The solution is developed there with
+         SDK 10.0.1xx, the last band 17.14 can load (global.json, architecture §14). -->
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);NETSDK1233</MSBuildWarningsAsMessages>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
