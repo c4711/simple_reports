@@ -33,7 +33,7 @@ The go criterion for phase 0 is level 2 ≥ 80 % on the five spike reports (test
 1. **Extraction:** `spikes/S3_parity/extract.py`, which is K15's extractor with the fixes listed under finding 1.
 2. **Crystal reference:** `S3.Parity crystal` loads the `.rpt` and sets the same runtime record selection. It prints live against the local database through `PrintToPrinter` to "Microsoft Print to PDF" (AD27).
 3. **Ours:** `S3.Parity ours` uses the facade with `ReportConnection` on the same database and the same selection, culture de-DE. It writes the PDF and the Page Model JSON.
-4. **Diff:** `tools/SimpleReports.Compare` (`sr-compare`) is the first cut of `sr diff` (AD35, WP14 builds on it).
+4. **Diff:** `tools/SimpleReports.Compare` (`sr-compare`) is the first cut of `sr diff` (AD35, WP14 builds on it; since WP14 the commands are `sr diff` and `sr diff --batch`).
    - Level 1 is the page count.
    - Level 2 matches each line of a text object from our Page Model to the reference glyphs: same page, within one line vertically, whitespace removed, first-glyph anchor.
    - Two additions to K14's matcher:

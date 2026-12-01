@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- sr diff's comparison (T-CB-04) and the PNG goldens of the PDF output (T-PDF-03); net10.0 like the library. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SimpleReports.Core\SimpleReports.Core.csproj" />
+    <ProjectReference Include="..\..\src\SimpleReports.Pdf\SimpleReports.Pdf.csproj" />
+    <ProjectReference Include="..\..\tools\SimpleReports.Compare\SimpleReports.Compare.csproj" />
+  </ItemGroup>
+</Project>

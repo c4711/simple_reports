@@ -142,6 +142,43 @@ namespace SimpleReports.Core.Tests.Fonts
             Assert.True(wrong.Count == 0, string.Join("\n", wrong));
         }
 
+        [Fact]
+        public void LinesStartWhereCrystalStartsThem()
+        {
+            // T-FONT-06 (K2): the start of 222 single lines in a 5 in wide box, left-aligned, centred and right-aligned, in
+            // Crystal's print path (tests/fonts/k2_line_starts.tsv). K2's 0.35 pt is the width difference; a line start also has Crystal's
+            // inset of one printer pixel (0.12 pt) or two, which six right-aligned lines add to it (at most 0.46 pt). The
+            // tolerance of level 2 is 2 pt. Needs the Microsoft fonts.
+            string folder = Path.Combine(Environment.GetEnvironmentVariable("WINDIR") ?? "", "Fonts");
+            var rows = File.ReadAllLines(Path.Combine(TestPaths.Root, "tests", "fonts", "k2_line_starts.tsv"))
+                .Where(l => !l.StartsWith("#", StringComparison.Ordinal) && !l.StartsWith("font\t", StringComparison.Ordinal)).Select(l => l.Split('\t')).ToList();
+            Assert.Equal(222, rows.Count);
+            if (!File.Exists(Path.Combine(folder, "arial.ttf")) || !File.Exists(Path.Combine(folder, "times.ttf")) || !File.Exists(Path.Combine(folder, "micross.ttf"))) return;
+
+            string body = string.Concat(rows.Select((r, i) =>
+            {
+                string align = r[3] == "R" ? "align=\"right\"" : r[3] == "C" ? "align=\"center\"" : "";
+                return Section("Details", "D" + i.ToString(CultureInfo.InvariantCulture), 400, Text("T" + i.ToString(CultureInfo.InvariantCulture), 720, 0, 7200, 400, r[5],
+                    size: int.Parse(r[2], CultureInfo.InvariantCulture), font: r[0], attributes: align + (r[1] == "1" ? " bold=\"true\"" : "")));
+            }));
+            PageModelDocument model = Render(Frame("k2", body).Replace("\"Liberation Sans\"", "\"Arial\""), Table(1), fonts: folder).PageModel!;
+            var ours = model.Pages.SelectMany(p => p.Items.OfType<TextItem>()).Where(t => t.Source != null && t.Source.Contains("section:D"))
+                .GroupBy(t => t.Source!).ToDictionary(g => g.Key, g => g.ToList());
+            var wrong = new List<string>();
+            int beyondWidthDifference = 0;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                string name = i.ToString(CultureInfo.InvariantCulture);
+                List<TextItem> lines = ours["section:D" + name + "/elem:T" + name];
+                double crystal = double.Parse(rows[i][4], CultureInfo.InvariantCulture);
+                if (Math.Abs(lines[0].X - crystal) > 0.35) beyondWidthDifference++;
+                if (lines.Count != 1 || Math.Abs(lines[0].X - crystal) > 0.5)
+                    wrong.Add(string.Join(" ", rows[i]) + ": ours " + lines[0].X.ToString(CultureInfo.InvariantCulture) + (lines.Count > 1 ? ", wrapped" : ""));
+            }
+            Assert.True(wrong.Count == 0, wrong.Count + " of " + rows.Count + ":\n" + string.Join("\n", wrong.Take(30)));
+            Assert.True(beyondWidthDifference <= 6, beyondWidthDifference + " lines more than 0.35 pt off");
+        }
+
         // ------------------------------------------------------------------ T-FONT-02 line breaking
 
         private static List<TextLine> Wrap(string text, double width, bool keepTrailingSpaces = true) =>

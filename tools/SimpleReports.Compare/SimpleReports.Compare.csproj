@@ -1,17 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Dev tool (architecture §13.3, AD35): compares a Crystal reference PDF with our Page Model.
-       Target net10.0 per §2 once the .NET 10 SDK is on the dev PC; net10.0 until then. -->
+  <!-- Dev tooling (architecture §13.3, AD35): compares a Crystal reference PDF with our Page Model. Used by `sr diff`. -->
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>SimpleReports.Compare</RootNamespace>
-    <AssemblyName>sr-compare</AssemblyName>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="PdfPig" />
+    <ProjectReference Include="..\..\src\SimpleReports.Core\SimpleReports.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="PdfPig" />
+    <!-- Rasterizes PDF pages (level 3; also the images of sr render, C9). -->
+    <PackageReference Include="PDFtoImage" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="sr" />
+    <InternalsVisibleTo Include="SimpleReports.Cli.Tests" />
     <InternalsVisibleTo Include="SimpleReports.Compare.Tests" />
   </ItemGroup>
 </Project>

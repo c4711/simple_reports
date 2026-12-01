@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using SimpleReports.Compare;
 using SimpleReports.Definition;
 using SimpleReports.Diagnostics;
 using SimpleReports.Expressions;
@@ -62,6 +63,7 @@ namespace SimpleReports.Cli
                     case "reference": return Reference(rest, output, error);
                     case "render": return Render(rest, output, error);
                     case "dump-layout": return DumpLayout(rest, output, error);
+                    case "diff": return DiffCommand.Run(rest, output);
                     default:
                         error.WriteLine("Unknown command '" + command + "'. Run sr --help for the commands.");
                         return ExitUsage;
@@ -109,7 +111,30 @@ Usage:
       to standard output.
       --format   of the diagnostics; the Page Model is always JSON
       Diagnostics go to standard output with --out, else to standard error.
-  Data and render options of render and dump-layout:
+  sr diff <reference.pdf> <ours> [--out <folder>] [--dpi <n>] [--no-pixels]
+          [--fonts <folder>]... [--images <folder>]... [--format text|json]
+  sr diff --batch <folder> [--dpi <n>] [--no-pixels] [--fonts <folder>]...
+          [--images <folder>]... [--format text|json]
+      Compares a reference PDF (Crystal, printed to a PDF printer) with our
+      layout and writes <name>.diff.json and <name>.diff.html.
+      <ours>     a Page Model (sr dump-layout), a report with the data and render
+                 options below, or a PDF of ours with <name>.pagemodel.json
+                 next to it
+      Level 1: page counts and the sections of each page must be equal. Level 2:
+      90 % of the text lines must start within 2 pt and one line of the
+      reference. Content: every text must be there, and no other text. Lines of
+      a paragraph broken differently are listed separately. Level 3: pixels, for
+      information only.
+      --out        folder of the two files; default: next to <ours>
+      --batch      compares every subfolder with crystal.pdf and
+                   ours.pagemodel.json (or ours.json), writes ours.diff.json and
+                   ours.diff.html there and summary.html and summary.tsv
+      --dpi        resolution of the pixel level, 36 to 600; default 100
+      --no-pixels  leaves out the pixel level
+      --fonts      also finds the font files of a Page Model
+      --images     finds the image files of a Page Model; default: its folder
+      Exit code 0 when all levels pass, 1 when one fails.
+  Data and render options of render, dump-layout and diff:
       --data     rows of the main report: a JSON array of objects or a CSV file
                  with a header line; properties and columns are named
                  alias.field, as in <Data>, e.g.
@@ -212,8 +237,10 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
         private static string Plural(int n, string word) => n.ToString(CultureInfo.InvariantCulture) + " " + word + (n == 1 ? "" : "s");
 
         /// <summary>The C2 format; its JSON schema is printed by <c>sr schema diagnostics</c>.</summary>
-        /// <param name="outputs">The files a command wrote (render), or null.</param>
-        internal static void WriteJson(TextWriter output, string command, int files, IReadOnlyList<Diagnostic> diagnostics, IReadOnlyList<string>? outputs = null)
+        /// <param name="outputs">The files a command wrote (render, diff), or null.</param>
+        /// <param name="comparisons">The results of diff, or null.</param>
+        internal static void WriteJson(TextWriter output, string command, int files, IReadOnlyList<Diagnostic> diagnostics, IReadOnlyList<string>? outputs = null,
+            IReadOnlyList<BatchEntry>? comparisons = null)
         {
             var buffer = new MemoryStream();
             var options = new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -245,6 +272,19 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
                 {
                     json.WriteStartArray("outputs");
                     foreach (string file in outputs) json.WriteStringValue(file);
+                    json.WriteEndArray();
+                }
+                if (comparisons != null)
+                {
+                    json.WriteStartArray("comparisons");
+                    foreach (BatchEntry c in comparisons)
+                    {
+                        json.WriteStartObject();
+                        json.WriteString("name", c.Name);
+                        json.WriteString("result", c.Report == null ? "error" : c.Pass ? "pass" : "fail");
+                        json.WriteString("summary", c.Report?.Summary() ?? c.Error);
+                        json.WriteEndObject();
+                    }
                     json.WriteEndArray();
                 }
                 json.WriteEndObject();
@@ -289,7 +329,7 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
         }
 
         /// <summary>Writes a file; a file that cannot be written is SR5002 (an error) in <paramref name="diagnostics"/>.</summary>
-        private static bool TryWrite(string path, Action<string> write, List<Diagnostic> diagnostics)
+        internal static bool TryWrite(string path, Action<string> write, List<Diagnostic> diagnostics)
         {
             try
             {
@@ -329,13 +369,7 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
                     case "--out": outFile = Value(args, ref i); break;
                     case "--png": png = true; break;
                     case "--overlay": overlay = true; break;
-                    case "--dpi":
-                        {
-                            string text = Value(args, ref i);
-                            if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out dpi) || dpi < PageImages.MinDpi || dpi > PageImages.MaxDpi)
-                                throw new UsageException("--dpi must be a whole number from " + PageImages.MinDpi + " to " + PageImages.MaxDpi + ", not '" + text + "'.");
-                            break;
-                        }
+                    case "--dpi": dpi = PageImages.ParseDpi(Value(args, ref i)); break;
                     case "--pages": pages = PageImages.ParsePages(Value(args, ref i)); break;
                     case "--help":
                         output.Write(Usage);
@@ -410,17 +444,17 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
             var images = new List<string>();
             foreach (int page in selected)
             {
-                using (SkiaSharp.SKBitmap bitmap = PageImages.Rasterize(pdf, page - 1, dpi))
+                using (SkiaSharp.SKBitmap bitmap = PdfRaster.Page(pdf, page - 1, dpi))
                 {
                     if (png)
                     {
-                        if (!TryWrite(Image(page, false), path => PageImages.SavePng(bitmap, path), diagnostics)) return;
+                        if (!TryWrite(Image(page, false), path => PdfRaster.SavePng(bitmap, path), diagnostics)) return;
                         images.Add(Image(page, false));
                     }
                     if (overlay)
                     {
                         PageImages.DrawOverlay(bitmap, model.Pages[page - 1]);
-                        if (!TryWrite(Image(page, true), path => PageImages.SavePng(bitmap, path), diagnostics)) return;
+                        if (!TryWrite(Image(page, true), path => PdfRaster.SavePng(bitmap, path), diagnostics)) return;
                         images.Add(Image(page, true));
                     }
                 }

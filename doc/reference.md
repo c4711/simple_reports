@@ -33,7 +33,30 @@ Usage:
       to standard output.
       --format   of the diagnostics; the Page Model is always JSON
       Diagnostics go to standard output with --out, else to standard error.
-  Data and render options of render and dump-layout:
+  sr diff <reference.pdf> <ours> [--out <folder>] [--dpi <n>] [--no-pixels]
+          [--fonts <folder>]... [--images <folder>]... [--format text|json]
+  sr diff --batch <folder> [--dpi <n>] [--no-pixels] [--fonts <folder>]...
+          [--images <folder>]... [--format text|json]
+      Compares a reference PDF (Crystal, printed to a PDF printer) with our
+      layout and writes <name>.diff.json and <name>.diff.html.
+      <ours>     a Page Model (sr dump-layout), a report with the data and render
+                 options below, or a PDF of ours with <name>.pagemodel.json
+                 next to it
+      Level 1: page counts and the sections of each page must be equal. Level 2:
+      90 % of the text lines must start within 2 pt and one line of the
+      reference. Content: every text must be there, and no other text. Lines of
+      a paragraph broken differently are listed separately. Level 3: pixels, for
+      information only.
+      --out        folder of the two files; default: next to <ours>
+      --batch      compares every subfolder with crystal.pdf and
+                   ours.pagemodel.json (or ours.json), writes ours.diff.json and
+                   ours.diff.html there and summary.html and summary.tsv
+      --dpi        resolution of the pixel level, 36 to 600; default 100
+      --no-pixels  leaves out the pixel level
+      --fonts      also finds the font files of a Page Model
+      --images     finds the image files of a Page Model; default: its folder
+      Exit code 0 when all levels pass, 1 when one fails.
+  Data and render options of render, dump-layout and diff:
       --data     rows of the main report: a JSON array of objects or a CSV file
                  with a header line; properties and columns are named
                  alias.field, as in <Data>, e.g.
@@ -1404,4 +1427,5 @@ Every message has a stable code. `--format json` gives code, severity, file, lin
 | SR5012 | A font or image file of a Page Model JSON file is not found in the given folders, or its content differs from the hash. |
 | SR5020 | Another component set PDFsharp's global font resolver. |
 | SR5030 | The printer's font does not match the Page Model's font file. |
+| SR5040 | The reference PDF of sr diff cannot be read. |
 | SR9000 | Unexpected error: a bug in SimpleReports. |

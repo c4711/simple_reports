@@ -20,9 +20,11 @@
   </ItemGroup>
 
   <ItemGroup Label="Dev tooling">
-    <!-- PNG and overlay images of sr render (C9, WP12): PDFium (BSD-3/Apache-2.0) through PDFtoImage (MIT) and SkiaSharp (MIT).
-         Only the sr command line references it; never a product library (spec section 8.3). -->
+    <!-- PNG and overlay images of sr render (C9, WP12) and sr diff (WP14): PDFium (BSD-3/Apache-2.0) through PDFtoImage (MIT) and SkiaSharp (MIT).
+         Only dev tooling (tools/SimpleReports.Compare) references it; never a product library (spec section 8.3). -->
     <PackageVersion Include="PDFtoImage" Version="5.4.0" />
+    <!-- The text of reference PDFs (Apache-2.0); also in tests. -->
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 
   <ItemGroup Label="Samples">
@@ -35,7 +37,6 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
-    <PackageVersion Include="PdfPig" Version="0.1.16" />
     <!-- The conformance runner reads tests/conformance/*.json on net48, which has no System.Text.Json in the box. -->
     <PackageVersion Include="System.Text.Json" Version="8.0.5" />
   </ItemGroup>

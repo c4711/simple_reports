@@ -38,8 +38,22 @@
     },
     "outputs": {
       "type": "array",
-      "description": "sr render only: the full paths of the files written, the PDF first, then the images.",
+      "description": "sr render and sr diff: the full paths of the files written (render: the PDF first, then the images).",
       "items": { "type": "string" }
+    },
+    "comparisons": {
+      "type": "array",
+      "description": "sr diff only: one entry per comparison. The details are in the .diff.json files.",
+      "items": {
+        "type": "object",
+        "required": ["name", "result", "summary"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "result": { "enum": ["pass", "fail", "error"], "description": "error: the two sides could not be compared." },
+          "summary": { "type": "string", "description": "The figures of the levels, or why there is no comparison." }
+        }
+      }
     }
   }
 }

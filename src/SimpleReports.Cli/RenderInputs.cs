@@ -13,7 +13,7 @@ using SimpleReports.Processing;
 namespace SimpleReports.Cli
 {
     /// <summary>
-    /// The options <c>sr render</c> and <c>sr dump-layout</c> share (architecture §13.1): the report, its data, parameters,
+    /// The options <c>sr render</c>, <c>sr dump-layout</c> and <c>sr diff</c> share (architecture §13.1): the report, its data, parameters,
     /// culture, print time, fonts and the diagnostics format; and the render they describe.
     /// <para>
     /// Data of the main report, first match wins: <c>--data</c>; with <c>--server</c>/<c>--database</c> the database;
@@ -45,8 +45,22 @@ namespace SimpleReports.Cli
 
         public DateTime Now { get; private set; }
 
+        /// <summary>The font folders, after <see cref="Check"/>.</summary>
+        public IReadOnlyList<string> Fonts => _fonts;
+
+        /// <summary>Whether an option was given that only matters for rendering a report (all but the fonts and the format).</summary>
+        public bool HasRenderOptions { get; private set; }
+
         /// <summary>Reads the shared option at <paramref name="i"/>; false when it is not one of them.</summary>
         public bool TryRead(string[] args, ref int i)
+        {
+            string option = args[i];
+            if (!ReadOption(args, ref i)) return false;
+            if (option.StartsWith("--", StringComparison.Ordinal) && option != "--fonts" && option != "--format") HasRenderOptions = true;
+            return true;
+        }
+
+        private bool ReadOption(string[] args, ref int i)
         {
             switch (args[i])
             {
@@ -79,6 +93,12 @@ namespace SimpleReports.Cli
         public void Check()
         {
             if (Report == null) throw new UsageException("sr " + _command + " needs a report file.");
+            CheckWithoutReport();
+        }
+
+        /// <summary>Like <see cref="Check"/>, for a command that renders no report.</summary>
+        public void CheckWithoutReport()
+        {
             if (!ReportReader.IsKnownCulture(_culture)) throw new UsageException("Unknown culture '" + _culture + "'. Use a culture name such as de-DE or en-US.");
             DateTime now = DateTime.Now;
             if (_nowText != null && !DateTime.TryParseExact(_nowText, NowFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out now))

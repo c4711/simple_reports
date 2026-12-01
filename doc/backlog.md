@@ -177,7 +177,7 @@ The CLI project already drops SkiaSharp's native symbols (85 MB per Windows plat
 
 **Scope of the analysis**
 
-- The `sr` command line and the other dev tools (`sr-compare`, `sr-printcheck`, later CrystalBridge and `sr-synth`).
+- The `sr` command line and the other dev tools (`sr-printcheck`, CrystalBridge, later `sr-synth`).
 - The product packages as the hosts deploy them (`SimpleReports`, `.Core`, `.Pdf`, `.Data.Sql`, `.Data.SqlServer`, `.WinForms`, on net48 x86 and net10.0): every file a host's setup has to ship, per target.
 
 **Candidates** (to be measured and decided in the analysis)

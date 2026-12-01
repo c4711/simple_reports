@@ -1,16 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
-using PDFtoImage;
 using SimpleReports.PageModel;
 using SkiaSharp;
 
 namespace SimpleReports.Cli
 {
     /// <summary>
-    /// The PNG images of <c>sr render --png</c> and <c>--overlay</c> (spec C9): pages of the PDF rasterized by PDFium, so
+    /// The PNG images of <c>sr render --png</c> and <c>--overlay</c> (spec C9): pages of the PDF rasterized by PDFium (<see cref="Compare.PdfRaster"/>), so
     /// they show what the PDF shows; the overlay draws the box and name of every element and section on top (from
     /// <see cref="Page.Frames"/>). Dev tooling: no product library references PDFium or SkiaSharp (spec §8.3).
     /// </summary>
@@ -26,19 +24,12 @@ namespace SimpleReports.Cli
         // Translucent, so that the report text under a name stays visible.
         private static readonly SKColor LabelBack = new SKColor(0xFF, 0xFF, 0xFF, 0xB0);
 
-        /// <summary>One page of <paramref name="pdf"/> (0-based) as a bitmap with a white background.</summary>
-        public static SKBitmap Rasterize(byte[] pdf, int pageIndex, int dpi)
+        /// <summary>The value of <c>--dpi</c>.</summary>
+        public static int ParseDpi(string text)
         {
-            if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
-                return Conversion.ToImage(pdf, pageIndex, null, new RenderOptions(Dpi: dpi, BackgroundColor: SKColors.White, WithAnnotations: false));
-            throw new PlatformNotSupportedException("PNG images need Windows, Linux or macOS (PDFium).");
-        }
-
-        public static void SavePng(SKBitmap bitmap, string path)
-        {
-            using (SKData data = bitmap.Encode(SKEncodedImageFormat.Png, 100))
-            using (FileStream file = File.Create(path))
-                data.SaveTo(file);
+            if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int dpi) || dpi < MinDpi || dpi > MaxDpi)
+                throw new UsageException("--dpi must be a whole number from " + MinDpi + " to " + MaxDpi + ", not '" + text + "'.");
+            return dpi;
         }
 
         /// <summary>
