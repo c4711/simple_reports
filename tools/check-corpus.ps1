@@ -11,12 +11,14 @@
 
     Default: tracked and untracked (not ignored) files in the working tree, as used by build.ps1.
     -Staged: the index, as used by the pre-commit hook.
+    -MessageFile: only the commit message in this file, as used by the commit-msg hook.
 
     Runs in Windows PowerShell 5.1 and PowerShell 7.
 #>
 [CmdletBinding()]
 param(
-    [switch]$Staged
+    [switch]$Staged,
+    [string]$MessageFile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -25,6 +27,34 @@ Set-StrictMode -Version Latest
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $denyListPath = Join-Path $root 'local\denylist.txt'
 $findings = New-Object System.Collections.Generic.List[string]
+
+if ($MessageFile) {
+    # The message as typed; lines starting with '#' are git's comments, and everything below the scissors line of
+    # `git commit --verbose` is the diff, which the pre-commit hook has checked.
+    if (-not (Test-Path -LiteralPath $denyListPath)) {
+        Write-Warning "No deny-list at local\denylist.txt; the commit message was not checked."
+        exit 0
+    }
+    $lines = New-Object System.Collections.Generic.List[string]
+    foreach ($line in @(Get-Content -LiteralPath $MessageFile -Encoding UTF8)) {
+        if ($line -match '^# -+ >8 -+') { break }
+        if ($line -notmatch '^#') { $lines.Add($line) }
+    }
+    $message = $lines -join "`n"
+    $messageTerms = @(Get-Content -LiteralPath $denyListPath -Encoding UTF8 |
+        ForEach-Object { ($_ -replace '#.*$', '').Trim() } |
+        Where-Object { $_ -ne '' })
+    foreach ($term in $messageTerms) {
+        if ($message -match ('(?i)(?<![A-Za-z0-9_])' + [regex]::Escape($term) + '(?![A-Za-z0-9_])')) { $findings.Add($term) }
+    }
+    if ($message -match '(?i)[^\s.*`"'']+\.(rpt|conversion\.json)\b') { $findings.Add("file name: $($Matches[0])") }
+    if ($findings.Count -gt 0) {
+        Write-Host "Corpus check FAILED (commit message): $($findings.Count) finding(s)" -ForegroundColor Red
+        $findings | Select-Object -Unique | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+        exit 1
+    }
+    exit 0
+}
 
 Push-Location $root
 try {
