@@ -744,7 +744,7 @@ public sealed class Report                           // one thread at a time
 
 - `ReportEngine` and `Report` are thin wrappers over Core's `ReportProcessor` (AD14). Everything except the outputs and the VB-friendly overloads lives in Core.
 - `Print` and `ShowPreview` lay out the current request (the shared `PreparedReport`) and hand the Page Model to `SimpleReports.WinForms`. `Print(printerName…)` checks the printer first, so a wrong name is SR5001 without reading data. The facade's package carries the Windows Forms reference (`frameworkAssemblies` on net48, the WindowsDesktop framework on net10.0-windows), because callers of `ShowPreview` resolve the `IWin32Window` overload.
-- **No pages (AD46, WP26.3).** `<Options suppressIfNoRecords="true"/>` and no rows in the main report give a Page Model with 0 pages, also when a subreport would have rows; a Crystal case of WP26.3 confirms this rule or corrects it.
+- **No pages (AD46, WP26.3).** `<Options suppressIfNoRecords="true"/>` and no rows in the main report give a Page Model with 0 pages, also when a subreport would have rows; the subreport part is not measured (no host report has the case, [checks/WP26_templates.md](checks/WP26_templates.md)).
   - `Print` spools nothing and, with a printer name, still checks the printer (SR5001). `Print()` shows no dialog.
   - `ShowPreview` shows the notice "no records" in the report culture; the print button and "Save as PDF" are disabled.
   - `TryRenderPdf` succeeds with `RowCount = 0`, `PageCount = 0`; `RenderPdf` and `PdfRenderer` raise **SR5003**. With a path, both **delete an existing file there**, so that no older PDF is taken for this result (SR5002 when it cannot be deleted); a stream gets no bytes.

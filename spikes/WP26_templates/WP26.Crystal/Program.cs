@@ -29,7 +29,63 @@ static class Program
     {
         if (a.Length == 3 && a[0] == "make") { Make(a[1], a[2]); return 0; }
         if (a.Length == 2 && a[0] == "check") { Check(a[1]); return 0; }
+        if (a.Length == 3 && a[0] == "groups") { Groups(a[1], a[2]); return 0; }
+        if (a.Length == 4 && a[0] == "toggle") { Toggle(a[1], a[2], a[3]); return 0; }
+        if (a.Length == 6 && a[0] == "scan") { Scan(a[1], a[2], a[3], a[4], a[5]); return 0; }
         return 2;
+    }
+
+    /// <summary>
+    /// Prints every report of a list without records (selection 1 = 2; parameters get dummy values) and says whether Crystal
+    /// printed anything. scan &lt;rpt folder&gt; &lt;list of names&gt; &lt;server&gt; &lt;database&gt; &lt;out folder&gt;; results stay in local/.
+    /// </summary>
+    static void Scan(string folder, string list, string server, string database, string output)
+    {
+        Directory.CreateDirectory(output);
+        foreach (string name in File.ReadAllLines(list).Where(l => l.Length > 0))
+        {
+            string result, pdf = Path.Combine(Path.GetFullPath(output), name + ".pdf");
+            File.Delete(pdf);
+            var doc = new ReportDocument();
+            try
+            {
+                doc.Load(Path.Combine(folder, name + ".rpt"), CrystalDecisions.Shared.OpenReportMethod.OpenReportByTempCopy);
+                int subs = doc.Subreports.Count;
+                foreach (ReportDocument d in new[] { doc }.Concat(doc.Subreports.Cast<ReportDocument>()))
+                    foreach (CrystalDecisions.CrystalReports.Engine.Table t in d.Database.Tables)
+                    {
+                        var logon = t.LogOnInfo;
+                        if (server != "-") logon.ConnectionInfo.ServerName = server;
+                        logon.ConnectionInfo.DatabaseName = database;
+                        logon.ConnectionInfo.IntegratedSecurity = true;
+                        t.ApplyLogOnInfo(logon);
+                    }
+                doc.RecordSelectionFormula = "1 = 2";
+                foreach (CrystalDecisions.CrystalReports.Engine.ParameterFieldDefinition p in doc.DataDefinition.ParameterFields)
+                    if (string.IsNullOrEmpty(p.ReportName))
+                    {
+                        object v = "x";
+                        string kind = p.ValueType.ToString();
+                        if (kind.Contains("Date")) v = new DateTime(2026, 1, 1);
+                        else if (kind.Contains("Number") || kind.Contains("Currency") || kind.Contains("Int")) v = 1;
+                        else if (kind.Contains("Boolean")) v = false;
+                        doc.SetParameterValue(p.Name, v);
+                    }
+                var ps = new PrinterSettings { PrinterName = "Microsoft Print to PDF", PrintToFile = true, PrintFileName = pdf };
+                doc.PrintToPrinter(ps, new PageSettings(ps), false);
+                int pages = doc.FormatEngine.GetLastPageNumber(new CrystalDecisions.Shared.ReportPageRequestContext());
+                bool written = false;
+                for (int i = 0; i < 25 && !written; i++)
+                {
+                    System.Threading.Thread.Sleep(200);
+                    written = File.Exists(pdf) && new FileInfo(pdf).Length > 0;
+                }
+                result = (written ? "PRINTED" : "NOTHING") + " lastPage=" + pages + " subreports=" + subs;
+            }
+            catch (Exception ex) { result = "ERROR " + string.Join(" ", ex.Message.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)); }
+            finally { doc.Close(); doc.Dispose(); }
+            Console.WriteLine(name + (char)9 + result);
+        }
     }
 
     static DataSet Data(int rows)
@@ -85,6 +141,102 @@ static class Program
             doc.SaveAs(path);
             doc.Close();
             Console.WriteLine("wrote " + path);
+        }
+    }
+
+    /// <summary>Generated reports with a group, one area setting each, without records: does Crystal print?</summary>
+    static void Groups(string blank, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        foreach (string v in new[] { "none", "group", "newPageAfter", "reset", "newPageAfter_reset", "keepGroup", "repeat", "suppressed" })
+        {
+            string path = Path.Combine(Path.GetFullPath(folder), "g_" + v + ".rpt");
+            var doc = new ReportDocument();
+            doc.Load(blank);
+            ISCDReportClientDocument r = doc.ReportClientDocument;
+            r.DatabaseController.AddDataSource(DataSetConverter.Convert(Data(3)));
+            Field(r, r.ReportDefinition.DetailArea.Sections[0], "D", "{T.s}", 0, 0, 3000);
+            Text(r, r.ReportDefinition.PageHeaderArea.Sections[0], "PH", "PAGEHEADER");
+            if (v != "none")
+            {
+                var field = ((ISCRTable)r.Database.Tables[0]).DataFields.Cast<ISCRField>().First(f => f.Name == "s");
+                r.DataDefController.GroupController.Add(-1, new Group { ConditionField = (Field)field });
+                Text(r, r.ReportDefinition.GroupFooterArea[0].Sections[0], "GF", "GROUPFOOTER");
+            }
+            doc.SaveAs(path);
+            doc.Close();
+            doc = new ReportDocument();
+            doc.Load(path);
+            if (v != "none" && v != "group")
+            {
+                var gf = doc.ReportDefinition.Areas.Cast<CrystalDecisions.CrystalReports.Engine.Area>().First(x => x.Kind.ToString() == "GroupFooter");
+                var gh = (CrystalDecisions.CrystalReports.Engine.Area)doc.ReportDefinition.Areas.Cast<CrystalDecisions.CrystalReports.Engine.Area>().First(x => x.Kind.ToString() == "GroupHeader");
+                if (v.Contains("newPageAfter")) gf.AreaFormat.EnableNewPageAfter = true;
+                if (v.Contains("reset")) gf.AreaFormat.EnableResetPageNumberAfter = true;
+                var gf2 = gh.AreaFormat as CrystalDecisions.CrystalReports.Engine.GroupAreaFormat;
+                if (gf2 != null && v == "keepGroup") gf2.EnableKeepGroupTogether = true;
+                if (gf2 != null && v == "repeat") gf2.EnableRepeatGroupHeader = true;
+                if (v == "suppressed") gh.AreaFormat.EnableSuppress = true;
+            }
+            foreach (int rows in new[] { 0, 3 })
+            {
+                doc.Database.Tables[0].SetDataSource(Data(rows).Tables[0]);
+                Console.WriteLine(v + " rows=" + rows + " " + Print(doc, Path.ChangeExtension(path, rows + ".pdf")));
+            }
+            doc.Close();
+        }
+    }
+
+    static string Print(ReportDocument doc, string pdf)
+    {
+        File.Delete(pdf);
+        var ps = new PrinterSettings { PrinterName = "Microsoft Print to PDF", PrintToFile = true, PrintFileName = pdf };
+        doc.PrintToPrinter(ps, new PageSettings(ps), false);
+        int pages = doc.FormatEngine.GetLastPageNumber(new CrystalDecisions.Shared.ReportPageRequestContext());
+        bool written = false;
+        for (int i = 0; i < 20 && !written; i++)
+        {
+            System.Threading.Thread.Sleep(200);
+            written = File.Exists(pdf) && new FileInfo(pdf).Length > 0;
+        }
+        return (written ? "PRINTED" : "NOTHING") + " lastPage=" + pages;
+    }
+
+    /// <summary>One report without records, with area settings switched off one after the other.</summary>
+    static void Toggle(string rpt, string database, string pdf)
+    {
+        foreach (string v in new[] { "asis", "selectionOnly", "noBreaks", "noBreaksNoKeep" })
+        {
+            var doc = new ReportDocument();
+            try
+            {
+                doc.Load(rpt, CrystalDecisions.Shared.OpenReportMethod.OpenReportByTempCopy);
+                foreach (ReportDocument d in new[] { doc }.Concat(doc.Subreports.Cast<ReportDocument>()))
+                    foreach (CrystalDecisions.CrystalReports.Engine.Table t in d.Database.Tables)
+                    {
+                        var logon = t.LogOnInfo;
+                        logon.ConnectionInfo.DatabaseName = database;
+                        logon.ConnectionInfo.IntegratedSecurity = true;
+                        t.ApplyLogOnInfo(logon);
+                    }
+                doc.RecordSelectionFormula = "1 = 2";
+                if (v.StartsWith("noBreaks", StringComparison.Ordinal))
+                    foreach (CrystalDecisions.CrystalReports.Engine.Area x in doc.ReportDefinition.Areas)
+                    {
+                        x.AreaFormat.EnableNewPageAfter = false;
+                        x.AreaFormat.EnableNewPageBefore = false;
+                        x.AreaFormat.EnableResetPageNumberAfter = false;
+                        if (v == "noBreaksNoKeep")
+                        {
+                            x.AreaFormat.EnableKeepTogether = false;
+                            var g = x.AreaFormat as CrystalDecisions.CrystalReports.Engine.GroupAreaFormat;
+                            if (g != null) { g.EnableKeepGroupTogether = false; g.EnableRepeatGroupHeader = false; }
+                        }
+                    }
+                Console.WriteLine(v + " " + Print(doc, pdf));
+            }
+            catch (Exception ex) { Console.WriteLine(v + " " + ex.Message.Trim()); }
+            finally { doc.Close(); doc.Dispose(); }
         }
     }
 
