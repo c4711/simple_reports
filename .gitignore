@@ -1,6 +1,7 @@
 # Local-only material: proprietary report corpus, converted reports, data snapshots,
 # inventory output. Never commit (see doc/feature_description.md §10).
 /local/
+CLAUDE.local.md
 
 # .NET build output
 bin/

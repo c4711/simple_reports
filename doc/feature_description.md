@@ -1,6 +1,12 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.15** (2026-11-29) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.16** (2026-12-01) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.15 (pre-WP15 review, [implementation_plan.md](implementation_plan.md) §8):
+- **Q43 decided:** `<Options suppressIfNoRecords="true"/>` (default `false`) suppresses output when the main report has zero rows after selection (`Print` spools nothing, `ShowPreview` shows an empty-report notice, `TryRenderPdf` returns `PageCount = 0` without writing a file, and `CrystalBridge render` / `sr diff --batch` compare 0-page empty runs via `crystal.empty.json`, §3.6, §8.3, §13);
+- **Q38 refined:** 33 of 46 host reports warn on non-unique sort keys (12 without a unique key); `.rpt` sort keys are edited only where ties visibly alter headers, totals, group breaks or page splits (§13);
+- **Host API ergonomics (PQ3, architecture AD45):** `Report.Parameters`, `Report.HasTable(name)` and `Report.SetParameterFromText(index, text)` for positional VB string parameters and optional table swaps (§5.1, §17);
+- **Q35 updated:** two host reports use `"Arial (W1)"` (WP13 finding 19); its print check moves from phase 2 to WP26 (§12, §13); §14 and §15.1 updated.
 
 Changes from v1.14 (WP13, [checks/WP13_crystalbridge.md](checks/WP13_crystalbridge.md)):
 - summaries over a group on a formula: `Sum({field}, {@groupFormula})`, and any group as the scope of a declared summary (§3.5); 5 host reports use them;
@@ -387,11 +393,12 @@ Crystal's evaluation-time model (`WhilePrintingRecords`, global and shared varia
 - Date and time formats in .NET syntax.
 - **Culture** (Q26): the default is the host process's current culture, which matches Crystal's use of the Windows regional settings. It can be overridden per report (`culture="de-DE"`) and per render call. The CLI and tests always set it explicitly, for determinism.
 - Null handling: `nullText` per field, plus the report-wide options "convert null to default" and "convert other nulls to default" (as in Crystal, Q31).
-- **Report options with semantic effect (Q31)**, written by the converter from each report:
-  - `convertOtherNullsToDefault` (16 host reports);
-  - `caseInsensitiveStrings` (Crystal: "Database Server is Case-Insensitive", 18 host reports): string comparison in formulas and record selection ignores case.
+- **Report options with semantic effect (Q31, Q43)**:
+  - `convertOtherNullsToDefault` (16 host reports), written by the converter;
+  - `caseInsensitiveStrings` (Crystal: "Database Server is Case-Insensitive", 18 host reports), written by the converter: string comparison in formulas and record selection ignores case;
+  - `suppressIfNoRecords` (default `false`, Q43): when the main report has zero rows after selection, the layout produces zero pages (`Print` spools nothing, `ShowPreview` shows an empty-report notice without printable pages, `TryRenderPdf` returns `PageCount = 0` without writing a file, and `RenderPdf` raises diagnostic SR5003; RAS XML does not expose Crystal's "Suppress Printing If No Records", so empty-result parity runs identify which converted reports set it).
 
-  Their semantics are pinned by conformance cases (K8, K10).
+  Their semantics are pinned by conformance and layout cases (K8, K10, WP26).
 - **Date-Time to Date (Q31, revised after K10):** Crystal's option "Convert Date-Time Field: To Date" (42 host reports) takes effect when Crystal maps the database fields, and the report stores the result as each field's type. The converter therefore copies the **stored type of each field** (Date or DateTime) into `<Data>`; a `datetime` column bound to a Date field loses its time. There is no report option for it.
 - **Explicit formats (Q32):** the converter writes an explicit format for every field, including fields that use Crystal's "system default" format; K8 pins those defaults. Only `ToText` without a format argument uses an engine default.
 - **Defaults the converter writes explicitly (S3):**
@@ -476,7 +483,7 @@ The host applications let Crystal read SQL Server directly (Q18, §15). The norm
   report.RenderPdf("C:\out\invoice.pdf")      ' or RenderPdf(stream)
   ```
 
-- Further members required by the host applications (§15): `RecordSelection` (runtime formula that replaces the report's own), `ReplaceTable(old, new)`, `RowCount`, `Diagnostics` (warnings and errors of the last call), and (Q20) `Print(printerName)` / `ShowPreview()`.
+- Further members required by the host applications (§15): `RecordSelection` (runtime formula that replaces the report's own), `ReplaceTable(old, new)` and `HasTable(name)`, `Parameters` (declared parameter names, types and default flags) and `SetParameterFromText(index, text)` (parses a positional VB string in `Report.Culture` according to the parameter's declared type, architecture AD45), `RowCount`, `Diagnostics` (warnings and errors of the last call), and (Q20) `Print(printerName)` / `ShowPreview()`.
 
 - **Error model (Q28)**:
   - The engine **never shows UI**, except the preview dialog itself. It never calls `MsgBox` and never ends the process.
@@ -585,6 +592,7 @@ These requirements are the reason the project exists and have the same priority 
     - the **local test copy** of the database, for reports whose data it holds (as in S3); Crystal and SimpleReports both read it live;
     - a **synthetic parity database** on the dev PC for everything else: reports with subreports (the test copy has only 4–13 rows for them) and reports that read staging tables (the host fills them just before printing, so the copy holds whatever the last run left). It has the same table definitions as the test copy, and a generator fills it per report from a data profile, so that every subreport case and every conditional branch is exercised (test plan §5.1). Crystal reads it live through its normal database path, with the tables redirected the way the hosts redirect them on their test systems; SimpleReports reads it through `ReportConnection.WithDatabase`.
   - Reading the same database live on both sides tests the SQL path too, and avoids `SetDataSource`, which ignores "Convert Date-Time to Date" (K8, K10). `SetDataSource` with JSON snapshots stays available for synthetic golden tests.
+  - **Empty-result runs (Q43):** when Crystal prints zero pages ("Suppress Printing If No Records"), `CrystalBridge render` writes `crystal.empty.json` instead of a PDF, and `sr diff --batch` compares 0 pages vs 0 pages as PASS (or reports a mismatch when only one side suppressed output).
 - `sr diff` compares on three levels:
   1. **Structural**: page count, and the sequence of pages and sections. Must match exactly.
   2. **Text with positions**: our text runs come from the Page Model; the reference PDF's glyphs are extracted with PdfPig (MIT) and matched to them (K14). A **text run is one line of a text object**: its **start position (first glyph)**, which our layout computes for each alignment, and its content **with whitespace removed**. Glyph and word positions inside a line are not compared, because Crystal's printed glyph positions vary with the printer (K2). Must pass within 2 pt horizontally and 1 line vertically, for ≥ 90 % of text runs (Q14). **This is the primary metric.**
@@ -698,7 +706,7 @@ The second pass dumps the complete report model of every report through Crystal'
 | Report options: DateTime as Date, other nulls to default, case-insensitive strings | 42 / 502, 16 / 179, 18 / 82 | Q31 |
 | Number fields in Crystal's default format | 43 / 489 | Q32 |
 | Suppress if zero, no leading zero, no minus sign | 20 / 319, 3 / 142, 1 / 29 | converter maps to .NET format sections |
-| Font "Arial (W1)" | 0 / 53 | Q35 |
+| Font "Arial (W1)" | 2 / 53 (WP13 finding 19; K7 counted 0) | Q35 |
 | Sections taller than the page body | 0 / 0 | – |
 
 ---
@@ -744,35 +752,31 @@ The second pass dumps the complete report model of every report through Crystal'
 | Q32 | Crystal's "system default" formats (43 host reports) | K8 pins the defaults for Number, Currency and Date in de-DE; the converter writes an explicit format for every field (§3.6). |
 | Q33 | Planned features without use (K7) | **Dropped:** embedded fields in `Text` and the `{{` escape (0 reports), `justify` (0 host, 1 corpus report), multi-column Details (0, Q10) together with the column cursor. |
 | Q34 | Link type "Advance" | **Settled by K15:** "Advance" marks a link whose field pairs use different operators (e.g. `=`, `=`, `<=`); RAS stores only the type, Crystal's generated SQL shows the operators. No live host report uses it, so it is phase 2: `<Link>` gets an optional operator per pair, and the converter reads the operators from Crystal's SQL. |
-| Q35 | Font face "Arial (W1)" (53 corpus reports, 0 host) | Phase 2: confirm with a print what Crystal draws (the engine API reports Microsoft Sans Serif), then map in the converter. |
+| Q35 | Font face "Arial (W1)" (53 corpus reports, 2 host reports, WP13 finding 19) | **Revised 2026-12-01 (WP26):** WP13 found 2 host reports using "Arial (W1)" (currently mapped to Arial). Confirm with a Crystal print check in WP26 what Crystal draws (the engine API reports Microsoft Sans Serif), then map accordingly in the converter before WP15. |
 | Q36 | Words of `PageNofM` (S3) | **Decided 2026-11-21: the report culture.** Crystal takes the words from its installed language (the German runtime prints "Seite N von M"), not from the culture. The engine uses the report culture (§3.6): German cultures print "Seite N von M", all others "Page N of M". The hosts run in German, so their output matches Crystal's. |
 | Q37 | Duplicate records (S3) | **Decided 2026-11-21: not merged.** The SQL Crystal reports through its SDK (`GetSQLStatement`) starts with `SELECT DISTINCT`, which suggested that records equal in all used fields print once. The printout disproves it: in a host report with two such records, Crystal printed both and summed both. The engine therefore keeps every record, as Crystal does. The owner first decided to merge on the basis of the SQL text; that decision was reversed when the printout was checked. The order of records with equal sort keys is decided in Q38. |
-| Q38 | Records with equal sort keys (S3) | **Decided 2026-11-21: converter warning.** When the sort keys of a report (group fields, then record sort) do not identify a record uniquely, Crystal prints tied records in the order SQL Server returns them for its own query, which the engine cannot reproduce (S3: R5 loses 11 % in level 2, and page headers show another record). The converter (`CrystalBridge extract`) writes a warning to the conversion log when the sort keys are not unique (judged from the table's primary key and unique indexes over the sorted fields). The owner can then add a final sort key to the report, which makes the order deterministic in Crystal and in SimpleReports alike. The parity diff of such a report lists tie-order differences as a known cause, not as an engine error. |
+| Q38 | Records with equal sort keys (S3) | **Decided 2026-11-21, refined 2026-12-01 (PQ2):** When the sort keys of a report (group fields, then record sort) do not identify a record uniquely, Crystal prints tied records in the order SQL Server returns them for its own query, which the engine cannot reproduce (S3: R5 loses 11 % in level 2, and page headers show another record). The converter (`CrystalBridge extract`) writes a warning to the conversion log when the sort keys are not unique (judged from the table's primary key and unique indexes over the sorted fields). **WP13 found 33 of 46 host reports warn (12 read a table without a unique key):** the owner edits the `.rpt` only where ties visibly alter headers, group breaks, running totals or page splits on real data (such as R5); for the rest, parity runs on unique-key synthetic data (WP18) or an `export-data` snapshot, `.report.xml` may gain a deterministic tie-breaker `<Sort>` afterwards (G5), and harmless adjacent-row swaps are accepted at sign-off. |
 | Q39 | Phase 0 go/no-go (S4) | **Decided 2026-11-21: Go.** Every go criterion of the implementation plan (§3) and the test plan (§8) is met: K1, K3 and K9 pass; K2 passes without its fallback; K4 found Crystal's rule; K8 has 337 cases; the x86 smoke passes; level 2 is 88.8–100 % on the five S3 host reports, with level 1 passing on all five; K13 is 6× below its limit. T-DET-02 passes after a fix found in S4 (the XMP UUIDs now come from the Page Model hash). T-FONT-04 holds by design and gets its test in WP10. Subreports, and the line breaks of growing text, are not measured on host reports yet; they are tracked as risks (RK24, RK20, RK22). The spike code in `src/` is the base of phase 1; WP7 and WP8 restructure the band processor and the paginator. Phase 1 is re-estimated at 79–124 days. Review: [checks/S4_gonogo.md](checks/S4_gonogo.md). |
 | Q40 | Parity data without capture mode | **Decided 2026-11-21: synthetic data.** The owner ruled out capture mode (snapshots written by the host helper module on the test systems). Reports whose data the local test copy lacks (subreports: 4–13 rows; staging tables) are compared against Crystal on a **synthetic parity database** on the dev PC: same table definitions as the test copy, filled per report by a generator from a data profile that covers the subreport cases and the report's conditional branches (test plan §5.1). Both engines read it live. Real data is checked only in the human sign-off on the test system. Risk RK26: synthetic data can miss patterns of real data. |
 | Q41 | Data that is not in a database (backlog B3, in-memory and CSV part) | **Decided 2026-11-25:** a new optional package `SimpleReports.Data.InMemory` (netstandard2.0, net10.0; depends only on Core): an in-memory provider that joins registered tables along `<Link>` with a hash join in SQL Server's semantics (null never matches, Crystal's string equality, AD41 for unenforced links), plus `CsvDataProvider(folder)` with one CSV file per table (§5). Q3 stays: Core does no joins. First consumer: the sample application ([sample_bakery_app.md](sample_bakery_app.md)). Work package WP20. PostgreSQL and ODBC stay in backlog B3. |
-| Q42 | Numbers too wide for their field (WP13 finding 14) | **Decided 2026-11-29, as recommended:** a number that does not fit its field prints as `#` characters, as Crystal does by default; an attribute allows clipping instead (Crystal: "Allow Field Clipping"; RAS does not expose it, so the converter cannot read it). Until then the engine clips the text, which can show a wrong number. The exact rule (when a number counts as too wide, how many `#`) comes from a Crystal case first (WP8 follow-up). |
+| Q42 | Numbers too wide for their field (WP13 finding 14) | **Decided 2026-11-29, as recommended:** a number that does not fit its field prints as `#` characters, as Crystal does by default; an attribute allows clipping instead (Crystal: "Allow Field Clipping"; RAS does not expose it, so the converter cannot read it). Until then the engine clips the text, which can show a wrong number. The exact rule (when a number counts as too wide, how many `#`) comes from a Crystal case first (WP26). |
+| Q43 | Empty reports ("Suppress Printing If No Records", WP13 finding 16, PQ1) | **Decided 2026-12-01, as recommended:** new option `<Options suppressIfNoRecords="true"/>` (default `false`, preserving intentional empty-state pages such as `daily_revenue`). When `true` and the main report has zero rows after selection, layout returns a 0-page `PageModel`: `Print` spools nothing, `ShowPreview` shows an empty-report notice without printable pages, `TryRenderPdf` succeeds with `RowCount = 0, PageCount = 0` without writing a file, and `RenderPdf` raises SR5003 (architecture AD46). Because RAS XML does not expose Crystal's flag, `CrystalBridge render` writes `crystal.empty.json` on 0-page printouts and `sr diff --batch` compares 0 pages vs 0 pages as PASS (revealing mismatches on empty-result parity runs so converted reports set the option where Crystal has it). |
 
 ### Open
 
-None. The architecture-readiness review (§16), the K7 questions (Q30–Q35), the spike questions (Q36–Q40) and Q41–Q42 are resolved.
+None. The architecture-readiness review (§16), the K7 questions (Q30–Q35), the spike questions (Q36–Q40) and Q41–Q43 are resolved.
 
 ---
 
 ## 14. Next steps
 
+All pre-Phase-0 and Phase 0 setup steps below are done; live project tracking and next steps are maintained in [implementation_plan.md](implementation_plan.md) §7.
+
 1. ~~Check production row counts for the tables used by the host reports, to confirm the Q25 memory estimate.~~ Done in check K11 (2026-11-19): largest host report ≈ 126 MB ([checks/K11_rowcounts.md](checks/K11_rowcounts.md)).
-2. Repository: git initialised (2026-11-04), `.gitignore` excludes `/local/` (inventory output, corpus material) and `*.rpt`. First commit done. Still to do: `LICENSE` (MIT) and a private remote; build and test run through `build.ps1` on the dev PC (architecture AD22).
-3. Write the implementation plan, based on the software architecture ([architecture.md](architecture.md) v0.2, ready for planning; Page Model contract in Appendix A) and the test plan ([test_plan.md](test_plan.md) v0.2).
-4. Phase 0 spike:
-   - turn the inventory prototype (`tools/inventory/`) into `CrystalBridge inventory`, add the unmeasured items from §12, and run it on the subset from Q21;
-   - add link types and operators and `justify` to the inventory (architecture §16);
-   - extract 5 representative reports;
-   - build a minimal engine and PDFsharp output on netstandard2.0, with a smoke test from an x86 VB.NET 4.8 test app that reads from SQL Server through `ReportConnection` (§15);
-   - translate a runtime selection formula to a SQL `WHERE` clause;
-   - run the text-position diff end to end;
-   - lay out one spike report with a growing field and a subreport that both cross a page break (AD19).
-5. Write the XSD v1 draft and `doc/reference.md` skeleton from this document.
+2. ~~Repository: git initialised (2026-11-04), `.gitignore` excludes `/local/` and `*.rpt`; `LICENSE` (MIT), `build.ps1`, `CLAUDE.md` and `AGENTS.md` added.~~ Done (S1, WP1, IMP-1).
+3. ~~Write the implementation plan, based on the software architecture ([architecture.md](architecture.md)) and the test plan ([test_plan.md](test_plan.md)).~~ Done ([implementation_plan.md](implementation_plan.md)).
+4. ~~Phase 0 spike (K1–K15, S1–S3).~~ Done (2026-11-19).
+5. ~~Write the XSD v1 and `doc/reference.md`.~~ Done (WP2, WP16).
 6. ~~Go/no-go review based on the spike results.~~ Done in S4 (2026-11-21): **Go** (Q39).
 
 ---
@@ -815,7 +819,7 @@ If report.RowCount = 0 Then ...
 report.RenderPdf(target)          ' or report.Print(printerName) / report.ShowPreview() (Q20)
 ```
 
-- Package: **`SimpleReports.Data.SqlServer`**, which replaces the generic `Data.AdoNet` idea. It targets **net48**, using the in-box `System.Data.SqlClient`, so it has no dependencies and works for x86. It also targets **net8.0**, using `Microsoft.Data.SqlClient`, for the CLI and tests.
+- Package: **`SimpleReports.Data.SqlServer`**, which replaces the generic `Data.AdoNet` idea. It targets **net48**, using the in-box `System.Data.SqlClient`, so it has no dependencies and works for x86. It also targets **net10.0**, using `Microsoft.Data.SqlClient`, for the CLI and tests.
 - The core stays database-agnostic (Q3). `SetData(DataTable)` remains for hosts and tests that supply their own rows.
 - Credentials never appear in report files. The `.report.xml` holds only the structured data model (Q23). Server, database and authentication come from the host, or from `--server`/`--database` options or an environment variable on the CLI.
 
@@ -1033,9 +1037,9 @@ The hosts call reports by `.rpt` file name from a report folder (about 60 names)
   Fallback for a single report means deleting one file. Crystal stays installed until the last host report is migrated.
 - **Mapping of the host calls** to the API (§15):
   - selection formula → `RecordSelection` (`"-"` → empty);
-  - positional parameters → `SetParameter(index, …)`;
-  - `"*+,x,old,new"` → `ReplaceTable`;
-  - viewer → `ShowPreview()` (print button hidden → `ShowPreview(False)`), the viewer's print dialog → `Print()`, printer → `Print(printerName)` with simplex, export → `RenderPdf`, "no rows" check → `RowCount`;
+  - positional parameters → `SetParameterFromText(index, …)` (or `SetParameter(index, …)`, bounded by `Parameters.Count`; architecture AD45);
+  - `"*+,x,old,new"` → `If report.HasTable(old) Then report.ReplaceTable(old, new)` (architecture AD45);
+  - viewer → `ShowPreview()` (print button hidden → `ShowPreview(False)`), the viewer's print dialog → `Print()`, printer → `Print(printerName)` with simplex, export → `RenderPdf` / `TryRenderPdf`, "no rows" check → `RowCount`;
   - in-memory data (`SetDataSource` with a DataTable named like the report's table) → `SetData(table)` (K12, architecture AD34);
   - start-up check of a report's ODBC data sources → the helper checks the `ReportConnection`;
   - test-system redirect → `ReportConnection.WithDatabase`.

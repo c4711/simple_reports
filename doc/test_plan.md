@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.26** (2026-12-01) · Based on: [feature_description.md](feature_description.md) v1.15 (the "spec") and [architecture.md](architecture.md) v1.23
+Status: **Draft v0.27** (2026-12-01) · Based on: [feature_description.md](feature_description.md) v1.16 (the "spec") and [architecture.md](architecture.md) v1.24
+
+Changes from v0.26 (pre-WP15 review, [implementation_plan.md](implementation_plan.md) §8): host report count updated to 46 (§1, §8); §3 project names aligned with `SimpleReports.sln`; `T-LAY-07` single-line `TotalPageCount` placeholders documented as intentional unless a report needs multi-line (PQ4, §4.4); `T-SEC-04` random XML/formula fuzzer scheduled for WP17 (`build.ps1` 5 s, `-Full` 10 min; 24 h in WP22, PQ4, §4.10); §5 parity updated for `--select`/`--replace` (IMP-2), `sr render --coverage` on test-copy runs too (IMP-6), `crystal.empty.json` 0-page runs (spec Q43, PQ1) and selective `.rpt` sort-key fixes (PQ2).
 
 Changes from v0.25: WP14 built: T-CB-04 (`SimpleReports.Compare.Tests`), T-CLI-01 for `sr diff`, the PNG goldens of T-PDF-03 and T-FONT-06 (restated) run in `build.ps1` (§4.4, §4.6, §4.11, §4.12 as built). "Content" (no missing text, no extra text) is a verdict of `sr diff` of its own (§5).
 
@@ -44,7 +46,7 @@ This plan defines what is tested, how, with which data, where it runs, and when 
 
 ## 1. Objectives
 
-1. Prove that the engine renders reports **functionally equivalent to Crystal** within the Q14 thresholds, first for the ~54 host reports (Q21), then for the corpus (phase 2).
+1. Prove that the engine renders reports **functionally equivalent to Crystal** within the Q14 thresholds, first for the 46 host reports (Q21, K15), then for the corpus (phase 2).
 2. Keep output **deterministic** (G5): the same input gives a byte-identical PDF.
 3. Keep the **Claude loop** working (G2, §7): validate, render, dump and diff work without a human, with machine-readable diagnostics.
 4. Prove the **host integration** (§15, §17): x86 .NET Framework 4.8, SQL Server through `ReportConnection`, printing and preview.
@@ -62,15 +64,15 @@ This plan defines what is tested, how, with which data, where it runs, and when 
 
 | Suite | Project | Runs where | Data | Gate |
 |---|---|---|---|---|
-| Unit | `tests/SimpleReports.Core.Tests`, `….Pdf.Tests`, `….Data.SqlServer.Tests` (unit part), `….Data.InMemory.Tests` | `build.ps1`, before every commit | inline | must pass |
-| Formula conformance | `tests/SimpleReports.Conformance.Tests` | `build.ps1` | committed cases + Crystal results | must pass |
-| Golden layout | `tests/SimpleReports.Golden.Tests` | `build.ps1` | `/samples`, `/tests/golden` | must pass |
-| SQL integration | `tests/SimpleReports.Data.SqlServer.IntegrationTests` | `build.ps1` (needs SQL Server Express) | synthetic schema script | must pass |
-| Renderer | `tests/SimpleReports.WinForms.Tests` | `build.ps1` | golden Page Models | must pass |
+| Unit, facade & CLI | `tests/SimpleReports.Core.Tests`, `….Pdf.Tests`, `….Data.SqlServer.Tests` (unit part), `….Data.InMemory.Tests`, `….Tests`, `….Cli.Tests`, `….CrystalBridge.Tests`, `….Compare.Tests`, `Bakery.Tests` | `build.ps1`, before every commit | inline, `/samples` | must pass |
+| Formula conformance | `tests/SimpleReports.Core.Tests` (`Expressions/ConformanceTests`) | `build.ps1` | `tests/conformance/*.cases.json` + Crystal results | must pass |
+| Golden layout | `tests/SimpleReports.Core.Tests` (`Layout/GoldenTests`) | `build.ps1` | `/samples`, `tests/layout/golden` | must pass |
+| SQL integration | `tests/SimpleReports.Data.SqlServer.Tests`, `….Cli.Tests`, `Bakery.Tests` (`Category=Sql`) | `build.ps1` (needs SQL Server Express) | `tests/sql/sqltests.sql` | must pass |
+| Renderer & print | `tests/SimpleReports.WinForms.Tests`, `….Tests`, `Bakery.Tests` (`Category=Print`) | `build.ps1` | golden Page Models | must pass |
 | Host smoke (x86) | `tests/HostSmoke.VB` (VB.NET, net48, x86) | `build.ps1` | SQL Server Express | must pass |
 | Architecture | `tests/SimpleReports.Architecture.Tests` | `build.ps1` | – | must pass |
-| Performance & memory | `tests/SimpleReports.Benchmarks` (BenchmarkDotNet) | `build.ps1 -Full`, on demand and before each release | generated | thresholds, §4.9 |
-| Security & robustness | in unit suites + `tests/SimpleReports.Fuzz` | `build.ps1` (short), `build.ps1 -Full` (long) | generated | must pass |
+| Performance & memory | `tests/SimpleReports.Benchmarks` (BenchmarkDotNet, WP17) | `build.ps1 -Full`, on demand and before each release | generated | thresholds, §4.9 |
+| Security & robustness | in unit suites + `tests/SimpleReports.Fuzz` (WP17, PQ4) | `build.ps1` (5 s), `build.ps1 -Full` (10 min; 24 h in WP22) | generated | must pass |
 | **Crystal parity** | `CrystalBridge` + `sr diff` batch | **local only** (dev PC with Crystal runtime) | corpus, `local/` | Q14 thresholds |
 | Manual | checklists, §6 | dev PC, host test systems | host reports | sign-off |
 
@@ -151,7 +153,7 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 - **Golden Page Models** (`GoldenTests`, T-LAY-03, -08, -09, -10, -11, -12): `tests/layout/golden/*.report.xml` with their data render to `*.pagemodel.json`, with the Liberation fonts, without warnings, identical on net48 and net10.0. Reviewed by Claude from PNG renderings at approval (2026-11-24); `SR_UPDATE_GOLDEN=1` rewrites them.
 - **Rules with the Liberation fonts** (`LayoutRuleTests`), so they also run without the Windows fonts: formula over design value, report-header pages, keep group together, area keepTogether, underlay, line-by-line split versus keepTogether, duplicates restarting on a continuation page, SR1901 for rotated text, SR4011 for a missing image, and T-LAY-09's 500 subreport instances (under 10 s).
 - **RK20/RK22** (`ParagraphMeasurementTests`, w12): 120 growing paragraphs: identical breaks 75 % (Arial 10) and 84 % (Times 12), another line count in 5.8 % and 5 %, 19 pages against Crystal's 18.
-- Not covered: rotated text (SR1901, not in the corpus), T-LAY-07's placeholder re-breaking (fields with `TotalPageCount` print one line, as before).
+- Not covered: rotated text (SR1901, not in the corpus); T-LAY-07's multi-line placeholder re-breaking is intentionally omitted unless a report needs it (PQ4: fields with `TotalPageCount` are single-line page-number fields across the corpus and print one line).
 
 Text measurement (T-FONT):
 
@@ -288,7 +290,7 @@ Results are tracked over time; a regression > 20 % against the last release fail
 | T-SEC-01 | XML with DTD, external entities, billion-laughs → rejected. Oversized input → SR1xxx, no crash. |
 | T-SEC-02 | Formula language has no I/O; fuzzed formulas never throw anything but diagnostics (no `NullReferenceException`, no stack overflow on deep nesting: depth limit). |
 | T-SEC-03 | Image path traversal (`..\..\`, absolute paths, UNC) rejected. |
-| T-SEC-04 | Fuzzing (SharpFuzz or random generation from the XSD) of the XML reader and formula parser: 10 min in every `-Full` run, crash = bug. |
+| T-SEC-04 | Fuzzing (random generation from the XSD and grammar) of the XML reader and formula parser (`tests/SimpleReports.Fuzz`, PQ4): 5 s in every `build.ps1` run, 10 min in every `-Full` run (WP17), and 24 h in Phase 2 hardening (WP22); unhandled exception or crash = bug. |
 | T-SEC-05 | SQL: see T-SQL-05. |
 
 ### 4.11 CLI and Claude loop (T-CLI)
@@ -329,14 +331,14 @@ Results are tracked over time; a regression > 20 % against the last release fail
 Runs **locally only** on the dev PC with the Crystal runtime. Nothing from it is committed (§10 of the spec); the summary figures may be quoted in docs.
 
 1. **Data** (spec Q40, architecture AD36). Each report runs against one of two databases on the dev PC:
-   - the **local test copy**, when it holds enough data for the report (S3 used it for five reports);
-   - the **synthetic parity database** (§5.1) otherwise: always for reports with subreports and for reports that read staging tables.
+   - the **local test copy**, when it holds enough data for the report (≥ 10 rows) **and** exercises the report's conditional and selection branches (`sr render --coverage`, IMP-6; S3 used it for five reports);
+   - the **synthetic parity database** (§5.1) otherwise: always for reports with subreports, for reports that read staging tables, for reports with fewer than 10 rows in the test copy, and whenever the test copy leaves reachable conditional or selection branches unexercised.
 
-   Each host report gets at least two parameter sets: a typical one and an edge case (empty result, many pages, many subreport instances).
-2. **Reference.** `CrystalBridge render` runs the `.rpt` live against that database, with its tables (and those of its subreports) redirected to it, and prints through Crystal's print path to "Microsoft Print to PDF" (fixed 600 dpi printer, architecture AD27).
-3. **Candidate.** `sr render` renders the converted `report.xml` from the same database (`--database`), with the same parameters, record selection and culture. `--now` is the date of the Crystal run, because Crystal's `Today` and print date come from the clock.
+   Each host report gets at least two parameter sets: a typical one and an edge case (empty result, many pages, many subreport instances). For the 33 host reports whose sort keys are not unique (WP13 finding 11, spec Q38, **PQ2**), the `.rpt` is edited only where ties visibly alter headers, group breaks, running totals or page splits on real data (such as R5); the rest run parity on unique-key synthetic data (§5.1) or an `export-data` snapshot.
+2. **Reference.** `CrystalBridge render` runs the `.rpt` live against that database, with its tables (and those of its subreports) redirected to it, and prints through Crystal's print path to "Microsoft Print to PDF" (fixed 600 dpi printer, architecture AD27). When Crystal prints zero pages ("Suppress Printing If No Records", spec Q43, AD46), it writes `crystal.empty.json` instead of `crystal.pdf`.
+3. **Candidate.** `sr render` / `sr dump-layout` renders the converted `report.xml` from the same database (`--database`), with the same parameters (`--param`), runtime record selection (`--select`), table replacements (`--replace`) and culture, plus `--coverage` (WP26). `--now` is the date of the Crystal run, because Crystal's `Today` and print date come from the clock.
 4. **Diff.** `sr diff` in batch mode:
-   - Layout of the folder: one subfolder per report and parameter set with `crystal.pdf` and `ours.pagemodel.json` (`sr dump-layout --out`); the batch writes the reports next to them and `summary.html`/`summary.tsv`.
+   - Layout of the folder: one subfolder per report and parameter set with `crystal.pdf` (or `crystal.empty.json` on a 0-page empty run, AD46) and `ours.pagemodel.json` (`sr dump-layout --out`); the batch writes the reports next to them and `summary.html`/`summary.tsv`. A 0-page reference against a 0-page Page Model is PASS; if only one side has 0 pages, Level 1 fails (identifying converted reports that need `<Options suppressIfNoRecords="true"/>`).
    - Level 1 structural: page count and section sequence **must match exactly**.
    - Level 2 text with positions: **≥ 90 % of text runs within 2 pt horizontally and 1 line vertically**, and 100 % of text runs present with equal content. A text run is one line of a text object; the start of its first glyph is compared, for every alignment (spec §8.3, K14).
    - Content (a verdict of its own): no text of ours missing in the reference, and no text of the reference missing in ours.
@@ -427,7 +429,7 @@ If the two-run comparison turns out to be unreliable for some reports, a "print 
 | Phase | Exit criteria |
 |---|---|
 | **0 – Spike** (go/no-go) | Q19 PDFsharp checks pass (T-PDF-01/02, T-DET-01/02); T-FONT-04 identical line breaks PDF/GDI+ on the spike reports; first ≥ 150 conformance cases pass; T-HOST-01 x86 smoke with `ReportConnection` passes; parity diff end to end on 5 extracted reports with level 2 ≥ 80 % (indicating a reachable 90 %); T-PERF-03 meets threshold. |
-| **1 – MVP** | All automated suites green on all target frameworks; conformance cover every function in spec §4; golden tests for every T-LAY item; T-SQL complete; T-PERF-01/02/04 meet thresholds; **all ~54 host reports accepted per §7**; no open defect of severity 1 or 2. |
+| **1 – MVP** | All automated suites green on all target frameworks; conformance cover every function in spec §4; golden tests for every T-LAY item; T-SQL complete; T-PERF-01/02/04 and T-SEC-04 (10 min) meet thresholds; **all 46 host reports accepted per §7**; no open defect of severity 1 or 2. |
 | **2 – Corpus** | Batch parity over all 537 reports run; each failure classified (engine bug, converter gap, accepted deviation) and the share of reports passing Q14 reported; public samples and `doc/reference.md` complete; T-SEC-04 fuzzing 24 h without crash. |
 
 ### Defect severity
