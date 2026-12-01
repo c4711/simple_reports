@@ -64,7 +64,7 @@ This plan defines what is tested, how, with which data, where it runs, and when 
 
 | Suite | Project | Runs where | Data | Gate |
 |---|---|---|---|---|
-| Unit, facade & CLI | `tests/SimpleReports.Core.Tests`, `….Pdf.Tests`, `….Data.SqlServer.Tests` (unit part), `….Data.InMemory.Tests`, `….Tests`, `….Cli.Tests`, `….CrystalBridge.Tests`, `….Compare.Tests`, `Bakery.Tests` | `build.ps1`, before every commit | inline, `/samples` | must pass |
+| Unit, facade & CLI | `tests/SimpleReports.Core.Tests`, `….Pdf.Tests`, `….Data.SqlServer.Tests` (unit part), `….Data.InMemory.Tests`, `….Tests`, `….Cli.Tests`, `….CrystalBridge.Tests`, `….Compare.Tests`, `Bakery.Tests` | `build.ps1`, before every code/test/`samples`/`reference.md` commit (prose-only doc commits run `check-corpus.ps1` only, AD22) | inline, `/samples` | must pass |
 | Formula conformance | `tests/SimpleReports.Core.Tests` (`Expressions/ConformanceTests`) | `build.ps1` | `tests/conformance/*.cases.json` + Crystal results | must pass |
 | Golden layout | `tests/SimpleReports.Core.Tests` (`Layout/GoldenTests`) | `build.ps1` | `/samples`, `tests/layout/golden` | must pass |
 | SQL integration | `tests/SimpleReports.Data.SqlServer.Tests`, `….Cli.Tests`, `Bakery.Tests` (`Category=Sql`) | `build.ps1` (needs SQL Server Express) | `tests/sql/sqltests.sql` | must pass |

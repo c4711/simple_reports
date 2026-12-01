@@ -15,7 +15,8 @@ Read `doc/implementation_plan.md` (§7 Next steps) first to see current status, 
    - `tools/check-corpus.ps1` enforces the private deny-list (`local/denylist.txt`) and forbidden extensions in `build.ps1` and the pre-commit hook.
 
 2. **Single build & test gate (`doc/architecture.md` AD22):**
-   - Run `.\build.ps1` before every commit. It runs the corpus check, builds all target frameworks (`netstandard2.0`, `net48`, `net10.0`, plus `CrystalBridge` when the SAP Crystal runtime is installed), and runs unit, conformance, golden, print (`Category=Print`), x86 host smoke, and SQL Server integration (`Category=Sql`) tests.
+   - Run `.\build.ps1` before every commit that touches code, build files, tests, `samples/`, or `doc/reference.md`. It runs the corpus check, builds all target frameworks (`netstandard2.0`, `net48`, `net10.0`, plus `CrystalBridge` when the SAP Crystal runtime is installed), and runs unit, conformance, golden, print (`Category=Print`), x86 host smoke, and SQL Server integration (`Category=Sql`) tests.
+   - **Pure prose/documentation commits** (`doc/*.md` other than `doc/reference.md`, `doc/checks/*.md`, `CLAUDE.md`, `AGENTS.md`) only require `.\tools\check-corpus.ps1` (also run automatically by the `pre-commit` hook); skip `.\build.ps1` and unit tests for them.
    - Use `.\build.ps1 -RequireSql` when verifying SQL changes and `.\build.ps1 -Full` before releases or performance/fuzz checks.
 
 3. **Crystal-case-first parity discipline (spec Q26, AD19):**
