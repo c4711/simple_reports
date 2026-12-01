@@ -1,8 +1,10 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.27** (2026-12-01) · Based on: [feature_description.md](feature_description.md) v1.16 (the "spec") and [architecture.md](architecture.md) v1.24
+Status: **Draft v0.28** (2026-12-01) · Based on: [feature_description.md](feature_description.md) v1.17 (the "spec") and [architecture.md](architecture.md) v1.25
 
-Changes from v0.26 (pre-WP15 review, [implementation_plan.md](implementation_plan.md) §8): host report count updated to 46 (§1, §8); §3 project names aligned with `SimpleReports.sln`; `T-LAY-07` single-line `TotalPageCount` placeholders documented as intentional unless a report needs multi-line (PQ4, §4.4); `T-SEC-04` random XML/formula fuzzer scheduled for WP17 (`build.ps1` 5 s, `-Full` 10 min; 24 h in WP22, PQ4, §4.10); §5 parity updated for `--select`/`--replace` (IMP-2), `sr render --coverage` on test-copy runs too (IMP-6), `crystal.empty.json` 0-page runs (spec Q43, PQ1) and selective `.rpt` sort-key fixes (PQ2).
+Changes from v0.27 (pre-WP26 review): the tests of WP26 and WP18 have IDs of their own (T-LAY-17…20, T-DATA-10, T-API-06/07, T-CB-05/06, T-CLI-06, T-SYN-04); at least three parameter sets per host report (§5); T-PERF-02 and -04 before the first production switch (§7); golden files: reviewed by Claude, intended changes approved by the owner per feature (§4.4); traceability for Q35, Q42, Q43, AD45, AD46 (§9); commit messages checked (§10).
+
+Changes from v0.26 (pre-WP15 review, [work_log.md](work_log.md)): host report count updated to 46 (§1, §8); §3 project names aligned with `SimpleReports.sln`; `T-LAY-07` single-line `TotalPageCount` placeholders documented as intentional unless a report needs multi-line (PQ4, §4.4); `T-SEC-04` random XML/formula fuzzer scheduled for WP17 (`build.ps1` 5 s, `-Full` 10 min; 24 h in WP22, PQ4, §4.10); §5 parity updated for `--select`/`--replace` (IMP-2), `sr render --coverage` on test-copy runs too (IMP-6), `crystal.empty.json` 0-page runs (spec Q43, PQ1) and selective `.rpt` sort-key fixes (PQ2).
 
 Changes from v0.25: WP14 built: T-CB-04 (`SimpleReports.Compare.Tests`), T-CLI-01 for `sr diff`, the PNG goldens of T-PDF-03 and T-FONT-06 (restated) run in `build.ps1` (§4.4, §4.6, §4.11, §4.12 as built). "Content" (no missing text, no extra text) is a verdict of `sr diff` of its own (§5).
 
@@ -104,7 +106,7 @@ Frameworks: **xUnit** for all automated suites; golden files with a small in-hou
   - `CrystalBridge eval-formulas` generates a one-line Crystal report per case, evaluates it with Crystal and writes the expected text. It runs on the dev PC; the automated suite only compares against the committed results.
   - Minimum coverage before the end of phase 0: every function in §4 of the spec; `Round` half-away-from-zero incl. negative values and `.5` edges; double vs. currency arithmetic; null propagation with and without "convert null to default"; string comparison case behaviour; integer division and `Remainder`; `+` with mixed number and string; `ToText` defaults (decimals, thousands separator, dates) for `de-DE` and `en-US`; display of non-exact doubles (1.005, 2.675, 1.115 with two decimals), exact ties (0.5, 2.5, 0.125), small negatives that round to zero, NaN/∞ (K9, AD29); grouping and sorting of `ß`/`ss` and precomposed vs. combining accents (K9); the report options `convertOtherNullsToDefault` and `caseInsensitiveStrings` and Date fields over `datetime` columns (spec Q31); Crystal's default formats for Number, Currency and Date fields (spec Q32); date arithmetic and `Date(…)` constructors; `In`, `To`, `Like`, `StartsWith`.
   - **K8 (2026-11-18):** the first 337 cases and their Crystal results are in `spikes/K8_semantics/` (cases and a results table per report option). Harness rules from K8: report options are set on a clone (`ReportOptions.Clone` + `ModifyReportOptions`); locale-dependent cases read a field, because constant formulas are evaluated when the report is saved.
-  - **As built (WP3, 2026-11-23):** `tests/conformance/` holds `record.json` (the one record of table `T` and the runs `base`, `ci0`, `nd1`, `ond1`, `enus` with their report options) and 15 `*.cases.json` files: the 337 K8 cases and 274 cases from the WP3 probes (K8 addendum), each with the text Crystal showed per run. `ConformanceTests` evaluates every case as a named formula on that record, as the harness did, and compares the default display; an expected `#ERROR …` must be an error. Cases are skipped per run with a reason: field-free formulas in `enus` (K8 lesson 3), `Chr` (not in the library), and the two accepted differences (K8 addendum). A second test checks that every function of the library has a case. Until `CrystalBridge eval-formulas` exists (WP13), new cases are run through the K8 harness.
+  - **As built (WP3, 2026-11-23):** `tests/conformance/` holds `record.json` (the one record of table `T` and the runs `base`, `ci0`, `nd1`, `ond1`, `enus` with their report options) and 15 `*.cases.json` files: the 337 K8 cases and 274 cases from the WP3 probes (K8 addendum), each with the text Crystal showed per run. `ConformanceTests` evaluates every case as a named formula on that record, as the harness did, and compares the default display; an expected `#ERROR …` must be an error. Cases are skipped per run with a reason: field-free formulas in `enus` (K8 lesson 3), `Chr` (not in the library), and the two accepted differences (K8 addendum). A second test checks that every function of the library has a case. New cases run through `CrystalBridge eval-formulas` (WP13).
   - Growth rule: every formula bug found later adds a case.
 - T-FX-RT: runtime errors (division by zero, bad conversion) produce SR2501 with formula name, position and record number; `TryRenderPdf` returns them without throwing.
 - T-FX-PN: `Previous`/`Next`/`PreviousIsNull`/`NextIsNull` at first and last row, across group boundaries, and inside subreport instances (isolation, §3.7 of the spec). **As built (WP7):** `Engine/BandProcessorTests` (main report, incl. `OnFirstRecord`/`OnLastRecord`, `RecordNumber`, group headers seeing the previous group) and `Engine/SubreportTests` (per instance: `Previous`/`Next`, `RecordNumber`, `OnFirstRecord`).
@@ -122,10 +124,11 @@ Frameworks: **xUnit** for all automated suites; golden files with a small in-hou
 | T-DATA-07 | Row limit: exceeding it stops reading and raises SR3010; `RowCount` reports the count without rendering (H8). |
 | T-DATA-08 | Parameters by name and by position (H5; by position is the facade's, run by T-HOST-01); missing required parameter, unknown parameter and a value of the wrong type are errors. |
 | T-DATA-09 | Filter model (AD13, AD33): which conjuncts Core offers as filters: field-vs-constant comparisons, lists, ranges, `startswith`/`like`, `IsNull`, boolean fields, `and`/`or`/`not`; constants folded (parameters, `Date(…)`, `CurrentDate`); Date comparisons as day ranges and DateTime as one-second ranges (K10). Functions or arithmetic on the field, formulas, `If`, field against field and null constants are not offered; `Previous`, summaries and page numbers in the selection are SR2104. A provider that applies the filters and one that applies none give the same final rows; a provider with the database's case-insensitive semantics shows Crystal's database effect (K10 §2). |
+| T-DATA-10 | A running total over zero evaluated records shows what Crystal shows (`null` or `0`), per function, in the report and in subreport instances (WP26.2). |
 
 ### 4.4 Layout (T-LAY)
 
-Golden tests on the Page Model JSON of synthetic sample reports, one or more per feature. Each golden file is reviewed once by a person (or by Claude with the PNG overlay) when approved.
+Golden tests on the Page Model JSON of synthetic sample reports, one or more per feature. Claude reviews each golden file with the PNG overlay when it is written; the owner approves intended layout changes per feature (§12).
 
 | ID | Feature |
 |---|---|
@@ -146,6 +149,10 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 | T-LAY-13 | Per-element fragmentation (AD19, K4 cases d1, d2, d5, d10): each growing element keeps as many whole lines as fit and continues at the top of the next page; growing fields side by side split independently; a subreport splits like a growing field; the line counts on page 1 and the first baselines on page 2 equal the K4 Crystal values. |
 | T-LAY-15 | Fixed content and no pushing (AD19 rules 3 and 5, K4 cases d6, d7, d9): a section taller than a page is cut at the body bottom and continues with its offset from the cut; with `keepTogether` it starts on a new page first; fixed elements below a growing element keep their design position. |
 | T-LAY-16 | Open details of AD19, each with a Crystal-generated reference case (K4 P5): fixed element straddling the cut, next section after a split section, `keepTogether` element taller than a page (SR4030), report-header pages without page header/footer, subreport continuation offset, subreport page header/footer printed once. |
+| T-LAY-17 | Numbers too wide for their field (Q42, WP26.2): `#` as in Crystal for Number, Currency and Integer fields, with the sign, at several widths; the clipping attribute clips instead. Crystal cases `clip_base` and `clip_on`. |
+| T-LAY-18 | Named paper sizes have Crystal's size in whole twips, both dimensions, both orientations; a row that ends exactly at the page end fits as in Crystal (WP13 finding 15). |
+| T-LAY-19 | WP6's page splits t01 and t06 S18 and repeated group headers in a subreport over several pages, line by line against Crystal. |
+| T-LAY-20 | "Arial (W1)" (Q35): the mapped font gives Crystal's line starts and widths in a Crystal print. |
 | ~~T-LAY-14~~ | Dropped: `justify` is not supported (spec Q33, one corpus report). |
 
 **As built (WP8)** in `SimpleReports.Core.Tests/Layout`:
@@ -250,6 +257,8 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-API-03 | Thread safety: one `ReportEngine`, 8 threads × 50 renders of different reports; results identical to sequential renders; no static state (architecture test bans static mutable fields). |
 | T-API-04 | Definition cache: a changed file on disk is reloaded; unchanged file is not re-parsed. |
 | T-API-05 | `Report.Diagnostics` (AD21) holds the warnings and errors of the last call for `RowCount`, `RenderPdf`, `Print` and `ShowPreview`. |
+| T-API-06 | AD45 (WP26.1): `Parameters`, `HasTable`; `SetParameterFromText` for every row of the table in architecture §10, in de-DE and en-US, with the PC's regional settings changed, with the culture set after the text; SR1105 without an exception in `TryRenderPdf`; empty text leaves the default. Also from VB (HostSmoke). |
+| T-API-07 | AD46 (WP26.3): a report without pages: `Print`, `Print()`, `ShowPreview`, `RenderPdf` (SR5003), `TryRenderPdf` with path and stream; an older file at the path is gone afterwards, SR5002 when it is locked; without the option one page as before. |
 | T-HOST-01 | **x86 smoke**: the VB.NET net48 x86 test app loads the facade, reads SQL Server Express through `ReportConnection`, renders PDF, uses `WithDatabase`, `RecordSelection`, `ReplaceTable`, `SetParameter(index)`, `RowCount`. |
 | T-HOST-02 | AnyCPU check: no native binaries in any shipped package (package content scan). |
 | ~~T-HOST-04~~ | Capture mode: dropped (spec Q40). Replaced by T-SYN-01…03 (§5.1). |
@@ -302,6 +311,7 @@ Results are tracked over time; a regression > 20 % against the last release fail
 | T-CLI-03 | `sr render report.xml` works with `<SampleData>` and with `*.data.json` next to it (C8). |
 | T-CLI-04 | `--png` and `--overlay` produce images with element bounds and names (C9). |
 | T-CLI-05 | **Agent loop scenario**: from an empty folder, Claude writes a report from a written description using only `sr schema`, `sr functions` and diagnostics, and reaches a valid render. Run manually per phase; findings feed C5 documentation fixes. |
+| T-CLI-06 | AD46 (WP26.3): `sr render` of a report without pages writes nothing, deletes the PDF and images of an earlier run and exits with 0; the 0-page Page Model of `dump-layout` reads back; `sr diff` of it. |
 
 **As built (WP9):** `sr dump-layout` in `tests/SimpleReports.Cli.Tests/DumpLayoutTests`: every golden report, with its data files found next to it, writes exactly its golden Page Model; CSV data, `--param`, `--out` (diagnostics summary on standard output), `--data` over the file next to the report, SR3004 with a hint when there is no data, a broken data file as a report error in `--format json`, identical output for identical input with `--now`, and usage errors (exit 2) for missing or bad options and an unknown subreport.
 
@@ -319,6 +329,8 @@ Results are tracked over time; a regression > 20 % against the last release fail
 | T-CB-02 | `extract` on every corpus report finishes without exceptions; every output validates or reports only SR2201 untranslated formulas and listed approximations in `conversion.json`. Local only. |
 | T-CB-03 | Extractor unit tests on synthetic `.rpt`-free inputs: twips → pt, condition-formula slots read by index, link and join type mapping. |
 | T-CB-04 | `sr diff` self-test (K14): runs built from a reference PDF score 100 % against it; injected errors (1.5 pt shift passes, 3 pt shift and a move by 1.5 lines fail, a changed letter is missing) are detected exactly; page-count mismatch fails level 1; runs are lines of text objects, compared by the start of the first glyph and by content without whitespace (spec §8.3, AD35). |
+| T-CB-05 | WP26.1: Crystal's SQL for linked subreports and from the redirected database (dev PC); the 6 host subreport reports list no subreport without SQL. |
+| T-CB-06 | WP26.3: `crystal.empty.json` against a 0-page Page Model passes; 0 pages on one side only fails level 1, in both directions; a folder with both `crystal.pdf` and `crystal.empty.json` is an error. |
 
 **As built (WP13, 2026-11-29, [checks/WP13_crystalbridge.md](checks/WP13_crystalbridge.md)):** T-CB-03 in `tests/SimpleReports.CrystalBridge.Tests` (net48, net10.0; 83 tests on synthetic RAS XML: units, colors, data model and links, unenforced links, groups, sorts, running totals, conditional slots by name, area page breaks (one case rendered), formats, pictures, subreports, sort keys, formula repair, snapshots, the notation of the conformance files, inventory). T-CB-01: `CrystalBridge inventory` over 551 reports gives the figures of spec §12 ± the added reports. T-CB-02: `CrystalBridge extract --no-sql` over 551 reports: 548 valid, 3 with only SR2201, no exception. `CrystalBridge eval-formulas tests/conformance` reproduces the whole suite. `build.ps1` builds CrystalBridge where the runtime is installed.
 
@@ -334,7 +346,7 @@ Runs **locally only** on the dev PC with the Crystal runtime. Nothing from it is
    - the **local test copy**, when it holds enough data for the report (≥ 10 rows) **and** exercises the report's conditional and selection branches (`sr render --coverage`, IMP-6; S3 used it for five reports);
    - the **synthetic parity database** (§5.1) otherwise: always for reports with subreports, for reports that read staging tables, for reports with fewer than 10 rows in the test copy, and whenever the test copy leaves reachable conditional or selection branches unexercised.
 
-   Each host report gets at least two parameter sets: a typical one and an edge case (empty result, many pages, many subreport instances). For the 33 host reports whose sort keys are not unique (WP13 finding 11, spec Q38, **PQ2**), the `.rpt` is edited only where ties visibly alter headers, group breaks, running totals or page splits on real data (such as R5); the rest run parity on unique-key synthetic data (§5.1) or an `export-data` snapshot.
+   Each host report gets at least **three** parameter sets: a typical one, an **empty result** (always, Q43) and one edge case (many pages, many subreport instances, extreme values). A report that cannot be empty is noted in the parity report. For the 33 host reports whose sort keys are not unique (WP13 finding 11, spec Q38, **PQ2**), the `.rpt` is edited only where ties visibly alter headers, group breaks, running totals or page splits on real data (such as R5); the rest run parity on unique-key synthetic data (§5.1) or an `export-data` snapshot.
 2. **Reference.** `CrystalBridge render` runs the `.rpt` live against that database, with its tables (and those of its subreports) redirected to it, and prints through Crystal's print path to "Microsoft Print to PDF" (fixed 600 dpi printer, architecture AD27). When Crystal prints zero pages ("Suppress Printing If No Records", spec Q43, AD46), it writes `crystal.empty.json` instead of `crystal.pdf`.
 3. **Candidate.** `sr render` / `sr dump-layout` renders the converted `report.xml` from the same database (`--database`), with the same parameters (`--param`), runtime record selection (`--select`), table replacements (`--replace`) and culture, plus `--coverage` (WP26). `--now` is the date of the Crystal run, because Crystal's `Today` and print date come from the clock.
 4. **Diff.** `sr diff` in batch mode:
@@ -378,6 +390,7 @@ The host reports with subreports have only 4–13 rows in the local test copy, a
 | T-SYN-01 | `sr-synth fill` is deterministic: the same profile and seed give identical rows. |
 | T-SYN-02 | Generated rows respect the schema (types, lengths, nullability, primary keys, unique indexes) and the links: every child matches its parent on all link pairs, except the rows a case asks to be unmatched. |
 | T-SYN-03 | `sr render --coverage` reports the true, false and null counts of each conditional formula correctly on a synthetic report with known data. |
+| T-SYN-04 | `sr-synth fill` and `schema` refuse a database without their mark and change nothing in it; the test copy is only read. |
 
 **Limits.** Synthetic data checks the engine's rules, not the real data's surprises: unexpected value combinations, very long texts, special characters. These are left to the human sign-off on the host's test system (§7, step 4), which looks at the converted report with real data. Every difference found there becomes a new profile case (risk RK26).
 
@@ -402,7 +415,8 @@ A host report goes live only when all of these hold:
 2. Crystal parity (§5) passes for every parameter set of the report.
 3. Host helper scenario T-HOST-03 runs on the host's test system with this report (render, print, preview as the host uses it).
 4. A person signs off content, printout and preview **with real data on the test system**, comparing them with Crystal's output for the same call there (procedure in §7.1), recorded in a sign-off list in `local/` (report name, date, version of the engine, parity result).
-5. Only then is `<name>.report.xml` deployed next to `<name>.rpt`.
+5. T-PERF-02 and T-PERF-04 have passed once (WP17.1); this is checked before the first production switch only.
+6. Only then is `<name>.report.xml` deployed next to `<name>.rpt`.
 
 Rollback: delete the `.report.xml`; Crystal takes over again.
 
@@ -461,6 +475,10 @@ If the two-run comparison turns out to be unreliable for some reports, a "print 
 | Q24 (subreports) | T-DEF-07, T-LAY-09, T-SQL-06, T-FX-PN, T-DATA-05 |
 | Q25 (processing model, memory) | T-LAY-07, T-DATA-07, T-PERF-04/05 |
 | Q26 (semantics, culture) | T-FX-CONF, T-DET-03, T-DET-05 |
+| Q35, Q42 (Arial (W1), numbers too wide) | T-LAY-20, T-LAY-17 |
+| Q43, AD46 (reports without records) | T-API-07, T-CLI-06, T-CB-06, §5 empty runs |
+| H5, AD45 (positional text parameters) | T-API-06, T-DATA-08 |
+| Q40, Q38 (synthetic data, ties) | T-SYN-*, §5 |
 | Q27 (text measurement, Page Model) | T-FONT-*, T-PDF-01, T-GDI-01, T-GDI-05…07 |
 | Q28 (errors, threading) | T-API-02/03, T-FX-RT |
 | Q29 (migration) | T-HOST-03, §7 |
@@ -468,7 +486,7 @@ If the two-run comparison turns out to be unreliable for some reports, a "print 
 | §9 security | T-SEC-*, T-SQL-05 |
 | §9 performance | T-PERF-* |
 | §10 open source | §10 below |
-| Architecture AD13–AD21 | T-DATA-09, T-DATA-04, T-LAY-13, T-LAY-14, T-PDF-04, T-GDI-01, T-DET-02, T-API-05 |
+| Architecture AD13–AD21 | T-DATA-09, T-DATA-04, T-LAY-13, T-PDF-04, T-GDI-01, T-DET-02, T-API-05 |
 | Architecture AD18, AD29, AD30 (culture, number formatting, character classes) | T-DET-02, T-DET-04, T-DET-05 |
 
 ---
@@ -477,7 +495,7 @@ If the two-run comparison turns out to be unreliable for some reports, a "print 
 
 - **Public (committed):** synthetic sample reports in `/samples`, golden files in `/tests/golden`, conformance cases and their Crystal results, synthetic SQL schema and data, Liberation fonts. Synthetic reports reproduce corpus *patterns* (from the aggregated inventory), never corpus names, tables, fields or values.
 - **Local only (`/local`, git-ignored):** corpus paths, extracted XML, synthetic data profiles, data snapshots, Crystal reference PDFs, parity reports, sign-off list.
-- A check in `build.ps1` and a pre-commit hook fail if a committed file has the `.rpt` or `.conversion.json` extension, or matches a deny-list of corpus identifiers kept in `local/` (the list itself is private and stays in `local/`).
+- A check in `build.ps1` and a pre-commit hook fail if a committed file has the `.rpt` or `.conversion.json` extension, or matches a deny-list of corpus and host identifiers kept in `local/` (the list itself is private and stays in `local/`). A commit-msg hook checks the commit message against the same list.
 
 ## 11. Environments
 
@@ -499,5 +517,5 @@ The SQL integration suite (T-SQL), the x86 host smoke test (T-HOST-01) and T-PER
 
 ## 12. Roles
 
-- **Claude**: writes and maintains automated tests, generates synthetic samples and conformance cases, runs parity batches and triages diffs.
-- **Developer/owner**: reviews golden approvals, runs local Crystal tooling, performs manual tests and report sign-off.
+- **Claude**: writes and maintains automated tests, reviews the golden files it writes, generates synthetic samples and conformance cases, runs parity batches and triages diffs.
+- **Developer/owner**: decides open questions, approves intended layout changes per feature, runs local Crystal tooling, performs manual tests and report sign-off.

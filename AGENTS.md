@@ -1,3 +1,3 @@
 # AGENTS.md
 
-Agent instructions for this repository are maintained in [CLAUDE.md](CLAUDE.md). Read and follow all rules in `CLAUDE.md` (especially §1 on corpus confidentiality and `.\build.ps1`) before making changes. Optional machine-local notes may be placed in `CLAUDE.local.md` (git-ignored).
+The instructions for every coding agent in this repository are in [CLAUDE.md](CLAUDE.md). Read it first and follow all of it. Optional machine-local notes may be placed in `CLAUDE.local.md` (git-ignored).
