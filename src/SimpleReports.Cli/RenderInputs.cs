@@ -30,7 +30,9 @@ namespace SimpleReports.Cli
         private readonly List<string> _fonts = new List<string>();
         private readonly List<KeyValuePair<string, string>> _parameters = new List<KeyValuePair<string, string>>();
         private readonly Dictionary<string, string> _subreportData = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        private string? _data, _nowText, _server, _database;
+        private readonly List<KeyValuePair<string, string>> _replacements = new List<KeyValuePair<string, string>>();
+        private string? _data, _nowText, _server, _database, _select;
+        private bool _coverage;
         private string _culture = Program.DefaultCulture;
 
         public RenderInputs(string command)
@@ -72,6 +74,9 @@ namespace SimpleReports.Cli
                         return true;
                     }
                 case "--param": _parameters.Add(Program.Pair(args, ref i)); return true;
+                case "--select": _select = Program.Value(args, ref i); return true;
+                case "--replace": _replacements.Add(Program.Pair(args, ref i)); return true;
+                case "--coverage": _coverage = true; return true;
                 case "--culture": _culture = Program.Value(args, ref i); return true;
                 case "--now": _nowText = Program.Value(args, ref i); return true;
                 case "--fonts": _fonts.Add(Program.Value(args, ref i)); return true;
@@ -141,10 +146,19 @@ namespace SimpleReports.Cli
                         throw new UsageException("The report has no subreport '" + name + "'" + (subreports.Count == 0 ? "." : "; its subreports are: "
                             + string.Join(", ", subreports.Select(s => s.Name)) + "."));
 
+                foreach (KeyValuePair<string, string> r in _replacements)
+                {
+                    List<string> tables = new[] { definition }.Concat(subreports.Select(s => s.Report)).SelectMany(d => d.Data.Tables).Select(t => t.Name)
+                        .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                    if (!tables.Contains(r.Key, StringComparer.OrdinalIgnoreCase))
+                        throw new UsageException("The report reads no table '" + r.Key + "'" + (tables.Count == 0 ? "." : "; its tables are: " + string.Join(", ", tables) + "."));
+                }
+
                 ReportConnection? database = _server != null ? ReportConnection.SqlServer(_server, _database!) : null;
                 string stem = Stem(Report!);
-                var request = new RenderRequest(CultureInfo.GetCultureInfo(_culture), Now) { ElementFrames = frames };
+                var request = new RenderRequest(CultureInfo.GetCultureInfo(_culture), Now) { ElementFrames = frames, Coverage = _coverage, RecordSelection = _select };
                 foreach (KeyValuePair<string, string> p in _parameters) request.Parameters[p.Key] = p.Value;
+                foreach (KeyValuePair<string, string> r in _replacements) request.TableReplacements[r.Key] = r.Value;
                 foreach (SubreportElement subreport in subreports)
                 {
                     string name = subreport.Name!;

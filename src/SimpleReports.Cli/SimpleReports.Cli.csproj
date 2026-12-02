@@ -29,6 +29,9 @@
   </Target>
   <ItemGroup>
     <EmbeddedResource Include="diagnostics.schema.json" LogicalName="SimpleReports.Cli.diagnostics.schema.json" />
+    <!-- sr samples -->
+    <EmbeddedResource Include="..\..\samples\features\**\*.report.xml;..\..\samples\features\**\*.json;..\..\samples\features\**\*.png;..\..\samples\features\**\*.bmp;..\..\samples\features\README.md" Exclude="..\..\samples\features\**\*.pagemodel.json;..\..\samples\features\*.report-*.png"
+      LogicalName="SimpleReports.Cli.samples/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="SimpleReports.Cli.Tests" />

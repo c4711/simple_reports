@@ -167,6 +167,10 @@ namespace SimpleReports.Data
         internal DataRequest WithPartition(IReadOnlyList<FieldRef> partitionBy, IReadOnlyList<Value[]> partitionValues) =>
             new DataRequest(Model, TableReplacements, Filters, Sort, RowLimit, partitionBy, partitionValues, LinkFields, Equality);
 
+        /// <summary>This request without the pushdown candidates: every row of the joined tables (and of the partition).</summary>
+        internal DataRequest WithoutFilters() =>
+            new DataRequest(Model, TableReplacements, Array.Empty<FilterNode>(), Sort, RowLimit, PartitionBy, PartitionValues, LinkFields, Equality);
+
         /// <summary>The requested fields in row-set order.</summary>
         public IReadOnlyList<RowField> Fields =>
             Model.Tables.SelectMany(t => t.Fields.Select(f => new RowField(new FieldRef(t.Alias, f.Name), f.Type))).ToArray();

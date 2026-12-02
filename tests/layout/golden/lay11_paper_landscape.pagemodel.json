@@ -7,12 +7,12 @@
   ],
   "pages": [
     {
-      "number": 1, "logicalNumber": 1, "width": 841.89, "height": 595.28, "orientation": "landscape",
+      "number": 1, "logicalNumber": 1, "width": 841.9, "height": 595.3, "orientation": "landscape",
       "items": [
         { "kind": "text", "x": 28.35, "baseline": 41.07, "font": "f1", "size": 14, "color": "#000000", "text": "A4 landscape", "width": 90.26, "clip": [28.35, 28.35, 300, 16], "src": "section:RH/elem:Title" },
         { "kind": "text", "x": 777.77, "baseline": 59.67, "font": "f2", "size": 8, "color": "#000000", "text": "right edge", "width": 35.58, "src": "section:RH/elem:Corner" },
         { "kind": "line", "x1": 28.35, "y1": 48.35, "x2": 813.35, "y2": 48.35, "width": 0.5, "color": "#000000", "style": "solid", "src": "section:RH/elem:Rule" },
-        { "kind": "text", "x": 766.65, "baseline": 560.25, "font": "f2", "size": 8, "color": "#000000", "text": "Seite 1 von 1", "width": 46.7, "src": "section:PF/elem:Page" }
+        { "kind": "text", "x": 766.65, "baseline": 560.27, "font": "f2", "size": 8, "color": "#000000", "text": "Seite 1 von 1", "width": 46.7, "src": "section:PF/elem:Page" }
       ]
     }
   ]

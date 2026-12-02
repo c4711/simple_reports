@@ -9,7 +9,7 @@
   ],
   "pages": [
     {
-      "number": 1, "logicalNumber": 1, "width": 419.53, "height": 595.28, "orientation": "portrait",
+      "number": 1, "logicalNumber": 1, "width": 419.5, "height": 595.3, "orientation": "portrait",
       "items": [
         { "kind": "text", "x": 20, "baseline": 30.92, "font": "f3", "size": 12, "color": "#000000", "text": "Growing text", "width": 73.34, "src": "section:PH/elem:Title" },
         { "kind": "text", "x": 20, "baseline": 49.12, "font": "f1", "size": 10, "color": "#000000", "text": "1", "width": 5.56, "src": "section:Da/elem:No" },
@@ -69,11 +69,11 @@
         { "kind": "text", "x": 60, "baseline": 547.44, "font": "f1", "size": 10, "color": "#000000", "text": "clita kasd gubergren, no sea", "width": 125.63, "src": "section:Da/elem:Grow" },
         { "kind": "text", "x": 220, "baseline": 232.92, "font": "f2", "size": 10, "color": "#000000", "text": "Lorem ipsum dolor sit amet,", "width": 113.59, "src": "section:Da/elem:Two" },
         { "kind": "text", "x": 220, "baseline": 244.44, "font": "f2", "size": 10, "color": "#000000", "text": "consetetur sadipscing elitr, sed diam", "width": 145.24, "src": "section:Da/elem:Two" },
-        { "kind": "text", "x": 20, "baseline": 568.6, "font": "f1", "size": 8, "color": "#000000", "text": "Seite 1 von 2", "width": 46.7, "src": "section:PF/elem:Page" }
+        { "kind": "text", "x": 20, "baseline": 568.62, "font": "f1", "size": 8, "color": "#000000", "text": "Seite 1 von 2", "width": 46.7, "src": "section:PF/elem:Page" }
       ]
     },
     {
-      "number": 2, "logicalNumber": 2, "width": 419.53, "height": 595.28, "orientation": "portrait",
+      "number": 2, "logicalNumber": 2, "width": 419.5, "height": 595.3, "orientation": "portrait",
       "items": [
         { "kind": "text", "x": 20, "baseline": 30.92, "font": "f3", "size": 12, "color": "#000000", "text": "Growing text", "width": 73.34, "src": "section:PH/elem:Title" },
         { "kind": "text", "x": 60, "baseline": 49.12, "font": "f1", "size": 10, "color": "#000000", "text": "takimata sanctus est Lorem", "width": 122.28, "src": "section:Da/elem:Grow" },
@@ -90,7 +90,7 @@
         { "kind": "text", "x": 20, "baseline": 177.52, "font": "f1", "size": 10, "color": "#000000", "text": "7", "width": 5.56, "src": "section:Da/elem:No" },
         { "kind": "text", "x": 60, "baseline": 177.52, "font": "f1", "size": 10, "color": "#000000", "text": "After the split.", "width": 61.14, "src": "section:Da/elem:Grow" },
         { "kind": "text", "x": 220, "baseline": 177.28, "font": "f2", "size": 10, "color": "#000000", "text": "After the split.", "width": 58.04, "src": "section:Da/elem:Two" },
-        { "kind": "text", "x": 20, "baseline": 568.6, "font": "f1", "size": 8, "color": "#000000", "text": "Seite 2 von 2", "width": 46.7, "src": "section:PF/elem:Page" }
+        { "kind": "text", "x": 20, "baseline": 568.62, "font": "f1", "size": 8, "color": "#000000", "text": "Seite 2 von 2", "width": 46.7, "src": "section:PF/elem:Page" }
       ]
     }
   ]

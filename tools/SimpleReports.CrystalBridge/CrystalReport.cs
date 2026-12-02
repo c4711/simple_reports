@@ -20,13 +20,13 @@ namespace SimpleReports.CrystalBridge
         /// Redirects every table of the report and its subreports to a database, as the hosts do on their test systems (H3).
         /// Tables in Access files have no such database; they are an error, because the output would mix two sources.
         /// </summary>
-        public static void Redirect(ReportDocument doc, string? server, string database)
+        public static void Redirect(ReportDocument doc, string? server, string database, bool test = true)
         {
-            Redirect(doc.Database.Tables, server, database);
-            foreach (ReportDocument sub in doc.Subreports) Redirect(sub.Database.Tables, server, database);
+            Redirect(doc.Database.Tables, server, database, test);
+            foreach (ReportDocument sub in doc.Subreports) Redirect(sub.Database.Tables, server, database, test);
         }
 
-        private static void Redirect(Tables tables, string? server, string database)
+        private static void Redirect(Tables tables, string? server, string database, bool test)
         {
             foreach (Table table in tables)
             {
@@ -39,7 +39,7 @@ namespace SimpleReports.CrystalBridge
                 logon.ConnectionInfo.IntegratedSecurity = true;
                 table.ApplyLogOnInfo(logon);
                 // LogOnInfo still shows the old database afterwards; the connection test uses the new one
-                if (!table.TestConnectivity()) throw new BridgeException("Table " + table.Name + " cannot be reached in the database " + database + ".");
+                if (test && !table.TestConnectivity()) throw new BridgeException("Table " + table.Name + " cannot be reached in the database " + database + ".");
             }
         }
 
@@ -119,9 +119,29 @@ namespace SimpleReports.CrystalBridge
             foreach (ParameterFieldDefinition p in doc.DataDefinition.ParameterFields)
             {
                 if (p.ReportName.Length > 0 || p.IsLinked()) continue;
-                bool date = p.ValueType == FieldValueType.DateField || p.ValueType == FieldValueType.DateTimeField;
-                bool text = p.ValueType == FieldValueType.StringField;
-                doc.SetParameterValue(p.Name, date ? new DateTime(2000, 1, 1) : text ? (object)"1" : p.ValueType == FieldValueType.BooleanField ? (object)true : 1.0);
+                doc.SetParameterValue(p.Name, DummyValue(p.ValueType));
+            }
+        }
+
+        /// <summary>A value for every parameter of the subreports, also the link parameters, to ask for their SQL outside a run.</summary>
+        public static void SetDummyLinkParameters(ReportDocument doc)
+        {
+            foreach (ParameterFieldDefinition p in doc.DataDefinition.ParameterFields)
+                if (p.ReportName.Length > 0) doc.SetParameterValue(p.Name, DummyValue(p.ValueType), p.ReportName);
+        }
+
+        private static object DummyValue(FieldValueType type)
+        {
+            switch (type)
+            {
+                case FieldValueType.DateField:
+                case FieldValueType.DateTimeField: return new DateTime(2000, 1, 1);
+                case FieldValueType.TimeField: return new TimeSpan(8, 0, 0);
+                case FieldValueType.StringField:
+                case FieldValueType.PersistentMemoField:
+                case FieldValueType.TransientMemoField: return "1";
+                case FieldValueType.BooleanField: return true;
+                default: return 1.0;
             }
         }
 
@@ -141,6 +161,35 @@ namespace SimpleReports.CrystalBridge
             // the spooler writes the file after the call; a report that prints nothing (no records) leaves none
             for (int i = 0; i < 50 && !IsWritten(target); i++) System.Threading.Thread.Sleep(200);
             return IsWritten(target) ? pages : 0;
+        }
+
+        /// <summary>
+        /// AD46: prints the report without records (selection 1 = 2, made-up parameter values) from the database and tells
+        /// whether Crystal printed anything; null when the run failed. The file goes to the temporary folder.
+        /// </summary>
+        public static bool? PrintsWithoutRecords(string rpt, string? server, string database)
+        {
+            string pdf = Path.Combine(Path.GetTempPath(), "crystalbridge_" + Guid.NewGuid().ToString("N") + ".pdf");
+            var doc = new ReportDocument();
+            try
+            {
+                doc.Load(Path.GetFullPath(rpt), OpenReportMethod.OpenReportByTempCopy);
+                Redirect(doc, server, database);
+                doc.RecordSelectionFormula = "1 = 2";
+                SetDummyParameters(doc);
+                return Print(doc, pdf) > 0;
+            }
+            catch (Exception ex) when (ex is BridgeException || ex.GetType().Namespace?.StartsWith("CrystalDecisions", StringComparison.Ordinal) == true
+                                       || ex is System.Runtime.InteropServices.COMException)
+            {
+                Console.Error.WriteLine("  no run without records: " + OneLine(ex.Message));
+                return null;
+            }
+            finally
+            {
+                CrystalDump.Close(doc);
+                if (File.Exists(pdf)) File.Delete(pdf);
+            }
         }
 
         /// <summary>A message on one line; the runtime adds the name of its temporary copy and a blank line.</summary>

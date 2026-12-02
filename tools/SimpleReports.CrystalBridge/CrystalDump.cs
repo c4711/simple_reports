@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -6,6 +7,7 @@ using System.Threading;
 using System.Xml.Linq;
 using CrystalDecisions.ReportAppServer.ClientDoc;
 using CrystalDecisions.ReportAppServer.DataDefModel;
+using CrystalDecisions.ReportAppServer.ReportDefModel;
 using CrystalDecisions.ReportAppServer.XmlSerialize;
 using CrystalDecisions.Shared;
 using ReportDocument = CrystalDecisions.CrystalReports.Engine.ReportDocument;
@@ -16,8 +18,8 @@ namespace SimpleReports.CrystalBridge
     internal static class CrystalDump
     {
         /// <summary>The files of <see cref="ReportDump.Load"/> in <paramref name="folder"/>.</summary>
-        /// <param name="sql">Also ask Crystal for the SQL it generates (connects to the report's data source).</param>
-        public static void Write(string rpt, string folder, bool sql)
+        /// <param name="sql">Also ask Crystal for the SQL it generates (connects to <paramref name="database"/>, or to the report's own data source).</param>
+        public static void Write(string rpt, string folder, bool sql, string? server = null, string? database = null)
         {
             Directory.CreateDirectory(folder);
             foreach (string old in Directory.GetFiles(folder)) File.Delete(old);
@@ -58,10 +60,14 @@ namespace SimpleReports.CrystalBridge
                 Close(doc);
             }
             // without a logon GetSQLStatement waits for a dialog (K15), so only for data sources with integrated security
-            if (sql && odbc) WriteSql(rpt, folder);
+            if (sql && odbc) WriteSql(rpt, folder, server, database);
         }
 
-        private static void WriteSql(string rpt, string folder)
+        /// <summary>
+        /// The SQL of the report and of every subreport (AD41), which shows the tables Crystal leaves out. Every parameter gets a
+        /// made-up value, also a subreport's link parameters (Pm-…), which only the parent's record would set.
+        /// </summary>
+        private static void WriteSql(string rpt, string folder, string? server, string? database)
         {
             var thread = new Thread(() =>
             {
@@ -69,11 +75,14 @@ namespace SimpleReports.CrystalBridge
                 try
                 {
                     doc.Load(rpt, OpenReportMethod.OpenReportByTempCopy);
+                    if (database != null) CrystalReport.Redirect(doc, null, database, test: false);
                     CrystalReport.SetDummyParameters(doc);
                     ISCDReportClientDocument rcd = doc.ReportClientDocument;
                     rcd.RowsetController.GetSQLStatement(new GroupPath(), out string sql);
                     if (!string.IsNullOrEmpty(sql)) File.WriteAllText(Path.Combine(folder, "main.sql"), sql, new UTF8Encoding(false));
                     var names = rcd.SubreportController.GetSubreportNames();
+                    for (int k = 0; k < names.Count; k++) Unlink(rcd, names[k]);
+                    CrystalReport.SetDummyLinkParameters(doc);
                     for (int k = 0; k < names.Count; k++)
                     {
                         try
@@ -81,9 +90,10 @@ namespace SimpleReports.CrystalBridge
                             rcd.SubreportController.GetSubreport(names[k]).RowsetController.GetSQLStatement(new GroupPath(), out string sub);
                             if (!string.IsNullOrEmpty(sub)) File.WriteAllText(Path.Combine(folder, "sub" + k.ToString("00") + ".sql"), sub, new UTF8Encoding(false));
                         }
-                        catch (Exception)
+                        catch (Exception ex)
                         {
-                            // a subreport with links needs its parent's record; the conversion log says that its SQL is missing
+                            // the conversion log says that its SQL is missing
+                            Console.Error.WriteLine("  no SQL for a subreport: " + CrystalReport.OneLine(ex.Message));
                         }
                     }
                 }
@@ -100,6 +110,41 @@ namespace SimpleReports.CrystalBridge
             thread.IsBackground = true;
             thread.Start();
             if (!thread.Join(TimeSpan.FromSeconds(60))) Console.Error.WriteLine("  no SQL: Crystal did not answer within 60 s.");
+        }
+
+        /// <summary>
+        /// Takes a subreport's links away: a linked parameter takes no value. Crystal then also removes the link parameters and
+        /// their conditions from the selection, so the selection is written again with made-up values in place of the
+        /// parameters; without it Crystal might leave a table out. Only in the temporary copy.
+        /// </summary>
+        private static void Unlink(ISCDReportClientDocument rcd, string name)
+        {
+            var sub = rcd.SubreportController.GetSubreport(name);
+            string selection = sub.DataDefController.DataDefinition.RecordFilter?.FreeEditingText ?? "";
+            var types = new Dictionary<string, CrFieldValueTypeEnum>(StringComparer.OrdinalIgnoreCase);
+            foreach (ISCRParameterField p in sub.DataDefController.DataDefinition.ParameterFields) types[p.Name] = p.Type;
+            var links = rcd.SubreportController.GetSubreportLinks(name);
+            if (links.Count == 0) return;
+            foreach (ISCRSubreportLink link in links)
+            {
+                string parameter = link.LinkedParameterName.Trim('{', '?', '}');
+                if (types.TryGetValue(parameter, out CrFieldValueTypeEnum type)) selection = selection.Replace("{?" + parameter + "}", Literal(type));
+            }
+            sub.DataDefController.RecordFilterController.SetFormulaText(selection);
+            rcd.SubreportController.SetSubreportLinks(name, new SubreportLinksClass());
+        }
+
+        private static string Literal(CrFieldValueTypeEnum type)
+        {
+            switch (type)
+            {
+                case CrFieldValueTypeEnum.crFieldValueTypeStringField: return "'1'";
+                case CrFieldValueTypeEnum.crFieldValueTypeDateField: return "Date (2000, 1, 1)";
+                case CrFieldValueTypeEnum.crFieldValueTypeDateTimeField: return "DateTime (2000, 1, 1)";
+                case CrFieldValueTypeEnum.crFieldValueTypeTimeField: return "Time (8, 0, 0)";
+                case CrFieldValueTypeEnum.crFieldValueTypeBooleanField: return "True";
+                default: return "1";
+            }
         }
 
         internal static void Close(ReportDocument doc)

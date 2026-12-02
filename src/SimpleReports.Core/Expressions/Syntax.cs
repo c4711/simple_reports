@@ -17,6 +17,9 @@ namespace SimpleReports.Expressions
 
         public int Position { get; }
 
+        /// <summary>Start and end of an operand of <c>and</c> in the formula text (0, 0: none recorded), to show it by its own text.</summary>
+        public (int Start, int End) Span { get; set; }
+
         /// <summary>1 for a leaf; the parser rejects trees deeper than <see cref="Parser.MaxDepth"/>.</summary>
         public int Depth { get; }
 

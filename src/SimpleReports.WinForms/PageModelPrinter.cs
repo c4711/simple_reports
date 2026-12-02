@@ -32,6 +32,7 @@ namespace SimpleReports.WinForms
         {
             if (model == null) throw new ArgumentNullException(nameof(model));
             CheckPrinter(printerName);
+            if (model.Pages.Count == 0) return;   // AD46: nothing is spooled
             using (PageModelPrintDocument document = CreateDocument(model, printerName, copies, collate, duplex))
             {
                 if (printToFile != null)
@@ -75,6 +76,7 @@ namespace SimpleReports.WinForms
         public static bool PrintWithDialog(PageModelDocument model, IWin32Window? owner)
         {
             if (model == null) throw new ArgumentNullException(nameof(model));
+            if (model.Pages.Count == 0) return false;   // AD46: no dialog for nothing to print
             bool printed = false;
             OnUiThread(owner, o =>
             {

@@ -78,6 +78,9 @@ namespace SimpleReports.Engine
 
         public Evaluator? Selection { get; set; }
 
+        /// <summary>The selection's conjuncts, compiled on their own for the coverage counts only.</summary>
+        public List<CoveredConjunct> Conjuncts { get; } = new List<CoveredConjunct>();
+
         public List<(Evaluator Key, bool Descending)> GroupKeys { get; } = new List<(Evaluator, bool)>();
 
         public List<(Evaluator Key, bool Descending)> SortKeys { get; } = new List<(Evaluator, bool)>();
@@ -136,6 +139,21 @@ namespace SimpleReports.Engine
                 if (!keep.IsNull && keep.Kind == ValueKind.Boolean && keep.AsBoolean) rows.Add(source[i]);
             }
             return rows;
+        }
+
+        /// <summary>
+        /// Coverage: counts every conjunct on every row of <paramref name="fetched"/> (read without the pushed filters). A conjunct
+        /// that fails on a row the others would have excluded counts as failed and raises nothing.
+        /// </summary>
+        public void Cover(IReadOnlyList<Value[]> fetched, Func<EvalContext> newContext)
+        {
+            if (Conjuncts.Count == 0) return;
+            EvalContext context = Context(fetched, newContext);
+            for (int i = 0; i < fetched.Count; i++)
+            {
+                SetRow(context, fetched, i);
+                foreach (CoveredConjunct conjunct in Conjuncts) conjunct.Count(context);
+            }
         }
 
         private List<Value[]>? Sort(List<Value[]> rows, Func<EvalContext> newContext)

@@ -82,6 +82,8 @@ namespace SimpleReports.Engine
             if (fetched == null) return null;
             Records? main = run.Run(compiled, fetched.Rows, Array.Empty<Value>());
             if (main == null) return null;
+            RowSet? all = run.AllRows(compiled, compiled.Request!, provider, fetched, null);
+            if (all != null) Cover(compiled, all.Rows, Array.Empty<Value>());
             run.Main = main;
             return run;
         }
@@ -144,6 +146,38 @@ namespace SimpleReports.Engine
             return BandProcessor.RunningTotals(records) ? records : null;
         }
 
+        // ------------------------------------------------------------------ coverage
+
+        /// <summary>
+        /// Coverage only: the rows without the filters the provider applied, because a pushed conjunct is true on every row
+        /// the provider returns. Null without conjuncts, or when there are too many rows or the read fails (a note says so).
+        /// </summary>
+        private RowSet? AllRows(CompiledReport report, DataRequest request, IDataProvider provider, FetchResult fetched, string? subreport)
+        {
+            if (report.Coverage == null || report.Plan.Conjuncts.Count == 0) return null;
+            if (fetched.AppliedFilters.Count == 0) return fetched.Rows;
+            try
+            {
+                RowSet rows = provider.Fetch(request.WithoutFilters(), _cancellationToken).Rows;
+                report.Plan.ConvertNulls(rows);
+                return rows;
+            }
+            catch (ReportException ex)
+            {
+                string reason = ex.Diagnostics.Count > 0 ? ex.Diagnostics[0].Message : ex.Message;
+                report.Coverage.Note("The selection" + (subreport == null ? "" : " of subreport '" + subreport + "'") + " is not counted: " + reason);
+                return null;
+            }
+        }
+
+        private static void Cover(CompiledReport report, IReadOnlyList<Value[]> rows, Value[] parameters) =>
+            report.Plan.Cover(rows, () =>
+            {
+                EvalContext context = report.NewContext();
+                context.Parameters = parameters;
+                return context;
+            });
+
         // ------------------------------------------------------------------ subreports
 
         /// <summary>
@@ -172,20 +206,27 @@ namespace SimpleReports.Engine
             }
 
             IReadOnlyList<Value[]> slice;
+            IReadOnlyList<Value[]>? covered = null;
             if (subreport.Element.Fetch == SubreportFetch.PerInstance)
             {
-                FetchResult? fetched = Fetch(report, PartitionedRequest(subreport, new[] { Key(subreport, values) }.Where(k => !k.Any(v => v.IsNull)).ToList()),
-                    Provider(subreport), subreport.Element.Name);
+                DataRequest request = PartitionedRequest(subreport, new[] { Key(subreport, values) }.Where(k => !k.Any(v => v.IsNull)).ToList());
+                FetchResult? fetched = Fetch(report, request, Provider(subreport), subreport.Element.Name);
                 if (fetched == null) return null;
                 report.Plan.ConvertNulls(fetched.Rows);
                 slice = subreport.PartitionBy.Length == 0
                     ? fetched.Rows.Rows
                     : InstanceSlices.Create(fetched.Rows, subreport.PartitionBy, report.Semantics).Slice(Key(subreport, values));
+                RowSet? all = AllRows(report, request, Provider(subreport), fetched, subreport.Element.Name);
+                if (all != null)
+                    covered = subreport.PartitionBy.Length == 0 ? all.Rows : InstanceSlices.Create(all, subreport.PartitionBy, report.Semantics).Slice(Key(subreport, values));
             }
             else
             {
                 slice = subreport.PartitionBy.Length == 0 ? data.Rows!.Rows : data.Slices!.Slice(Key(subreport, values));
+                if (data.CoveredRows != null)
+                    covered = subreport.PartitionBy.Length == 0 ? data.CoveredRows.Rows : data.CoveredSlices!.Slice(Key(subreport, values));
             }
+            if (covered != null) Cover(report, covered, parameters);
 
             Records? records = Run(report, new RowSet(data.Fields, slice), parameters);
             if (records == null) return null;
@@ -245,7 +286,8 @@ namespace SimpleReports.Engine
             }
             IReadOnlyList<Value[]> keys = InstanceSlices.DistinctKeys(tuples, subreport.Report.Semantics);
 
-            FetchResult? fetched = Fetch(subreport.Report, PartitionedRequest(subreport, keys), Provider(subreport), subreport.Element.Name);
+            DataRequest request = PartitionedRequest(subreport, keys);
+            FetchResult? fetched = Fetch(subreport.Report, request, Provider(subreport), subreport.Element.Name);
             if (fetched == null)
             {
                 data.Failed = true;
@@ -254,6 +296,9 @@ namespace SimpleReports.Engine
             subreport.Report.Plan.ConvertNulls(fetched.Rows);
             data.Rows = fetched.Rows;
             if (subreport.PartitionBy.Length > 0) data.Slices = InstanceSlices.Create(fetched.Rows, subreport.PartitionBy, subreport.Report.Semantics);
+            data.CoveredRows = AllRows(subreport.Report, request, Provider(subreport), fetched, subreport.Element.Name);
+            if (data.CoveredRows != null && subreport.PartitionBy.Length > 0)
+                data.CoveredSlices = InstanceSlices.Create(data.CoveredRows, subreport.PartitionBy, subreport.Report.Semantics);
             return data;
         }
 
@@ -268,6 +313,11 @@ namespace SimpleReports.Engine
             public RowSet? Rows { get; set; }
 
             public InstanceSlices? Slices { get; set; }
+
+            /// <summary>Coverage only: the rows the selection's conjuncts are counted on.</summary>
+            public RowSet? CoveredRows { get; set; }
+
+            public InstanceSlices? CoveredSlices { get; set; }
 
             /// <summary>Instances by their exact link values (a parameter can print, so "ABC" and "abc" are two runs).</summary>
             public Dictionary<Value[], SubreportInstance> Instances { get; } = new Dictionary<Value[], SubreportInstance>(ExactTupleComparer.Instance);

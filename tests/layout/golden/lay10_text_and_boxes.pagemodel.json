@@ -7,9 +7,9 @@
   ],
   "pages": [
     {
-      "number": 1, "logicalNumber": 1, "width": 595.28, "height": 841.89, "orientation": "portrait",
+      "number": 1, "logicalNumber": 1, "width": 595.3, "height": 841.9, "orientation": "portrait",
       "items": [
-        { "kind": "rect", "x": 20, "y": 20, "w": 555.28, "h": 130, "fill": "#F0F0F0", "src": "section:RH" },
+        { "kind": "rect", "x": 20, "y": 20, "w": 555.3, "h": 130, "fill": "#F0F0F0", "src": "section:RH" },
         { "kind": "rect", "x": 350, "y": 40, "w": 140, "h": 40, "fill": "#FFFF00", "src": "section:RH/elem:Padded" },
         { "kind": "rect", "x": 180, "y": 108, "w": 150, "h": 36, "fill": "#E0FFE0", "radius": 6, "src": "section:RH/elem:Filled" },
         { "kind": "rect", "x": 340, "y": 108, "w": 150, "h": 36, "fill": "#E0E0FF", "src": "section:RH/elem:FillOnly" },
@@ -63,7 +63,7 @@
         { "kind": "text", "x": 54.44, "baseline": 161.12, "font": "f1", "size": 10, "color": "#000000", "text": "1", "width": 5.56, "src": "section:D/elem:No" },
         { "kind": "text", "x": 70, "baseline": 161.12, "font": "f1", "size": 10, "color": "#000000", "text": "first", "width": 16.11, "src": "section:D/elem:Txt" },
         { "kind": "rect", "x": 280, "y": 153, "w": 12, "h": 12, "stroke": "#FF0000", "strokeWidth": 1, "src": "section:D/elem:Mark" },
-        { "kind": "rect", "x": 20, "y": 168, "w": 555.28, "h": 18, "fill": "#EEEEEE", "src": "section:D" },
+        { "kind": "rect", "x": 20, "y": 168, "w": 555.3, "h": 18, "fill": "#EEEEEE", "src": "section:D" },
         { "kind": "text", "x": 54.44, "baseline": 179.12, "font": "f1", "size": 10, "color": "#000000", "text": "2", "width": 5.56, "underline": true, "src": "section:D/elem:No" },
         { "kind": "text", "x": 70, "baseline": 179.12, "font": "f1", "size": 10, "color": "#000000", "text": "second, number underlined", "width": 121.19, "src": "section:D/elem:Txt" },
         { "kind": "rect", "x": 280, "y": 171, "w": 12, "h": 12, "stroke": "#000000", "strokeWidth": 1, "src": "section:D/elem:Mark" },
@@ -71,7 +71,7 @@
         { "kind": "text", "x": 54.44, "baseline": 197.12, "font": "f1", "size": 10, "color": "#000000", "text": "3", "width": 5.56, "src": "section:D/elem:No" },
         { "kind": "text", "x": 70, "baseline": 197.12, "font": "f1", "size": 10, "color": "#000000", "text": "third, with a background", "width": 106.17, "src": "section:D/elem:Txt" },
         { "kind": "rect", "x": 280, "y": 189, "w": 12, "h": 12, "stroke": "#000000", "strokeWidth": 1, "src": "section:D/elem:Mark" },
-        { "kind": "rect", "x": 20, "y": 204, "w": 555.28, "h": 18, "fill": "#EEEEEE", "src": "section:D" },
+        { "kind": "rect", "x": 20, "y": 204, "w": 555.3, "h": 18, "fill": "#EEEEEE", "src": "section:D" },
         { "kind": "text", "x": 54.44, "baseline": 215.12, "font": "f1", "size": 10, "color": "#000000", "text": "4", "width": 5.56, "src": "section:D/elem:No" },
         { "kind": "text", "x": 70, "baseline": 215.12, "font": "f1", "size": 10, "color": "#000000", "text": "fourth, struck through", "width": 94.49, "strike": true, "src": "section:D/elem:Txt" },
         { "kind": "rect", "x": 280, "y": 207, "w": 12, "h": 12, "stroke": "#000000", "strokeWidth": 1, "src": "section:D/elem:Mark" }

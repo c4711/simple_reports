@@ -28,6 +28,12 @@ namespace SimpleReports.Processing
         /// <summary>Parameter values by name (case-insensitive). Missing parameters use their default.</summary>
         public IDictionary<string, object?> Parameters { get; } = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>
+        /// Parameter values given as text, by name (case-insensitive), converted by the declared type in <see cref="Culture"/>
+        /// (AD45); a text that does not convert is SR1105. A text comes before a value in <see cref="Parameters"/>.
+        /// </summary>
+        public IDictionary<string, string> ParameterTexts { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
         /// <summary>Runtime record selection (H4): null = the report's own, "" = none.</summary>
         public string? RecordSelection { get; set; }
 
@@ -45,6 +51,13 @@ namespace SimpleReports.Processing
         /// <see cref="Page.Frames"/>. The layout and the Page Model's items are the same either way.
         /// </summary>
         public bool ElementFrames { get; set; }
+
+        /// <summary>
+        /// Dev tooling (<c>--coverage</c> of <c>sr</c>): count how often every conditional formula and every conjunct of the record
+        /// selections was true, false and null, in <see cref="RenderResult.Coverage"/>. The output is the same either way; pushed
+        /// conjuncts are counted on a second read without the filters.
+        /// </summary>
+        public bool Coverage { get; set; }
     }
 
     public sealed class RenderResult
@@ -63,5 +76,8 @@ namespace SimpleReports.Processing
         public int RowCount { get; }
 
         public IReadOnlyList<Diagnostic> Diagnostics { get; }
+
+        /// <summary>The counts of <see cref="RenderRequest.Coverage"/>; null when not asked for or when the render failed.</summary>
+        public CoverageResult? Coverage { get; internal set; }
     }
 }

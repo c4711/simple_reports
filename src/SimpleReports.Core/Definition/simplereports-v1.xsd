@@ -272,7 +272,7 @@
 
   <xs:complexType name="PageType">
     <xs:attribute name="size">
-      <xs:annotation><xs:documentation>Paper size: A3, A4, A5, Letter, Legal, FanfoldGerman (8.5 × 12 in) or FanfoldGermanLegal (8.5 × 13 in). Default A4. Use width and height instead for other sizes.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>Paper size: A3, A4, A5, Letter, Legal, FanfoldGerman (8.5 × 12 in) or FanfoldGermanLegal (8.5 × 13 in). Default A4. A3, A4 and A5 are rounded to 1/20 pt: A3 841.9 × 1190.5 pt, A4 595.3 × 841.9 pt, A5 419.5 × 595.3 pt. Use width and height instead for other sizes.</xs:documentation></xs:annotation>
       <xs:simpleType>
         <xs:restriction base="xs:string">
           <xs:enumeration value="A3"/>
@@ -314,6 +314,9 @@
     </xs:attribute>
     <xs:attribute name="convertOtherNullsToDefault" type="Bool">
       <xs:annotation><xs:documentation>Null formula results become the type's default value (Crystal: "Convert Other NULL Values to Default"). Default false.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="suppressIfNoRecords" type="Bool">
+      <xs:annotation><xs:documentation>When the main report has no records after the record selection, the report has no pages at all: printing prints nothing, the preview shows a notice, TryRenderPdf succeeds with 0 pages and writes no file, RenderPdf raises SR5003; an older file at the PDF's path is deleted in both cases. Also when a subreport would have records. The main report's own option; a subreport ignores it (Crystal: "Suppress Printing If No Records"). Default false: the report prints its headers and footers.</xs:documentation></xs:annotation>
     </xs:attribute>
   </xs:complexType>
 
@@ -787,6 +790,9 @@
         </xs:attribute>
         <xs:attribute name="nullText" type="xs:string">
           <xs:annotation><xs:documentation>Text printed when the value is null. Default empty.</xs:documentation></xs:annotation>
+        </xs:attribute>
+        <xs:attribute name="allowClipping" type="Bool">
+          <xs:annotation><xs:documentation>For numbers and currency. A number too wide for the field prints as # characters that fill the field, so that a part of it is not taken for its value; a number that is not negative also needs room for a minus sign. With true it is cut off at the edge of the field instead: a right-aligned number loses its first digits. Texts and dates are always cut off. Default false.</xs:documentation></xs:annotation>
         </xs:attribute>
         <xs:attribute name="suppressIfDuplicated" type="Bool">
           <xs:annotation><xs:documentation>Not printed when the value equals the value printed for the previous record. Acts in Details sections only and restarts on each page. Default false.</xs:documentation></xs:annotation>

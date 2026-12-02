@@ -58,7 +58,30 @@ namespace SimpleReports.WinForms
                 DisplayStyle = ToolStripItemDisplayStyle.Text,
             };
             toolStrip.Items.Insert(at, SavePdfButton);
+
+            if (document.Model.Pages.Count == 0)
+            {
+                // AD46: a report without records that suppresses printing: a notice in place of pages, nothing to print or save.
+                if (PrintButton != null) PrintButton.Enabled = false;
+                SavePdfButton.Enabled = false;
+                Notice = new Label
+                {
+                    Name = "srNoRecords",
+                    Text = _german ? "Keine Datensätze: der Bericht hat keine Seiten." : "No records: the report has no pages.",
+                    Dock = DockStyle.Fill,
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    Font = new Font(SystemFonts.MessageBoxFont ?? Control.DefaultFont, FontStyle.Regular),
+                    BackColor = SystemColors.AppWorkspace,
+                };
+                foreach (Control c in Controls.OfType<PrintPreviewControl>()) c.Visible = false;
+                Controls.Add(Notice);
+                Notice.BringToFront();
+                toolStrip.BringToFront();
+            }
         }
+
+        /// <summary>The notice shown in place of the pages of a report without pages (AD46); null otherwise.</summary>
+        public Label? Notice { get; }
 
         /// <summary>The print button; null when printing is not allowed.</summary>
         public ToolStripButton? PrintButton { get; }

@@ -326,12 +326,12 @@ namespace SimpleReports.Definition
 
             private PageSetup ReadPage(XElement? element)
             {
-                if (element == null) return new PageSetup(595.28, 841.89, false, 0, 0, 0, 0);
+                if (element == null) return new PageSetup(595.3, 841.9, false, 0, 0, 0, 0);
 
                 string? size = Str(element, "size");
                 XAttribute? widthAttribute = Attribute(element, "width");
                 XAttribute? heightAttribute = Attribute(element, "height");
-                double width = 595.28, height = 841.89;
+                double width = 595.3, height = 841.9;
                 if (widthAttribute != null || heightAttribute != null)
                 {
                     width = Len(element, "width", 0);
@@ -345,11 +345,13 @@ namespace SimpleReports.Definition
                 }
                 else
                 {
+                    // Crystal's sizes are whole twips (T-LAY-18): A3 16838 x 23810, A4 11906 x 16838, A5 8390 x 11906; the
+                    // others, in inches, are whole twips anyway.
                     switch (size ?? "A4")
                     {
-                        case "A3": width = 841.89; height = 1190.55; break;
-                        case "A4": width = 595.28; height = 841.89; break;
-                        case "A5": width = 419.53; height = 595.28; break;
+                        case "A3": width = 841.9; height = 1190.5; break;
+                        case "A4": width = 595.3; height = 841.9; break;
+                        case "A5": width = 419.5; height = 595.3; break;
                         case "Letter": width = 612; height = 792; break;
                         case "Legal": width = 612; height = 1008; break;
                         case "FanfoldGerman": width = 612; height = 864; break;
@@ -375,7 +377,8 @@ namespace SimpleReports.Definition
                 return new ReportOptions(
                     Bool(element, "caseInsensitiveStrings", false),
                     Bool(element, "convertNullToDefault", false),
-                    Bool(element, "convertOtherNullsToDefault", false));
+                    Bool(element, "convertOtherNullsToDefault", false),
+                    Bool(element, "suppressIfNoRecords", false));
             }
 
             // ------------------------------------------------------------------ parameters, data, formulas
@@ -743,7 +746,7 @@ namespace SimpleReports.Definition
                             if (e.Nodes().OfType<XText>().Any(t => t.Value.Trim().Length > 0))
                                 Error(e, DiagnosticCodes.TextNotAllowed, "<Field> takes no text; its value is the formula in the value attribute.");
                             TextStyle style = ElementStyle(e, format);
-                            return new FieldElement(name, Location(e), elementOptions, x, y, w, h, style, Border(e), Box4(e, "padding"), Rotation(e), value, style.Format, nullText);
+                            return new FieldElement(name, Location(e), elementOptions, x, y, w, h, style, Border(e), Box4(e, "padding"), Rotation(e), value, style.Format, nullText, Bool(e, "allowClipping", false));
                         }
 
                     case "Line":

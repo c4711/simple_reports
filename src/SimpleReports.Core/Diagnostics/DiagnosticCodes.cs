@@ -77,6 +77,7 @@ namespace SimpleReports.Diagnostics
         // ---------------------------------------------------------------- SR5xxx output, printing
         public const string PrinterNotValid = "SR5001";
         public const string OutputNotWritable = "SR5002";
+        public const string NoPages = "SR5003";
         public const string UnknownPageModelVersion = "SR5010";
         public const string InvalidPageModel = "SR5011";
         public const string PageModelFile = "SR5012";
@@ -148,6 +149,7 @@ namespace SimpleReports.Diagnostics
             [BlockCut] = "An element with keepTogether is taller than the page body and is split across pages.",
             [PrinterNotValid] = "The printer does not exist or is not valid.",
             [OutputNotWritable] = "The output file cannot be written: the folder does not exist, access is denied, or the file is in use.",
+            [NoPages] = "The report has no pages to write: it suppresses printing when there are no records (suppressIfNoRecords), and there are none.",
             [UnknownPageModelVersion] = "The Page Model has an unknown major version.",
             [InvalidPageModel] = "A Page Model JSON file is not valid: invalid JSON, a missing or unknown property, or a wrong value.",
             [PageModelFile] = "A font or image file of a Page Model JSON file is not found in the given folders, or its content differs from the hash.",

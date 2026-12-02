@@ -196,9 +196,39 @@ namespace SimpleReports.Layout
         public double H { get; }
     }
 
+    /// <summary>What a cut does with a fixed element that straddles it (AD19, WP26.2 cases m1–m4 and k1–k6).</summary>
+    internal enum PieceKind
+    {
+        /// <summary>Moves to the next page: an image.</summary>
+        Solid,
+
+        /// <summary>A text: without keepTogether it is split between its lines; with it, or when no line fits, it moves.</summary>
+        Lines,
+
+        /// <summary>Lines and boxes are cut and continue on the next page; a box is closed on both.</summary>
+        Strokes,
+    }
+
+    /// <summary>One line of a fixed text: its extent relative to the original section top, and what it prints.</summary>
+    internal sealed class PieceLine
+    {
+        public PieceLine(double top, double bottom, Prim? prim)
+        {
+            Top = top;
+            Bottom = bottom;
+            Prim = prim;
+        }
+
+        public double Top { get; }
+        public double Bottom { get; }
+
+        /// <summary>Null for a blank line.</summary>
+        public Prim? Prim { get; }
+    }
+
     /// <summary>
-    /// A fixed element (AD19 rule 3): it is never split; its extent decides whether a cut leaves it above, below or
-    /// straddling. <see cref="DY"/> moves it when the piece continues on another page.
+    /// A fixed element (AD19 rule 3): its extent decides whether a cut leaves it above, below or straddling, its kind what
+    /// happens to it then. <see cref="DY"/> moves it when the piece continues on another page.
     /// </summary>
     internal sealed class Piece
     {
@@ -208,6 +238,92 @@ namespace SimpleReports.Layout
             Bottom = bottom;
             Prims = prims;
             DY = dy;
+        }
+
+        public PieceKind Kind { get; private set; }
+
+        /// <summary>The text element; null for others.</summary>
+        public ReportElement? Element { get; private set; }
+
+        /// <summary>Crystal's "Keep Object Together" (AD19 rule 6).</summary>
+        public bool KeepTogether { get; private set; }
+
+        public IReadOnlyList<PieceLine> Lines { get; private set; } = Array.Empty<PieceLine>();
+
+        /// <summary>Background, border and frame of one part of a text: (top, height) → prims relative to the original section top.</summary>
+        public Func<double, double, List<Prim>>? Decor { get; private set; }
+
+        public static Piece Text(double top, double bottom, ReportElement element, IReadOnlyList<PieceLine> lines, Func<double, double, List<Prim>> decor, double dy = 0)
+        {
+            List<Prim> prims = decor(top - dy, bottom - top);
+            prims.AddRange(lines.Where(l => l.Prim != null).Select(l => l.Prim!));
+            return new Piece(top, bottom, prims, dy) { Kind = PieceKind.Lines, KeepTogether = element.Options.KeepTogether, Element = element, Lines = lines, Decor = decor };
+        }
+
+        public static Piece Strokes(double top, double bottom, List<Prim> prims, double dy = 0) => new Piece(top, bottom, prims, dy) { Kind = PieceKind.Strokes };
+
+        /// <summary>How many lines lie above the cut <paramref name="c"/> (relative to the block's top).</summary>
+        public int LinesAbove(double c)
+        {
+            int n = 0;
+            while (n < Lines.Count && Lines[n].Bottom + DY <= c + 0.001) n++;
+            return n;
+        }
+
+        /// <summary>The first <paramref name="n"/> lines, in a box that ends at the cut <paramref name="c"/>.</summary>
+        public Piece Head(int n, double c) => Text(Top, c, Element!, Lines.Take(n).ToArray(), Decor!, DY);
+
+        /// <summary>The lines from <paramref name="n"/> on, at the top of the next page, in what the lines before have left of the box.</summary>
+        public Piece Tail(int n)
+        {
+            double lineTop = Lines[n].Top;   // original coordinates
+            return Text(0, Bottom - DY - lineTop, Element!, Lines.Skip(n).ToArray(), Decor!, -lineTop);
+        }
+
+        /// <summary>The part of lines and boxes above <paramref name="c"/> (relative to the block's top).</summary>
+        public Piece StrokesAbove(double c) => Strokes(Top, c, Cut(Top - DY, c - DY), DY);
+
+        /// <summary>The part below <paramref name="c"/>, which becomes the top of the next page.</summary>
+        public Piece StrokesBelow(double c) => Strokes(0, Bottom - c, Cut(c - DY, Bottom - DY), DY - c);
+
+        private List<Prim> Cut(double from, double to)
+        {
+            var result = new List<Prim>();
+            foreach (Prim prim in Prims)
+                switch (prim)
+                {
+                    case PLine l:
+                        {
+                            double x1 = l.X1, y1 = l.Y1, x2 = l.X2, y2 = l.Y2;
+                            double At(double y) => l.Y1 == l.Y2 ? l.X1 : l.X1 + (l.X2 - l.X1) * (y - l.Y1) / (l.Y2 - l.Y1);
+                            if (Math.Max(y1, y2) < from - 0.001 || Math.Min(y1, y2) > to + 0.001) break;
+                            if (y1 < from) (x1, y1) = (At(from), from);
+                            if (y1 > to) (x1, y1) = (At(to), to);
+                            if (y2 < from) (x2, y2) = (At(from), from);
+                            if (y2 > to) (x2, y2) = (At(to), to);
+                            result.Add(new PLine(l.Seq, l.Source, x1, y1, x2, y2, l.Width, l.Color, l.Style));
+                            break;
+                        }
+
+                    case PRect r:
+                        {
+                            double top = Math.Max(r.Y, from), bottom = Math.Min(r.Y + r.H, to);
+                            result.Add(new PRect(r.Seq, r.Source, r.X, top, r.W, Math.Max(0, bottom - top), r.Stroke, r.StrokeWidth, r.StrokeStyle, r.Fill, r.Radius));
+                            break;
+                        }
+
+                    case PFrame f:
+                        {
+                            double top = Math.Max(f.Y, from), bottom = Math.Min(f.Y + f.H, to);
+                            result.Add(new PFrame(f.Seq, f.Source, f.X, top, f.W, Math.Max(0, bottom - top)));
+                            break;
+                        }
+
+                    default:
+                        result.Add(prim);
+                        break;
+                }
+            return result;
         }
 
         /// <summary>Extent relative to the block's top (after <see cref="DY"/>).</summary>
@@ -220,7 +336,8 @@ namespace SimpleReports.Layout
 
         public List<Prim> Prims { get; }
 
-        public Piece Shift(double dy) => new Piece(Top + dy, Bottom + dy, Prims, DY + dy);
+        public Piece Shift(double dy) =>
+            new Piece(Top + dy, Bottom + dy, Prims, DY + dy) { Kind = Kind, KeepTogether = KeepTogether, Element = Element, Lines = Lines, Decor = Decor };
     }
 
     /// <summary>
@@ -297,6 +414,15 @@ namespace SimpleReports.Layout
 
         /// <summary>Where the row was laid out, relative to the block's top: its prims are relative to the same origin.</summary>
         public double Origin { get; set; }
+
+        /// <summary>The repeated headers of the groups this subreport section lies in, for a page that starts with it (g1).</summary>
+        public IReadOnlyList<Row> Repeat { get; set; } = Array.Empty<Row>();
+
+        /// <summary>A repeated group header, put at the top of a continuation.</summary>
+        public bool IsRepeated { get; set; }
+
+        /// <summary>The same section with another block (a part of it).</summary>
+        public Row With(Block inner) => new Row(inner, DX) { Origin = Origin, Repeat = Repeat, IsRepeated = IsRepeated };
 
         /// <summary>A subreport's section; laid out at <see cref="DX"/> from the parent's left edge.</summary>
         public Block? Inner { get; }

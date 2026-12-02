@@ -10,7 +10,7 @@
   ],
   "pages": [
     {
-      "number": 1, "logicalNumber": 1, "width": 595.28, "height": 841.89, "orientation": "portrait",
+      "number": 1, "logicalNumber": 1, "width": 595.3, "height": 841.9, "orientation": "portrait",
       "items": [
         { "kind": "image", "x": 20, "y": 20, "w": 120, "h": 40, "image": "i1", "fit": "stretch", "src": "section:RH/elem:Fill" },
         { "kind": "image", "x": 150, "y": 20, "w": 80, "h": 40, "image": "i1", "fit": "contain", "src": "section:RH/elem:Contain" },

@@ -60,6 +60,7 @@ namespace SimpleReports.Cli
                     case "validate": return Validate(rest, output, error);
                     case "schema": return Schema(rest, output, error);
                     case "functions": return Functions(rest, output);
+                    case "samples": return SamplesCommand.Run(rest, output);
                     case "reference": return Reference(rest, output, error);
                     case "render": return Render(rest, output, error);
                     case "dump-layout": return DumpLayout(rest, output, error);
@@ -103,7 +104,9 @@ Usage:
                  and name of every element (magenta) and section (dashed blue)
       --dpi      resolution of the images, 36 to 600; default 100
       --pages    the pages to write as images, e.g. 1-3,7; default: all
-      Prints the files written and the diagnostics to standard output.
+      Prints the files written and the diagnostics to standard output. A report
+      without pages (suppressIfNoRecords and no records) writes no PDF and
+      deletes the PDF and images of an earlier run.
   sr dump-layout <report.xml> [data and render options] [--out <file>]
                  [--format text|json]
       Renders a report and writes its Page Model (the positioned layout: every
@@ -126,13 +129,16 @@ Usage:
       a paragraph broken differently are listed separately. Level 3: pixels, for
       information only.
       --out        folder of the two files; default: next to <ours>
-      --batch      compares every subfolder with crystal.pdf and
-                   ours.pagemodel.json (or ours.json), writes ours.diff.json and
+      --batch      compares every subfolder with crystal.pdf (or
+                   crystal.empty.json) and ours.pagemodel.json (or ours.json),
+                   writes ours.diff.json and
                    ours.diff.html there and summary.html and summary.tsv
       --dpi        resolution of the pixel level, 36 to 600; default 100
       --no-pixels  leaves out the pixel level
       --fonts      also finds the font files of a Page Model
       --images     finds the image files of a Page Model; default: its folder
+      A reference crystal.empty.json (CrystalBridge render, when Crystal
+      printed nothing) passes against a Page Model without pages.
       Exit code 0 when all levels pass, 1 when one fails.
   Data and render options of render, dump-layout and diff:
       --data     rows of the main report: a JSON array of objects or a CSV file
@@ -153,6 +159,16 @@ Usage:
                  SR_DATABASE
       --param <name>=<value>  a parameter value, invariant format (12.5,
                  2026-01-31); repeat for more parameters
+      --select <formula>  a record selection in place of the report's own, as the
+                 host's RecordSelection; "" for none
+      --replace <table>=<other table>  reads another table wherever the report
+                 and its subreports read this one; repeat for more tables
+      --coverage also lists how often each conditional formula and each part of
+                 the record selections (split at `and`) was true, false and null,
+                 to see whether the data exercises every branch. A color formula
+                 counts as true when it gives a color. Each record counts once;
+                 parts of the selection the database applies are counted on a
+                 second read without them
       --now      print date and time, e.g. 2026-11-24T09:00:00; default: now
       --culture  default: the report's culture, else de-DE
       --fonts    font folder, searched in order; default: the Windows fonts folder
@@ -161,6 +177,10 @@ Usage:
   sr functions [<name>...] [--format text|json]
       Lists the formula language: functions with signatures and examples, special
       fields, operators and syntax. With names, only those functions.
+  sr samples [--out <folder>]
+      Writes the example reports, one per topic, with their data and images and a
+      README.md that lists them; default folder: samples. A file that is already
+      there with other content is kept and reported.
   sr reference [--out <file>]
       Prints the reference (Markdown): this command line, every element and
       attribute of the report XSD, the formula language and the diagnostic codes.
@@ -240,7 +260,7 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
         /// <param name="outputs">The files a command wrote (render, diff), or null.</param>
         /// <param name="comparisons">The results of diff, or null.</param>
         internal static void WriteJson(TextWriter output, string command, int files, IReadOnlyList<Diagnostic> diagnostics, IReadOnlyList<string>? outputs = null,
-            IReadOnlyList<BatchEntry>? comparisons = null)
+            IReadOnlyList<BatchEntry>? comparisons = null, CoverageResult? coverage = null)
         {
             var buffer = new MemoryStream();
             var options = new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -287,6 +307,7 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
                     }
                     json.WriteEndArray();
                 }
+                if (coverage != null) CoverageOutput.WriteJson(json, coverage);
                 json.WriteEndObject();
             }
             output.WriteLine(Encoding.UTF8.GetString(buffer.ToArray()));
@@ -323,7 +344,9 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
                 else output.Write(json);
             }
 
-            if (inputs.Format == "json") WriteJson(diagnosticsOut, "dump-layout", 1, diagnostics);
+            CoverageResult? coverage = outcome.Result?.Coverage;
+            if (inputs.Format != "json" && coverage != null) CoverageOutput.WriteText(diagnosticsOut, coverage);
+            if (inputs.Format == "json") WriteJson(diagnosticsOut, "dump-layout", 1, diagnostics, coverage: coverage);
             else if (diagnostics.Count > 0 || outFile != null) WriteText(diagnosticsOut, 1, diagnostics);
             return failed ? ExitReportErrors : ExitOk;
         }
@@ -385,7 +408,18 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
             List<Diagnostic> diagnostics = outcome.Diagnostics;
             var written = new List<string>();
             var lines = new List<string>();
-            if (outcome.Result != null)
+            if (outcome.Result != null && outcome.Result.PageModel!.Pages.Count == 0)
+            {
+                // AD46: suppressIfNoRecords and no records: no PDF and no images; those of an earlier run go.
+                string folder = Path.GetDirectoryName(pdfFile)!, stem = Path.GetFileNameWithoutExtension(pdfFile);
+                var stale = new Regex("^" + Regex.Escape(stem) + @"-\d+(\.overlay)?\.png$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                var deleted = new List<string>();
+                foreach (string file in new[] { pdfFile }.Where(File.Exists).Concat(Directory.Exists(folder) ? Directory.GetFiles(folder, stem + "-*.png").Where(f => stale.IsMatch(Path.GetFileName(f))) : Enumerable.Empty<string>()))
+                    if (TryWrite(file, File.Delete, diagnostics)) deleted.Add(file);
+                lines.Add("No pages: " + Plural(outcome.Result.RowCount, "record") + ", and the report suppresses printing without records; no PDF written."
+                    + (deleted.Count > 0 ? " Deleted the files of an earlier run: " + string.Join(", ", deleted.Select(Path.GetFileName)) + "." : ""));
+            }
+            else if (outcome.Result != null)
             {
                 PageModelDocument model = outcome.Result.PageModel!;
                 byte[]? pdf = null;
@@ -409,10 +443,12 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
                 }
             }
 
-            if (inputs.Format == "json") WriteJson(output, "render", 1, diagnostics, written);
+            CoverageResult? coverage = outcome.Result?.Coverage;
+            if (inputs.Format == "json") WriteJson(output, "render", 1, diagnostics, written, coverage: coverage);
             else
             {
                 foreach (string line in lines) output.WriteLine(line);
+                if (coverage != null) CoverageOutput.WriteText(output, coverage);
                 WriteText(output, 1, diagnostics);
             }
             return outcome.Result == null || diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error) ? ExitReportErrors : ExitOk;

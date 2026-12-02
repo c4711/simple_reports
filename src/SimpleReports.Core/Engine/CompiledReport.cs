@@ -28,6 +28,12 @@ namespace SimpleReports.Engine
         public string? RecordSelection { get; }
         public IDictionary<string, string> TableReplacements { get; }
 
+        /// <summary>Parameter values given as text in <see cref="Culture"/> (AD45); they come before <see cref="Parameters"/>.</summary>
+        public IDictionary<string, string>? ParameterTexts { get; set; }
+
+        /// <summary>Counts what the conditions and the selection's conjuncts decided; null = no coverage.</summary>
+        public Coverage? Coverage { get; set; }
+
         /// <summary>Providers for subreports by name (host SetSubreportData); a subreport without one uses the main provider.</summary>
         public Func<string, IDataProvider?>? SubreportProvider { get; set; }
     }
@@ -143,6 +149,9 @@ namespace SimpleReports.Engine
 
         public List<RunningTotalSpec> RunningTotals { get; } = new List<RunningTotalSpec>();
 
+        /// <summary>The coverage counts of this render, shared with the subreports; null = none.</summary>
+        public Coverage? Coverage { get; private set; }
+
         public Dictionary<SubreportElement, CompiledSubreport> Subreports { get; } = new Dictionary<SubreportElement, CompiledSubreport>();
 
         /// <summary>The request without a subreport partition (main report: the request as sent).</summary>
@@ -163,7 +172,7 @@ namespace SimpleReports.Engine
             IReadOnlyList<SubreportLink>? links = null, bool validationOnly = false)
         {
             CultureInfo culture = definition.Culture != null ? CultureInfo.GetCultureInfo(definition.Culture) : request.Culture;
-            var report = new CompiledReport(definition, culture, request.Now, diagnostics, validationOnly);
+            var report = new CompiledReport(definition, culture, request.Now, diagnostics, validationOnly) { Coverage = request.Coverage };
             if (links != null)
                 foreach (SubreportLink link in links)
                     if (!report._instanceParameters.ContainsKey(link.Parameter))
@@ -392,6 +401,19 @@ namespace SimpleReports.Engine
             }
             if (bag.HasErrors) return false;
 
+            if (Coverage != null && _selectionNode != null && !(_selectionNode is EmptyNode))
+                foreach (Node conjunct in SelectionTranslator.Conjuncts(_selectionNode))
+                {
+                    // Without a span (one statement of several, one `if`) the conjunct is the whole selection.
+                    string text = _selectionSource!.Text;
+                    (int start, int end) = conjunct.Span.End > 0 ? conjunct.Span : (0, text.Length);
+                    string part = text.Substring(start, end - start);
+                    start += part.Length - part.TrimStart().Length;
+                    CompiledFormula? compiled = _compiler.Compile(conjunct, _selectionSource.Location, bag);
+                    if (compiled != null) Plan.Conjuncts.Add(new CoveredConjunct(part.Trim(), _selectionSource.Location.Offset(start), compiled.Evaluate));
+                }
+            if (bag.HasErrors) return false;
+
             IReadOnlyList<FilterNode> filters = _selectionNode == null || _validationOnly
                 ? Array.Empty<FilterNode>()
                 : SelectionTranslator.Translate(_selectionNode, this);
@@ -420,7 +442,7 @@ namespace SimpleReports.Engine
             foreach (var pair in subreportParents)
             {
                 SubreportElement element = pair.Key;
-                var subRequest = new RunRequest(request.Culture, request.Now, new Dictionary<string, object?>(), null, request.TableReplacements);
+                var subRequest = new RunRequest(request.Culture, request.Now, new Dictionary<string, object?>(), null, request.TableReplacements) { Coverage = request.Coverage };
                 CompiledReport? sub = Compile(element.Report, subRequest, rowLimit, bag, element.Links);
                 if (sub == null) continue;
                 var partitionBy = new List<FieldRef>();
@@ -527,7 +549,14 @@ namespace SimpleReports.Engine
                 if (_instanceParameters.ContainsKey(p.Name)) continue;   // set per instance from the parent's row
                 try
                 {
-                    if (request.Parameters.TryGetValue(p.Name, out object? value))
+                    if (request.ParameterTexts != null && request.ParameterTexts.TryGetValue(p.Name, out string? text))
+                    {
+                        if (ParameterText.TryParse(text, p.Type, request.Culture, out Value parsed)) _parameters[p.Name] = parsed;
+                        else
+                            bag.Error(DiagnosticCodes.ParameterConversion, "Parameter '" + p.Name + "' cannot be converted to " + p.Type.ToString().ToLowerInvariant()
+                                + ": '" + text + "' is not " + ParameterText.Expected(p.Type, request.Culture) + ".", p.Location);
+                    }
+                    else if (request.Parameters.TryGetValue(p.Name, out object? value))
                         _parameters[p.Name] = Value.FromObject(value, p.Type);
                     else if (p.DefaultValue != null)
                         _parameters[p.Name] = Value.FromObject(ParseInvariant(p.DefaultValue, p.Type), p.Type);

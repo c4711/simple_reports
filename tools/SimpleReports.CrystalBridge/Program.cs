@@ -29,13 +29,15 @@ namespace SimpleReports.CrystalBridge
   CrystalBridge extract <report.rpt | folder> --out <folder> [--list <file>] [--culture de-DE]
                         [--server <name> --database <name>] [--no-sql] [--no-pictures] [--dump <folder>]
       Writes <name>.report.xml, its pictures and <name>.conversion.json; a folder also gets summary.tsv.
-      With a database the log warns about sort keys that are not unique (spec Q38).
+      With a database the log warns about sort keys that are not unique (spec Q38), and a run without records sets
+      suppressIfNoRecords where Crystal prints nothing (AD46).
       --no-sql: do not ask Crystal for its SQL (which connects to the report's own data source) for unenforced links.
 
   CrystalBridge render <report.rpt> --out <file.pdf> (--database <name> [--server <name>] | --data <file.tables.json>)
                        [--select <formula>] [--param name=value]... [--replace table=table]... [--culture de-DE]
       Prints through Crystal's print path to ""Microsoft Print to PDF"" (AD27), with every table redirected to the
-      database, or with a snapshot bound by SetDataSource.
+      database, or with a snapshot bound by SetDataSource. When Crystal prints nothing (""Suppress Printing If No
+      Records""), it writes <out without .pdf>.empty.json instead: crystal.empty.json for crystal.pdf.
 
   CrystalBridge export-data <report.rpt> --server <name> --database <name> --out <folder>
                             [--report <name.report.xml>] [--max-rows 100000]
@@ -151,9 +153,10 @@ Defaults come from local/crystalbridge.json in the repository: corpus, out, temp
                 try
                 {
                     Directory.CreateDirectory(target);
-                    CrystalDump.Write(rpt, dumpFolder, sql);
+                    CrystalDump.Write(rpt, dumpFolder, sql, server, database);
                     ReportDump dump = ReportDump.Load(dumpFolder, name);
                     var options = new ConversionOptions { Keys = keys, ExpectSql = sql };
+                    if (database != null) options.PrintsWithoutRecords = CrystalReport.PrintsWithoutRecords(rpt, null, database);
                     if (pictures)
                         foreach (KeyValuePair<string, string> p in PictureExport.Write(rpt, dump, target, name)) options.Pictures.Add(p);
                     Conversion conversion = Converter.Convert(dump, name, options);
@@ -239,7 +242,16 @@ Defaults come from local/crystalbridge.json in the repository: corpus, out, temp
                 if (select != null) doc.RecordSelectionFormula = select;
                 CrystalReport.SetParameters(doc, parameters);
                 int pages = CrystalReport.Print(doc, pdf);
-                if (pages == 0) throw new BridgeException("Crystal printed nothing (no records?).");
+                if (pages == 0)
+                {
+                    // AD46: "Suppress Printing If No Records": the empty run is compared as 0 pages (sr diff).
+                    string empty = Path.ChangeExtension(Path.GetFullPath(pdf), null) + ".empty.json";
+                    File.WriteAllText(empty, "{ \"pages\": 0 }" + Environment.NewLine, new UTF8Encoding(false));
+                    Console.WriteLine(empty + ": Crystal printed nothing");
+                    return 0;
+                }
+                string old = Path.ChangeExtension(Path.GetFullPath(pdf), null) + ".empty.json";
+                if (File.Exists(old)) File.Delete(old);
                 Console.WriteLine(pdf + ": " + pages + " pages, " + watch.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s");
                 return 0;
             }
