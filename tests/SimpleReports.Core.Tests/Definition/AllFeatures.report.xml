@@ -2,7 +2,7 @@
 <!-- Uses every element of simplereports-v1.xsd at least once (sync test T-DEF-01). Synthetic. -->
 <Report xmlns="urn:simplereports:v1" name="AllFeatures" version="1" culture="de-DE">
   <Page size="A4" orientation="portrait" margins="15mm 15mm 15mm 20mm"/>
-  <Options caseInsensitiveStrings="true" convertNullToDefault="false" convertOtherNullsToDefault="false"/>
+  <Options caseInsensitiveStrings="true" convertNullToDefault="false" convertOtherNullsToDefault="false" suppressIfNoRecords="false"/>
 
   <Parameters>
     <Parameter name="FromDate" type="date" default="2026-01-01"/>
@@ -67,7 +67,7 @@
     </PageHeader>
 
     <GroupHeader name="GH" group="ByCustomer" height="8mm" repeatOnNewPage="true" keepTogether="true">
-      <Field x="0" y="1mm" w="120mm" h="5mm" style="base" bold="true" value="{cust.Name}" nullText="(no customer)"/>
+      <Field x="0" y="1mm" w="120mm" h="5mm" style="base" bold="true" value="{cust.Name}" nullText="(no customer)" allowClipping="true"/>
       <Line x1="0" y1="7mm" x2="0" y2="1mm" toSection="GF">
         <Conditional property="color">'#FF0000'</Conditional>
       </Line>

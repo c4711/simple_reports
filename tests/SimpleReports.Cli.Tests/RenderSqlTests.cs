@@ -88,6 +88,28 @@ namespace SimpleReports.Cli.Tests
             Assert.Equal(fromFile, fromDatabase);
         }
 
+        /// <summary>T-SYN-03: a conjunct SQL Server applied is counted on the rows it excluded; T-CLI-01: --select and --replace read the database.</summary>
+        [Fact]
+        public void CoverageCountsPushedConjuncts()
+        {
+            var (exit, output, _) = Run("render", TestPaths.SpikeReport, "--fonts", TestPaths.Fonts, "--now", "2026-11-24T09:00", "--server", _server, "--database", Database,
+                "--out", Path.Combine(_dir, "c.pdf"), "--select", "{ord.Amount} >= 250 and {cust.Country} = 'DE'", "--coverage", "--format", "json");
+            Assert.True(exit == Program.ExitOk, output);
+            using JsonDocument doc = JsonDocument.Parse(output);
+            JsonElement[] entries = doc.RootElement.GetProperty("coverage").GetProperty("entries").EnumerateArray().Where(e => e.GetProperty("property").GetString() == "selection").ToArray();
+            Assert.Equal(2, entries.Length);
+            foreach (JsonElement e in entries)
+            {
+                int total = e.GetProperty("true").GetInt32() + e.GetProperty("false").GetInt32() + e.GetProperty("null").GetInt32();
+                Assert.True(e.GetProperty("true").GetInt32() > 0 && e.GetProperty("false").GetInt32() > 0, e.GetRawText());
+                Assert.Equal(150, total);
+            }
+
+            string text = Run("render", TestPaths.SpikeReport, "--fonts", TestPaths.Fonts, "--now", "2026-11-24T09:00", "--server", _server, "--database", Database,
+                "--out", Path.Combine(_dir, "c.pdf"), "--select", "", "--replace", "orders=no_such_table").Out;
+            Assert.Contains("no_such_table", text);
+        }
+
         [Fact]
         public void AMissingDatabaseIsSR3001()
         {

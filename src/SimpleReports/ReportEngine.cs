@@ -138,6 +138,24 @@ namespace SimpleReports
         public string? ErrorMessage => Diagnostics.FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error)?.ToString();
     }
 
+    /// <summary>A parameter of a report (AD45): see <see cref="Report.Parameters"/>.</summary>
+    public sealed class ReportParameter
+    {
+        internal ReportParameter(string name, FieldType type, bool hasDefault)
+        {
+            Name = name;
+            Type = type;
+            HasDefault = hasDefault;
+        }
+
+        public string Name { get; }
+
+        public FieldType Type { get; }
+
+        /// <summary>True when the report can be rendered without a value for this parameter.</summary>
+        public bool HasDefault { get; }
+    }
+
     /// <summary>
     /// One report with its request state (architecture §10). Use from one thread at a time. <see cref="RowCount"/> and
     /// the render methods share the data read for the current request; changing a parameter, the selection, a table
@@ -149,6 +167,7 @@ namespace SimpleReports
         private readonly IDataProvider? _provider;
         private readonly ReportDefinition _definition;
         private readonly Dictionary<string, object?> _parameters = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> _parameterTexts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _replacements = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, RowSource> _subreportData = new Dictionary<string, RowSource>(StringComparer.OrdinalIgnoreCase);
         private RowSource? _data;
@@ -208,21 +227,52 @@ namespace SimpleReports
             }
         }
 
+        /// <summary>The report's parameters in the order of &lt;Parameters&gt;, which is the order of the indexes (AD45).</summary>
+        public ReportParameter[] Parameters =>
+            _definition.Parameters.Select(p => new ReportParameter(p.Name, p.Type, p.DefaultValue != null)).ToArray();
+
         public void SetParameter(string name, object value)
         {
             if (name == null) throw new ArgumentNullException(nameof(name));
             if (!_definition.Parameters.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("The report has no parameter '" + name + "'.", nameof(name));
             _parameters[name] = value;
+            _parameterTexts.Remove(name);
             Invalidate();
         }
 
         /// <summary>By position, 0-based, in the order of &lt;Parameters&gt; (H5).</summary>
         public void SetParameter(int index, object value)
         {
+            SetParameter(ParameterName(index), value);
+        }
+
+        /// <summary>
+        /// A parameter value as the user typed it, by position (AD45, H5). It is converted by the parameter's declared type in
+        /// <see cref="Culture"/> when the report is next run; a text that does not convert is SR1105 there. Nothing, an empty
+        /// text and only blanks set no value: one set before, or the default, stays.
+        /// </summary>
+        public void SetParameterFromText(int index, string? text)
+        {
+            string name = ParameterName(index);
+            if (string.IsNullOrWhiteSpace(text)) return;
+            _parameterTexts[name] = text!;
+            _parameters.Remove(name);
+            Invalidate();
+        }
+
+        private string ParameterName(int index)
+        {
             if (index < 0 || index >= _definition.Parameters.Count)
                 throw new ArgumentOutOfRangeException(nameof(index), "The report has " + _definition.Parameters.Count.ToString(CultureInfo.InvariantCulture) + " parameters.");
-            SetParameter(_definition.Parameters[index].Name, value);
+            return _definition.Parameters[index].Name;
+        }
+
+        /// <summary>The report or one of its subreports reads a table of this name (AD45), so <see cref="ReplaceTable"/> accepts it.</summary>
+        public bool HasTable(string name)
+        {
+            if (name == null) throw new ArgumentNullException(nameof(name));
+            return AllReports().Any(r => r.Data.Tables.Any(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)));
         }
 
         /// <summary>Reads <paramref name="newName"/> wherever the report and its subreports read table <paramref name="oldName"/> (H6).</summary>
@@ -230,7 +280,7 @@ namespace SimpleReports
         {
             if (oldName == null) throw new ArgumentNullException(nameof(oldName));
             if (newName == null) throw new ArgumentNullException(nameof(newName));
-            if (!AllReports().Any(r => r.Data.Tables.Any(t => string.Equals(t.Name, oldName, StringComparison.OrdinalIgnoreCase))))
+            if (!HasTable(oldName))
                 throw new ArgumentException("The report reads no table '" + oldName + "'.", nameof(oldName));
             _replacements[oldName] = newName;
             Invalidate();
@@ -289,10 +339,18 @@ namespace SimpleReports
             }
         }
 
-        /// <summary>Renders the report to a PDF file. Throws <see cref="ReportException"/> for report errors.</summary>
+        /// <summary>
+        /// Renders the report to a PDF file. Throws <see cref="ReportException"/> for report errors, and SR5003 for a report
+        /// without pages (suppressIfNoRecords and no records, AD46), whose older file at <paramref name="path"/> is deleted.
+        /// </summary>
         public void RenderPdf(string path)
         {
             if (path == null) throw new ArgumentNullException(nameof(path));
+            if (Layout().Pages.Count == 0)
+            {
+                Delete(path);
+                Pdf(out _);   // SR5003
+            }
             byte[] pdf = Pdf(out _);
             Write(path, pdf);
         }
@@ -312,14 +370,14 @@ namespace SimpleReports
         public PdfResult TryRenderPdf(string path)
         {
             if (path == null) throw new ArgumentNullException(nameof(path));
-            return Try(pdf => Write(path, pdf));
+            return Try(pdf => Write(path, pdf), () => Delete(path));
         }
 
         /// <summary>Renders the report as PDF into <paramref name="stream"/>; never throws for report errors.</summary>
         public PdfResult TryRenderPdf(Stream stream)
         {
             if (stream == null) throw new ArgumentNullException(nameof(stream));
-            return Try(pdf => stream.Write(pdf, 0, pdf.Length));
+            return Try(pdf => stream.Write(pdf, 0, pdf.Length), () => { });
         }
 
         /// <summary>
@@ -424,10 +482,16 @@ namespace SimpleReports
 
         // ------------------------------------------------------------------ internals
 
-        private PdfResult Try(Action<byte[]> write)
+        /// <param name="none">What to do when the report has no pages (AD46): delete an older file.</param>
+        private PdfResult Try(Action<byte[]> write, Action none)
         {
             try
             {
+                if (Layout().Pages.Count == 0)
+                {
+                    none();
+                    return new PdfResult(true, _prepared?.RowCount ?? 0, 0, Diagnostics);
+                }
                 byte[] pdf = Pdf(out int pages);
                 write(pdf);
                 return new PdfResult(true, _prepared?.RowCount ?? 0, pages, Diagnostics);
@@ -479,6 +543,23 @@ namespace SimpleReports
             }
         }
 
+        /// <summary>Deletes an older output file, so that it is not taken for this result (AD46); SR5002 when it cannot be deleted.</summary>
+        private void Delete(string path)
+        {
+            try
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is ArgumentException)
+            {
+                Diagnostics = Diagnostics.Concat(new[]
+                {
+                    new Diagnostic(DiagnosticCodes.OutputNotWritable, DiagnosticSeverity.Error, "Cannot delete the older " + path + " of a report without pages: " + ex.Message, SourceLocation.None),
+                }).ToArray();
+                throw new ReportException(Diagnostics);
+            }
+        }
+
         private void Write(string path, byte[] pdf)
         {
             try
@@ -511,6 +592,7 @@ namespace SimpleReports
             DateTime now = _now ?? DateTime.Now;
             var request = new RenderRequest(_culture, now) { RecordSelection = _recordSelection };
             foreach (KeyValuePair<string, object?> p in _parameters) request.Parameters[p.Key] = p.Value;
+            foreach (KeyValuePair<string, string> p in _parameterTexts) request.ParameterTexts[p.Key] = p.Value;
             foreach (KeyValuePair<string, string> r in _replacements) request.TableReplacements[r.Key] = r.Value;
 
             // Host rows replace the engine's provider for the report they are set for; the other subreports keep

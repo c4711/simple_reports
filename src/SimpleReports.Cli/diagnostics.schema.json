@@ -41,6 +41,37 @@
       "description": "sr render and sr diff: the full paths of the files written (render: the PDF first, then the images).",
       "items": { "type": "string" }
     },
+    "coverage": {
+      "type": "object",
+      "description": "With --coverage, when the report rendered.",
+      "required": ["entries", "notes"],
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "type": "array",
+          "description": "One entry per conditional formula and per part of a record selection; the main report first, then its subreports.",
+          "items": {
+            "type": "object",
+            "required": ["subreport", "where", "property", "formula", "file", "line", "column", "true", "false", "null", "failed"],
+            "additionalProperties": false,
+            "properties": {
+              "subreport": { "type": ["string", "null"], "description": "The subreport's name; null in the main report." },
+              "where": { "type": "string", "description": "selection, or the section or element with the condition." },
+              "property": { "type": "string", "description": "selection, or the conditional property, e.g. suppress." },
+              "formula": { "type": "string" },
+              "file": { "type": ["string", "null"] },
+              "line": { "type": "integer", "minimum": 0 },
+              "column": { "type": "integer", "minimum": 0 },
+              "true": { "type": "integer", "minimum": 0 },
+              "false": { "type": "integer", "minimum": 0 },
+              "null": { "type": "integer", "minimum": 0 },
+              "failed": { "type": "integer", "minimum": 0, "description": "Selection only: records on which the part fails when it is evaluated on its own." }
+            }
+          }
+        },
+        "notes": { "type": "array", "description": "What could not be counted, and why.", "items": { "type": "string" } }
+      }
+    },
     "comparisons": {
       "type": "array",
       "description": "sr diff only: one entry per comparison. The details are in the .diff.json files.",

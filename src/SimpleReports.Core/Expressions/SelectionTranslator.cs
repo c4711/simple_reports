@@ -51,7 +51,8 @@ namespace SimpleReports.Expressions
             return result;
         }
 
-        private static IEnumerable<Node> Conjuncts(Node node)
+        /// <summary>The operands of the top-level <c>and</c>s, left to right.</summary>
+        public static IEnumerable<Node> Conjuncts(Node node)
         {
             if (node is BinaryNode b && b.Op == "and")
             {

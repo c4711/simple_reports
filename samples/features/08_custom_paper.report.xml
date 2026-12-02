@@ -5,7 +5,8 @@
 <Report xmlns="urn:simplereports:v1" name="Shipping labels" version="1">
   <Page width="62mm" height="100mm" orientation="landscape" margins="4mm 5mm 4mm 5mm"/>
 
-  <Options convertNullToDefault="true"/>
+  <!-- suppressIfNoRecords: without records the report has no pages, so no empty label sheet is printed. -->
+  <Options convertNullToDefault="true" suppressIfNoRecords="true"/>
 
   <Data>
     <Table name="shipments" alias="ship">

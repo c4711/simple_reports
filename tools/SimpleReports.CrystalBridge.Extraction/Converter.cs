@@ -16,6 +16,12 @@ namespace SimpleReports.CrystalBridge
         /// <summary>The dump was made with Crystal's SQL; where it is missing, the log says so.</summary>
         public bool ExpectSql { get; set; }
 
+        /// <summary>
+        /// What Crystal printed in a run without records (AD46): false when it printed nothing, which only "Suppress Printing If
+        /// No Records" explains; null when the run was not made or failed. RAS does not show the setting itself.
+        /// </summary>
+        public bool? PrintsWithoutRecords { get; set; }
+
         /// <summary>The extracted picture files by "part/object", e.g. "main/Picture1".</summary>
         public IDictionary<string, string> Pictures { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
     }
@@ -155,6 +161,11 @@ namespace SimpleReports.CrystalBridge
             if (ro.Flag("ConvertNullFieldToDefault")) options.Add(new XAttribute("convertNullToDefault", "true"));
             if (ro.Flag("ConvertOtherNullsToDefault")) options.Add(new XAttribute("convertOtherNullsToDefault", "true"));
             if (ro.Flag("EnableSelectDistinctRecords")) _log.Add(LogLevel.Unsupported, "main", "select distinct records");
+            if (_options.PrintsWithoutRecords == false)
+            {
+                options.Add(new XAttribute("suppressIfNoRecords", "true"));
+                _log.Add(LogLevel.Approximated, "main", "suppress printing if no records", "Crystal printed nothing in a run without records (AD46)");
+            }
             return options.HasAttributes ? options : null;
         }
 
@@ -307,7 +318,9 @@ namespace SimpleReports.CrystalBridge
             HashSet<string>? inSql = c.Part.Sql == null ? null : new HashSet<string>(SqlAliases(c.Part.Sql, tables.Keys), StringComparer.OrdinalIgnoreCase);
             if (inSql != null && inSql.Count == 0) inSql = null;   // no FROM clause found: nothing to learn from it
             c.Queried = inSql;
-            if (inSql == null && _options.ExpectSql && db.All("TableLink").Any())
+            // Crystal never leaves out a table whose fields it prints, so without its SQL only the other tables are open
+            var printed = new HashSet<string>(c.Part.DataDefinition.Children("ResultFields").Where(f => f.Kind() == "DBField").Select(f => f.Text("TableAlias")), StringComparer.OrdinalIgnoreCase);
+            if (inSql == null && _options.ExpectSql && db.All("TableLink").Any(l => !printed.Contains(l.Text("SourceTableAlias")) || !printed.Contains(l.Text("TargetTableAlias"))))
                 _log.Add(LogLevel.Warning, c.Id, "unenforced links not checked", "Crystal gave no SQL for this " + (c.Id == "main" ? "report" : "subreport") + " (AD41)");
             foreach (XElement l in db.All("TableLink"))
             {
@@ -920,8 +933,9 @@ namespace SimpleReports.CrystalBridge
             string name = f.Text("Name");
             if (name == "Arial (W1)")
             {
-                _log.Add(LogLevel.Approximated, where, "font \"Arial (W1)\"", "written as Arial (Q35)");
-                name = "Arial";
+                // a printer font; on every PC without it Crystal draws Microsoft Sans Serif (Q35, T-LAY-20)
+                _log.Add(LogLevel.Approximated, where, "font \"Arial (W1)\"", "written as Microsoft Sans Serif, which Crystal draws (Q35)");
+                name = "Microsoft Sans Serif";
             }
             e.Add(new XAttribute("font", name), new XAttribute("size", RasUnits.FontSize(f)));
             if (f.Flag("Bold")) e.Add(new XAttribute("bold", "true"));

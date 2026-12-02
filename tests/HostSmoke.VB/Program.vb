@@ -82,6 +82,17 @@ Module Program
         report.SetParameter(0, 250D)
         Check(report.RowCount = Scalar("SELECT COUNT(*) FROM orders WHERE Amount >= 250"), "RowCount with the report's selection")
 
+        ' AD45: a parameter as the user typed it, by its declared type in the report's culture; no guessing in the host.
+        Check(report.Parameters.Length = 2 AndAlso report.Parameters(0).Name = "MinAmount" AndAlso report.Parameters(1).HasDefault, "Parameters: " & report.Parameters(0).Name & " As " & report.Parameters(0).Type.ToString())
+        report.SetParameterFromText(0, "1.250,50")
+        Check(report.RowCount = Scalar("SELECT COUNT(*) FROM orders WHERE Amount >= 1250.50"), "SetParameterFromText ""1.250,50"" in de-DE")
+        report.SetParameterFromText(0, Nothing)
+        Check(report.RowCount = Scalar("SELECT COUNT(*) FROM orders WHERE Amount >= 1250.50"), "SetParameterFromText(Nothing) keeps the value")
+        report.SetParameterFromText(0, "12.50")
+        Dim wrongText = report.TryRenderPdf(Path.Combine(outDir, "hostsmoke_text.pdf"))
+        Check(Not wrongText.Succeeded AndAlso wrongText.Diagnostics.Any(Function(d) d.Code = "SR1105"), "a text that does not convert gives SR1105 without throwing")
+        report.SetParameter(0, 250D)
+
         ' H4: a runtime selection formula in Crystal syntax replaces the report's own.
         report.RecordSelection = "{ord.Amount} >= {?MinAmount} and {cust.Country} = 'DE' and {ord.Status} <> 'open'"
         Dim expected = Scalar("SELECT COUNT(*) FROM orders o JOIN customers c ON c.CustomerNo = o.CustomerNo " &
@@ -140,6 +151,7 @@ Module Program
         Check(own.DumpLayout() = report.DumpLayout(), "SetData gives the same Page Model as ReportConnection")
 
         ' H6: the same report on another table.
+        Check(report.HasTable("ORDERS") AndAlso Not report.HasTable("orders_archive"), "HasTable")
         report.ReplaceTable("orders", "orders_archive")
         report.RecordSelection = ""
         Check(report.RowCount = Scalar("SELECT COUNT(*) FROM orders_archive"), "RowCount after ReplaceTable without selection")

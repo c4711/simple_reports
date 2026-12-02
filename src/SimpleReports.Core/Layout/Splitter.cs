@@ -31,7 +31,7 @@ namespace SimpleReports.Layout
         public SplitKind Kind { get; }
         public Block? Head { get; }
 
-        /// <summary>For <see cref="SplitKind.Split"/>: what continues on the next page; null when only empty space would (AD19 rule 3a).</summary>
+        /// <summary>For <see cref="SplitKind.Split"/>: what continues on the next page (AD19 rule 4: also empty space).</summary>
         public Block? Tail { get; }
 
         public double Shift { get; }
@@ -40,105 +40,155 @@ namespace SimpleReports.Layout
     }
 
     /// <summary>
-    /// Splits a block at the bottom of the page body (AD19, K4, S3, WP8 cases w01–w05):
+    /// Splits a block at the bottom of the page body (AD19; K4, S3, WP8 cases w01–w05, WP26.2 cases s1–s5, m1–m4, k1–k6, e):
     /// <list type="number">
     /// <item>section keepTogether moves the block when its design height does not fit;</item>
-    /// <item>a fixed piece straddling the cut, or a flow whose first line does not fit, moves the whole block, moved up so
-    /// that its highest element starts at the top of the body (S3);</item>
-    /// <item>a flow with keepTogether that would split moves the block, also when it is taller than a page (w03; it is then
-    /// split on the new page with warning SR4030);</item>
-    /// <item>otherwise every flow keeps the whole rows that fit and continues at the top of the next body; pieces below the
-    /// cut keep their offset from it; when only empty space is left, nothing continues.</item>
+    /// <item>every text and every flow keeps the whole lines (rows) that fit and continues at the top of the next body; with
+    /// keepTogether, when its box crosses the cut, or when not even its first line fits, it <b>moves</b>;</item>
+    /// <item>the highest element that moves sets the place from which the section continues: what starts at or below it moves
+    /// with it and keeps its distance to it, also an element that would have fit. Without one the section continues from the
+    /// cut. Elements above stay;</item>
+    /// <item>lines and boxes are cut; images move;</item>
+    /// <item>the rest of the section continues in full, also when it is empty: it takes its space on the next page, and a page
+    /// of its own when nothing follows;</item>
+    /// <item>when nothing of the section is left above, the whole block moves.</item>
     /// </list>
-    /// At the top of a page nothing moves: what does not fit is split or overflows.
+    /// At the top of a page what starts there does not move: it is split or overflows.
     /// </summary>
     internal static class Splitter
     {
         private const double Epsilon = 0.001;
 
+        /// <summary>The room a subreport's fragment needs below its last row: more than 0, at most 1.5 pt (WP26.2 v4, v7).</summary>
+        private const double SubreportSlack = 1.5;
+
+        /// <summary>The smallest empty rest of a section that continues on the next page (S3 R4: 0.35 pt does not; WP26.2: 1 pt does).</summary>
+        private const double MinimumRest = 0.5;
+
         /// <param name="c">The space from the block's top to the bottom of the body.</param>
         /// <param name="atTop">The block starts at the top of an empty body: moving it would not help.</param>
-        /// <param name="tooTall">Called for a keepTogether flow that has to be split at the top of a page.</param>
+        /// <param name="tooTall">Called for a keepTogether element that has to be split at the top of a page.</param>
         public static SplitResult Split(Block b, double c, bool atTop, Action<Flow> tooTall)
         {
             if (b.Height <= c + Epsilon) return SplitResult.Fits;
+            if (c <= Epsilon)
+            {
+                if (atTop) return SplitResult.Fits;   // a body without room: overflow rather than move forever
+                c = 0;
+            }
             if (!atTop && b.KeepTogether && b.DesignHeight > c + Epsilon) return SplitResult.Move(0);
 
-            bool straddles = !atTop && b.Pieces.Any(p => p.Top < c - Epsilon && p.Bottom > c + Epsilon);
-            bool keepMoves = false;
+            // The elements that move; the highest one is where the section continues ("from"). What reaches below that point
+            // without a line above it moves as well, so the search repeats until nothing changes (S3 R4: a one-line field
+            // beside a moving one moves with it; WP26.2 k2: the lines of a text above the point stay).
+            double from = c;
+            bool moves = false;
             var splits = new Dictionary<Flow, (List<Row> Head, List<Row> Tail)>();
-            foreach (Flow f in b.Flows)
+            for (bool changed = true; changed;)
             {
-                if (f.Top + f.Height <= c + Epsilon || f.Top >= c - Epsilon) continue;
-                double rowsTop = RowsTop(f);
-                var (head, tail, emptyRest) = SplitRows(f, c - rowsTop, atTop && rowsTop <= Epsilon, tooTall);
-                if (tail.Count == 0 && emptyRest) continue;   // a subreport section cut where only empty space follows
-                if (head.Count == 0 || tail.Count == 0)
+                changed = false;
+                void Move(double top)
                 {
-                    // The first line does not fit, or all lines fit but the element's box crosses the cut: the element
-                    // straddles the cut like a fixed one (S3).
-                    if (!atTop) straddles = true;
-                    continue;
+                    if (top >= from - Epsilon) return;
+                    moves = true;
+                    from = top;
+                    changed = true;
                 }
-                if (f.KeepTogether)
+
+                foreach (Piece p in b.Pieces)
                 {
-                    if (!atTop) keepMoves = true;
-                    else tooTall(f);
+                    if (p.Top >= from - Epsilon || p.Bottom <= from + Epsilon || p.Kind == PieceKind.Strokes || (atTop && p.Top <= Epsilon)) continue;
+                    bool straddlesCut = p.Bottom > c + Epsilon;
+                    if (p.Kind == PieceKind.Solid || (p.KeepTogether && straddlesCut) || p.LinesAbove(from) == 0) Move(p.Top);
                 }
-                splits.Add(f, (head, tail));
+                splits.Clear();
+                foreach (Flow f in b.Flows)
+                {
+                    if (f.Top + f.Height <= from + Epsilon || f.Top >= from - Epsilon) continue;
+                    bool stays = atTop && f.Top <= Epsilon;
+                    var (head, tail) = SplitRows(f, from - RowsTop(f) - (f.Gap > 0 ? SubreportSlack : 0), stays, tooTall);
+                    // A subreport starts where its design height fits as well, and lies a gap lower when it moves (v4, u2–u4).
+                    bool noRoom = head.Count == 0 || (f.Gap > 0 && f.First && f.Top + f.MinHeight + f.Gap > from + Epsilon);
+                    if (!stays && ((f.KeepTogether && f.Top + f.Height > c + Epsilon) || noRoom))
+                    {
+                        Move(f.Top - f.Gap);
+                        continue;
+                    }
+                    if (tail.Count == 0) continue;   // all lines are above, only the box crosses the cut
+                    splits[f] = (head, tail);
+                }
             }
-            if (straddles)
-            {
-                double top = b.Pieces.Select(p => p.Top).Concat(b.Flows.Select(f => f.Top)).DefaultIfEmpty(0).Min();
-                return SplitResult.Move(Math.Max(0, Math.Min(c, top)));
-            }
-            if (keepMoves) return SplitResult.Move(0);
+            foreach (Flow f in splits.Keys)
+                if (f.KeepTogether) tooTall(f);
 
             Block headBlock = b.Shell(c), tailBlock = b.Shell(0);
-            // Both parts remember the duplicates: the tail is built again on its page, where its values are the ones printed.
-            foreach (var d in b.Duplicates)
-            {
-                headBlock.Duplicates[d.Key] = d.Value;
-                tailBlock.Duplicates[d.Key] = d.Value;
-            }
             headBlock.Spans.AddRange(b.Spans);
+            bool Below(double top, double bottom) => top >= from - Epsilon && (moves || bottom > c + Epsilon);
             foreach (Piece p in b.Pieces)
             {
-                if (p.Bottom <= c + Epsilon || p.Top < c - Epsilon) headBlock.Pieces.Add(p);
-                else tailBlock.Pieces.Add(p.Shift(-c));
+                if (Below(p.Top, p.Bottom)) tailBlock.Pieces.Add(p.Shift(-from));
+                else if (p.Kind == PieceKind.Strokes)
+                {
+                    if (p.Bottom <= c + Epsilon) headBlock.Pieces.Add(p);
+                    else
+                    {
+                        headBlock.Pieces.Add(p.StrokesAbove(c));
+                        tailBlock.Pieces.Add(p.StrokesBelow(from));
+                    }
+                }
+                else if (p.Bottom <= from + Epsilon) headBlock.Pieces.Add(p);
+                else
+                {
+                    int n = p.Kind == PieceKind.Lines ? p.LinesAbove(from) : 0;
+                    if (n == 0 || n == p.Lines.Count) headBlock.Pieces.Add(p);   // all lines fit, or nothing helps at the top of a page
+                    else
+                    {
+                        headBlock.Pieces.Add(p.Head(n, c));
+                        tailBlock.Pieces.Add(p.Tail(n));
+                    }
+                }
             }
             foreach (Flow f in b.Flows)
             {
-                if (splits.TryGetValue(f, out var parts))
+                if (Below(f.Top, f.Top + f.Height)) tailBlock.Flows.Add(f.With(f.Top - from, f.Rows, f.First));
+                else if (splits.TryGetValue(f, out var parts))
                 {
                     headBlock.Flows.Add(f.With(f.Top, parts.Head, f.First));
                     tailBlock.Flows.Add(f.With(0, parts.Tail, false));
                 }
-                else if (f.Top >= c - Epsilon) tailBlock.Flows.Add(f.With(f.Top - c, f.Rows, f.First));
                 else headBlock.Flows.Add(f);
             }
-            if (tailBlock.Pieces.Count == 0 && tailBlock.Flows.Count == 0)
+            // Each part remembers the duplicates it prints: the tail is built again on its page, where its values are the ones
+            // printed; a value left on the page before prints again with the next record. Those of subreports go with both.
+            foreach (var d in b.Duplicates)
             {
-                // AD19 rule 3a: everything printed above the cut; only empty space would continue.
-                return new SplitResult(SplitKind.Split, b, null, 0);
+                headBlock.Duplicates[d.Key] = d.Value;
+                bool own = b.Section != null && b.Section.Elements.Contains(d.Key);
+                if (!own || tailBlock.Pieces.Any(p => p.Element == d.Key) || tailBlock.Flows.Any(f => f.Element == d.Key)) tailBlock.Duplicates[d.Key] = d.Value;
             }
-            // AD19 rule 4: after a split flow the continuation is as tall as its tallest part (w01, w05); without one it
-            // keeps the rest of the section, its empty space included (S3).
-            tailBlock.Height = splits.Count > 0
-                ? Math.Max(0, tailBlock.Flows.Select(f => f.Top + f.Height).Concat(tailBlock.Pieces.Select(p => p.Bottom)).DefaultIfEmpty(0).Max())
-                : b.Height - c;
+            if (moves && !atTop && headBlock.Pieces.Count == 0 && headBlock.Flows.Count == 0) return SplitResult.Move(from);
+
+            // Less than half a point of empty space does not continue: Crystal places sections on its printer's pixels, so
+            // a section that ends a fraction of a point below the body in our layout ends within it there (S3 R4).
+            if (!moves && tailBlock.Pieces.Count == 0 && tailBlock.Flows.Count == 0 && b.Height - c < MinimumRest) return SplitResult.Fits;
+
+            // The rest of the section, or what its elements need when they kept less than the cut gave them.
+            tailBlock.Height = tailBlock.Flows.Select(f => f.Top + f.Height).Concat(tailBlock.Pieces.Select(p => p.Bottom)).Concat(new[] { b.Height - from }).Max();
             return new SplitResult(SplitKind.Split, headBlock, tailBlock, 0);
         }
 
         /// <summary>Where a fragment's rows start: a continuation of a subreport starts a gap lower (w05).</summary>
         public static double RowsTop(Flow f) => f.Top + (f.First ? 0 : f.Gap);
 
-        /// <summary>The rows of a flow that fit into <paramref name="avail"/>, and the rest. A subreport's section is split itself.</summary>
-        private static (List<Row> Head, List<Row> Tail, bool EmptyRest) SplitRows(Flow f, double avail, bool atTop, Action<Flow> tooTall)
+        /// <summary>
+        /// The rows of a flow that fit into <paramref name="avail"/>, and the rest. A subreport's section is split itself; the rest
+        /// starts with the repeated headers of the groups it continues.
+        /// </summary>
+        private static (List<Row> Head, List<Row> Tail) SplitRows(Flow f, double avail, bool atTop, Action<Flow> tooTall)
         {
             var head = new List<Row>();
             var tail = new List<Row>();
-            bool cut = false, emptyRest = false;
+            bool cut = false;
             double y = 0;
             foreach (Row row in f.Rows)
             {
@@ -154,28 +204,31 @@ namespace SimpleReports.Layout
                     continue;
                 }
                 cut = true;
-                bool first = atTop && head.Count == 0;
+                bool first = atTop && head.All(r => r.IsRepeated);
+                Row rest = row;
                 if (row.Inner != null)
                 {
                     SplitResult r = Split(row.Inner, avail - y, first, tooTall);
                     if (r.Kind == SplitKind.Split)
                     {
-                        head.Add(new Row(r.Head!, row.DX) { Origin = row.Origin });
-                        if (r.Tail != null) tail.Add(new Row(r.Tail, row.DX) { Origin = row.Origin });
-                        else emptyRest = true;
-                        continue;
+                        head.Add(row.With(r.Head!));
+                        rest = row.With(r.Tail!);
                     }
+                    else if (r.Kind == SplitKind.Move) rest = row.With(row.Inner.Shifted(-r.Shift));
                 }
-                if (first)
+                if (first && ReferenceEquals(rest, row))
                 {
                     // Nothing fits even at the top of a page: the row overflows the body rather than move forever.
                     head.Add(row);
                     y += row.Height;
+                    cut = false;
+                    avail = y;
                     continue;
                 }
-                tail.Add(row);
+                tail.AddRange(row.Repeat);
+                tail.Add(rest);
             }
-            return (head, tail, emptyRest);
+            return (head, tail);
         }
     }
 }

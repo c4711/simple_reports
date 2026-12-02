@@ -86,6 +86,15 @@ namespace SimpleReports.CrystalBridge.Tests
             dump.Main.Sql = null;
             c = Convert(dump, new ConversionOptions { ExpectSql = true });
             Assert.Equal(new[] { "unenforced links not checked" }, Items(c, LogLevel.Warning));
+
+            // nothing is open when every linked table has a field that is printed (WP26.1)
+            System.Xml.Linq.XElement results = Node("X", "<ResultFields>" + Field("DBField", "x", "xsd:string", "a") + Field("DBField", "x", "xsd:string", "b") + "</ResultFields>").Elements().Single();
+            results.Remove();   // Add would copy an element that has a parent
+            dump.Main.DataDefinition.Add(results);
+            c = Convert(dump, new ConversionOptions { ExpectSql = true });
+            Assert.Equal(new[] { "unenforced links not checked" }, Items(c, LogLevel.Warning));   // c is not printed
+            results.Add(Node("X", Field("DBField", "x", "xsd:string", "c")).Elements().Single());
+            Assert.Empty(Items(Convert(dump, new ConversionOptions { ExpectSql = true }), LogLevel.Warning));
         }
 
         // ------------------------------------------------------------------ definitions
@@ -245,6 +254,26 @@ namespace SimpleReports.CrystalBridge.Tests
                 Attributes(t, "name", "x", "y", "w", "h", "canGrow", "align", "font", "size", "bold", "color", "backColor", "border"));
             Assert.Equal("one\ntwo", t.Value.Replace("\r\n", "\n"));
             Assert.Equal(new[] { "blank text in another font dropped" }, Items(c, LogLevel.Approximated));
+        }
+
+        [Theory]
+        [InlineData(false, "true")]
+        [InlineData(true, null)]
+        [InlineData(null, null)]
+        public void AnEmptyRunWithoutPrintoutSetsSuppressIfNoRecords(bool? printed, string? expected)
+        {
+            // AD46: RAS does not show "Suppress Printing If No Records"; a run without records that prints nothing does.
+            Conversion c = Convert(Details(TextObject("T", "x")), new ConversionOptions { PrintsWithoutRecords = printed });
+            Assert.Equal(expected, (string?)All(Checked(c), "Options").SingleOrDefault()?.Attribute("suppressIfNoRecords"));
+        }
+
+        [Fact]
+        public void ArialW1BecomesMicrosoftSansSerif()
+        {
+            // T-LAY-20 (Q35): Crystal draws the printer font "Arial (W1)" of two host reports as Microsoft Sans Serif (WP26.2).
+            Conversion c = Convert(Details(TextObject("T", "x").Replace("<Name>Arial</Name>", "<Name>Arial (W1)</Name>")));
+            Assert.Equal("Microsoft Sans Serif", (string?)All(Checked(c), "Text").Single().Attribute("font"));
+            Assert.Equal(new[] { "font \"Arial (W1)\"" }, Items(c, LogLevel.Approximated));
         }
 
         [Theory]

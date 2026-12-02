@@ -166,9 +166,9 @@ namespace SimpleReports.Core.Tests.Engine
             Assert.Equal(head.X + 10, Text(model, 1, "x").X, 3);
             Assert.Equal(head.Baseline + 24, Text(model, 1, "x").Baseline, 3);
 
-            // The subreport grows like a growing text: its content (6 sections of 12 pt) is 60 pt taller than its box, so
-            // the section is 20 + 60 pt high.
-            Assert.Equal(id1.Baseline + 80, Text(model, 1, "2").Baseline, 3);
+            // The subreport grows like a growing text: the section ends 2 pt below its content (6 sections of 12 pt from y = 4),
+            // the space below its box in the design is not kept (Crystal cases WP26.2 v1 to v6).
+            Assert.Equal(id1.Baseline + 78, Text(model, 1, "2").Baseline, 3);
             // Order 2 has no rows: with suppressBlank its instance prints nothing and the section keeps its height.
             Assert.Equal(Text(model, 1, "2").Baseline + 20, Text(model, 1, "4").Baseline, 3);
         }

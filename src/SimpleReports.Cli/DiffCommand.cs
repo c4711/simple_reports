@@ -22,6 +22,9 @@ namespace SimpleReports.Cli
     internal sealed class DiffCommand
     {
         public const string BatchReference = "crystal.pdf";
+
+        /// <summary>Crystal printed nothing (AD46).</summary>
+        public const string BatchEmptyReference = "crystal.empty.json";
         private static readonly string[] BatchOurs = { "ours.pagemodel.json", "ours.json" };
 
         private readonly RenderInputs _inputs = new RenderInputs("diff");
@@ -29,6 +32,7 @@ namespace SimpleReports.Cli
         private readonly List<Diagnostic> _diagnostics = new List<Diagnostic>();
         private readonly List<string> _written = new List<string>();
         private readonly List<BatchEntry> _entries = new List<BatchEntry>();
+        private CoverageResult? _coverage;
         private string? _reference, _out, _batch;
         private bool _pixels = true, _dpiGiven;
         private int _dpi = PageImages.DefaultDpi;
@@ -67,7 +71,7 @@ namespace SimpleReports.Cli
             else One(_reference!, _inputs.Report!);
 
             bool failed = _diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error) || _entries.Any(e => !e.Pass);
-            if (_inputs.Format == "json") Program.WriteJson(output, "diff", Math.Max(1, _entries.Count), _diagnostics, _written, _entries);
+            if (_inputs.Format == "json") Program.WriteJson(output, "diff", Math.Max(1, _entries.Count), _diagnostics, _written, _entries, _coverage);
             else
             {
                 foreach (BatchEntry entry in _entries)
@@ -78,6 +82,7 @@ namespace SimpleReports.Cli
                 }
                 if (_batch != null) output.WriteLine(_entries.Count(e => e.Pass) + " of " + _entries.Count + " pass.");
                 foreach (string file in _batch != null ? _written.Where(f => Path.GetFileName(f).StartsWith("summary.", StringComparison.Ordinal)) : _written) output.WriteLine("Wrote " + file);
+                if (_coverage != null) CoverageOutput.WriteText(output, _coverage);
                 foreach (Diagnostic d in _diagnostics) output.WriteLine(d.ToString());
             }
             return failed ? Program.ExitReportErrors : Program.ExitOk;
@@ -122,6 +127,7 @@ namespace SimpleReports.Cli
                 RenderOutcome outcome = _inputs.Render(frames: false);
                 _diagnostics.AddRange(outcome.Diagnostics);
                 model = outcome.Result?.PageModel;
+                _coverage = outcome.Result?.Coverage;
             }
             else
             {
@@ -187,7 +193,9 @@ namespace SimpleReports.Cli
                 return Failed(name, new Diagnostic(DiagnosticCodes.ReferencePdf, DiagnosticSeverity.Error, "Cannot read the reference PDF: " + ex.Message, new SourceLocation(reference, 0, 0)), diagnostics);
             }
 
-            if (_pixels)
+            if (_pixels && (report.ReferencePages == 0 || report.OurPages == 0))
+                report.Notes.Add("No pixel comparison: " + (report.ReferencePages == 0 ? "the reference" : "ours") + " has no pages.");
+            else if (_pixels)
             {
                 if (note != null && pdf == null) report.Notes.Add(note);
                 else
@@ -244,11 +252,17 @@ namespace SimpleReports.Cli
             root = Path.GetFullPath(root);
             foreach (string folder in Directory.GetDirectories(root, "*", SearchOption.AllDirectories).OrderBy(d => d, StringComparer.Ordinal))
             {
-                string reference = Path.Combine(folder, BatchReference);
+                string pdfReference = Path.Combine(folder, BatchReference), emptyReference = Path.Combine(folder, BatchEmptyReference);
+                string reference = File.Exists(emptyReference) ? emptyReference : pdfReference;
                 string? ours = BatchOurs.Select(f => Path.Combine(folder, f)).FirstOrDefault(File.Exists);
                 if (!File.Exists(reference) && ours == null) continue;
                 string name = Path.GetRelativePath(root, folder).Replace('\\', '/');
-                string? missing = !File.Exists(reference) ? BatchReference : ours == null ? BatchOurs[0] : null;
+                if (File.Exists(pdfReference) && File.Exists(emptyReference))
+                {
+                    _entries.Add(new BatchEntry(name, null, null, "Both " + BatchReference + " and " + BatchEmptyReference + " are there: remove the one of an older run."));
+                    continue;
+                }
+                string? missing = !File.Exists(reference) ? BatchReference + " (or " + BatchEmptyReference + ")" : ours == null ? BatchOurs[0] : null;
                 if (missing != null)
                 {
                     _entries.Add(new BatchEntry(name, null, null, missing + " is missing."));

@@ -97,7 +97,8 @@
     <Details height="5mm">
       <Field x="0" y="0.5mm" w="8mm" h="4mm" style="base" align="right" value="{val.Id}" format="0"/>
       <Field x="10mm" y="0.5mm" w="32mm" h="4mm" style="base" value="{val.Name}" nullText="(no name)"/>
-      <Field x="44mm" y="0.5mm" w="26mm" h="4mm" style="number" value="{val.Amount}" nullText="n/a"/>
+      <!-- A number too wide for its field prints as ###; allowClipping cuts it off at the field's edge instead. -->
+      <Field x="44mm" y="0.5mm" w="26mm" h="4mm" style="number" value="{val.Amount}" nullText="n/a" allowClipping="true"/>
       <Field x="72mm" y="0.5mm" w="16mm" h="4mm" style="base" align="right" value="{val.Share}" format="0.0%"/>
       <Field x="90mm" y="0.5mm" w="46mm" h="4mm" style="base" value="{val.Due}" format="dddd, MMMM d, yyyy"/>
       <Field x="138mm" y="0.5mm" w="32mm" h="4mm" style="base" value="{val.Stamp}" format="yyyy-MM-dd HH:mm"/>

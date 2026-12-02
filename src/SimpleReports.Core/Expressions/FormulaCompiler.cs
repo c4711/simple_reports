@@ -396,7 +396,17 @@ namespace SimpleReports.Expressions
                 case RunningTotalNode rt:
                     {
                         if (_scope.TryGetRunningTotal(rt.Name, out int id, out FieldType type))
-                            return new Bound(c => c.RowIndex < 0 || c.State == null ? ReadNull(c) : Read(c, c.State.RunningTotal(id, c.RowIndex)), type, FormulaFlags.RunningTotal);
+                        {
+                            // Sum, minimum, maximum and average over no evaluated record are null, Count is 0; with "convert other
+                            // nulls to default" the running total itself is the default, also for IsNull (T-DATA-10).
+                            bool toDefault = _semantics.ConvertOtherNullsToDefault;
+                            Value fallback = CrystalSemantics.Default(type);
+                            return new Bound(c =>
+                            {
+                                Value v = c.RowIndex < 0 || c.State == null ? Value.Null : c.State.RunningTotal(id, c.RowIndex);
+                                return Read(c, v.IsNull && toDefault ? fallback : v);
+                            }, type, FormulaFlags.RunningTotal);
+                        }
                         CompiledFormula? summary = _scope.DeclaredSummary(rt.Name, site.Location.Offset(rt.Position), site.Errors);
                         if (summary != null) return new Bound(summary.Evaluate, summary.Type, summary.Flags | FormulaFlags.Summary);
                         site.Error(DiagnosticCodes.UnknownRunningTotal, "Unknown running total or summary {#" + rt.Name + "}.", rt.Position);

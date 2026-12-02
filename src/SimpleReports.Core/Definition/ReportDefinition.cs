@@ -295,12 +295,13 @@ namespace SimpleReports.Definition
     public sealed class FieldElement : TextBoxElement
     {
         public FieldElement(string? name, SourceLocation location, ElementOptions options, double x, double y, double w, double h,
-            TextStyle style, Border border, Thickness padding, int rotation, FormulaSource value, string? format, string? nullText)
+            TextStyle style, Border border, Thickness padding, int rotation, FormulaSource value, string? format, string? nullText, bool allowClipping = false)
             : base(name, location, options, x, y, w, h, style, border, padding, rotation)
         {
             Value = value;
             Format = format;
             NullText = nullText;
+            AllowClipping = allowClipping;
         }
 
         public FormulaSource Value { get; }
@@ -310,6 +311,9 @@ namespace SimpleReports.Definition
 
         /// <summary>Printed when the value is null; null means empty.</summary>
         public string? NullText { get; }
+
+        /// <summary>A number too wide for the field is cut off instead of printing as # (Crystal: "Allow Field Clipping", Q42).</summary>
+        public bool AllowClipping { get; }
     }
 
     public sealed class LineElement : ReportElement
@@ -574,8 +578,9 @@ namespace SimpleReports.Definition
     {
         public static readonly ReportOptions Default = new ReportOptions(false, false, false);
 
-        public ReportOptions(bool caseInsensitiveStrings, bool convertNullToDefault, bool convertOtherNullsToDefault)
+        public ReportOptions(bool caseInsensitiveStrings, bool convertNullToDefault, bool convertOtherNullsToDefault, bool suppressIfNoRecords = false)
         {
+            SuppressIfNoRecords = suppressIfNoRecords;
             CaseInsensitiveStrings = caseInsensitiveStrings;
             ConvertNullToDefault = convertNullToDefault;
             ConvertOtherNullsToDefault = convertOtherNullsToDefault;
@@ -589,6 +594,9 @@ namespace SimpleReports.Definition
 
         /// <summary>Crystal: "Convert Other NULL Values to Default" (Q31, K8).</summary>
         public bool ConvertOtherNullsToDefault { get; }
+
+        /// <summary>No pages when the main report has no rows (Crystal: "Suppress Printing If No Records", Q43, AD46).</summary>
+        public bool SuppressIfNoRecords { get; }
     }
 
     public sealed class FormulaDefinition

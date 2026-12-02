@@ -49,7 +49,7 @@ namespace SimpleReports.Core.Tests.Data
 
         /// <summary>A Field element named <paramref name="name"/> showing <paramref name="formula"/> (escaped for XML).</summary>
         public static string Field(string name, string formula) =>
-            "<Field name=\"" + name + "\" x=\"0\" y=\"0\" w=\"10\" h=\"10\" font=\"Liberation Sans\" value=\"" + System.Security.SecurityElement.Escape(formula) + "\"/>";
+            "<Field name=\"" + name + "\" x=\"0\" y=\"0\" w=\"40\" h=\"10\" font=\"Liberation Sans\" value=\"" + System.Security.SecurityElement.Escape(formula) + "\"/>";
 
         /// <summary>All columns of table t, no rows.</summary>
         public static RowSource Empty => RowSource.FromCsv("t.g,t.h,t.s,t.n,t.m,t.c,t.b,t.d,t.dt\n");

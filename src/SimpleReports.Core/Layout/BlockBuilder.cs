@@ -123,8 +123,11 @@ namespace SimpleReports.Layout
         /// <summary>The line pitch, in line heights, by which a fixed box counts the lines it shows (WP6 t06).</summary>
         private const double FixedLinePitch = 1.201;
 
-        /// <summary>Crystal starts a subreport's continuation this far below the top of the body (WP8 case w05, K4 d5).</summary>
-        public const double SubreportContinuationGap = 2.16;
+        /// <summary>
+        /// The space Crystal leaves above a subreport that continues on or moves to a page, and below a subreport that is taller
+        /// than its design height: 40 twips (WP26.2 cases u2–u4, v3–v5; before: WP8 w05, K4 d5).
+        /// </summary>
+        public const double SubreportContinuationGap = 2;
 
         /// <summary>Width of a text element's border lines (Crystal's single border measured 1.08 pt in w05).</summary>
         public const double BorderWidth = 1;
@@ -160,8 +163,8 @@ namespace SimpleReports.Layout
             block.BackSeq = _ctx.NextSeq();
             block.BackColor = Color(section.Options.Conditionals.Get("backColor"), section.Options.BackColor, records, context);
             // A growing text ends the section at its last line when it reaches below the design height: the design space
-            // under it is not kept (WP6 t02, t03; WP8 w12: 102 of 102 sections). A subreport adds its growth (w05).
-            double bottom = section.Height, growth = 0;
+            // under it is not kept (WP6 t02, t03; WP8 w12: 102 of 102 sections). So does a subreport, with a gap (WP26.2 v1–v6).
+            double bottom = section.Height;
             foreach (ReportElement element in section.Elements)
             {
                 if (Suppressed(element.Options.Suppress, element.Options.Conditionals.Get("suppress"), records, context)) continue;
@@ -189,7 +192,7 @@ namespace SimpleReports.Layout
                             var prim = new PLine(seq, source, line.X1, line.Y1, line.X2, line.Y2, line.Width, color, line.Style);
                             var prims = new List<Prim> { prim };
                             Frame(prims, seq, source, Math.Min(line.X1, line.X2), Math.Min(line.Y1, line.Y2), Math.Abs(line.X2 - line.X1), Math.Abs(line.Y2 - line.Y1));
-                            block.Pieces.Add(new Piece(Math.Min(line.Y1, line.Y2), Math.Max(line.Y1, line.Y2), prims));
+                            block.Pieces.Add(Piece.Strokes(Math.Min(line.Y1, line.Y2), Math.Max(line.Y1, line.Y2), prims));
                             break;
                         }
 
@@ -204,7 +207,7 @@ namespace SimpleReports.Layout
                             }
                             List<Prim> prims = BoxPrims(box, seq, source, box.Y, box.H, records, context);
                             Frame(prims, seq, source, box.X, box.Y, box.W, box.H);
-                            block.Pieces.Add(new Piece(box.Y, box.Y + box.H, prims));
+                            block.Pieces.Add(Piece.Strokes(box.Y, box.Y + box.H, prims));
                             break;
                         }
 
@@ -213,11 +216,11 @@ namespace SimpleReports.Layout
                         break;
 
                     case SubreportElement subreport:
-                        growth = Math.Max(growth, Subreport(block, subreport, records, row, source));
+                        bottom = Math.Max(bottom, Subreport(block, subreport, records, row, source));
                         break;
                 }
             }
-            block.Height = Math.Max(bottom, section.Height + growth);
+            block.Height = bottom;
             return block;
         }
 
@@ -260,7 +263,9 @@ namespace SimpleReports.Layout
                 var prim = new PPlaceholder(_ctx.NextSeq(), source, field, style, records, row);
                 var prims = new List<Prim> { prim };
                 Frame(prims, prim.Seq, source, field.X, field.Y, field.W, field.H);
-                block.Pieces.Add(new Piece(field.Y, field.Y + field.H, prims));
+                double line = _ctx.Face(style, field.Location)?.Font.LineMetrics(style.Size).LineHeight ?? field.H;
+                block.Pieces.Add(Piece.Text(field.Y, field.Y + field.H, field,
+                    new[] { new PieceLine(field.Y + field.Padding.Top, field.Y + field.Padding.Top + line, null) }, (top, height) => prims));
                 block.HasContent = true;
                 return 0;
             }
@@ -279,7 +284,7 @@ namespace SimpleReports.Layout
             }
             // S3: a left-aligned or centred number keeps the place of its minus sign free.
             bool reserveSign = value.IsNumeric && style.Align != TextAlign.Right && !text.StartsWith("-", StringComparison.Ordinal);
-            return Text(block, field, style, text, source, reserveSign);
+            return Text(block, field, style, text, source, reserveSign, value.IsNumeric && !field.AllowClipping);
         }
 
         /// <summary>
@@ -287,7 +292,8 @@ namespace SimpleReports.Layout
         /// growing one a flow with one row per line (AD19). Padding narrows the text area; vAlign moves the lines of a
         /// fixed element inside it; borders and the background follow the element's box (of each fragment when it splits).
         /// </summary>
-        public double Text(Block block, TextBoxElement element, TextStyle style, string text, string source, bool reserveSign = false)
+        /// <param name="number">A number that prints as # when it is too wide (Q42).</param>
+        public double Text(Block block, TextBoxElement element, TextStyle style, string text, string source, bool reserveSign = false, bool number = false)
         {
             int seq = _ctx.NextSeq();
             bool canGrow = element.Options.CanGrow;
@@ -308,6 +314,12 @@ namespace SimpleReports.Layout
             double ix = element.X + pad.Left, iy = element.Y + pad.Top;
             double iw = element.W - pad.Left - pad.Right, ih = element.H - pad.Top - pad.Bottom;
             bool field = element is FieldElement;
+            bool overflowing = number && TooWide(ref text, face, style.Size, iw);
+            if (overflowing)
+            {
+                reserveSign = false;
+                style = new TextStyle(style.Font, style.Size, style.Bold, style.Italic, style.Underline, style.Strike, style.Color, style.BackColor, TextAlign.Left, style.VerticalAlign, style.Format);
+            }
             int missing = TextLayout.MissingGlyph(text, face);
             if (missing >= 0)
                 _ctx.WarnOnce(element, DiagnosticCodes.MissingGlyph, "Font '" + face.Family + "' has no glyph for U+" + missing.ToString("X4", CultureInfo.InvariantCulture)
@@ -318,7 +330,7 @@ namespace SimpleReports.Layout
             // unwrapped, up to the box edge (S3, t05); so does a fixed field whose box is less than 1.5 lines high, whatever
             // its alignment. Otherwise the text wraps.
             int fit = canGrow ? int.MaxValue : 1 + (int)Math.Floor(ih / (FixedLinePitch * lineHeight) + 1e-9);
-            bool unwrapped = !canGrow && (field ? ih < 1.5 * lineHeight - Epsilon : fit == 1 && style.Align == TextAlign.Left);
+            bool unwrapped = overflowing || (!canGrow && (field ? ih < 1.5 * lineHeight - Epsilon : fit == 1 && style.Align == TextAlign.Left));
             List<TextLine> lines = unwrapped
                 ? new List<TextLine> { TextLayout.FirstLine(text, face, style.Size) }
                 : TextLayout.Wrap(text, face, style.Size, iw, keepTrailingSpaces: !field);
@@ -350,12 +362,20 @@ namespace SimpleReports.Layout
                 double textHeight = lines.Count * lineHeight, offset = 0;
                 if (style.VerticalAlign == VerticalAlign.Middle) offset = Math.Max(0, (ih - textHeight) / 2);
                 else if (style.VerticalAlign == VerticalAlign.Bottom) offset = Math.Max(0, ih - textHeight);
-                var prims = Decoration(element, style, seq, source, element.Y, element.H);
                 var clip = new ClipBox(element.X, element.Y, element.W, element.H);
+                var pieceLines = new List<PieceLine>();
                 for (int i = 0; i < lines.Count; i++)
-                    if (lines[i].Text.Length > 0) prims.Add(Line(lines[i], iy + offset + ascent + i * lineHeight, iy + offset + (i + 1) * lineHeight, clip));
-                Frame(prims, seq, source, element.X, element.Y, element.W, element.H);
-                block.Pieces.Add(new Piece(element.Y, element.Y + element.H, prims));
+                {
+                    double lineTop = iy + offset + i * lineHeight;
+                    // A line counts up to the box's bottom: it is clipped there anyway (a Times 10 line in an 11.3 pt box, S3 R4).
+                    pieceLines.Add(new PieceLine(lineTop, Math.Min(lineTop + lineHeight, Math.Max(lineTop, element.Y + element.H)), lines[i].Text.Length == 0 ? null : Line(lines[i], lineTop + ascent, lineTop + lineHeight, clip)));
+                }
+                block.Pieces.Add(Piece.Text(element.Y, element.Y + element.H, element, pieceLines, (top, height) =>
+                {
+                    List<Prim> prims = Decoration(element, style, seq, source, top, height);
+                    Frame(prims, seq, source, element.X, top, element.W, height);
+                    return prims;
+                }));
                 return 0;
             }
 
@@ -378,6 +398,23 @@ namespace SimpleReports.Layout
             block.Flows.Add(new Flow(element, iy, ih, rows, element.Options.KeepTogether, 0, decor) { Seq = seq });
             return lines.Count * lineHeight > ih + Epsilon ? iy + lines.Count * lineHeight + pad.Bottom : 0;
         }
+
+        /// <summary>
+        /// Q42 (WP26.2 n1–n3): a number is too wide when its text, with room for a minus sign when it has none, is wider than
+        /// the field; then as many # as fit print from the left edge, whatever the alignment. Crystal compares whole twips,
+        /// with the widths rounded down. The field's height, can grow and the number of lines do not matter.
+        /// </summary>
+        private static bool TooWide(ref string text, FontFace face, double size, double width)
+        {
+            double needed = face.Font.Measure(text, size) + (text.StartsWith("-", StringComparison.Ordinal) ? 0 : face.Font.Measure("-", size));
+            if (Twips(needed) <= width * 20 + Epsilon) return false;
+            double hash = Twips(face.Font.Measure("#", size));
+            int count = hash <= 0 ? 0 : (int)Math.Floor((width * 20 + Epsilon) / hash);
+            text = new string('#', Math.Max(0, count));
+            return true;
+        }
+
+        private static double Twips(double pt) => Math.Floor(pt * 20 + Epsilon);
 
         /// <summary>Background and border of an element without text.</summary>
         private void Decorate(Block block, TextBoxElement element, TextStyle style, int seq, string source)
@@ -447,7 +484,7 @@ namespace SimpleReports.Layout
         /// <summary>
         /// A subreport instance (spec §3.7) as a flow inside the element's box: one row per printed section, stacked from
         /// the box's top. It grows its section like a growing text and splits across pages like one (AD19 rule 1). A
-        /// blank instance with "suppress blank subreport" prints nothing. Returns how much it grows the parent section.
+        /// blank instance with "suppress blank subreport" prints nothing. Returns the bottom of a subreport that is taller than its box, with the gap below it (0 otherwise).
         /// </summary>
         private double Subreport(Block block, SubreportElement element, Records records, int row, string source)
         {
@@ -463,13 +500,31 @@ namespace SimpleReports.Layout
             var rows = new List<Row>();
             int seq = _ctx.NextSeq();
             double y = 0;
+            // The repeated headers of the open groups by level: a page the subreport continues on starts with them (WP26.2 g1).
+            var open = new SortedDictionary<int, List<Row>>();
             foreach (SectionInstance section in instance.Sections)
             {
-                if (Flag(section, SectionFlag.Suppress)) continue;
-                Block inner = Build(section);
-                if (Flag(section, SectionFlag.SuppressBlank) && inner.IsBlank) continue;
-                rows.Add(new Row(inner, element.X) { Origin = element.Y + y });
-                y += inner.Height;
+                if (section.Section.Kind == SectionKind.GroupHeader && section.FirstOfGroup)
+                    foreach (int level in open.Keys.Where(l => l >= section.Level).ToList()) open.Remove(level);
+                bool printed = !Flag(section, SectionFlag.Suppress);
+                Block? inner = printed ? Build(section) : null;
+                if (inner != null && !(Flag(section, SectionFlag.SuppressBlank) && inner.IsBlank))
+                {
+                    var printedRow = new Row(inner, element.X) { Origin = element.Y + y };
+                    int ownLevel = section.Section.Kind == SectionKind.GroupHeader ? section.Level : int.MaxValue;
+                    if (section.Section.Kind == SectionKind.GroupHeader || section.Section.Kind == SectionKind.Details || section.Section.Kind == SectionKind.GroupFooter)
+                        printedRow.Repeat = open.Where(o => o.Key < ownLevel).SelectMany(o => o.Value).ToArray();
+                    if (section.Section.Kind == SectionKind.GroupHeader && section.Section.Options.RepeatOnNewPage)
+                    {
+                        if (!open.TryGetValue(section.Level, out List<Row>? headers)) open.Add(section.Level, headers = new List<Row>());
+                        headers.Add(new Row(inner, element.X) { IsRepeated = true });
+                    }
+                    rows.Add(printedRow);
+                    y += inner.Height;
+                }
+                if (section.Section.Kind == SectionKind.GroupFooter)
+                    foreach (int level in open.Keys.Where(l => l > section.Level).ToList()) open.Remove(level);
+                if (inner == null || rows.Count == 0 || rows[rows.Count - 1].Inner != inner) continue;
                 block.HasContent |= inner.HasContent;
                 block.HasStrokes |= inner.HasStrokes;
                 foreach (var d in inner.Duplicates) block.Duplicates[d.Key] = d.Value;
@@ -478,7 +533,7 @@ namespace SimpleReports.Layout
             if (_ctx.Frames)
                 frame = (s, top, height) => new List<Prim> { new PFrame(s, source, element.X, top, element.W, height) };
             block.Flows.Add(new Flow(element, element.Y, element.H, rows, element.Options.KeepTogether, SubreportContinuationGap, frame) { Seq = seq });
-            return Math.Max(0, y - element.H);
+            return y > element.H + Epsilon ? element.Y + y + SubreportContinuationGap : 0;
         }
 
         private static string Source(Records records, SectionDefinition section, ReportElement element)
@@ -534,6 +589,7 @@ namespace SimpleReports.Layout
                 return design;
             }
             string text = value.AsString.Trim();
+            records.Report.Coverage?.Count(compiled, records, context, value.IsNull ? CoverageOutcome.Null : text.Length > 0 ? CoverageOutcome.True : CoverageOutcome.False);
             if (value.IsNull || (value.Kind == ValueKind.String && text.Length == 0)) return design;
             if (value.Kind == ValueKind.String && ColorPattern.IsMatch(text)) return text.ToUpperInvariant();
             records.Report.Error(DiagnosticCodes.FormulaRuntime, "The color formula gave '" + text + "', which is not a color written #RRGGBB, e.g. '#FF0000'"

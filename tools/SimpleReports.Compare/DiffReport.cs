@@ -71,9 +71,30 @@ namespace SimpleReports.Compare
         /// <summary>Levels 1 and 2. Throws <see cref="InvalidReferenceException"/>.</summary>
         public static DiffReport Compare(string name, string referenceFile, byte[] reference, string oursFile, PageModelDocument ours)
         {
-            ReferencePdf pdf = ReferencePdf.Read(reference);
+            ReferencePdf pdf = IsEmptyReference(referenceFile) ? EmptyReference(reference) : ReferencePdf.Read(reference);
             TextMatch text = TextMatcher.Match(ExpectedRun.FromPageModel(ours), pdf);
             return new DiffReport(name, referenceFile, oursFile, pdf.Pages.Count, ours.Pages.Count, text, SectionSequence.Compare(text, ours.Pages.Count, pdf.Pages.Count));
+        }
+
+        /// <summary>The name of the file CrystalBridge render writes when Crystal printed nothing (AD46): <c>crystal.empty.json</c>.</summary>
+        public const string EmptySuffix = ".empty.json";
+
+        public static bool IsEmptyReference(string file) => file.EndsWith(EmptySuffix, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>A reference without pages; the file must be the JSON CrystalBridge writes, with "pages": 0.</summary>
+        private static ReferencePdf EmptyReference(byte[] file)
+        {
+            try
+            {
+                using (System.Text.Json.JsonDocument json = System.Text.Json.JsonDocument.Parse(file))
+                    if (json.RootElement.TryGetProperty("pages", out System.Text.Json.JsonElement pages) && pages.GetInt32() == 0)
+                        return new ReferencePdf(Array.Empty<IEnumerable<Glyph>>());
+            }
+            catch (Exception ex) when (ex is System.Text.Json.JsonException || ex is InvalidOperationException || ex is FormatException)
+            {
+                throw new InvalidReferenceException("It is no JSON of a run without pages: " + ex.Message, ex);
+            }
+            throw new InvalidReferenceException("It does not say \"pages\": 0.", new FormatException());
         }
 
         /// <summary>Level 3: scores of all pages; images of the first page and of the pages that differ on level 1 or 2.</summary>

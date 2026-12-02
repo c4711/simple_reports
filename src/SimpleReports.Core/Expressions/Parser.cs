@@ -156,13 +156,21 @@ namespace SimpleReports.Expressions
 
         private Node And()
         {
-            Node left = Not();
+            Node left = Conjunct();
             while (Current.Is("and"))
             {
                 int position = Next().Position;
-                left = Limit(new BinaryNode("and", left, Not(), position));
+                left = Limit(new BinaryNode("and", left, Conjunct(), position));
             }
             return left;
+        }
+
+        private Node Conjunct()
+        {
+            int start = Current.Position;
+            Node node = Not();
+            node.Span = (start, Current.Position);
+            return node;
         }
 
         private Node Not()

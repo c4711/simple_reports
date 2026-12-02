@@ -290,13 +290,18 @@ namespace SimpleReports.Processing
                 return null;
             });
             if (diagnostics.HasErrors) model = null;
-            return new RenderResult(model, prepared.RowCount, diagnostics.Items);
+            return new RenderResult(model, prepared.RowCount, diagnostics.Items)
+            {
+                Coverage = model == null ? null : run.Compiled.Coverage?.Result(run.Compiled),
+            };
         }
 
         private static RunRequest ToRun(RenderRequest request) =>
             new RunRequest(request.Culture, request.Now, request.Parameters, request.RecordSelection, request.TableReplacements)
             {
                 SubreportProvider = name => request.SubreportProviders.TryGetValue(name, out IDataProvider? provider) ? provider : null,
+                ParameterTexts = request.ParameterTexts,
+                Coverage = request.Coverage ? new Coverage() : null,
             };
 
         private static T? Guard<T>(DiagnosticBag diagnostics, Func<T?> action)

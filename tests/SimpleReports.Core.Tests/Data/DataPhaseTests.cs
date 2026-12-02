@@ -173,6 +173,25 @@ namespace SimpleReports.Core.Tests.Data
             Assert.Equal(new[] { "1", "1", "2", "2", "6" }, Column(run, "soc"));
         }
 
+        /// <summary>
+        /// T-DATA-10 (WP26.2, measured on a host report in Crystal): a running total that has evaluated no record is null for
+        /// sum, maximum, minimum and average, and 0 for count; with "convert other nulls to default" it is 0, also for IsNull.
+        /// </summary>
+        [Theory]
+        [InlineData(false, new[] { "null", "0", "null", "null", "null" })]
+        [InlineData(true, new[] { "0", "0", "0", "0", "0" })]
+        public void RunningTotalsOverNoEvaluatedRecord(bool convertOtherNulls, string[] expected)
+        {
+            string[] functions = { "sum", "count", "maximum", "minimum", "average" };
+            string head = "<RunningTotals>" + string.Concat(functions.Select(f =>
+                "<RunningTotal name=\"" + f + "\" fn=\"" + f + "\" of=\"{t.n}\" evaluate=\"formula\" evaluateFormula=\"{t.n} &gt; 100\"/>")) + "</RunningTotals>";
+            string fields = string.Concat(functions.Select(f => Field(f, "if IsNull({#" + f + "}) then 'null' else ToText({#" + f + "}, 0)")));
+            ReportRun run = Execute(Report(head, fields, convertOtherNulls ? "<Options convertOtherNullsToDefault=\"true\"/>" : ""),
+                Json("[{'t.n':1},{'t.n':2}]"));
+            for (int i = 0; i < functions.Length; i++)
+                Assert.Equal(new[] { "\"" + expected[i] + "\"", "\"" + expected[i] + "\"" }, Column(run, functions[i]));
+        }
+
         // ------------------------------------------------------------------ T-DATA-06 record selection
 
         private static readonly RowSource Numbers = Json("[{'t.n':1,'t.s':'one'},{'t.n':2,'t.s':'two'},{'t.n':3,'t.s':'three'},{'t.n':null,'t.s':'null'},{'t.n':4,'t.s':'four'}]");

@@ -179,6 +179,8 @@ namespace SimpleReports.Layout
                 switch (r.Kind)
                 {
                     case SplitKind.Fits:
+                        // A header that ends a fraction of a point below the body counts as cut there: not repeated (S3 R4).
+                        if (_cursor + block.Height > FooterTop + Epsilon && instance.Section.Kind == SectionKind.GroupHeader) _headerCut.Add(instance.Level);
                         Place(block, _cursor);
                         if (first) EndSpans(instance.Section, instance.Records, _cursor);
                         _cursor += block.Height;
@@ -194,16 +196,10 @@ namespace SimpleReports.Layout
                         Place(r.Head!, _cursor);
                         if (first) EndSpans(instance.Section, instance.Records, _cursor);
                         first = false;
-                        if (r.Tail == null)
-                        {
-                            // AD19 rule 3a: only empty space continues; the next section starts on the next page.
-                            _cursor = FooterTop;
-                            if (instance.Section.Kind == SectionKind.GroupHeader) _headerCut.Add(instance.Level);
-                            return;
-                        }
+                        if (instance.Section.Kind == SectionKind.GroupHeader) _headerCut.Add(instance.Level);   // it continues there (S3)
                         path.Add((false, c, atTop));
                         NewPage(instance.Row, index, instance.Section.Kind != SectionKind.ReportHeader);
-                        block = Rebuild(instance, path) ?? r.Tail;
+                        block = Rebuild(instance, path) ?? r.Tail!;
                         continue;
                 }
             }
@@ -521,7 +517,8 @@ namespace SimpleReports.Layout
                         continue;
                     }
                     var block = new Block(null, 0);
-                    _builder.Text(block, prim.Field, prim.Style, report.Semantics.Formatter.Format(value, prim.Field.Format), prim.Source);
+                    _builder.Text(block, prim.Field, prim.Style, report.Semantics.Formatter.Format(value, prim.Field.Format), prim.Source,
+                        number: value.IsNumeric && !prim.Field.AllowClipping);
                     PText? t = block.Pieces.SelectMany(x => x.Prims).OfType<PText>().FirstOrDefault()
                         ?? block.Flows.SelectMany(f => f.Rows).SelectMany(r => r.Prims).OfType<PText>().FirstOrDefault();
                     page.Items[p.Index] = t == null ? null
@@ -672,11 +669,15 @@ namespace SimpleReports.Layout
         public static PageModelDocument? Run(ReportDefinition definition, ReportRun run, FontResolver fonts, DiagnosticBag diagnostics,
             IReadOnlyList<SectionInstance> instances, bool frames = false)
         {
+            // AD46 (Q43): no records and "suppress printing if no records": no pages at all.
+            if (definition.Options.SuppressIfNoRecords && run.Rows.Count == 0)
+                return new PageModelDocument(definition.Name, Array.Empty<FontEntry>(), Array.Empty<ImageEntry>(), Array.Empty<Page>());
             bool dependsOnTotal = UsesTotalPageCount(run.Compiled);
             IReadOnlyList<int>? totals = null;
             for (int pass = 1; ; pass++)
             {
                 var bag = new DiagnosticBag();
+                run.Compiled.Coverage?.BeginPass();
                 var paginator = new Paginator(definition, run, fonts, bag, totals, frames);
                 PageModelDocument? model = paginator.Layout(instances);
                 IReadOnlyList<int> now = paginator.Totals;

@@ -37,6 +37,8 @@ namespace SimpleReports.Pdf
         {
             if (!string.Equals(model.Version.Split('.')[0], PageModelDocument.CurrentVersion.Split('.')[0], StringComparison.Ordinal))
                 throw new ReportException(new[] { new Diagnostic(DiagnosticCodes.UnknownPageModelVersion, DiagnosticSeverity.Error, "Unknown Page Model major version " + model.Version + ".", SourceLocation.None) });
+            if (model.Pages.Count == 0)
+                throw new ReportException(new[] { new Diagnostic(DiagnosticCodes.NoPages, DiagnosticSeverity.Error, "The report has no pages: there are no records, and it suppresses printing then (suppressIfNoRecords). A PDF needs at least one page.", SourceLocation.None) });
 
             var keys = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (FontEntry font in model.Fonts) keys[font.Id] = ContentFontResolver.Register(font.Path, font.Index);

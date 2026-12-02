@@ -139,7 +139,9 @@ namespace SimpleReports.Engine
         {
             if (condition == null || !Report.Conditions.TryGetValue(condition, out CompiledCondition? compiled)) return false;
             if (!Report.TryEvaluate(compiled!.Evaluate, context, out Value v)) return false;
-            return !v.IsNull && v.Kind == ValueKind.Boolean && v.AsBoolean;
+            bool result = !v.IsNull && v.Kind == ValueKind.Boolean && v.AsBoolean;
+            Report.Coverage?.Count(compiled, this, context, v.IsNull ? CoverageOutcome.Null : result ? CoverageOutcome.True : CoverageOutcome.False);
+            return result;
         }
 
         /// <summary>The formula exists and is not empty: a formula that is empty or only a comment counts as none (WP8 case w09).</summary>
