@@ -74,7 +74,9 @@ namespace SimpleReports.Cli.Tests
         {
             string output = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);   // …/bin/<configuration>/net10.0
             string cli = Path.Combine(TestPaths.Root, "src", "SimpleReports.Cli", "bin", Path.GetFileName(Path.GetDirectoryName(output)!), "net10.0");
-            Assert.NotEmpty(Directory.GetFiles(Path.Combine(cli, "runtimes", "win", "lib"), "Microsoft.Data.SqlClient.dll", SearchOption.AllDirectories));
+            Assert.True(File.Exists(Path.Combine(cli, "Microsoft.Data.SqlClient.dll"))
+                || Directory.GetFiles(Path.Combine(cli, "runtimes", "win", "lib"), "Microsoft.Data.SqlClient.dll", SearchOption.AllDirectories).Length > 0);
+            Assert.NotEmpty(Directory.GetFiles(Path.Combine(cli, "runtimes", "win-x64", "native"), "*SqlClient*", SearchOption.TopDirectoryOnly));
         }
 
         [Fact]
