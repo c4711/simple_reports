@@ -1,6 +1,9 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.26** (2026-12-02) · Based on: [feature_description.md](feature_description.md) v1.18
+Status: **Draft v1.27** (2026-12-03) · Based on: [feature_description.md](feature_description.md) v1.18
+
+Changes from v1.26 (WP18 built, [work_log.md](work_log.md#wp18-synthetic-parity-data), [checks/WP18_synth.md](checks/WP18_synth.md)):
+- **WP18:** `tools/SimpleReports.Synth` (`sr-synth`, net10.0) built (§13.4 as built): `schema` (`--reports`, `--tables`, `--all`, `local/synth.json` + `local/crystalbridge.json`, read-only source, `SimpleReports.Synth` extended-property guard, `IDENTITY` omitted and computed/`timestamp` materialized) and `fill` (SplitMix64 PRNG, `explicitRows`, multi-field links with SC1–SC5 distributions, `SqlBulkCopy`).
 
 Changes from v1.25 (WP26 built, [work_log.md](work_log.md#wp26-pre-migration-follow-ups), [checks/WP26_layout.md](checks/WP26_layout.md)):
 - **WP26.1:** `sr` `--select`, `--replace`, `--coverage` (counts in `RenderResult.Coverage`, conjuncts counted on a second read without the pushed filters), `sr samples`; AD45 built (`ReportParameter`, `HasTable`, `SetParameterFromText` through `RenderRequest.ParameterTexts`); CrystalBridge's SQL from the redirected database, linked subreports through a temporary unlink with the parameters written into their selection (§13.1, §13.2, §10);
@@ -874,6 +877,11 @@ A dev tool (`tools/SimpleReports.Synth`, net10.0) that fills the synthetic parit
 - **Coverage.** `sr render --coverage` lists every conditional formula and selection conjunct with how often it was true, false and null. The profile is extended until each one has been both true and false, where the report allows it. The list goes into the parity report.
 - **Guard.** `sr-synth schema` creates the database and marks it with the extended property `SimpleReports.Synth`; it refuses an existing database without the mark. `sr-synth fill` checks the mark before it truncates anything and refuses any other database, so a wrong name in the configuration cannot empty the test copy. The test copy is only read (T-SYN-04).
 - Profiles and the database contain no customer data, but table and field names come from the corpus, so both stay in `local/` (spec §10).
+
+**Built in WP18** ([checks/WP18_synth.md](checks/WP18_synth.md)):
+- `tools/SimpleReports.Synth` (`sr-synth`, net10.0) in `SimpleReports.sln`, using `Microsoft.Data.SqlClient`. Defaults come from `local/synth.json` (`sourceServer`, `sourceDatabase`, `synthServer`, `synthDatabase`, `tables`, `reports`) with fallback to `local/crystalbridge.json` (`server`, `database`); CLI flags (`--source-server`, `--source-database`, `--server`, `--database`, `--config`) override.
+- `sr-synth schema` discovers tables from `--reports <file-or-dir>` (parsing `<Table name="...">` across main and subreports), `--tables <file>` (JSON array or line-delimited), `--all`, or config; reads `sys.*` catalog views with `ApplicationIntent=ReadOnly`; creates `Latin1_General_CI_AS` and marks `SimpleReports.Synth = 1` (refusing an existing unmarked DB); omits `IDENTITY` so explicit deterministic link keys can be bulk-inserted, and materializes computed columns as nullable base types and `timestamp`/`rowversion` as `varbinary(8) NULL`.
+- `sr-synth fill <profile.json> [--seed <int>]` verifies `SimpleReports.Synth` first, truncates all user tables in the synthetic database, generates rows deterministically via SplitMix64 (`DataGenerator`, topologically ordered by `links`, enforcing PKs, unique indexes, and `sortKeys`/`uniqueBy` unless `allowTies`, with `explicitRows`, `values`/`inList`/`weights`/`cycleValues`, `sequenceStart`, `nullRate`, `overflowWidth`, `multilineRate`, `dateMode` defaulting to `midnightAndTime`), and inserts via `SqlBulkCopy` in one transaction.
 
 ### 13.5 Print checks (`sr-printcheck`, WP10)
 

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Dev tool for synthetic parity data (architecture §13.4, spec Q40, WP18):
+       copies table schemas from the local test copy into a marked synthetic database
+       and fills it deterministically from per-report JSON profiles. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>SimpleReports.Synth</RootNamespace>
+    <AssemblyName>sr-synth</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SimpleReports.Core\SimpleReports.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SimpleReports.Synth.Tests" />
+  </ItemGroup>
+</Project>
