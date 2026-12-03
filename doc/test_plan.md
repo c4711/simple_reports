@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.29** (2026-12-02) · Based on: [feature_description.md](feature_description.md) v1.18 (the "spec") and [architecture.md](architecture.md) v1.26
+Status: **Draft v0.30** (2026-12-03) · Based on: [feature_description.md](feature_description.md) v1.18 (the "spec") and [architecture.md](architecture.md) v1.27
+
+Changes from v0.29 (WP18 built): T-SYN-01, T-SYN-02 and T-SYN-04 as built in `tests/SimpleReports.Synth.Tests` (unit + `Category=Sql` in `build.ps1`), plus two first end-to-end host parity runs ([checks/WP18_synth.md](checks/WP18_synth.md)).
 
 Changes from v0.28 (WP26 built): the WP26 tests as built (§4.12, after the T-CB table); T-LAY-20 is the converter's font mapping plus the parity run of the host report that uses the font, since Crystal draws a generated "Arial (W1)" in another font than the host report's (no family in the RAS model).
 
@@ -398,6 +400,8 @@ The host reports with subreports have only 4–13 rows in the local test copy, a
 | T-SYN-02 | Generated rows respect the schema (types, lengths, nullability, primary keys, unique indexes) and the links: every child matches its parent on all link pairs, except the rows a case asks to be unmatched. |
 | T-SYN-03 | `sr render --coverage` reports the true, false and null counts of each conditional formula correctly on a synthetic report with known data. |
 | T-SYN-04 | `sr-synth fill` and `schema` refuse a database without their mark and change nothing in it; the test copy is only read. |
+
+**As built (WP18):** `tests/SimpleReports.Synth.Tests` (`DataGeneratorTests` unit tests + `SynthSqlIntegrationTests` with `Category=Sql`, wired into `build.ps1`) covers T-SYN-01 (in-memory and SQL Server determinism), T-SYN-02 (types, lengths, precision/scale, nullability, PKs, unique indexes, `midnightAndTime`, 5-pair multi-field links, SC1–SC5), and T-SYN-04 (guard refuses unmarked DB with sentinel row untouched on both `schema` and `fill`, creates & marks new DB idempotently). T-SYN-03 stays in `SimpleReports.Cli.Tests` (`CoverageTests`, `RenderSqlTests.CoverageCountsPushedConjuncts`). First two host reports verified end to end in [checks/WP18_synth.md](checks/WP18_synth.md).
 
 **Limits.** Synthetic data checks the engine's rules, not the real data's surprises: unexpected value combinations, very long texts, special characters. These are left to the human sign-off on the host's test system (§7, step 4), which looks at the converted report with real data. Every difference found there becomes a new profile case (risk RK26).
 

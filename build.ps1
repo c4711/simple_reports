@@ -160,10 +160,10 @@ if ($SkipTests) {
         default { throw "Host smoke failed with exit code $LASTEXITCODE." }
     }
 
-    # T-SQL-01..08 against SQL Server Express (test plan section 4.5), on net48 and net10.0; sr render --database (WP12); T-BK-10 (WP19).
+    # T-SQL-01..08 against SQL Server Express (test plan section 4.5), on net48 and net10.0; sr render --database (WP12); T-BK-10 (WP19); T-SYN-01/02/04 (WP18).
     Write-Step 'SQL integration (T-SQL)'
     if ($sqlReachable) {
-        foreach ($project in @('tests\SimpleReports.Data.SqlServer.Tests\SimpleReports.Data.SqlServer.Tests.csproj', 'tests\SimpleReports.Cli.Tests\SimpleReports.Cli.Tests.csproj', 'tests\Bakery.Tests\Bakery.Tests.csproj')) {
+        foreach ($project in @('tests\SimpleReports.Data.SqlServer.Tests\SimpleReports.Data.SqlServer.Tests.csproj', 'tests\SimpleReports.Cli.Tests\SimpleReports.Cli.Tests.csproj', 'tests\Bakery.Tests\Bakery.Tests.csproj', 'tests\SimpleReports.Synth.Tests\SimpleReports.Synth.Tests.csproj')) {
             Invoke-Native dotnet @('test', (Join-Path $root $project), '--no-build', '--nologo', '-c', $Configuration, '--filter', 'Category=Sql')
         }
     } else {
