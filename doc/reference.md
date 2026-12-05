@@ -685,7 +685,7 @@ Text content: yes.
 <a id="subreport"></a>
 #### `<Subreport>`
 
-An in-place subreport: it runs once for every printed instance of its section, on the rows that match the current parent record, and grows across pages inside its section: an instance taller than the rest of the page continues on the next pages, whatever keepTogether says (keepTogether only moves an instance that fits on an empty page). Its own page header and footer print once, as ordinary sections. Its report header and footer print also for an instance without rows (unless suppressBlank); its summaries are then null, so a "no items" text is a report header suppressed by a formula such as {@HasItems}, with HasItems = not IsNull({@ItemCount}) and ItemCount = Count({pos.ItemNo}). It uses the report's styles and options.
+An in-place subreport: it runs once for every printed instance of its section, on the rows that match the current parent record, and grows across pages inside its section. With keepTogether="true" (the default), an instance that does not fit the rest of the page moves to the next page before splitting across further pages; at the top of a clean page, or with keepTogether="false", it splits in place. Its own page header and footer print once, as ordinary sections. Its report header and footer print also for an instance without rows (unless suppressBlank); its summaries are then null, so a "no items" text is a report header suppressed by a formula such as {@HasItems}, with HasItems = not IsNull({@ItemCount}) and ItemCount = Count({pos.ItemNo}). It uses the report's styles and options.
 
 In: every section. Contains: [`<Conditional>`](#conditional-in-subreport), [`<SubreportLink>`](#subreportlink), [`<Parameters>`](#parameters), [`<Data>`](#data), [`<SampleData>`](#sampledata), [`<RecordSelection>`](#recordselection), [`<Formulas>`](#formulas), [`<Groups>`](#groups), [`<Sort>`](#sort), [`<Summaries>`](#summaries), [`<RunningTotals>`](#runningtotals), [`<Sections>`](#sections).
 
@@ -699,6 +699,8 @@ In: every section. Contains: [`<Conditional>`](#conditional-in-subreport), [`<Su
 | `suppress` | [Bool](#type-bool) |  | Never printed. Default false. |
 | `keepTogether` | [Bool](#type-bool) |  | Crystal's "Keep Object Together": if the element would be split across pages and fits on an empty page, its section moves to the next page. Default true, as in Crystal. |
 | `suppressBlank` | [Bool](#type-bool) |  | An instance without rows is not printed and takes no space (Crystal: "Suppress Blank Subreport"). Default false: an instance without rows prints its report header and footer. |
+| `border` | [Border](#type-border) |  | Border lines around each printed fragment of the subreport: one value for all four sides, or four values in the order top right bottom left. Default none. A top or bottom border reserves 2pt (4pt for double) on that side. |
+| `borderColor` | [Color](#type-color) |  | Color of the border lines. Default #000000. |
 | `fetch` | `shared` \| `perInstance` |  | shared (default): one query reads the rows of all instances; perInstance: one query per instance, for very large tables. |
 
 <a id="conditional-in-subreport"></a>
@@ -854,7 +856,7 @@ Values: `solid`, `dash`, `dot`
 <a id="type-border"></a>
 #### Border
 
-Border lines of a text box: one value for all four sides, or four values in the order top right bottom left. Each value is none, solid, double, dash or dot.
+Border lines of a text box or subreport: one value for all four sides, or four values in the order top right bottom left. Each value is none, solid, double, dash or dot.
 
 Values: pattern `(none|solid|double|dash|dot)( (none|solid|double|dash|dot)){3}` or `none|solid|double|dash|dot`
 

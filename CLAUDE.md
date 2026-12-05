@@ -72,6 +72,7 @@ Optional machine-specific notes belong in `CLAUDE.local.md` (git-ignored), never
 ## 3. Working mode
 
 - **Roles.** Claude writes code, tests and synthetic samples, triages diffs and reviews the golden files it writes. The owner decides, approves intended layout changes per feature, runs manual checks (`M-…`) and designer steps, and signs off host reports (test plan §7, §12).
+- **Detailed plans.** Whenever a detailed plan is created, write it to a `.md` file and do not post it in the chat; the chat shall only contain a summary.
 - **Decisions are the owner's.** When the spec leaves something open that changes behaviour, API or scope, write the question with options and a recommendation into the document concerned, with an empty `**Decision:**` line, and ask. Record the answer as `Q…` (spec), `AD…` (architecture) or in the plan. Backlog items enter a phase only after a decision (RK13).
 - **Closing a WP** (or a part, e.g. WP26.1):
   1. the tests named in its plan row pass in `.\build.ps1`, and anything skipped is named;

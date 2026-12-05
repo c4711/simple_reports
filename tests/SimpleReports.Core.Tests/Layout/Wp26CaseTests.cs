@@ -265,7 +265,7 @@ namespace SimpleReports.Core.Tests.Layout
             + "<ReportFooter name=\"SRF\" height=\"30\" suppress=\"true\"/><PageFooter name=\"SPF\" height=\"30\" suppress=\"true\"/></Sections>";
 
         private static string Sub(int heightTw = 300) =>
-            "<Subreport name=\"Sub1\" x=\"50\" y=\"0\" w=\"216\" h=\"" + Pt(heightTw) + "\" keepTogether=\"false\">" + LayoutKit.Data + SubSections + "</Subreport>";
+            "<Subreport name=\"Sub1\" x=\"50\" y=\"0\" w=\"216\" h=\"" + Pt(heightTw) + "\" border=\"solid\" keepTogether=\"false\">" + LayoutKit.Data + SubSections + "</Subreport>";
 
         [CrystalTheory]
         [InlineData("u1_grow_room300")]
@@ -325,7 +325,7 @@ namespace SimpleReports.Core.Tests.Layout
                 + Section("Details", "D", 300, Field("D", "{T.txt}", 0, 0, 3000, 240))
                 + Section("GroupFooter", "GF", 300, Field("GF", "'GF ' & {T.g}", 0, 0, 3000, 240), "group=\"G\"")
                 + "<ReportFooter name=\"SRF\" height=\"30\"/><PageFooter name=\"SPF\" height=\"30\"/></Sections>";
-            string sub = "<Subreport name=\"Sub1\" x=\"100\" y=\"0\" w=\"250\" h=\"15\" keepTogether=\"false\">" + LayoutKit.Data + groups + sections + "</Subreport>";
+            string sub = "<Subreport name=\"Sub1\" x=\"100\" y=\"0\" w=\"250\" h=\"15\" border=\"solid\" keepTogether=\"false\">" + LayoutKit.Data + groups + sections + "</Subreport>";
             string body = Spacer(9000) + Section("Details", "S", 400, sub) + Section("Details", "N", 300, Text("N", 0, 0, 3000, 240, "NEXT-SECTION"));
             // The generator's h column: "H" + (index in the group / 25).
             RowSet grouped = Grouped(5, 70, 30);

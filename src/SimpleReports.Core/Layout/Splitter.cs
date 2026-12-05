@@ -59,9 +59,6 @@ namespace SimpleReports.Layout
     {
         private const double Epsilon = 0.001;
 
-        /// <summary>The room a subreport's fragment needs below its last row: more than 0, at most 1.5 pt (WP26.2 v4, v7).</summary>
-        private const double SubreportSlack = 1.5;
-
         /// <summary>The smallest empty rest of a section that continues on the next page (S3 R4: 0.35 pt does not; WP26.2: 1 pt does).</summary>
         private const double MinimumRest = 0.5;
 
@@ -105,13 +102,15 @@ namespace SimpleReports.Layout
                 foreach (Flow f in b.Flows)
                 {
                     if (f.Top + f.Height <= from + Epsilon || f.Top >= from - Epsilon) continue;
-                    bool stays = atTop && f.Top <= Epsilon;
-                    var (head, tail) = SplitRows(f, from - RowsTop(f) - (f.Gap > 0 ? SubreportSlack : 0), stays, tooTall);
-                    // A subreport starts where its design height fits as well, and lies a gap lower when it moves (v4, u2–u4).
-                    bool noRoom = head.Count == 0 || (f.Gap > 0 && f.First && f.Top + f.MinHeight + f.Gap > from + Epsilon);
-                    if (!stays && ((f.KeepTogether && f.Top + f.Height > c + Epsilon) || noRoom))
+                    // At the top of a page a flow that sits at the top (or at its post-move gap) cannot gain room by moving;
+                    // and a keepTogether flow never moves off a page that already starts at the top (WP27 kt1–kt4).
+                    bool stays = atTop && f.Top <= f.Spacing.TopGap + Epsilon;
+                    var (head, tail) = SplitRows(f, from - RowsTop(f) - f.Spacing.BottomGap, stays, tooTall);
+                    // A subreport starts where its design height plus bottom border gap fits, and lies a top gap lower when it moves (WP26.2 v4, u2–u4; WP27.1).
+                    bool noRoom = head.Count == 0 || (f.IsSubreport && f.First && f.Top + f.MinHeight + f.Spacing.BottomGap > from + Epsilon);
+                    if ((!atTop && f.KeepTogether && f.Top + f.Height > c + Epsilon) || (!stays && noRoom))
                     {
-                        Move(f.Top - f.Gap);
+                        Move(f.Top - f.Spacing.TopGap);
                         continue;
                     }
                     if (tail.Count == 0) continue;   // all lines are above, only the box crosses the cut
@@ -177,8 +176,8 @@ namespace SimpleReports.Layout
             return new SplitResult(SplitKind.Split, headBlock, tailBlock, 0);
         }
 
-        /// <summary>Where a fragment's rows start: a continuation of a subreport starts a gap lower (w05).</summary>
-        public static double RowsTop(Flow f) => f.Top + (f.First ? 0 : f.Gap);
+        /// <summary>Where a fragment's rows start: a continuation of a top-bordered subreport starts its top gap lower (WP8 w05, WP27.1).</summary>
+        public static double RowsTop(Flow f) => f.Top + (f.First ? 0 : f.Spacing.TopGap);
 
         /// <summary>
         /// The rows of a flow that fit into <paramref name="avail"/>, and the rest. A subreport's section is split itself; the rest

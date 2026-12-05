@@ -892,7 +892,13 @@ namespace SimpleReports.CrystalBridge
             string vertical = f.Text("VerticalAlignment");
             if (vertical.Length > 0 && vertical != "Top" && vertical != "Default") _log.Add(LogLevel.Unsupported, where, "vertical alignment " + vertical);
 
-            XElement? b = o.Child("Border");
+            BorderAttributes(e, o.Child("Border"), where, tightNote: true);
+            string? back = RasUnits.Color(o.Child("Border").Text("BackColor"));
+            if (back != null) e.Add(new XAttribute("backColor", back));
+        }
+
+        private void BorderAttributes(XElement e, XElement? b, string where, bool tightNote = false)
+        {
             string[] sides = { "TopLineStyle", "RightLineStyle", "BottomLineStyle", "LeftLineStyle" };
             string[] styles = sides.Select(s => BorderStyle(b.Text(s))).ToArray();
             if (styles.Any(s => s != "none"))
@@ -900,11 +906,9 @@ namespace SimpleReports.CrystalBridge
                 e.Add(new XAttribute("border", styles.Distinct().Count() == 1 ? styles[0] : string.Join(" ", styles)));
                 string? color = RasUnits.Color(b.Text("BorderColor"));
                 if (color != null && color != "#000000") e.Add(new XAttribute("borderColor", color));
-                if (b.Flag("TightHorizontal")) _log.Add(LogLevel.Approximated, where, "tight horizontal border", "drawn around the whole box");
+                if (tightNote && b.Flag("TightHorizontal")) _log.Add(LogLevel.Approximated, where, "tight horizontal border", "drawn around the whole box");
             }
             if (b.Flag("HasDropShadow")) _log.Add(LogLevel.Unsupported, where, "drop shadow");
-            string? back = RasUnits.Color(b.Text("BackColor"));
-            if (back != null) e.Add(new XAttribute("backColor", back));
         }
 
         public static string BorderStyle(string ras)
@@ -1144,6 +1148,7 @@ namespace SimpleReports.CrystalBridge
             e.Add(new XAttribute("x", RasUnits.Pt(o.Int("Left"))), new XAttribute("y", RasUnits.Pt(o.Int("Top"))),
                 new XAttribute("w", RasUnits.Pt(o.Int("Width"))), new XAttribute("h", RasUnits.Pt(o.Int("Height"))));
             Placement(e, o);
+            BorderAttributes(e, o.Child("Border"), where);
             Conditionals(e, o, where, "suppress");
 
             string selection = part.DataDefinition.Child("RecordFilter").Text("FreeEditingText");

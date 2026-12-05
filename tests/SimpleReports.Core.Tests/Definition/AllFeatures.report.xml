@@ -88,7 +88,7 @@
     </Details>
 
     <Details name="D2" height="30mm">
-      <Subreport name="Notes" x="10mm" y="1mm" w="150mm" h="20mm" suppressBlank="true" fetch="shared" keepTogether="true" suppress="false">
+      <Subreport name="Notes" x="10mm" y="1mm" w="150mm" h="20mm" suppressBlank="true" border="none" borderColor="#000000" fetch="shared" keepTogether="true" suppress="false">
         <Conditional property="suppress">IsNull({inv.InvoiceNo})</Conditional>
         <SubreportLink parentField="{inv.InvoiceNo}" parameter="Pm-inv.InvoiceNo" field="{n.InvoiceNo}"/>
         <Parameters>

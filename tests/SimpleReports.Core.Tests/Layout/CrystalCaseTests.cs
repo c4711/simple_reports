@@ -185,7 +185,7 @@ namespace SimpleReports.Core.Tests.Layout
         [CrystalFact]
         public void ASubreportSplitsLikeAGrowingElementAndContinuesAGapLower()
         {
-            string sub = "<Subreport name=\"Sub1\" x=\"252\" y=\"0\" w=\"216\" h=\"15\" keepTogether=\"false\">" + LayoutKit.Data
+            string sub = "<Subreport name=\"Sub1\" x=\"252\" y=\"0\" w=\"216\" h=\"15\" border=\"solid\" keepTogether=\"false\">" + LayoutKit.Data
                 + "<Sections>"
                 + Section("ReportHeader", "SRH", 240, Text("SRH", 0, 0, 3000, 240, "SUB-RH"))
                 + Section("PageHeader", "SPH", 600, "")

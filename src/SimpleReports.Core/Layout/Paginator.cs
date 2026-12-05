@@ -135,6 +135,7 @@ namespace SimpleReports.Layout
                     continue;
                 }
 
+                if (reportHeader && block.Height > Epsilon) _page!.HasReportHeader = true;
                 if (_builder.Flag(instance, SectionFlag.Underlay))
                 {
                     // Underlay: the following sections print over this one; the cursor does not move (w10).
@@ -173,7 +174,8 @@ namespace SimpleReports.Layout
             while (true)
             {
                 double c = FooterTop - _cursor;
-                bool atTop = !PageHasBody;
+                // Page 1 after a ReportHeader has less room than a clean page: a keepTogether element moves to Page 2 (WP27 kt2_top_p1_80).
+                bool atTop = !PageHasBody && (instance.Section.Kind == SectionKind.ReportHeader || !_page!.HasReportHeader);
                 SplitResult r = Splitter.Split(block, c, atTop, f => _ctx.WarnOnce(f.Element, DiagnosticCodes.BlockCut,
                     "An element with keepTogether is taller than the page body; it is split across pages."));
                 switch (r.Kind)
@@ -460,7 +462,7 @@ namespace SimpleReports.Layout
             foreach (Flow flow in block.Flows)
             {
                 if (flow.Decor != null)
-                    foreach (Prim prim in flow.Decor(flow.Seq, flow.Top, flow.Height)) output.Add((prim, left, top));
+                    foreach (Prim prim in flow.Decor(flow)) output.Add((prim, left, top));
                 double y = Splitter.RowsTop(flow);
                 foreach (Row row in flow.Rows)
                 {
@@ -633,6 +635,7 @@ namespace SimpleReports.Layout
             public int BodyStart { get; set; }
 
             public bool HeaderPrinted { get; set; }
+            public bool HasReportHeader { get; set; }
             public List<PageItem?> Items { get; } = new List<PageItem?>();
             public List<Placeholder> Placeholders { get; } = new List<Placeholder>();
             public List<ElementFrame> Frames { get; } = new List<ElementFrame>();

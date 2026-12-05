@@ -412,19 +412,21 @@ namespace SimpleReports.Definition
     public sealed class SubreportElement : BoxedElement
     {
         public SubreportElement(string name, SourceLocation location, ElementOptions options, double x, double y, double w, double h,
-            bool suppressBlank, SubreportFetch fetch, IReadOnlyList<SubreportLink> links, ReportDefinition report)
+            bool suppressBlank, SubreportFetch fetch, IReadOnlyList<SubreportLink> links, ReportDefinition report, Border? border = null)
             : base(name, location, options, x, y, w, h)
         {
             SuppressBlank = suppressBlank;
             Fetch = fetch;
             Links = links;
             Report = report;
+            Border = border ?? Border.None;
         }
 
         public bool SuppressBlank { get; }
         public SubreportFetch Fetch { get; }
         public IReadOnlyList<SubreportLink> Links { get; }
         public ReportDefinition Report { get; }
+        public Border Border { get; }
     }
 
     /// <summary>Section flags (spec §3.3). Each can also be a conditional formula of the same name.</summary>

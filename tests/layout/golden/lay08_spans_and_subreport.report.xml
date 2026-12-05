@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- T-LAY-08 and T-LAY-09: a line and a box spanning from the group header to the group footer across a page break
-     (the box is closed on every page); a page-header-to-page-footer frame line; a subreport per group that splits across
-     the page (AD19 rule 1, continuation 2.16 pt lower). -->
+     (the box is closed on every page); a page-header-to-page-footer frame line; a borderless subreport per group that splits
+     across the page (AD19 rule 1). -->
 <Report xmlns="urn:simplereports:v1" name="lay08_spans_and_subreport">
   <Page size="A5" margins="20 20 20 20"/>
   <Data>
