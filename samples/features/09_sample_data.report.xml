@@ -46,7 +46,7 @@
     </Details>
 
     <Details name="Items" height="6mm">
-      <Subreport name="Items" x="17mm" y="0" w="101mm" h="5mm" suppressBlank="true">
+      <Subreport name="Items" x="17mm" y="0" w="101mm" h="5mm" suppressBlank="true" border="none none none solid" borderColor="#B0B0B0">
         <SubreportLink parentField="{ord.OrderNo}" parameter="Pm-ord.OrderNo" field="{item.OrderNo}"/>
         <Parameters>
           <Parameter name="Pm-ord.OrderNo" type="number"/>

@@ -113,7 +113,7 @@
   </xs:simpleType>
 
   <xs:simpleType name="Border">
-    <xs:annotation><xs:documentation>Border lines of a text box: one value for all four sides, or four values in the order top right bottom left. Each value is none, solid, double, dash or dot.</xs:documentation></xs:annotation>
+    <xs:annotation><xs:documentation>Border lines of a text box or subreport: one value for all four sides, or four values in the order top right bottom left. Each value is none, solid, double, dash or dot.</xs:documentation></xs:annotation>
     <xs:restriction base="xs:string">
       <xs:pattern value="(none|solid|double|dash|dot)( (none|solid|double|dash|dot)){3}"/>
       <xs:pattern value="none|solid|double|dash|dot"/>
@@ -941,7 +941,7 @@
   <!-- ====================================================================== subreports -->
 
   <xs:complexType name="SubreportType">
-    <xs:annotation><xs:documentation>An in-place subreport: it runs once for every printed instance of its section, on the rows that match the current parent record, and grows across pages inside its section: an instance taller than the rest of the page continues on the next pages, whatever keepTogether says (keepTogether only moves an instance that fits on an empty page). Its own page header and footer print once, as ordinary sections. Its report header and footer print also for an instance without rows (unless suppressBlank); its summaries are then null, so a "no items" text is a report header suppressed by a formula such as {@HasItems}, with HasItems = not IsNull({@ItemCount}) and ItemCount = Count({pos.ItemNo}). It uses the report's styles and options.</xs:documentation></xs:annotation>
+    <xs:annotation><xs:documentation>An in-place subreport: it runs once for every printed instance of its section, on the rows that match the current parent record, and grows across pages inside its section. With keepTogether="true" (the default), an instance that does not fit the rest of the page moves to the next page before splitting across further pages; at the top of a clean page, or with keepTogether="false", it splits in place. Its own page header and footer print once, as ordinary sections. Its report header and footer print also for an instance without rows (unless suppressBlank); its summaries are then null, so a "no items" text is a report header suppressed by a formula such as {@HasItems}, with HasItems = not IsNull({@ItemCount}) and ItemCount = Count({pos.ItemNo}). It uses the report's styles and options.</xs:documentation></xs:annotation>
     <xs:sequence>
       <xs:element name="Conditional" minOccurs="0" maxOccurs="unbounded">
         <xs:annotation><xs:documentation>A subreport property set by a formula of the parent report.</xs:documentation></xs:annotation>
@@ -987,6 +987,12 @@
     <xs:attributeGroup ref="Placement"/>
     <xs:attribute name="suppressBlank" type="Bool">
       <xs:annotation><xs:documentation>An instance without rows is not printed and takes no space (Crystal: "Suppress Blank Subreport"). Default false: an instance without rows prints its report header and footer.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="border" type="Border">
+      <xs:annotation><xs:documentation>Border lines around each printed fragment of the subreport: one value for all four sides, or four values in the order top right bottom left. Default none. A top or bottom border reserves 2pt (4pt for double) on that side.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="borderColor" type="Color">
+      <xs:annotation><xs:documentation>Color of the border lines. Default #000000.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="fetch">
       <xs:annotation><xs:documentation>shared (default): one query reads the rows of all instances; perInstance: one query per instance, for very large tables.</xs:documentation></xs:annotation>

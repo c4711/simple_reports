@@ -1,0 +1,1158 @@
+# Crystal reference for the WP27 multi-page subreport pagination cases (spikes/WP27_subreport/WP27.Layout): text lines and vector drawings of Crystal printout
+# through Microsoft Print to PDF (AD27), extracted with PyMuPDF (spikes/WP8_layout/extract.py). Synthetic content only.
+case	page	kind	y	x	x2	y2	text
+kt1_mid_140	1	text	54.36	17.88			PAGEHEADER
+kt1_mid_140	1	text	84.36	17.88			SPACER
+kt1_mid_140	1	text	751.08	17.88			PAGEFOOTER
+kt1_mid_140	2	text	25.08	17.88			PAGEHEADER
+kt1_mid_140	2	rect	48.0	66.0	66.96	735.96	f
+kt1_mid_140	2	rect	48.0	66.0	285.96	48.96	f
+kt1_mid_140	2	rect	48.0	285.0	285.96	735.96	f
+kt1_mid_140	2	text	58.92	67.92			S001 Zeile 1 von 140
+kt1_mid_140	2	text	70.92	67.92			S002 Zeile 2 von 140
+kt1_mid_140	2	text	82.92	67.92			S003 Zeile 3 von 140
+kt1_mid_140	2	text	94.92	67.92			S004 Zeile 4 von 140
+kt1_mid_140	2	text	106.92	67.92			S005 Zeile 5 von 140
+kt1_mid_140	2	text	118.92	67.92			S006 Zeile 6 von 140
+kt1_mid_140	2	text	130.92	67.92			S007 Zeile 7 von 140
+kt1_mid_140	2	text	142.92	67.92			S008 Zeile 8 von 140
+kt1_mid_140	2	text	154.92	67.92			S009 Zeile 9 von 140
+kt1_mid_140	2	text	166.92	67.92			S010 Zeile 10 von 140
+kt1_mid_140	2	text	178.92	67.92			S011 Zeile 11 von 140
+kt1_mid_140	2	text	190.92	67.92			S012 Zeile 12 von 140
+kt1_mid_140	2	text	202.92	67.92			S013 Zeile 13 von 140
+kt1_mid_140	2	text	214.92	67.92			S014 Zeile 14 von 140
+kt1_mid_140	2	text	226.92	67.92			S015 Zeile 15 von 140
+kt1_mid_140	2	text	238.92	67.92			S016 Zeile 16 von 140
+kt1_mid_140	2	text	250.92	67.92			S017 Zeile 17 von 140
+kt1_mid_140	2	text	262.92	67.92			S018 Zeile 18 von 140
+kt1_mid_140	2	text	274.92	67.92			S019 Zeile 19 von 140
+kt1_mid_140	2	text	286.92	67.92			S020 Zeile 20 von 140
+kt1_mid_140	2	text	298.92	67.92			S021 Zeile 21 von 140
+kt1_mid_140	2	text	310.92	67.92			S022 Zeile 22 von 140
+kt1_mid_140	2	text	322.92	67.92			S023 Zeile 23 von 140
+kt1_mid_140	2	text	334.92	67.92			S024 Zeile 24 von 140
+kt1_mid_140	2	text	346.92	67.92			S025 Zeile 25 von 140
+kt1_mid_140	2	text	358.92	67.92			S026 Zeile 26 von 140
+kt1_mid_140	2	text	370.92	67.92			S027 Zeile 27 von 140
+kt1_mid_140	2	text	382.92	67.92			S028 Zeile 28 von 140
+kt1_mid_140	2	text	394.92	67.92			S029 Zeile 29 von 140
+kt1_mid_140	2	text	406.92	67.92			S030 Zeile 30 von 140
+kt1_mid_140	2	text	418.92	67.92			S031 Zeile 31 von 140
+kt1_mid_140	2	text	430.92	67.92			S032 Zeile 32 von 140
+kt1_mid_140	2	text	442.92	67.92			S033 Zeile 33 von 140
+kt1_mid_140	2	text	454.92	67.92			S034 Zeile 34 von 140
+kt1_mid_140	2	text	466.92	67.92			S035 Zeile 35 von 140
+kt1_mid_140	2	text	478.92	67.92			S036 Zeile 36 von 140
+kt1_mid_140	2	text	490.92	67.92			S037 Zeile 37 von 140
+kt1_mid_140	2	text	502.92	67.92			S038 Zeile 38 von 140
+kt1_mid_140	2	text	514.92	67.92			S039 Zeile 39 von 140
+kt1_mid_140	2	text	526.92	67.92			S040 Zeile 40 von 140
+kt1_mid_140	2	text	538.92	67.92			S041 Zeile 41 von 140
+kt1_mid_140	2	text	550.92	67.92			S042 Zeile 42 von 140
+kt1_mid_140	2	text	562.92	67.92			S043 Zeile 43 von 140
+kt1_mid_140	2	text	574.92	67.92			S044 Zeile 44 von 140
+kt1_mid_140	2	text	586.92	67.92			S045 Zeile 45 von 140
+kt1_mid_140	2	text	598.92	67.92			S046 Zeile 46 von 140
+kt1_mid_140	2	text	610.92	67.92			S047 Zeile 47 von 140
+kt1_mid_140	2	text	622.92	67.92			S048 Zeile 48 von 140
+kt1_mid_140	2	text	634.92	67.92			S049 Zeile 49 von 140
+kt1_mid_140	2	text	646.92	67.92			S050 Zeile 50 von 140
+kt1_mid_140	2	text	658.92	67.92			S051 Zeile 51 von 140
+kt1_mid_140	2	text	670.92	67.92			S052 Zeile 52 von 140
+kt1_mid_140	2	text	682.92	67.92			S053 Zeile 53 von 140
+kt1_mid_140	2	text	694.92	67.92			S054 Zeile 54 von 140
+kt1_mid_140	2	text	706.92	67.92			S055 Zeile 55 von 140
+kt1_mid_140	2	text	718.92	67.92			S056 Zeile 56 von 140
+kt1_mid_140	2	text	730.92	67.92			S057 Zeile 57 von 140
+kt1_mid_140	2	rect	735.0	66.0	285.96	735.96	f
+kt1_mid_140	2	text	751.08	17.88			PAGEFOOTER
+kt1_mid_140	3	text	25.08	17.88			PAGEHEADER
+kt1_mid_140	3	rect	48.0	66.0	66.96	735.96	f
+kt1_mid_140	3	rect	48.0	66.0	285.96	48.96	f
+kt1_mid_140	3	rect	48.0	285.0	285.96	735.96	f
+kt1_mid_140	3	text	58.92	67.92			S058 Zeile 58 von 140
+kt1_mid_140	3	text	70.92	67.92			S059 Zeile 59 von 140
+kt1_mid_140	3	text	82.92	67.92			S060 Zeile 60 von 140
+kt1_mid_140	3	text	94.92	67.92			S061 Zeile 61 von 140
+kt1_mid_140	3	text	106.92	67.92			S062 Zeile 62 von 140
+kt1_mid_140	3	text	118.92	67.92			S063 Zeile 63 von 140
+kt1_mid_140	3	text	130.92	67.92			S064 Zeile 64 von 140
+kt1_mid_140	3	text	142.92	67.92			S065 Zeile 65 von 140
+kt1_mid_140	3	text	154.92	67.92			S066 Zeile 66 von 140
+kt1_mid_140	3	text	166.92	67.92			S067 Zeile 67 von 140
+kt1_mid_140	3	text	178.92	67.92			S068 Zeile 68 von 140
+kt1_mid_140	3	text	190.92	67.92			S069 Zeile 69 von 140
+kt1_mid_140	3	text	202.92	67.92			S070 Zeile 70 von 140
+kt1_mid_140	3	text	214.92	67.92			S071 Zeile 71 von 140
+kt1_mid_140	3	text	226.92	67.92			S072 Zeile 72 von 140
+kt1_mid_140	3	text	238.92	67.92			S073 Zeile 73 von 140
+kt1_mid_140	3	text	250.92	67.92			S074 Zeile 74 von 140
+kt1_mid_140	3	text	262.92	67.92			S075 Zeile 75 von 140
+kt1_mid_140	3	text	274.92	67.92			S076 Zeile 76 von 140
+kt1_mid_140	3	text	286.92	67.92			S077 Zeile 77 von 140
+kt1_mid_140	3	text	298.92	67.92			S078 Zeile 78 von 140
+kt1_mid_140	3	text	310.92	67.92			S079 Zeile 79 von 140
+kt1_mid_140	3	text	322.92	67.92			S080 Zeile 80 von 140
+kt1_mid_140	3	text	334.92	67.92			S081 Zeile 81 von 140
+kt1_mid_140	3	text	346.92	67.92			S082 Zeile 82 von 140
+kt1_mid_140	3	text	358.92	67.92			S083 Zeile 83 von 140
+kt1_mid_140	3	text	370.92	67.92			S084 Zeile 84 von 140
+kt1_mid_140	3	text	382.92	67.92			S085 Zeile 85 von 140
+kt1_mid_140	3	text	394.92	67.92			S086 Zeile 86 von 140
+kt1_mid_140	3	text	406.92	67.92			S087 Zeile 87 von 140
+kt1_mid_140	3	text	418.92	67.92			S088 Zeile 88 von 140
+kt1_mid_140	3	text	430.92	67.92			S089 Zeile 89 von 140
+kt1_mid_140	3	text	442.92	67.92			S090 Zeile 90 von 140
+kt1_mid_140	3	text	454.92	67.92			S091 Zeile 91 von 140
+kt1_mid_140	3	text	466.92	67.92			S092 Zeile 92 von 140
+kt1_mid_140	3	text	478.92	67.92			S093 Zeile 93 von 140
+kt1_mid_140	3	text	490.92	67.92			S094 Zeile 94 von 140
+kt1_mid_140	3	text	502.92	67.92			S095 Zeile 95 von 140
+kt1_mid_140	3	text	514.92	67.92			S096 Zeile 96 von 140
+kt1_mid_140	3	text	526.92	67.92			S097 Zeile 97 von 140
+kt1_mid_140	3	text	538.92	67.92			S098 Zeile 98 von 140
+kt1_mid_140	3	text	550.92	67.92			S099 Zeile 99 von 140
+kt1_mid_140	3	text	562.92	67.92			S100 Zeile 100 von 140
+kt1_mid_140	3	text	574.92	67.92			S101 Zeile 101 von 140
+kt1_mid_140	3	text	586.92	67.92			S102 Zeile 102 von 140
+kt1_mid_140	3	text	598.92	67.92			S103 Zeile 103 von 140
+kt1_mid_140	3	text	610.92	67.92			S104 Zeile 104 von 140
+kt1_mid_140	3	text	622.92	67.92			S105 Zeile 105 von 140
+kt1_mid_140	3	text	634.92	67.92			S106 Zeile 106 von 140
+kt1_mid_140	3	text	646.92	67.92			S107 Zeile 107 von 140
+kt1_mid_140	3	text	658.92	67.92			S108 Zeile 108 von 140
+kt1_mid_140	3	text	670.92	67.92			S109 Zeile 109 von 140
+kt1_mid_140	3	text	682.92	67.92			S110 Zeile 110 von 140
+kt1_mid_140	3	text	694.92	67.92			S111 Zeile 111 von 140
+kt1_mid_140	3	text	706.92	67.92			S112 Zeile 112 von 140
+kt1_mid_140	3	text	718.92	67.92			S113 Zeile 113 von 140
+kt1_mid_140	3	text	730.92	67.92			S114 Zeile 114 von 140
+kt1_mid_140	3	rect	735.0	66.0	285.96	735.96	f
+kt1_mid_140	3	text	751.08	17.88			PAGEFOOTER
+kt1_mid_140	4	text	25.08	17.88			PAGEHEADER
+kt1_mid_140	4	rect	48.0	66.0	66.96	363.96	f
+kt1_mid_140	4	rect	48.0	66.0	285.96	48.96	f
+kt1_mid_140	4	rect	48.0	285.0	285.96	363.96	f
+kt1_mid_140	4	text	58.92	67.92			S115 Zeile 115 von 140
+kt1_mid_140	4	text	70.92	67.92			S116 Zeile 116 von 140
+kt1_mid_140	4	text	82.92	67.92			S117 Zeile 117 von 140
+kt1_mid_140	4	text	94.92	67.92			S118 Zeile 118 von 140
+kt1_mid_140	4	text	106.92	67.92			S119 Zeile 119 von 140
+kt1_mid_140	4	text	118.92	67.92			S120 Zeile 120 von 140
+kt1_mid_140	4	text	130.92	67.92			S121 Zeile 121 von 140
+kt1_mid_140	4	text	142.92	67.92			S122 Zeile 122 von 140
+kt1_mid_140	4	text	154.92	67.92			S123 Zeile 123 von 140
+kt1_mid_140	4	text	166.92	67.92			S124 Zeile 124 von 140
+kt1_mid_140	4	text	178.92	67.92			S125 Zeile 125 von 140
+kt1_mid_140	4	text	190.92	67.92			S126 Zeile 126 von 140
+kt1_mid_140	4	text	202.92	67.92			S127 Zeile 127 von 140
+kt1_mid_140	4	text	214.92	67.92			S128 Zeile 128 von 140
+kt1_mid_140	4	text	226.92	67.92			S129 Zeile 129 von 140
+kt1_mid_140	4	text	238.92	67.92			S130 Zeile 130 von 140
+kt1_mid_140	4	text	250.92	67.92			S131 Zeile 131 von 140
+kt1_mid_140	4	text	262.92	67.92			S132 Zeile 132 von 140
+kt1_mid_140	4	text	274.92	67.92			S133 Zeile 133 von 140
+kt1_mid_140	4	text	286.92	67.92			S134 Zeile 134 von 140
+kt1_mid_140	4	text	298.92	67.92			S135 Zeile 135 von 140
+kt1_mid_140	4	text	310.92	67.92			S136 Zeile 136 von 140
+kt1_mid_140	4	text	322.92	67.92			S137 Zeile 137 von 140
+kt1_mid_140	4	text	334.92	67.92			S138 Zeile 138 von 140
+kt1_mid_140	4	text	346.92	67.92			S139 Zeile 139 von 140
+kt1_mid_140	4	text	358.92	67.92			S140 Zeile 140 von 140
+kt1_mid_140	4	rect	363.0	66.0	285.96	363.96	f
+kt1_mid_140	4	text	372.84	17.88			NEXT-SECTION
+kt1_mid_140	4	text	751.08	17.88			PAGEFOOTER
+kt1_mid_80	1	text	54.36	17.88			PAGEHEADER
+kt1_mid_80	1	text	84.36	17.88			SPACER
+kt1_mid_80	1	text	751.08	17.88			PAGEFOOTER
+kt1_mid_80	2	text	25.08	17.88			PAGEHEADER
+kt1_mid_80	2	rect	48.0	66.0	66.96	735.96	f
+kt1_mid_80	2	rect	48.0	66.0	285.96	48.96	f
+kt1_mid_80	2	rect	48.0	285.0	285.96	735.96	f
+kt1_mid_80	2	text	58.92	67.92			S001 Zeile 1 von 80
+kt1_mid_80	2	text	70.92	67.92			S002 Zeile 2 von 80
+kt1_mid_80	2	text	82.92	67.92			S003 Zeile 3 von 80
+kt1_mid_80	2	text	94.92	67.92			S004 Zeile 4 von 80
+kt1_mid_80	2	text	106.92	67.92			S005 Zeile 5 von 80
+kt1_mid_80	2	text	118.92	67.92			S006 Zeile 6 von 80
+kt1_mid_80	2	text	130.92	67.92			S007 Zeile 7 von 80
+kt1_mid_80	2	text	142.92	67.92			S008 Zeile 8 von 80
+kt1_mid_80	2	text	154.92	67.92			S009 Zeile 9 von 80
+kt1_mid_80	2	text	166.92	67.92			S010 Zeile 10 von 80
+kt1_mid_80	2	text	178.92	67.92			S011 Zeile 11 von 80
+kt1_mid_80	2	text	190.92	67.92			S012 Zeile 12 von 80
+kt1_mid_80	2	text	202.92	67.92			S013 Zeile 13 von 80
+kt1_mid_80	2	text	214.92	67.92			S014 Zeile 14 von 80
+kt1_mid_80	2	text	226.92	67.92			S015 Zeile 15 von 80
+kt1_mid_80	2	text	238.92	67.92			S016 Zeile 16 von 80
+kt1_mid_80	2	text	250.92	67.92			S017 Zeile 17 von 80
+kt1_mid_80	2	text	262.92	67.92			S018 Zeile 18 von 80
+kt1_mid_80	2	text	274.92	67.92			S019 Zeile 19 von 80
+kt1_mid_80	2	text	286.92	67.92			S020 Zeile 20 von 80
+kt1_mid_80	2	text	298.92	67.92			S021 Zeile 21 von 80
+kt1_mid_80	2	text	310.92	67.92			S022 Zeile 22 von 80
+kt1_mid_80	2	text	322.92	67.92			S023 Zeile 23 von 80
+kt1_mid_80	2	text	334.92	67.92			S024 Zeile 24 von 80
+kt1_mid_80	2	text	346.92	67.92			S025 Zeile 25 von 80
+kt1_mid_80	2	text	358.92	67.92			S026 Zeile 26 von 80
+kt1_mid_80	2	text	370.92	67.92			S027 Zeile 27 von 80
+kt1_mid_80	2	text	382.92	67.92			S028 Zeile 28 von 80
+kt1_mid_80	2	text	394.92	67.92			S029 Zeile 29 von 80
+kt1_mid_80	2	text	406.92	67.92			S030 Zeile 30 von 80
+kt1_mid_80	2	text	418.92	67.92			S031 Zeile 31 von 80
+kt1_mid_80	2	text	430.92	67.92			S032 Zeile 32 von 80
+kt1_mid_80	2	text	442.92	67.92			S033 Zeile 33 von 80
+kt1_mid_80	2	text	454.92	67.92			S034 Zeile 34 von 80
+kt1_mid_80	2	text	466.92	67.92			S035 Zeile 35 von 80
+kt1_mid_80	2	text	478.92	67.92			S036 Zeile 36 von 80
+kt1_mid_80	2	text	490.92	67.92			S037 Zeile 37 von 80
+kt1_mid_80	2	text	502.92	67.92			S038 Zeile 38 von 80
+kt1_mid_80	2	text	514.92	67.92			S039 Zeile 39 von 80
+kt1_mid_80	2	text	526.92	67.92			S040 Zeile 40 von 80
+kt1_mid_80	2	text	538.92	67.92			S041 Zeile 41 von 80
+kt1_mid_80	2	text	550.92	67.92			S042 Zeile 42 von 80
+kt1_mid_80	2	text	562.92	67.92			S043 Zeile 43 von 80
+kt1_mid_80	2	text	574.92	67.92			S044 Zeile 44 von 80
+kt1_mid_80	2	text	586.92	67.92			S045 Zeile 45 von 80
+kt1_mid_80	2	text	598.92	67.92			S046 Zeile 46 von 80
+kt1_mid_80	2	text	610.92	67.92			S047 Zeile 47 von 80
+kt1_mid_80	2	text	622.92	67.92			S048 Zeile 48 von 80
+kt1_mid_80	2	text	634.92	67.92			S049 Zeile 49 von 80
+kt1_mid_80	2	text	646.92	67.92			S050 Zeile 50 von 80
+kt1_mid_80	2	text	658.92	67.92			S051 Zeile 51 von 80
+kt1_mid_80	2	text	670.92	67.92			S052 Zeile 52 von 80
+kt1_mid_80	2	text	682.92	67.92			S053 Zeile 53 von 80
+kt1_mid_80	2	text	694.92	67.92			S054 Zeile 54 von 80
+kt1_mid_80	2	text	706.92	67.92			S055 Zeile 55 von 80
+kt1_mid_80	2	text	718.92	67.92			S056 Zeile 56 von 80
+kt1_mid_80	2	text	730.92	67.92			S057 Zeile 57 von 80
+kt1_mid_80	2	rect	735.0	66.0	285.96	735.96	f
+kt1_mid_80	2	text	751.08	17.88			PAGEFOOTER
+kt1_mid_80	3	text	25.08	17.88			PAGEHEADER
+kt1_mid_80	3	rect	48.0	66.0	66.96	327.96	f
+kt1_mid_80	3	rect	48.0	66.0	285.96	48.96	f
+kt1_mid_80	3	rect	48.0	285.0	285.96	327.96	f
+kt1_mid_80	3	text	58.92	67.92			S058 Zeile 58 von 80
+kt1_mid_80	3	text	70.92	67.92			S059 Zeile 59 von 80
+kt1_mid_80	3	text	82.92	67.92			S060 Zeile 60 von 80
+kt1_mid_80	3	text	94.92	67.92			S061 Zeile 61 von 80
+kt1_mid_80	3	text	106.92	67.92			S062 Zeile 62 von 80
+kt1_mid_80	3	text	118.92	67.92			S063 Zeile 63 von 80
+kt1_mid_80	3	text	130.92	67.92			S064 Zeile 64 von 80
+kt1_mid_80	3	text	142.92	67.92			S065 Zeile 65 von 80
+kt1_mid_80	3	text	154.92	67.92			S066 Zeile 66 von 80
+kt1_mid_80	3	text	166.92	67.92			S067 Zeile 67 von 80
+kt1_mid_80	3	text	178.92	67.92			S068 Zeile 68 von 80
+kt1_mid_80	3	text	190.92	67.92			S069 Zeile 69 von 80
+kt1_mid_80	3	text	202.92	67.92			S070 Zeile 70 von 80
+kt1_mid_80	3	text	214.92	67.92			S071 Zeile 71 von 80
+kt1_mid_80	3	text	226.92	67.92			S072 Zeile 72 von 80
+kt1_mid_80	3	text	238.92	67.92			S073 Zeile 73 von 80
+kt1_mid_80	3	text	250.92	67.92			S074 Zeile 74 von 80
+kt1_mid_80	3	text	262.92	67.92			S075 Zeile 75 von 80
+kt1_mid_80	3	text	274.92	67.92			S076 Zeile 76 von 80
+kt1_mid_80	3	text	286.92	67.92			S077 Zeile 77 von 80
+kt1_mid_80	3	text	298.92	67.92			S078 Zeile 78 von 80
+kt1_mid_80	3	text	310.92	67.92			S079 Zeile 79 von 80
+kt1_mid_80	3	text	322.92	67.92			S080 Zeile 80 von 80
+kt1_mid_80	3	rect	327.0	66.0	285.96	327.96	f
+kt1_mid_80	3	text	336.84	17.88			NEXT-SECTION
+kt1_mid_80	3	text	751.08	17.88			PAGEFOOTER
+kt1_mid_y200_80	1	text	54.36	17.88			PAGEHEADER
+kt1_mid_y200_80	1	text	84.36	17.88			SPACER
+kt1_mid_y200_80	1	text	751.08	17.88			PAGEFOOTER
+kt1_mid_y200_80	2	text	25.08	17.88			PAGEHEADER
+kt1_mid_y200_80	2	text	55.08	17.88			TOP
+kt1_mid_y200_80	2	rect	56.04	66.0	66.96	744.0	f
+kt1_mid_y200_80	2	rect	56.04	66.0	285.96	57.0	f
+kt1_mid_y200_80	2	rect	56.04	285.0	285.96	744.0	f
+kt1_mid_y200_80	2	text	66.96	67.92			S001 Zeile 1 von 80
+kt1_mid_y200_80	2	text	78.96	67.92			S002 Zeile 2 von 80
+kt1_mid_y200_80	2	text	90.96	67.92			S003 Zeile 3 von 80
+kt1_mid_y200_80	2	text	102.96	67.92			S004 Zeile 4 von 80
+kt1_mid_y200_80	2	text	114.96	67.92			S005 Zeile 5 von 80
+kt1_mid_y200_80	2	text	126.96	67.92			S006 Zeile 6 von 80
+kt1_mid_y200_80	2	text	138.96	67.92			S007 Zeile 7 von 80
+kt1_mid_y200_80	2	text	150.96	67.92			S008 Zeile 8 von 80
+kt1_mid_y200_80	2	text	162.96	67.92			S009 Zeile 9 von 80
+kt1_mid_y200_80	2	text	174.96	67.92			S010 Zeile 10 von 80
+kt1_mid_y200_80	2	text	186.96	67.92			S011 Zeile 11 von 80
+kt1_mid_y200_80	2	text	198.96	67.92			S012 Zeile 12 von 80
+kt1_mid_y200_80	2	text	210.96	67.92			S013 Zeile 13 von 80
+kt1_mid_y200_80	2	text	222.96	67.92			S014 Zeile 14 von 80
+kt1_mid_y200_80	2	text	234.96	67.92			S015 Zeile 15 von 80
+kt1_mid_y200_80	2	text	246.96	67.92			S016 Zeile 16 von 80
+kt1_mid_y200_80	2	text	258.96	67.92			S017 Zeile 17 von 80
+kt1_mid_y200_80	2	text	270.96	67.92			S018 Zeile 18 von 80
+kt1_mid_y200_80	2	text	282.96	67.92			S019 Zeile 19 von 80
+kt1_mid_y200_80	2	text	294.96	67.92			S020 Zeile 20 von 80
+kt1_mid_y200_80	2	text	306.96	67.92			S021 Zeile 21 von 80
+kt1_mid_y200_80	2	text	318.96	67.92			S022 Zeile 22 von 80
+kt1_mid_y200_80	2	text	330.96	67.92			S023 Zeile 23 von 80
+kt1_mid_y200_80	2	text	342.96	67.92			S024 Zeile 24 von 80
+kt1_mid_y200_80	2	text	354.96	67.92			S025 Zeile 25 von 80
+kt1_mid_y200_80	2	text	366.96	67.92			S026 Zeile 26 von 80
+kt1_mid_y200_80	2	text	378.96	67.92			S027 Zeile 27 von 80
+kt1_mid_y200_80	2	text	390.96	67.92			S028 Zeile 28 von 80
+kt1_mid_y200_80	2	text	402.96	67.92			S029 Zeile 29 von 80
+kt1_mid_y200_80	2	text	414.96	67.92			S030 Zeile 30 von 80
+kt1_mid_y200_80	2	text	426.96	67.92			S031 Zeile 31 von 80
+kt1_mid_y200_80	2	text	438.96	67.92			S032 Zeile 32 von 80
+kt1_mid_y200_80	2	text	450.96	67.92			S033 Zeile 33 von 80
+kt1_mid_y200_80	2	text	462.96	67.92			S034 Zeile 34 von 80
+kt1_mid_y200_80	2	text	474.96	67.92			S035 Zeile 35 von 80
+kt1_mid_y200_80	2	text	486.96	67.92			S036 Zeile 36 von 80
+kt1_mid_y200_80	2	text	498.96	67.92			S037 Zeile 37 von 80
+kt1_mid_y200_80	2	text	510.96	67.92			S038 Zeile 38 von 80
+kt1_mid_y200_80	2	text	522.96	67.92			S039 Zeile 39 von 80
+kt1_mid_y200_80	2	text	534.96	67.92			S040 Zeile 40 von 80
+kt1_mid_y200_80	2	text	546.96	67.92			S041 Zeile 41 von 80
+kt1_mid_y200_80	2	text	558.96	67.92			S042 Zeile 42 von 80
+kt1_mid_y200_80	2	text	570.96	67.92			S043 Zeile 43 von 80
+kt1_mid_y200_80	2	text	582.96	67.92			S044 Zeile 44 von 80
+kt1_mid_y200_80	2	text	594.96	67.92			S045 Zeile 45 von 80
+kt1_mid_y200_80	2	text	606.96	67.92			S046 Zeile 46 von 80
+kt1_mid_y200_80	2	text	618.96	67.92			S047 Zeile 47 von 80
+kt1_mid_y200_80	2	text	630.96	67.92			S048 Zeile 48 von 80
+kt1_mid_y200_80	2	text	642.96	67.92			S049 Zeile 49 von 80
+kt1_mid_y200_80	2	text	654.96	67.92			S050 Zeile 50 von 80
+kt1_mid_y200_80	2	text	666.96	67.92			S051 Zeile 51 von 80
+kt1_mid_y200_80	2	text	678.96	67.92			S052 Zeile 52 von 80
+kt1_mid_y200_80	2	text	690.96	67.92			S053 Zeile 53 von 80
+kt1_mid_y200_80	2	text	702.96	67.92			S054 Zeile 54 von 80
+kt1_mid_y200_80	2	text	714.96	67.92			S055 Zeile 55 von 80
+kt1_mid_y200_80	2	text	726.96	67.92			S056 Zeile 56 von 80
+kt1_mid_y200_80	2	text	738.96	67.92			S057 Zeile 57 von 80
+kt1_mid_y200_80	2	rect	743.04	66.0	285.96	744.0	f
+kt1_mid_y200_80	2	text	751.08	17.88			PAGEFOOTER
+kt1_mid_y200_80	3	text	25.08	17.88			PAGEHEADER
+kt1_mid_y200_80	3	rect	48.0	66.0	66.96	327.96	f
+kt1_mid_y200_80	3	rect	48.0	66.0	285.96	48.96	f
+kt1_mid_y200_80	3	rect	48.0	285.0	285.96	327.96	f
+kt1_mid_y200_80	3	text	58.92	67.92			S058 Zeile 58 von 80
+kt1_mid_y200_80	3	text	70.92	67.92			S059 Zeile 59 von 80
+kt1_mid_y200_80	3	text	82.92	67.92			S060 Zeile 60 von 80
+kt1_mid_y200_80	3	text	94.92	67.92			S061 Zeile 61 von 80
+kt1_mid_y200_80	3	text	106.92	67.92			S062 Zeile 62 von 80
+kt1_mid_y200_80	3	text	118.92	67.92			S063 Zeile 63 von 80
+kt1_mid_y200_80	3	text	130.92	67.92			S064 Zeile 64 von 80
+kt1_mid_y200_80	3	text	142.92	67.92			S065 Zeile 65 von 80
+kt1_mid_y200_80	3	text	154.92	67.92			S066 Zeile 66 von 80
+kt1_mid_y200_80	3	text	166.92	67.92			S067 Zeile 67 von 80
+kt1_mid_y200_80	3	text	178.92	67.92			S068 Zeile 68 von 80
+kt1_mid_y200_80	3	text	190.92	67.92			S069 Zeile 69 von 80
+kt1_mid_y200_80	3	text	202.92	67.92			S070 Zeile 70 von 80
+kt1_mid_y200_80	3	text	214.92	67.92			S071 Zeile 71 von 80
+kt1_mid_y200_80	3	text	226.92	67.92			S072 Zeile 72 von 80
+kt1_mid_y200_80	3	text	238.92	67.92			S073 Zeile 73 von 80
+kt1_mid_y200_80	3	text	250.92	67.92			S074 Zeile 74 von 80
+kt1_mid_y200_80	3	text	262.92	67.92			S075 Zeile 75 von 80
+kt1_mid_y200_80	3	text	274.92	67.92			S076 Zeile 76 von 80
+kt1_mid_y200_80	3	text	286.92	67.92			S077 Zeile 77 von 80
+kt1_mid_y200_80	3	text	298.92	67.92			S078 Zeile 78 von 80
+kt1_mid_y200_80	3	text	310.92	67.92			S079 Zeile 79 von 80
+kt1_mid_y200_80	3	text	322.92	67.92			S080 Zeile 80 von 80
+kt1_mid_y200_80	3	rect	327.0	66.0	285.96	327.96	f
+kt1_mid_y200_80	3	text	336.84	17.88			NEXT-SECTION
+kt1_mid_y200_80	3	text	751.08	17.88			PAGEFOOTER
+kt1_mid_y300_80	1	text	54.36	17.88			PAGEHEADER
+kt1_mid_y300_80	1	text	84.36	17.88			SPACER
+kt1_mid_y300_80	1	text	384.36	17.88			TOP
+kt1_mid_y300_80	1	text	751.08	17.88			PAGEFOOTER
+kt1_mid_y300_80	2	text	25.08	17.88			PAGEHEADER
+kt1_mid_y300_80	2	rect	48.0	66.0	66.96	735.96	f
+kt1_mid_y300_80	2	rect	48.0	66.0	285.96	48.96	f
+kt1_mid_y300_80	2	rect	48.0	285.0	285.96	735.96	f
+kt1_mid_y300_80	2	text	58.92	67.92			S001 Zeile 1 von 80
+kt1_mid_y300_80	2	text	70.92	67.92			S002 Zeile 2 von 80
+kt1_mid_y300_80	2	text	82.92	67.92			S003 Zeile 3 von 80
+kt1_mid_y300_80	2	text	94.92	67.92			S004 Zeile 4 von 80
+kt1_mid_y300_80	2	text	106.92	67.92			S005 Zeile 5 von 80
+kt1_mid_y300_80	2	text	118.92	67.92			S006 Zeile 6 von 80
+kt1_mid_y300_80	2	text	130.92	67.92			S007 Zeile 7 von 80
+kt1_mid_y300_80	2	text	142.92	67.92			S008 Zeile 8 von 80
+kt1_mid_y300_80	2	text	154.92	67.92			S009 Zeile 9 von 80
+kt1_mid_y300_80	2	text	166.92	67.92			S010 Zeile 10 von 80
+kt1_mid_y300_80	2	text	178.92	67.92			S011 Zeile 11 von 80
+kt1_mid_y300_80	2	text	190.92	67.92			S012 Zeile 12 von 80
+kt1_mid_y300_80	2	text	202.92	67.92			S013 Zeile 13 von 80
+kt1_mid_y300_80	2	text	214.92	67.92			S014 Zeile 14 von 80
+kt1_mid_y300_80	2	text	226.92	67.92			S015 Zeile 15 von 80
+kt1_mid_y300_80	2	text	238.92	67.92			S016 Zeile 16 von 80
+kt1_mid_y300_80	2	text	250.92	67.92			S017 Zeile 17 von 80
+kt1_mid_y300_80	2	text	262.92	67.92			S018 Zeile 18 von 80
+kt1_mid_y300_80	2	text	274.92	67.92			S019 Zeile 19 von 80
+kt1_mid_y300_80	2	text	286.92	67.92			S020 Zeile 20 von 80
+kt1_mid_y300_80	2	text	298.92	67.92			S021 Zeile 21 von 80
+kt1_mid_y300_80	2	text	310.92	67.92			S022 Zeile 22 von 80
+kt1_mid_y300_80	2	text	322.92	67.92			S023 Zeile 23 von 80
+kt1_mid_y300_80	2	text	334.92	67.92			S024 Zeile 24 von 80
+kt1_mid_y300_80	2	text	346.92	67.92			S025 Zeile 25 von 80
+kt1_mid_y300_80	2	text	358.92	67.92			S026 Zeile 26 von 80
+kt1_mid_y300_80	2	text	370.92	67.92			S027 Zeile 27 von 80
+kt1_mid_y300_80	2	text	382.92	67.92			S028 Zeile 28 von 80
+kt1_mid_y300_80	2	text	394.92	67.92			S029 Zeile 29 von 80
+kt1_mid_y300_80	2	text	406.92	67.92			S030 Zeile 30 von 80
+kt1_mid_y300_80	2	text	418.92	67.92			S031 Zeile 31 von 80
+kt1_mid_y300_80	2	text	430.92	67.92			S032 Zeile 32 von 80
+kt1_mid_y300_80	2	text	442.92	67.92			S033 Zeile 33 von 80
+kt1_mid_y300_80	2	text	454.92	67.92			S034 Zeile 34 von 80
+kt1_mid_y300_80	2	text	466.92	67.92			S035 Zeile 35 von 80
+kt1_mid_y300_80	2	text	478.92	67.92			S036 Zeile 36 von 80
+kt1_mid_y300_80	2	text	490.92	67.92			S037 Zeile 37 von 80
+kt1_mid_y300_80	2	text	502.92	67.92			S038 Zeile 38 von 80
+kt1_mid_y300_80	2	text	514.92	67.92			S039 Zeile 39 von 80
+kt1_mid_y300_80	2	text	526.92	67.92			S040 Zeile 40 von 80
+kt1_mid_y300_80	2	text	538.92	67.92			S041 Zeile 41 von 80
+kt1_mid_y300_80	2	text	550.92	67.92			S042 Zeile 42 von 80
+kt1_mid_y300_80	2	text	562.92	67.92			S043 Zeile 43 von 80
+kt1_mid_y300_80	2	text	574.92	67.92			S044 Zeile 44 von 80
+kt1_mid_y300_80	2	text	586.92	67.92			S045 Zeile 45 von 80
+kt1_mid_y300_80	2	text	598.92	67.92			S046 Zeile 46 von 80
+kt1_mid_y300_80	2	text	610.92	67.92			S047 Zeile 47 von 80
+kt1_mid_y300_80	2	text	622.92	67.92			S048 Zeile 48 von 80
+kt1_mid_y300_80	2	text	634.92	67.92			S049 Zeile 49 von 80
+kt1_mid_y300_80	2	text	646.92	67.92			S050 Zeile 50 von 80
+kt1_mid_y300_80	2	text	658.92	67.92			S051 Zeile 51 von 80
+kt1_mid_y300_80	2	text	670.92	67.92			S052 Zeile 52 von 80
+kt1_mid_y300_80	2	text	682.92	67.92			S053 Zeile 53 von 80
+kt1_mid_y300_80	2	text	694.92	67.92			S054 Zeile 54 von 80
+kt1_mid_y300_80	2	text	706.92	67.92			S055 Zeile 55 von 80
+kt1_mid_y300_80	2	text	718.92	67.92			S056 Zeile 56 von 80
+kt1_mid_y300_80	2	text	730.92	67.92			S057 Zeile 57 von 80
+kt1_mid_y300_80	2	rect	735.0	66.0	285.96	735.96	f
+kt1_mid_y300_80	2	text	751.08	17.88			PAGEFOOTER
+kt1_mid_y300_80	3	text	25.08	17.88			PAGEHEADER
+kt1_mid_y300_80	3	rect	48.0	66.0	66.96	327.96	f
+kt1_mid_y300_80	3	rect	48.0	66.0	285.96	48.96	f
+kt1_mid_y300_80	3	rect	48.0	285.0	285.96	327.96	f
+kt1_mid_y300_80	3	text	58.92	67.92			S058 Zeile 58 von 80
+kt1_mid_y300_80	3	text	70.92	67.92			S059 Zeile 59 von 80
+kt1_mid_y300_80	3	text	82.92	67.92			S060 Zeile 60 von 80
+kt1_mid_y300_80	3	text	94.92	67.92			S061 Zeile 61 von 80
+kt1_mid_y300_80	3	text	106.92	67.92			S062 Zeile 62 von 80
+kt1_mid_y300_80	3	text	118.92	67.92			S063 Zeile 63 von 80
+kt1_mid_y300_80	3	text	130.92	67.92			S064 Zeile 64 von 80
+kt1_mid_y300_80	3	text	142.92	67.92			S065 Zeile 65 von 80
+kt1_mid_y300_80	3	text	154.92	67.92			S066 Zeile 66 von 80
+kt1_mid_y300_80	3	text	166.92	67.92			S067 Zeile 67 von 80
+kt1_mid_y300_80	3	text	178.92	67.92			S068 Zeile 68 von 80
+kt1_mid_y300_80	3	text	190.92	67.92			S069 Zeile 69 von 80
+kt1_mid_y300_80	3	text	202.92	67.92			S070 Zeile 70 von 80
+kt1_mid_y300_80	3	text	214.92	67.92			S071 Zeile 71 von 80
+kt1_mid_y300_80	3	text	226.92	67.92			S072 Zeile 72 von 80
+kt1_mid_y300_80	3	text	238.92	67.92			S073 Zeile 73 von 80
+kt1_mid_y300_80	3	text	250.92	67.92			S074 Zeile 74 von 80
+kt1_mid_y300_80	3	text	262.92	67.92			S075 Zeile 75 von 80
+kt1_mid_y300_80	3	text	274.92	67.92			S076 Zeile 76 von 80
+kt1_mid_y300_80	3	text	286.92	67.92			S077 Zeile 77 von 80
+kt1_mid_y300_80	3	text	298.92	67.92			S078 Zeile 78 von 80
+kt1_mid_y300_80	3	text	310.92	67.92			S079 Zeile 79 von 80
+kt1_mid_y300_80	3	text	322.92	67.92			S080 Zeile 80 von 80
+kt1_mid_y300_80	3	rect	327.0	66.0	285.96	327.96	f
+kt1_mid_y300_80	3	text	336.84	17.88			NEXT-SECTION
+kt1_mid_y300_80	3	text	751.08	17.88			PAGEFOOTER
+kt2_top_p1_80	1	text	54.36	17.88			PAGEHEADER
+kt2_top_p1_80	1	text	751.08	17.88			PAGEFOOTER
+kt2_top_p1_80	2	text	25.08	17.88			PAGEHEADER
+kt2_top_p1_80	2	rect	48.0	66.0	66.96	735.96	f
+kt2_top_p1_80	2	rect	48.0	66.0	285.96	48.96	f
+kt2_top_p1_80	2	rect	48.0	285.0	285.96	735.96	f
+kt2_top_p1_80	2	text	58.92	67.92			S001 Zeile 1 von 80
+kt2_top_p1_80	2	text	70.92	67.92			S002 Zeile 2 von 80
+kt2_top_p1_80	2	text	82.92	67.92			S003 Zeile 3 von 80
+kt2_top_p1_80	2	text	94.92	67.92			S004 Zeile 4 von 80
+kt2_top_p1_80	2	text	106.92	67.92			S005 Zeile 5 von 80
+kt2_top_p1_80	2	text	118.92	67.92			S006 Zeile 6 von 80
+kt2_top_p1_80	2	text	130.92	67.92			S007 Zeile 7 von 80
+kt2_top_p1_80	2	text	142.92	67.92			S008 Zeile 8 von 80
+kt2_top_p1_80	2	text	154.92	67.92			S009 Zeile 9 von 80
+kt2_top_p1_80	2	text	166.92	67.92			S010 Zeile 10 von 80
+kt2_top_p1_80	2	text	178.92	67.92			S011 Zeile 11 von 80
+kt2_top_p1_80	2	text	190.92	67.92			S012 Zeile 12 von 80
+kt2_top_p1_80	2	text	202.92	67.92			S013 Zeile 13 von 80
+kt2_top_p1_80	2	text	214.92	67.92			S014 Zeile 14 von 80
+kt2_top_p1_80	2	text	226.92	67.92			S015 Zeile 15 von 80
+kt2_top_p1_80	2	text	238.92	67.92			S016 Zeile 16 von 80
+kt2_top_p1_80	2	text	250.92	67.92			S017 Zeile 17 von 80
+kt2_top_p1_80	2	text	262.92	67.92			S018 Zeile 18 von 80
+kt2_top_p1_80	2	text	274.92	67.92			S019 Zeile 19 von 80
+kt2_top_p1_80	2	text	286.92	67.92			S020 Zeile 20 von 80
+kt2_top_p1_80	2	text	298.92	67.92			S021 Zeile 21 von 80
+kt2_top_p1_80	2	text	310.92	67.92			S022 Zeile 22 von 80
+kt2_top_p1_80	2	text	322.92	67.92			S023 Zeile 23 von 80
+kt2_top_p1_80	2	text	334.92	67.92			S024 Zeile 24 von 80
+kt2_top_p1_80	2	text	346.92	67.92			S025 Zeile 25 von 80
+kt2_top_p1_80	2	text	358.92	67.92			S026 Zeile 26 von 80
+kt2_top_p1_80	2	text	370.92	67.92			S027 Zeile 27 von 80
+kt2_top_p1_80	2	text	382.92	67.92			S028 Zeile 28 von 80
+kt2_top_p1_80	2	text	394.92	67.92			S029 Zeile 29 von 80
+kt2_top_p1_80	2	text	406.92	67.92			S030 Zeile 30 von 80
+kt2_top_p1_80	2	text	418.92	67.92			S031 Zeile 31 von 80
+kt2_top_p1_80	2	text	430.92	67.92			S032 Zeile 32 von 80
+kt2_top_p1_80	2	text	442.92	67.92			S033 Zeile 33 von 80
+kt2_top_p1_80	2	text	454.92	67.92			S034 Zeile 34 von 80
+kt2_top_p1_80	2	text	466.92	67.92			S035 Zeile 35 von 80
+kt2_top_p1_80	2	text	478.92	67.92			S036 Zeile 36 von 80
+kt2_top_p1_80	2	text	490.92	67.92			S037 Zeile 37 von 80
+kt2_top_p1_80	2	text	502.92	67.92			S038 Zeile 38 von 80
+kt2_top_p1_80	2	text	514.92	67.92			S039 Zeile 39 von 80
+kt2_top_p1_80	2	text	526.92	67.92			S040 Zeile 40 von 80
+kt2_top_p1_80	2	text	538.92	67.92			S041 Zeile 41 von 80
+kt2_top_p1_80	2	text	550.92	67.92			S042 Zeile 42 von 80
+kt2_top_p1_80	2	text	562.92	67.92			S043 Zeile 43 von 80
+kt2_top_p1_80	2	text	574.92	67.92			S044 Zeile 44 von 80
+kt2_top_p1_80	2	text	586.92	67.92			S045 Zeile 45 von 80
+kt2_top_p1_80	2	text	598.92	67.92			S046 Zeile 46 von 80
+kt2_top_p1_80	2	text	610.92	67.92			S047 Zeile 47 von 80
+kt2_top_p1_80	2	text	622.92	67.92			S048 Zeile 48 von 80
+kt2_top_p1_80	2	text	634.92	67.92			S049 Zeile 49 von 80
+kt2_top_p1_80	2	text	646.92	67.92			S050 Zeile 50 von 80
+kt2_top_p1_80	2	text	658.92	67.92			S051 Zeile 51 von 80
+kt2_top_p1_80	2	text	670.92	67.92			S052 Zeile 52 von 80
+kt2_top_p1_80	2	text	682.92	67.92			S053 Zeile 53 von 80
+kt2_top_p1_80	2	text	694.92	67.92			S054 Zeile 54 von 80
+kt2_top_p1_80	2	text	706.92	67.92			S055 Zeile 55 von 80
+kt2_top_p1_80	2	text	718.92	67.92			S056 Zeile 56 von 80
+kt2_top_p1_80	2	text	730.92	67.92			S057 Zeile 57 von 80
+kt2_top_p1_80	2	rect	735.0	66.0	285.96	735.96	f
+kt2_top_p1_80	2	text	751.08	17.88			PAGEFOOTER
+kt2_top_p1_80	3	text	25.08	17.88			PAGEHEADER
+kt2_top_p1_80	3	rect	48.0	66.0	66.96	327.96	f
+kt2_top_p1_80	3	rect	48.0	66.0	285.96	48.96	f
+kt2_top_p1_80	3	rect	48.0	285.0	285.96	327.96	f
+kt2_top_p1_80	3	text	58.92	67.92			S058 Zeile 58 von 80
+kt2_top_p1_80	3	text	70.92	67.92			S059 Zeile 59 von 80
+kt2_top_p1_80	3	text	82.92	67.92			S060 Zeile 60 von 80
+kt2_top_p1_80	3	text	94.92	67.92			S061 Zeile 61 von 80
+kt2_top_p1_80	3	text	106.92	67.92			S062 Zeile 62 von 80
+kt2_top_p1_80	3	text	118.92	67.92			S063 Zeile 63 von 80
+kt2_top_p1_80	3	text	130.92	67.92			S064 Zeile 64 von 80
+kt2_top_p1_80	3	text	142.92	67.92			S065 Zeile 65 von 80
+kt2_top_p1_80	3	text	154.92	67.92			S066 Zeile 66 von 80
+kt2_top_p1_80	3	text	166.92	67.92			S067 Zeile 67 von 80
+kt2_top_p1_80	3	text	178.92	67.92			S068 Zeile 68 von 80
+kt2_top_p1_80	3	text	190.92	67.92			S069 Zeile 69 von 80
+kt2_top_p1_80	3	text	202.92	67.92			S070 Zeile 70 von 80
+kt2_top_p1_80	3	text	214.92	67.92			S071 Zeile 71 von 80
+kt2_top_p1_80	3	text	226.92	67.92			S072 Zeile 72 von 80
+kt2_top_p1_80	3	text	238.92	67.92			S073 Zeile 73 von 80
+kt2_top_p1_80	3	text	250.92	67.92			S074 Zeile 74 von 80
+kt2_top_p1_80	3	text	262.92	67.92			S075 Zeile 75 von 80
+kt2_top_p1_80	3	text	274.92	67.92			S076 Zeile 76 von 80
+kt2_top_p1_80	3	text	286.92	67.92			S077 Zeile 77 von 80
+kt2_top_p1_80	3	text	298.92	67.92			S078 Zeile 78 von 80
+kt2_top_p1_80	3	text	310.92	67.92			S079 Zeile 79 von 80
+kt2_top_p1_80	3	text	322.92	67.92			S080 Zeile 80 von 80
+kt2_top_p1_80	3	rect	327.0	66.0	285.96	327.96	f
+kt2_top_p1_80	3	text	336.84	17.88			NEXT-SECTION
+kt2_top_p1_80	3	text	751.08	17.88			PAGEFOOTER
+kt2_top_p1_norh_80	1	text	25.08	17.88			PAGEHEADER
+kt2_top_p1_norh_80	1	rect	48.0	66.0	66.96	734.04	f
+kt2_top_p1_norh_80	1	rect	48.0	285.0	285.96	734.04	f
+kt2_top_p1_norh_80	1	text	56.88	67.92			S001 Zeile 1 von 80
+kt2_top_p1_norh_80	1	text	68.88	67.92			S002 Zeile 2 von 80
+kt2_top_p1_norh_80	1	text	80.88	67.92			S003 Zeile 3 von 80
+kt2_top_p1_norh_80	1	text	92.88	67.92			S004 Zeile 4 von 80
+kt2_top_p1_norh_80	1	text	104.88	67.92			S005 Zeile 5 von 80
+kt2_top_p1_norh_80	1	text	116.88	67.92			S006 Zeile 6 von 80
+kt2_top_p1_norh_80	1	text	128.88	67.92			S007 Zeile 7 von 80
+kt2_top_p1_norh_80	1	text	140.88	67.92			S008 Zeile 8 von 80
+kt2_top_p1_norh_80	1	text	152.88	67.92			S009 Zeile 9 von 80
+kt2_top_p1_norh_80	1	text	164.88	67.92			S010 Zeile 10 von 80
+kt2_top_p1_norh_80	1	text	176.88	67.92			S011 Zeile 11 von 80
+kt2_top_p1_norh_80	1	text	188.88	67.92			S012 Zeile 12 von 80
+kt2_top_p1_norh_80	1	text	200.88	67.92			S013 Zeile 13 von 80
+kt2_top_p1_norh_80	1	text	212.88	67.92			S014 Zeile 14 von 80
+kt2_top_p1_norh_80	1	text	224.88	67.92			S015 Zeile 15 von 80
+kt2_top_p1_norh_80	1	text	236.88	67.92			S016 Zeile 16 von 80
+kt2_top_p1_norh_80	1	text	248.88	67.92			S017 Zeile 17 von 80
+kt2_top_p1_norh_80	1	text	260.88	67.92			S018 Zeile 18 von 80
+kt2_top_p1_norh_80	1	text	272.88	67.92			S019 Zeile 19 von 80
+kt2_top_p1_norh_80	1	text	284.88	67.92			S020 Zeile 20 von 80
+kt2_top_p1_norh_80	1	text	296.88	67.92			S021 Zeile 21 von 80
+kt2_top_p1_norh_80	1	text	308.88	67.92			S022 Zeile 22 von 80
+kt2_top_p1_norh_80	1	text	320.88	67.92			S023 Zeile 23 von 80
+kt2_top_p1_norh_80	1	text	332.88	67.92			S024 Zeile 24 von 80
+kt2_top_p1_norh_80	1	text	344.88	67.92			S025 Zeile 25 von 80
+kt2_top_p1_norh_80	1	text	356.88	67.92			S026 Zeile 26 von 80
+kt2_top_p1_norh_80	1	text	368.88	67.92			S027 Zeile 27 von 80
+kt2_top_p1_norh_80	1	text	380.88	67.92			S028 Zeile 28 von 80
+kt2_top_p1_norh_80	1	text	392.88	67.92			S029 Zeile 29 von 80
+kt2_top_p1_norh_80	1	text	404.88	67.92			S030 Zeile 30 von 80
+kt2_top_p1_norh_80	1	text	416.88	67.92			S031 Zeile 31 von 80
+kt2_top_p1_norh_80	1	text	428.88	67.92			S032 Zeile 32 von 80
+kt2_top_p1_norh_80	1	text	440.88	67.92			S033 Zeile 33 von 80
+kt2_top_p1_norh_80	1	text	452.88	67.92			S034 Zeile 34 von 80
+kt2_top_p1_norh_80	1	text	464.88	67.92			S035 Zeile 35 von 80
+kt2_top_p1_norh_80	1	text	476.88	67.92			S036 Zeile 36 von 80
+kt2_top_p1_norh_80	1	text	488.88	67.92			S037 Zeile 37 von 80
+kt2_top_p1_norh_80	1	text	500.88	67.92			S038 Zeile 38 von 80
+kt2_top_p1_norh_80	1	text	512.88	67.92			S039 Zeile 39 von 80
+kt2_top_p1_norh_80	1	text	524.88	67.92			S040 Zeile 40 von 80
+kt2_top_p1_norh_80	1	text	536.88	67.92			S041 Zeile 41 von 80
+kt2_top_p1_norh_80	1	text	548.88	67.92			S042 Zeile 42 von 80
+kt2_top_p1_norh_80	1	text	560.88	67.92			S043 Zeile 43 von 80
+kt2_top_p1_norh_80	1	text	572.88	67.92			S044 Zeile 44 von 80
+kt2_top_p1_norh_80	1	text	584.88	67.92			S045 Zeile 45 von 80
+kt2_top_p1_norh_80	1	text	596.88	67.92			S046 Zeile 46 von 80
+kt2_top_p1_norh_80	1	text	608.88	67.92			S047 Zeile 47 von 80
+kt2_top_p1_norh_80	1	text	620.88	67.92			S048 Zeile 48 von 80
+kt2_top_p1_norh_80	1	text	632.88	67.92			S049 Zeile 49 von 80
+kt2_top_p1_norh_80	1	text	644.88	67.92			S050 Zeile 50 von 80
+kt2_top_p1_norh_80	1	text	656.88	67.92			S051 Zeile 51 von 80
+kt2_top_p1_norh_80	1	text	668.88	67.92			S052 Zeile 52 von 80
+kt2_top_p1_norh_80	1	text	680.88	67.92			S053 Zeile 53 von 80
+kt2_top_p1_norh_80	1	text	692.88	67.92			S054 Zeile 54 von 80
+kt2_top_p1_norh_80	1	text	704.88	67.92			S055 Zeile 55 von 80
+kt2_top_p1_norh_80	1	text	716.88	67.92			S056 Zeile 56 von 80
+kt2_top_p1_norh_80	1	text	728.88	67.92			S057 Zeile 57 von 80
+kt2_top_p1_norh_80	1	rect	732.96	66.0	285.96	734.04	f
+kt2_top_p1_norh_80	1	text	751.08	17.88			PAGEFOOTER
+kt2_top_p1_norh_80	2	text	25.08	17.88			PAGEHEADER
+kt2_top_p1_norh_80	2	rect	48.0	66.0	66.96	327.96	f
+kt2_top_p1_norh_80	2	rect	48.0	66.0	285.96	48.96	f
+kt2_top_p1_norh_80	2	rect	48.0	285.0	285.96	327.96	f
+kt2_top_p1_norh_80	2	text	58.92	67.92			S058 Zeile 58 von 80
+kt2_top_p1_norh_80	2	text	70.92	67.92			S059 Zeile 59 von 80
+kt2_top_p1_norh_80	2	text	82.92	67.92			S060 Zeile 60 von 80
+kt2_top_p1_norh_80	2	text	94.92	67.92			S061 Zeile 61 von 80
+kt2_top_p1_norh_80	2	text	106.92	67.92			S062 Zeile 62 von 80
+kt2_top_p1_norh_80	2	text	118.92	67.92			S063 Zeile 63 von 80
+kt2_top_p1_norh_80	2	text	130.92	67.92			S064 Zeile 64 von 80
+kt2_top_p1_norh_80	2	text	142.92	67.92			S065 Zeile 65 von 80
+kt2_top_p1_norh_80	2	text	154.92	67.92			S066 Zeile 66 von 80
+kt2_top_p1_norh_80	2	text	166.92	67.92			S067 Zeile 67 von 80
+kt2_top_p1_norh_80	2	text	178.92	67.92			S068 Zeile 68 von 80
+kt2_top_p1_norh_80	2	text	190.92	67.92			S069 Zeile 69 von 80
+kt2_top_p1_norh_80	2	text	202.92	67.92			S070 Zeile 70 von 80
+kt2_top_p1_norh_80	2	text	214.92	67.92			S071 Zeile 71 von 80
+kt2_top_p1_norh_80	2	text	226.92	67.92			S072 Zeile 72 von 80
+kt2_top_p1_norh_80	2	text	238.92	67.92			S073 Zeile 73 von 80
+kt2_top_p1_norh_80	2	text	250.92	67.92			S074 Zeile 74 von 80
+kt2_top_p1_norh_80	2	text	262.92	67.92			S075 Zeile 75 von 80
+kt2_top_p1_norh_80	2	text	274.92	67.92			S076 Zeile 76 von 80
+kt2_top_p1_norh_80	2	text	286.92	67.92			S077 Zeile 77 von 80
+kt2_top_p1_norh_80	2	text	298.92	67.92			S078 Zeile 78 von 80
+kt2_top_p1_norh_80	2	text	310.92	67.92			S079 Zeile 79 von 80
+kt2_top_p1_norh_80	2	text	322.92	67.92			S080 Zeile 80 von 80
+kt2_top_p1_norh_80	2	rect	327.0	66.0	285.96	327.96	f
+kt2_top_p1_norh_80	2	text	336.84	17.88			NEXT-SECTION
+kt2_top_p1_norh_80	2	text	751.08	17.88			PAGEFOOTER
+kt2_top_p2_80	1	text	54.36	17.88			PAGEHEADER
+kt2_top_p2_80	1	text	84.36	17.88			SPACER
+kt2_top_p2_80	1	text	751.08	17.88			PAGEFOOTER
+kt2_top_p2_80	2	text	25.08	17.88			PAGEHEADER
+kt2_top_p2_80	2	rect	48.0	66.0	66.96	734.04	f
+kt2_top_p2_80	2	rect	48.0	285.0	285.96	734.04	f
+kt2_top_p2_80	2	text	56.88	67.92			S001 Zeile 1 von 80
+kt2_top_p2_80	2	text	68.88	67.92			S002 Zeile 2 von 80
+kt2_top_p2_80	2	text	80.88	67.92			S003 Zeile 3 von 80
+kt2_top_p2_80	2	text	92.88	67.92			S004 Zeile 4 von 80
+kt2_top_p2_80	2	text	104.88	67.92			S005 Zeile 5 von 80
+kt2_top_p2_80	2	text	116.88	67.92			S006 Zeile 6 von 80
+kt2_top_p2_80	2	text	128.88	67.92			S007 Zeile 7 von 80
+kt2_top_p2_80	2	text	140.88	67.92			S008 Zeile 8 von 80
+kt2_top_p2_80	2	text	152.88	67.92			S009 Zeile 9 von 80
+kt2_top_p2_80	2	text	164.88	67.92			S010 Zeile 10 von 80
+kt2_top_p2_80	2	text	176.88	67.92			S011 Zeile 11 von 80
+kt2_top_p2_80	2	text	188.88	67.92			S012 Zeile 12 von 80
+kt2_top_p2_80	2	text	200.88	67.92			S013 Zeile 13 von 80
+kt2_top_p2_80	2	text	212.88	67.92			S014 Zeile 14 von 80
+kt2_top_p2_80	2	text	224.88	67.92			S015 Zeile 15 von 80
+kt2_top_p2_80	2	text	236.88	67.92			S016 Zeile 16 von 80
+kt2_top_p2_80	2	text	248.88	67.92			S017 Zeile 17 von 80
+kt2_top_p2_80	2	text	260.88	67.92			S018 Zeile 18 von 80
+kt2_top_p2_80	2	text	272.88	67.92			S019 Zeile 19 von 80
+kt2_top_p2_80	2	text	284.88	67.92			S020 Zeile 20 von 80
+kt2_top_p2_80	2	text	296.88	67.92			S021 Zeile 21 von 80
+kt2_top_p2_80	2	text	308.88	67.92			S022 Zeile 22 von 80
+kt2_top_p2_80	2	text	320.88	67.92			S023 Zeile 23 von 80
+kt2_top_p2_80	2	text	332.88	67.92			S024 Zeile 24 von 80
+kt2_top_p2_80	2	text	344.88	67.92			S025 Zeile 25 von 80
+kt2_top_p2_80	2	text	356.88	67.92			S026 Zeile 26 von 80
+kt2_top_p2_80	2	text	368.88	67.92			S027 Zeile 27 von 80
+kt2_top_p2_80	2	text	380.88	67.92			S028 Zeile 28 von 80
+kt2_top_p2_80	2	text	392.88	67.92			S029 Zeile 29 von 80
+kt2_top_p2_80	2	text	404.88	67.92			S030 Zeile 30 von 80
+kt2_top_p2_80	2	text	416.88	67.92			S031 Zeile 31 von 80
+kt2_top_p2_80	2	text	428.88	67.92			S032 Zeile 32 von 80
+kt2_top_p2_80	2	text	440.88	67.92			S033 Zeile 33 von 80
+kt2_top_p2_80	2	text	452.88	67.92			S034 Zeile 34 von 80
+kt2_top_p2_80	2	text	464.88	67.92			S035 Zeile 35 von 80
+kt2_top_p2_80	2	text	476.88	67.92			S036 Zeile 36 von 80
+kt2_top_p2_80	2	text	488.88	67.92			S037 Zeile 37 von 80
+kt2_top_p2_80	2	text	500.88	67.92			S038 Zeile 38 von 80
+kt2_top_p2_80	2	text	512.88	67.92			S039 Zeile 39 von 80
+kt2_top_p2_80	2	text	524.88	67.92			S040 Zeile 40 von 80
+kt2_top_p2_80	2	text	536.88	67.92			S041 Zeile 41 von 80
+kt2_top_p2_80	2	text	548.88	67.92			S042 Zeile 42 von 80
+kt2_top_p2_80	2	text	560.88	67.92			S043 Zeile 43 von 80
+kt2_top_p2_80	2	text	572.88	67.92			S044 Zeile 44 von 80
+kt2_top_p2_80	2	text	584.88	67.92			S045 Zeile 45 von 80
+kt2_top_p2_80	2	text	596.88	67.92			S046 Zeile 46 von 80
+kt2_top_p2_80	2	text	608.88	67.92			S047 Zeile 47 von 80
+kt2_top_p2_80	2	text	620.88	67.92			S048 Zeile 48 von 80
+kt2_top_p2_80	2	text	632.88	67.92			S049 Zeile 49 von 80
+kt2_top_p2_80	2	text	644.88	67.92			S050 Zeile 50 von 80
+kt2_top_p2_80	2	text	656.88	67.92			S051 Zeile 51 von 80
+kt2_top_p2_80	2	text	668.88	67.92			S052 Zeile 52 von 80
+kt2_top_p2_80	2	text	680.88	67.92			S053 Zeile 53 von 80
+kt2_top_p2_80	2	text	692.88	67.92			S054 Zeile 54 von 80
+kt2_top_p2_80	2	text	704.88	67.92			S055 Zeile 55 von 80
+kt2_top_p2_80	2	text	716.88	67.92			S056 Zeile 56 von 80
+kt2_top_p2_80	2	text	728.88	67.92			S057 Zeile 57 von 80
+kt2_top_p2_80	2	rect	732.96	66.0	285.96	734.04	f
+kt2_top_p2_80	2	text	751.08	17.88			PAGEFOOTER
+kt2_top_p2_80	3	text	25.08	17.88			PAGEHEADER
+kt2_top_p2_80	3	rect	48.0	66.0	66.96	327.96	f
+kt2_top_p2_80	3	rect	48.0	66.0	285.96	48.96	f
+kt2_top_p2_80	3	rect	48.0	285.0	285.96	327.96	f
+kt2_top_p2_80	3	text	58.92	67.92			S058 Zeile 58 von 80
+kt2_top_p2_80	3	text	70.92	67.92			S059 Zeile 59 von 80
+kt2_top_p2_80	3	text	82.92	67.92			S060 Zeile 60 von 80
+kt2_top_p2_80	3	text	94.92	67.92			S061 Zeile 61 von 80
+kt2_top_p2_80	3	text	106.92	67.92			S062 Zeile 62 von 80
+kt2_top_p2_80	3	text	118.92	67.92			S063 Zeile 63 von 80
+kt2_top_p2_80	3	text	130.92	67.92			S064 Zeile 64 von 80
+kt2_top_p2_80	3	text	142.92	67.92			S065 Zeile 65 von 80
+kt2_top_p2_80	3	text	154.92	67.92			S066 Zeile 66 von 80
+kt2_top_p2_80	3	text	166.92	67.92			S067 Zeile 67 von 80
+kt2_top_p2_80	3	text	178.92	67.92			S068 Zeile 68 von 80
+kt2_top_p2_80	3	text	190.92	67.92			S069 Zeile 69 von 80
+kt2_top_p2_80	3	text	202.92	67.92			S070 Zeile 70 von 80
+kt2_top_p2_80	3	text	214.92	67.92			S071 Zeile 71 von 80
+kt2_top_p2_80	3	text	226.92	67.92			S072 Zeile 72 von 80
+kt2_top_p2_80	3	text	238.92	67.92			S073 Zeile 73 von 80
+kt2_top_p2_80	3	text	250.92	67.92			S074 Zeile 74 von 80
+kt2_top_p2_80	3	text	262.92	67.92			S075 Zeile 75 von 80
+kt2_top_p2_80	3	text	274.92	67.92			S076 Zeile 76 von 80
+kt2_top_p2_80	3	text	286.92	67.92			S077 Zeile 77 von 80
+kt2_top_p2_80	3	text	298.92	67.92			S078 Zeile 78 von 80
+kt2_top_p2_80	3	text	310.92	67.92			S079 Zeile 79 von 80
+kt2_top_p2_80	3	text	322.92	67.92			S080 Zeile 80 von 80
+kt2_top_p2_80	3	rect	327.0	66.0	285.96	327.96	f
+kt2_top_p2_80	3	text	336.84	17.88			NEXT-SECTION
+kt2_top_p2_80	3	text	751.08	17.88			PAGEFOOTER
+kt3_fit_p2_35	1	text	54.36	17.88			PAGEHEADER
+kt3_fit_p2_35	1	text	84.36	17.88			SPACER
+kt3_fit_p2_35	1	text	751.08	17.88			PAGEFOOTER
+kt3_fit_p2_35	2	text	25.08	17.88			PAGEHEADER
+kt3_fit_p2_35	2	rect	48.0	66.0	66.96	471.96	f
+kt3_fit_p2_35	2	rect	48.0	66.0	285.96	48.96	f
+kt3_fit_p2_35	2	rect	48.0	285.0	285.96	471.96	f
+kt3_fit_p2_35	2	text	58.92	67.92			S001 Zeile 1 von 35
+kt3_fit_p2_35	2	text	70.92	67.92			S002 Zeile 2 von 35
+kt3_fit_p2_35	2	text	82.92	67.92			S003 Zeile 3 von 35
+kt3_fit_p2_35	2	text	94.92	67.92			S004 Zeile 4 von 35
+kt3_fit_p2_35	2	text	106.92	67.92			S005 Zeile 5 von 35
+kt3_fit_p2_35	2	text	118.92	67.92			S006 Zeile 6 von 35
+kt3_fit_p2_35	2	text	130.92	67.92			S007 Zeile 7 von 35
+kt3_fit_p2_35	2	text	142.92	67.92			S008 Zeile 8 von 35
+kt3_fit_p2_35	2	text	154.92	67.92			S009 Zeile 9 von 35
+kt3_fit_p2_35	2	text	166.92	67.92			S010 Zeile 10 von 35
+kt3_fit_p2_35	2	text	178.92	67.92			S011 Zeile 11 von 35
+kt3_fit_p2_35	2	text	190.92	67.92			S012 Zeile 12 von 35
+kt3_fit_p2_35	2	text	202.92	67.92			S013 Zeile 13 von 35
+kt3_fit_p2_35	2	text	214.92	67.92			S014 Zeile 14 von 35
+kt3_fit_p2_35	2	text	226.92	67.92			S015 Zeile 15 von 35
+kt3_fit_p2_35	2	text	238.92	67.92			S016 Zeile 16 von 35
+kt3_fit_p2_35	2	text	250.92	67.92			S017 Zeile 17 von 35
+kt3_fit_p2_35	2	text	262.92	67.92			S018 Zeile 18 von 35
+kt3_fit_p2_35	2	text	274.92	67.92			S019 Zeile 19 von 35
+kt3_fit_p2_35	2	text	286.92	67.92			S020 Zeile 20 von 35
+kt3_fit_p2_35	2	text	298.92	67.92			S021 Zeile 21 von 35
+kt3_fit_p2_35	2	text	310.92	67.92			S022 Zeile 22 von 35
+kt3_fit_p2_35	2	text	322.92	67.92			S023 Zeile 23 von 35
+kt3_fit_p2_35	2	text	334.92	67.92			S024 Zeile 24 von 35
+kt3_fit_p2_35	2	text	346.92	67.92			S025 Zeile 25 von 35
+kt3_fit_p2_35	2	text	358.92	67.92			S026 Zeile 26 von 35
+kt3_fit_p2_35	2	text	370.92	67.92			S027 Zeile 27 von 35
+kt3_fit_p2_35	2	text	382.92	67.92			S028 Zeile 28 von 35
+kt3_fit_p2_35	2	text	394.92	67.92			S029 Zeile 29 von 35
+kt3_fit_p2_35	2	text	406.92	67.92			S030 Zeile 30 von 35
+kt3_fit_p2_35	2	text	418.92	67.92			S031 Zeile 31 von 35
+kt3_fit_p2_35	2	text	430.92	67.92			S032 Zeile 32 von 35
+kt3_fit_p2_35	2	text	442.92	67.92			S033 Zeile 33 von 35
+kt3_fit_p2_35	2	text	454.92	67.92			S034 Zeile 34 von 35
+kt3_fit_p2_35	2	text	466.92	67.92			S035 Zeile 35 von 35
+kt3_fit_p2_35	2	rect	471.0	66.0	285.96	471.96	f
+kt3_fit_p2_35	2	text	480.84	17.88			NEXT-SECTION
+kt3_fit_p2_35	2	text	751.08	17.88			PAGEFOOTER
+kt3_fit_p2_y300_35	1	text	54.36	17.88			PAGEHEADER
+kt3_fit_p2_y300_35	1	text	84.36	17.88			SPACER
+kt3_fit_p2_y300_35	1	text	534.36	17.88			TOP
+kt3_fit_p2_y300_35	1	text	751.08	17.88			PAGEFOOTER
+kt3_fit_p2_y300_35	2	text	25.08	17.88			PAGEHEADER
+kt3_fit_p2_y300_35	2	rect	48.0	66.0	66.96	471.96	f
+kt3_fit_p2_y300_35	2	rect	48.0	66.0	285.96	48.96	f
+kt3_fit_p2_y300_35	2	rect	48.0	285.0	285.96	471.96	f
+kt3_fit_p2_y300_35	2	text	58.92	67.92			S001 Zeile 1 von 35
+kt3_fit_p2_y300_35	2	text	70.92	67.92			S002 Zeile 2 von 35
+kt3_fit_p2_y300_35	2	text	82.92	67.92			S003 Zeile 3 von 35
+kt3_fit_p2_y300_35	2	text	94.92	67.92			S004 Zeile 4 von 35
+kt3_fit_p2_y300_35	2	text	106.92	67.92			S005 Zeile 5 von 35
+kt3_fit_p2_y300_35	2	text	118.92	67.92			S006 Zeile 6 von 35
+kt3_fit_p2_y300_35	2	text	130.92	67.92			S007 Zeile 7 von 35
+kt3_fit_p2_y300_35	2	text	142.92	67.92			S008 Zeile 8 von 35
+kt3_fit_p2_y300_35	2	text	154.92	67.92			S009 Zeile 9 von 35
+kt3_fit_p2_y300_35	2	text	166.92	67.92			S010 Zeile 10 von 35
+kt3_fit_p2_y300_35	2	text	178.92	67.92			S011 Zeile 11 von 35
+kt3_fit_p2_y300_35	2	text	190.92	67.92			S012 Zeile 12 von 35
+kt3_fit_p2_y300_35	2	text	202.92	67.92			S013 Zeile 13 von 35
+kt3_fit_p2_y300_35	2	text	214.92	67.92			S014 Zeile 14 von 35
+kt3_fit_p2_y300_35	2	text	226.92	67.92			S015 Zeile 15 von 35
+kt3_fit_p2_y300_35	2	text	238.92	67.92			S016 Zeile 16 von 35
+kt3_fit_p2_y300_35	2	text	250.92	67.92			S017 Zeile 17 von 35
+kt3_fit_p2_y300_35	2	text	262.92	67.92			S018 Zeile 18 von 35
+kt3_fit_p2_y300_35	2	text	274.92	67.92			S019 Zeile 19 von 35
+kt3_fit_p2_y300_35	2	text	286.92	67.92			S020 Zeile 20 von 35
+kt3_fit_p2_y300_35	2	text	298.92	67.92			S021 Zeile 21 von 35
+kt3_fit_p2_y300_35	2	text	310.92	67.92			S022 Zeile 22 von 35
+kt3_fit_p2_y300_35	2	text	322.92	67.92			S023 Zeile 23 von 35
+kt3_fit_p2_y300_35	2	text	334.92	67.92			S024 Zeile 24 von 35
+kt3_fit_p2_y300_35	2	text	346.92	67.92			S025 Zeile 25 von 35
+kt3_fit_p2_y300_35	2	text	358.92	67.92			S026 Zeile 26 von 35
+kt3_fit_p2_y300_35	2	text	370.92	67.92			S027 Zeile 27 von 35
+kt3_fit_p2_y300_35	2	text	382.92	67.92			S028 Zeile 28 von 35
+kt3_fit_p2_y300_35	2	text	394.92	67.92			S029 Zeile 29 von 35
+kt3_fit_p2_y300_35	2	text	406.92	67.92			S030 Zeile 30 von 35
+kt3_fit_p2_y300_35	2	text	418.92	67.92			S031 Zeile 31 von 35
+kt3_fit_p2_y300_35	2	text	430.92	67.92			S032 Zeile 32 von 35
+kt3_fit_p2_y300_35	2	text	442.92	67.92			S033 Zeile 33 von 35
+kt3_fit_p2_y300_35	2	text	454.92	67.92			S034 Zeile 34 von 35
+kt3_fit_p2_y300_35	2	text	466.92	67.92			S035 Zeile 35 von 35
+kt3_fit_p2_y300_35	2	rect	471.0	66.0	285.96	471.96	f
+kt3_fit_p2_y300_35	2	text	480.84	17.88			NEXT-SECTION
+kt3_fit_p2_y300_35	2	text	751.08	17.88			PAGEFOOTER
+kt4_atTop_y300_57	1	text	54.36	17.88			PAGEHEADER
+kt4_atTop_y300_57	1	text	84.36	17.88			SPACER
+kt4_atTop_y300_57	1	text	751.08	17.88			PAGEFOOTER
+kt4_atTop_y300_57	2	text	25.08	17.88			PAGEHEADER
+kt4_atTop_y300_57	2	text	55.08	17.88			TOP
+kt4_atTop_y300_57	2	rect	60.96	66.0	66.96	737.04	f
+kt4_atTop_y300_57	2	rect	60.96	66.0	285.96	62.04	f
+kt4_atTop_y300_57	2	rect	60.96	285.0	285.96	737.04	f
+kt4_atTop_y300_57	2	text	71.88	67.92			S001 Zeile 1 von 57
+kt4_atTop_y300_57	2	text	83.88	67.92			S002 Zeile 2 von 57
+kt4_atTop_y300_57	2	text	95.88	67.92			S003 Zeile 3 von 57
+kt4_atTop_y300_57	2	text	107.88	67.92			S004 Zeile 4 von 57
+kt4_atTop_y300_57	2	text	119.88	67.92			S005 Zeile 5 von 57
+kt4_atTop_y300_57	2	text	131.88	67.92			S006 Zeile 6 von 57
+kt4_atTop_y300_57	2	text	143.88	67.92			S007 Zeile 7 von 57
+kt4_atTop_y300_57	2	text	155.88	67.92			S008 Zeile 8 von 57
+kt4_atTop_y300_57	2	text	167.88	67.92			S009 Zeile 9 von 57
+kt4_atTop_y300_57	2	text	179.88	67.92			S010 Zeile 10 von 57
+kt4_atTop_y300_57	2	text	191.88	67.92			S011 Zeile 11 von 57
+kt4_atTop_y300_57	2	text	203.88	67.92			S012 Zeile 12 von 57
+kt4_atTop_y300_57	2	text	215.88	67.92			S013 Zeile 13 von 57
+kt4_atTop_y300_57	2	text	227.88	67.92			S014 Zeile 14 von 57
+kt4_atTop_y300_57	2	text	239.88	67.92			S015 Zeile 15 von 57
+kt4_atTop_y300_57	2	text	251.88	67.92			S016 Zeile 16 von 57
+kt4_atTop_y300_57	2	text	263.88	67.92			S017 Zeile 17 von 57
+kt4_atTop_y300_57	2	text	275.88	67.92			S018 Zeile 18 von 57
+kt4_atTop_y300_57	2	text	287.88	67.92			S019 Zeile 19 von 57
+kt4_atTop_y300_57	2	text	299.88	67.92			S020 Zeile 20 von 57
+kt4_atTop_y300_57	2	text	311.88	67.92			S021 Zeile 21 von 57
+kt4_atTop_y300_57	2	text	323.88	67.92			S022 Zeile 22 von 57
+kt4_atTop_y300_57	2	text	335.88	67.92			S023 Zeile 23 von 57
+kt4_atTop_y300_57	2	text	347.88	67.92			S024 Zeile 24 von 57
+kt4_atTop_y300_57	2	text	359.88	67.92			S025 Zeile 25 von 57
+kt4_atTop_y300_57	2	text	371.88	67.92			S026 Zeile 26 von 57
+kt4_atTop_y300_57	2	text	383.88	67.92			S027 Zeile 27 von 57
+kt4_atTop_y300_57	2	text	395.88	67.92			S028 Zeile 28 von 57
+kt4_atTop_y300_57	2	text	407.88	67.92			S029 Zeile 29 von 57
+kt4_atTop_y300_57	2	text	419.88	67.92			S030 Zeile 30 von 57
+kt4_atTop_y300_57	2	text	431.88	67.92			S031 Zeile 31 von 57
+kt4_atTop_y300_57	2	text	443.88	67.92			S032 Zeile 32 von 57
+kt4_atTop_y300_57	2	text	455.88	67.92			S033 Zeile 33 von 57
+kt4_atTop_y300_57	2	text	467.88	67.92			S034 Zeile 34 von 57
+kt4_atTop_y300_57	2	text	479.88	67.92			S035 Zeile 35 von 57
+kt4_atTop_y300_57	2	text	491.88	67.92			S036 Zeile 36 von 57
+kt4_atTop_y300_57	2	text	503.88	67.92			S037 Zeile 37 von 57
+kt4_atTop_y300_57	2	text	515.88	67.92			S038 Zeile 38 von 57
+kt4_atTop_y300_57	2	text	527.88	67.92			S039 Zeile 39 von 57
+kt4_atTop_y300_57	2	text	539.88	67.92			S040 Zeile 40 von 57
+kt4_atTop_y300_57	2	text	551.88	67.92			S041 Zeile 41 von 57
+kt4_atTop_y300_57	2	text	563.88	67.92			S042 Zeile 42 von 57
+kt4_atTop_y300_57	2	text	575.88	67.92			S043 Zeile 43 von 57
+kt4_atTop_y300_57	2	text	587.88	67.92			S044 Zeile 44 von 57
+kt4_atTop_y300_57	2	text	599.88	67.92			S045 Zeile 45 von 57
+kt4_atTop_y300_57	2	text	611.88	67.92			S046 Zeile 46 von 57
+kt4_atTop_y300_57	2	text	623.88	67.92			S047 Zeile 47 von 57
+kt4_atTop_y300_57	2	text	635.88	67.92			S048 Zeile 48 von 57
+kt4_atTop_y300_57	2	text	647.88	67.92			S049 Zeile 49 von 57
+kt4_atTop_y300_57	2	text	659.88	67.92			S050 Zeile 50 von 57
+kt4_atTop_y300_57	2	text	671.88	67.92			S051 Zeile 51 von 57
+kt4_atTop_y300_57	2	text	683.88	67.92			S052 Zeile 52 von 57
+kt4_atTop_y300_57	2	text	695.88	67.92			S053 Zeile 53 von 57
+kt4_atTop_y300_57	2	text	707.88	67.92			S054 Zeile 54 von 57
+kt4_atTop_y300_57	2	text	719.88	67.92			S055 Zeile 55 von 57
+kt4_atTop_y300_57	2	text	731.88	67.92			S056 Zeile 56 von 57
+kt4_atTop_y300_57	2	rect	735.96	66.0	285.96	737.04	f
+kt4_atTop_y300_57	2	text	751.08	17.88			PAGEFOOTER
+kt4_atTop_y300_57	3	text	25.08	17.88			PAGEHEADER
+kt4_atTop_y300_57	3	rect	48.0	66.0	66.96	63.96	f
+kt4_atTop_y300_57	3	rect	48.0	66.0	285.96	48.96	f
+kt4_atTop_y300_57	3	rect	48.0	285.0	285.96	63.96	f
+kt4_atTop_y300_57	3	text	58.92	67.92			S057 Zeile 57 von 57
+kt4_atTop_y300_57	3	rect	63.0	66.0	285.96	63.96	f
+kt4_atTop_y300_57	3	text	72.84	17.88			NEXT-SECTION
+kt4_atTop_y300_57	3	text	751.08	17.88			PAGEFOOTER
+kt4_atTop_y300_80	1	text	54.36	17.88			PAGEHEADER
+kt4_atTop_y300_80	1	text	84.36	17.88			SPACER
+kt4_atTop_y300_80	1	text	751.08	17.88			PAGEFOOTER
+kt4_atTop_y300_80	2	text	25.08	17.88			PAGEHEADER
+kt4_atTop_y300_80	2	text	55.08	17.88			TOP
+kt4_atTop_y300_80	2	rect	60.96	66.0	66.96	737.04	f
+kt4_atTop_y300_80	2	rect	60.96	66.0	285.96	62.04	f
+kt4_atTop_y300_80	2	rect	60.96	285.0	285.96	737.04	f
+kt4_atTop_y300_80	2	text	71.88	67.92			S001 Zeile 1 von 80
+kt4_atTop_y300_80	2	text	83.88	67.92			S002 Zeile 2 von 80
+kt4_atTop_y300_80	2	text	95.88	67.92			S003 Zeile 3 von 80
+kt4_atTop_y300_80	2	text	107.88	67.92			S004 Zeile 4 von 80
+kt4_atTop_y300_80	2	text	119.88	67.92			S005 Zeile 5 von 80
+kt4_atTop_y300_80	2	text	131.88	67.92			S006 Zeile 6 von 80
+kt4_atTop_y300_80	2	text	143.88	67.92			S007 Zeile 7 von 80
+kt4_atTop_y300_80	2	text	155.88	67.92			S008 Zeile 8 von 80
+kt4_atTop_y300_80	2	text	167.88	67.92			S009 Zeile 9 von 80
+kt4_atTop_y300_80	2	text	179.88	67.92			S010 Zeile 10 von 80
+kt4_atTop_y300_80	2	text	191.88	67.92			S011 Zeile 11 von 80
+kt4_atTop_y300_80	2	text	203.88	67.92			S012 Zeile 12 von 80
+kt4_atTop_y300_80	2	text	215.88	67.92			S013 Zeile 13 von 80
+kt4_atTop_y300_80	2	text	227.88	67.92			S014 Zeile 14 von 80
+kt4_atTop_y300_80	2	text	239.88	67.92			S015 Zeile 15 von 80
+kt4_atTop_y300_80	2	text	251.88	67.92			S016 Zeile 16 von 80
+kt4_atTop_y300_80	2	text	263.88	67.92			S017 Zeile 17 von 80
+kt4_atTop_y300_80	2	text	275.88	67.92			S018 Zeile 18 von 80
+kt4_atTop_y300_80	2	text	287.88	67.92			S019 Zeile 19 von 80
+kt4_atTop_y300_80	2	text	299.88	67.92			S020 Zeile 20 von 80
+kt4_atTop_y300_80	2	text	311.88	67.92			S021 Zeile 21 von 80
+kt4_atTop_y300_80	2	text	323.88	67.92			S022 Zeile 22 von 80
+kt4_atTop_y300_80	2	text	335.88	67.92			S023 Zeile 23 von 80
+kt4_atTop_y300_80	2	text	347.88	67.92			S024 Zeile 24 von 80
+kt4_atTop_y300_80	2	text	359.88	67.92			S025 Zeile 25 von 80
+kt4_atTop_y300_80	2	text	371.88	67.92			S026 Zeile 26 von 80
+kt4_atTop_y300_80	2	text	383.88	67.92			S027 Zeile 27 von 80
+kt4_atTop_y300_80	2	text	395.88	67.92			S028 Zeile 28 von 80
+kt4_atTop_y300_80	2	text	407.88	67.92			S029 Zeile 29 von 80
+kt4_atTop_y300_80	2	text	419.88	67.92			S030 Zeile 30 von 80
+kt4_atTop_y300_80	2	text	431.88	67.92			S031 Zeile 31 von 80
+kt4_atTop_y300_80	2	text	443.88	67.92			S032 Zeile 32 von 80
+kt4_atTop_y300_80	2	text	455.88	67.92			S033 Zeile 33 von 80
+kt4_atTop_y300_80	2	text	467.88	67.92			S034 Zeile 34 von 80
+kt4_atTop_y300_80	2	text	479.88	67.92			S035 Zeile 35 von 80
+kt4_atTop_y300_80	2	text	491.88	67.92			S036 Zeile 36 von 80
+kt4_atTop_y300_80	2	text	503.88	67.92			S037 Zeile 37 von 80
+kt4_atTop_y300_80	2	text	515.88	67.92			S038 Zeile 38 von 80
+kt4_atTop_y300_80	2	text	527.88	67.92			S039 Zeile 39 von 80
+kt4_atTop_y300_80	2	text	539.88	67.92			S040 Zeile 40 von 80
+kt4_atTop_y300_80	2	text	551.88	67.92			S041 Zeile 41 von 80
+kt4_atTop_y300_80	2	text	563.88	67.92			S042 Zeile 42 von 80
+kt4_atTop_y300_80	2	text	575.88	67.92			S043 Zeile 43 von 80
+kt4_atTop_y300_80	2	text	587.88	67.92			S044 Zeile 44 von 80
+kt4_atTop_y300_80	2	text	599.88	67.92			S045 Zeile 45 von 80
+kt4_atTop_y300_80	2	text	611.88	67.92			S046 Zeile 46 von 80
+kt4_atTop_y300_80	2	text	623.88	67.92			S047 Zeile 47 von 80
+kt4_atTop_y300_80	2	text	635.88	67.92			S048 Zeile 48 von 80
+kt4_atTop_y300_80	2	text	647.88	67.92			S049 Zeile 49 von 80
+kt4_atTop_y300_80	2	text	659.88	67.92			S050 Zeile 50 von 80
+kt4_atTop_y300_80	2	text	671.88	67.92			S051 Zeile 51 von 80
+kt4_atTop_y300_80	2	text	683.88	67.92			S052 Zeile 52 von 80
+kt4_atTop_y300_80	2	text	695.88	67.92			S053 Zeile 53 von 80
+kt4_atTop_y300_80	2	text	707.88	67.92			S054 Zeile 54 von 80
+kt4_atTop_y300_80	2	text	719.88	67.92			S055 Zeile 55 von 80
+kt4_atTop_y300_80	2	text	731.88	67.92			S056 Zeile 56 von 80
+kt4_atTop_y300_80	2	rect	735.96	66.0	285.96	737.04	f
+kt4_atTop_y300_80	2	text	751.08	17.88			PAGEFOOTER
+kt4_atTop_y300_80	3	text	25.08	17.88			PAGEHEADER
+kt4_atTop_y300_80	3	rect	48.0	66.0	66.96	339.96	f
+kt4_atTop_y300_80	3	rect	48.0	66.0	285.96	48.96	f
+kt4_atTop_y300_80	3	rect	48.0	285.0	285.96	339.96	f
+kt4_atTop_y300_80	3	text	58.92	67.92			S057 Zeile 57 von 80
+kt4_atTop_y300_80	3	text	70.92	67.92			S058 Zeile 58 von 80
+kt4_atTop_y300_80	3	text	82.92	67.92			S059 Zeile 59 von 80
+kt4_atTop_y300_80	3	text	94.92	67.92			S060 Zeile 60 von 80
+kt4_atTop_y300_80	3	text	106.92	67.92			S061 Zeile 61 von 80
+kt4_atTop_y300_80	3	text	118.92	67.92			S062 Zeile 62 von 80
+kt4_atTop_y300_80	3	text	130.92	67.92			S063 Zeile 63 von 80
+kt4_atTop_y300_80	3	text	142.92	67.92			S064 Zeile 64 von 80
+kt4_atTop_y300_80	3	text	154.92	67.92			S065 Zeile 65 von 80
+kt4_atTop_y300_80	3	text	166.92	67.92			S066 Zeile 66 von 80
+kt4_atTop_y300_80	3	text	178.92	67.92			S067 Zeile 67 von 80
+kt4_atTop_y300_80	3	text	190.92	67.92			S068 Zeile 68 von 80
+kt4_atTop_y300_80	3	text	202.92	67.92			S069 Zeile 69 von 80
+kt4_atTop_y300_80	3	text	214.92	67.92			S070 Zeile 70 von 80
+kt4_atTop_y300_80	3	text	226.92	67.92			S071 Zeile 71 von 80
+kt4_atTop_y300_80	3	text	238.92	67.92			S072 Zeile 72 von 80
+kt4_atTop_y300_80	3	text	250.92	67.92			S073 Zeile 73 von 80
+kt4_atTop_y300_80	3	text	262.92	67.92			S074 Zeile 74 von 80
+kt4_atTop_y300_80	3	text	274.92	67.92			S075 Zeile 75 von 80
+kt4_atTop_y300_80	3	text	286.92	67.92			S076 Zeile 76 von 80
+kt4_atTop_y300_80	3	text	298.92	67.92			S077 Zeile 77 von 80
+kt4_atTop_y300_80	3	text	310.92	67.92			S078 Zeile 78 von 80
+kt4_atTop_y300_80	3	text	322.92	67.92			S079 Zeile 79 von 80
+kt4_atTop_y300_80	3	text	334.92	67.92			S080 Zeile 80 von 80
+kt4_atTop_y300_80	3	rect	339.0	66.0	285.96	339.96	f
+kt4_atTop_y300_80	3	text	348.84	17.88			NEXT-SECTION
+kt4_atTop_y300_80	3	text	751.08	17.88			PAGEFOOTER
+mp1_free_140	1	text	54.36	17.88			PAGEHEADER
+mp1_free_140	1	text	84.36	17.88			SPACER
+mp1_free_140	1	rect	377.28	66.0	66.96	739.2	f
+mp1_free_140	1	rect	377.28	285.0	285.96	739.2	f
+mp1_free_140	1	text	386.16	67.92			S001 Zeile 1 von 140
+mp1_free_140	1	text	398.16	67.92			S002 Zeile 2 von 140
+mp1_free_140	1	text	410.16	67.92			S003 Zeile 3 von 140
+mp1_free_140	1	text	422.16	67.92			S004 Zeile 4 von 140
+mp1_free_140	1	text	434.16	67.92			S005 Zeile 5 von 140
+mp1_free_140	1	text	446.16	67.92			S006 Zeile 6 von 140
+mp1_free_140	1	text	458.16	67.92			S007 Zeile 7 von 140
+mp1_free_140	1	text	470.16	67.92			S008 Zeile 8 von 140
+mp1_free_140	1	text	482.16	67.92			S009 Zeile 9 von 140
+mp1_free_140	1	text	494.16	67.92			S010 Zeile 10 von 140
+mp1_free_140	1	text	506.16	67.92			S011 Zeile 11 von 140
+mp1_free_140	1	text	518.16	67.92			S012 Zeile 12 von 140
+mp1_free_140	1	text	530.16	67.92			S013 Zeile 13 von 140
+mp1_free_140	1	text	542.16	67.92			S014 Zeile 14 von 140
+mp1_free_140	1	text	554.16	67.92			S015 Zeile 15 von 140
+mp1_free_140	1	text	566.16	67.92			S016 Zeile 16 von 140
+mp1_free_140	1	text	578.16	67.92			S017 Zeile 17 von 140
+mp1_free_140	1	text	590.16	67.92			S018 Zeile 18 von 140
+mp1_free_140	1	text	602.16	67.92			S019 Zeile 19 von 140
+mp1_free_140	1	text	614.16	67.92			S020 Zeile 20 von 140
+mp1_free_140	1	text	626.16	67.92			S021 Zeile 21 von 140
+mp1_free_140	1	text	638.16	67.92			S022 Zeile 22 von 140
+mp1_free_140	1	text	650.16	67.92			S023 Zeile 23 von 140
+mp1_free_140	1	text	662.16	67.92			S024 Zeile 24 von 140
+mp1_free_140	1	text	674.16	67.92			S025 Zeile 25 von 140
+mp1_free_140	1	text	686.16	67.92			S026 Zeile 26 von 140
+mp1_free_140	1	text	698.16	67.92			S027 Zeile 27 von 140
+mp1_free_140	1	text	710.16	67.92			S028 Zeile 28 von 140
+mp1_free_140	1	text	722.16	67.92			S029 Zeile 29 von 140
+mp1_free_140	1	text	734.16	67.92			S030 Zeile 30 von 140
+mp1_free_140	1	rect	738.24	66.0	285.96	739.2	f
+mp1_free_140	1	text	751.08	17.88			PAGEFOOTER
+mp1_free_140	2	text	25.08	17.88			PAGEHEADER
+mp1_free_140	2	rect	48.0	66.0	66.96	735.96	f
+mp1_free_140	2	rect	48.0	66.0	285.96	48.96	f
+mp1_free_140	2	rect	48.0	285.0	285.96	735.96	f
+mp1_free_140	2	text	58.92	67.92			S031 Zeile 31 von 140
+mp1_free_140	2	text	70.92	67.92			S032 Zeile 32 von 140
+mp1_free_140	2	text	82.92	67.92			S033 Zeile 33 von 140
+mp1_free_140	2	text	94.92	67.92			S034 Zeile 34 von 140
+mp1_free_140	2	text	106.92	67.92			S035 Zeile 35 von 140
+mp1_free_140	2	text	118.92	67.92			S036 Zeile 36 von 140
+mp1_free_140	2	text	130.92	67.92			S037 Zeile 37 von 140
+mp1_free_140	2	text	142.92	67.92			S038 Zeile 38 von 140
+mp1_free_140	2	text	154.92	67.92			S039 Zeile 39 von 140
+mp1_free_140	2	text	166.92	67.92			S040 Zeile 40 von 140
+mp1_free_140	2	text	178.92	67.92			S041 Zeile 41 von 140
+mp1_free_140	2	text	190.92	67.92			S042 Zeile 42 von 140
+mp1_free_140	2	text	202.92	67.92			S043 Zeile 43 von 140
+mp1_free_140	2	text	214.92	67.92			S044 Zeile 44 von 140
+mp1_free_140	2	text	226.92	67.92			S045 Zeile 45 von 140
+mp1_free_140	2	text	238.92	67.92			S046 Zeile 46 von 140
+mp1_free_140	2	text	250.92	67.92			S047 Zeile 47 von 140
+mp1_free_140	2	text	262.92	67.92			S048 Zeile 48 von 140
+mp1_free_140	2	text	274.92	67.92			S049 Zeile 49 von 140
+mp1_free_140	2	text	286.92	67.92			S050 Zeile 50 von 140
+mp1_free_140	2	text	298.92	67.92			S051 Zeile 51 von 140
+mp1_free_140	2	text	310.92	67.92			S052 Zeile 52 von 140
+mp1_free_140	2	text	322.92	67.92			S053 Zeile 53 von 140
+mp1_free_140	2	text	334.92	67.92			S054 Zeile 54 von 140
+mp1_free_140	2	text	346.92	67.92			S055 Zeile 55 von 140
+mp1_free_140	2	text	358.92	67.92			S056 Zeile 56 von 140
+mp1_free_140	2	text	370.92	67.92			S057 Zeile 57 von 140
+mp1_free_140	2	text	382.92	67.92			S058 Zeile 58 von 140
+mp1_free_140	2	text	394.92	67.92			S059 Zeile 59 von 140
+mp1_free_140	2	text	406.92	67.92			S060 Zeile 60 von 140
+mp1_free_140	2	text	418.92	67.92			S061 Zeile 61 von 140
+mp1_free_140	2	text	430.92	67.92			S062 Zeile 62 von 140
+mp1_free_140	2	text	442.92	67.92			S063 Zeile 63 von 140
+mp1_free_140	2	text	454.92	67.92			S064 Zeile 64 von 140
+mp1_free_140	2	text	466.92	67.92			S065 Zeile 65 von 140
+mp1_free_140	2	text	478.92	67.92			S066 Zeile 66 von 140
+mp1_free_140	2	text	490.92	67.92			S067 Zeile 67 von 140
+mp1_free_140	2	text	502.92	67.92			S068 Zeile 68 von 140
+mp1_free_140	2	text	514.92	67.92			S069 Zeile 69 von 140
+mp1_free_140	2	text	526.92	67.92			S070 Zeile 70 von 140
+mp1_free_140	2	text	538.92	67.92			S071 Zeile 71 von 140
+mp1_free_140	2	text	550.92	67.92			S072 Zeile 72 von 140
+mp1_free_140	2	text	562.92	67.92			S073 Zeile 73 von 140
+mp1_free_140	2	text	574.92	67.92			S074 Zeile 74 von 140
+mp1_free_140	2	text	586.92	67.92			S075 Zeile 75 von 140
+mp1_free_140	2	text	598.92	67.92			S076 Zeile 76 von 140
+mp1_free_140	2	text	610.92	67.92			S077 Zeile 77 von 140
+mp1_free_140	2	text	622.92	67.92			S078 Zeile 78 von 140
+mp1_free_140	2	text	634.92	67.92			S079 Zeile 79 von 140
+mp1_free_140	2	text	646.92	67.92			S080 Zeile 80 von 140
+mp1_free_140	2	text	658.92	67.92			S081 Zeile 81 von 140
+mp1_free_140	2	text	670.92	67.92			S082 Zeile 82 von 140
+mp1_free_140	2	text	682.92	67.92			S083 Zeile 83 von 140
+mp1_free_140	2	text	694.92	67.92			S084 Zeile 84 von 140
+mp1_free_140	2	text	706.92	67.92			S085 Zeile 85 von 140
+mp1_free_140	2	text	718.92	67.92			S086 Zeile 86 von 140
+mp1_free_140	2	text	730.92	67.92			S087 Zeile 87 von 140
+mp1_free_140	2	rect	735.0	66.0	285.96	735.96	f
+mp1_free_140	2	text	751.08	17.88			PAGEFOOTER
+mp1_free_140	3	text	25.08	17.88			PAGEHEADER
+mp1_free_140	3	rect	48.0	66.0	66.96	687.96	f
+mp1_free_140	3	rect	48.0	66.0	285.96	48.96	f
+mp1_free_140	3	rect	48.0	285.0	285.96	687.96	f
+mp1_free_140	3	text	58.92	67.92			S088 Zeile 88 von 140
+mp1_free_140	3	text	70.92	67.92			S089 Zeile 89 von 140
+mp1_free_140	3	text	82.92	67.92			S090 Zeile 90 von 140
+mp1_free_140	3	text	94.92	67.92			S091 Zeile 91 von 140
+mp1_free_140	3	text	106.92	67.92			S092 Zeile 92 von 140
+mp1_free_140	3	text	118.92	67.92			S093 Zeile 93 von 140
+mp1_free_140	3	text	130.92	67.92			S094 Zeile 94 von 140
+mp1_free_140	3	text	142.92	67.92			S095 Zeile 95 von 140
+mp1_free_140	3	text	154.92	67.92			S096 Zeile 96 von 140
+mp1_free_140	3	text	166.92	67.92			S097 Zeile 97 von 140
+mp1_free_140	3	text	178.92	67.92			S098 Zeile 98 von 140
+mp1_free_140	3	text	190.92	67.92			S099 Zeile 99 von 140
+mp1_free_140	3	text	202.92	67.92			S100 Zeile 100 von 140
+mp1_free_140	3	text	214.92	67.92			S101 Zeile 101 von 140
+mp1_free_140	3	text	226.92	67.92			S102 Zeile 102 von 140
+mp1_free_140	3	text	238.92	67.92			S103 Zeile 103 von 140
+mp1_free_140	3	text	250.92	67.92			S104 Zeile 104 von 140
+mp1_free_140	3	text	262.92	67.92			S105 Zeile 105 von 140
+mp1_free_140	3	text	274.92	67.92			S106 Zeile 106 von 140
+mp1_free_140	3	text	286.92	67.92			S107 Zeile 107 von 140
+mp1_free_140	3	text	298.92	67.92			S108 Zeile 108 von 140
+mp1_free_140	3	text	310.92	67.92			S109 Zeile 109 von 140
+mp1_free_140	3	text	322.92	67.92			S110 Zeile 110 von 140
+mp1_free_140	3	text	334.92	67.92			S111 Zeile 111 von 140
+mp1_free_140	3	text	346.92	67.92			S112 Zeile 112 von 140
+mp1_free_140	3	text	358.92	67.92			S113 Zeile 113 von 140
+mp1_free_140	3	text	370.92	67.92			S114 Zeile 114 von 140
+mp1_free_140	3	text	382.92	67.92			S115 Zeile 115 von 140
+mp1_free_140	3	text	394.92	67.92			S116 Zeile 116 von 140
+mp1_free_140	3	text	406.92	67.92			S117 Zeile 117 von 140
+mp1_free_140	3	text	418.92	67.92			S118 Zeile 118 von 140
+mp1_free_140	3	text	430.92	67.92			S119 Zeile 119 von 140
+mp1_free_140	3	text	442.92	67.92			S120 Zeile 120 von 140
+mp1_free_140	3	text	454.92	67.92			S121 Zeile 121 von 140
+mp1_free_140	3	text	466.92	67.92			S122 Zeile 122 von 140
+mp1_free_140	3	text	478.92	67.92			S123 Zeile 123 von 140
+mp1_free_140	3	text	490.92	67.92			S124 Zeile 124 von 140
+mp1_free_140	3	text	502.92	67.92			S125 Zeile 125 von 140
+mp1_free_140	3	text	514.92	67.92			S126 Zeile 126 von 140
+mp1_free_140	3	text	526.92	67.92			S127 Zeile 127 von 140
+mp1_free_140	3	text	538.92	67.92			S128 Zeile 128 von 140
+mp1_free_140	3	text	550.92	67.92			S129 Zeile 129 von 140
+mp1_free_140	3	text	562.92	67.92			S130 Zeile 130 von 140
+mp1_free_140	3	text	574.92	67.92			S131 Zeile 131 von 140
+mp1_free_140	3	text	586.92	67.92			S132 Zeile 132 von 140
+mp1_free_140	3	text	598.92	67.92			S133 Zeile 133 von 140
+mp1_free_140	3	text	610.92	67.92			S134 Zeile 134 von 140
+mp1_free_140	3	text	622.92	67.92			S135 Zeile 135 von 140
+mp1_free_140	3	text	634.92	67.92			S136 Zeile 136 von 140
+mp1_free_140	3	text	646.92	67.92			S137 Zeile 137 von 140
+mp1_free_140	3	text	658.92	67.92			S138 Zeile 138 von 140
+mp1_free_140	3	text	670.92	67.92			S139 Zeile 139 von 140
+mp1_free_140	3	text	682.92	67.92			S140 Zeile 140 von 140
+mp1_free_140	3	rect	687.0	66.0	285.96	687.96	f
+mp1_free_140	3	text	696.84	17.88			NEXT-SECTION
+mp1_free_140	3	text	751.08	17.88			PAGEFOOTER

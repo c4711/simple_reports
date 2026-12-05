@@ -372,6 +372,20 @@ namespace SimpleReports.CrystalBridge.Tests
             Assert.Equal(new[] { "used", "number" }, All(r, "Subreport").Single().Element(Converter.Ns + "Parameters")!.Elements().Select(p => (string?)p.Attribute("name")));
         }
 
+        [Fact]
+        public void SubreportBorderConvertsOnlyWhenNotNone()
+        {
+            var sub = new ReportPart("sub00", "s", Areas(Area("Details", "Details", "", "", Section("SD", 200))), Def(), Database(Table("s", "n:xsd:decimal")));
+            var sub2 = new ReportPart("sub01", "s2", Areas(Area("Details", "Details", "", "", Section("SD", 200))), Def(), Database(Table("s", "n:xsd:decimal")));
+            string noBorder = Object("SubreportObject", "S1", "<SubreportName>s</SubreportName><Border><TopLineStyle>NoLine</TopLineStyle><RightLineStyle>NoLine</RightLineStyle><BottomLineStyle>NoLine</BottomLineStyle><LeftLineStyle>NoLine</LeftLineStyle></Border>");
+            string bordered = Object("SubreportObject", "S2", "<SubreportName>s2</SubreportName><Border><TopLineStyle>Single</TopLineStyle><RightLineStyle>NoLine</RightLineStyle><BottomLineStyle>Double</BottomLineStyle><LeftLineStyle>Dash</LeftLineStyle><BorderColor>255</BorderColor></Border>");
+            XElement r = Checked(Convert(Dump(Database(Table("t", "n:xsd:decimal")), Def(),
+                Areas(Area("Details", "Details", "", "", Section("D", 400, "", "", noBorder + bordered))), null, "", sub, sub2)));
+            XElement[] subs = All(r, "Subreport").ToArray();
+            Assert.Equal("s - -", Attributes(subs[0], "name", "border", "borderColor"));
+            Assert.Equal("s2 solid none double dash #FF0000", Attributes(subs[1], "name", "border", "borderColor"));
+        }
+
         // ------------------------------------------------------------------ sort keys (spec Q38)
 
         private sealed class Keys : ITableKeys

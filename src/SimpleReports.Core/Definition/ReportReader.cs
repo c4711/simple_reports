@@ -783,6 +783,7 @@ namespace SimpleReports.Definition
                 var (x, y, w, h) = BoxAttributes(e);
                 ElementOptions elementOptions = Options(e, false, false, text: false, keepTogether: true);
                 bool suppressBlank = Bool(e, "suppressBlank", false);
+                Border border = Border(e);
                 SubreportFetch fetch = Str(e, "fetch") == "perInstance" ? SubreportFetch.PerInstance : SubreportFetch.Shared;
                 if (name.Length > 0 && !_subreportNames.Add(name)) Error(e, DiagnosticCodes.DuplicateName, "Duplicate subreport name '" + name + "'.");
 
@@ -814,7 +815,7 @@ namespace SimpleReports.Definition
                     links.Add(new SubreportLink(parentField, parameter, field, Location(link)));
                 }
 
-                return new SubreportElement(name, Location(e), elementOptions, x, y, w, h, suppressBlank, fetch, links, body);
+                return new SubreportElement(name, Location(e), elementOptions, x, y, w, h, suppressBlank, fetch, links, body, border);
             }
 
             private static bool IsPlainField(string text)

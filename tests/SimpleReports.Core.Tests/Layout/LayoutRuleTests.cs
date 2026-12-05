@@ -189,5 +189,19 @@ namespace SimpleReports.Core.Tests.Layout
             Assert.True(model.Pages.Count > 10, "pages: " + model.Pages.Count);
             Assert.True(watch.Elapsed.TotalSeconds < 10, "took " + watch.Elapsed);
         }
+
+        [Fact]
+        public void BorderlessKeepTogetherSubreportTallerThanThreePagesCompletesWithoutLines()
+        {
+            // WP27.1 regression guard: with TopGap = 0 and keepTogether="true" (the default), a multi-page subreport moves off Page 1
+            // and splits cleanly across Pages 2–4 without looping (WP18-1) and without drawing any border lines.
+            string sub = "<Subreport name=\"Sub1\" x=\"50\" y=\"0\" w=\"216\" h=\"15\">" + LayoutKit.Data
+                + "<Sections>" + Section("Details", "SD", 240, Field("S", "{T.txt}", 0, 0, 4320, 240)) + "</Sections></Subreport>";
+            string body = Spacer(6000) + Section("Details", "S", 400, sub) + Section("Details", "N", 300, Text("N", 0, 0, 3000, 240, "NEXT-SECTION"));
+            PageModelDocument model = Model(Frame("nb4", body), Table(1), new Dictionary<string, RowSet> { ["Sub1"] = Table(140, "S") });
+            Assert.Equal(4, model.Pages.Count);
+            Assert.Equal(140, model.Pages.SelectMany(p => p.Items.OfType<TextItem>()).Count(t => t.Text.StartsWith("S", StringComparison.Ordinal) && t.Text != "SPACER"));
+            Assert.Empty(model.Pages.SelectMany(p => p.Items.OfType<LineItem>()));
+        }
     }
 }

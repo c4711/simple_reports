@@ -341,27 +341,50 @@ namespace SimpleReports.Layout
     }
 
     /// <summary>
+    /// Space Crystal reserves around a subreport for its border (WP27.1): 2 pt per single/dashed/dotted side, 4 pt per double
+    /// side, 0 pt when the side is none.
+    /// </summary>
+    internal readonly struct SubreportSpacing
+    {
+        public static readonly SubreportSpacing None = default;
+
+        public SubreportSpacing(double topGap, double bottomGap)
+        {
+            TopGap = topGap;
+            BottomGap = bottomGap;
+        }
+
+        public double TopGap { get; }
+        public double BottomGap { get; }
+
+        public static double Margin(BorderLine side) => side == BorderLine.None ? 0 : side == BorderLine.Double ? 4 : 2;
+
+        public static SubreportSpacing Of(Border border) => new SubreportSpacing(Margin(border.Top), Margin(border.Bottom));
+    }
+
+    /// <summary>
     /// A growing element (AD19 rule 1): a canGrow text (one row per line) or a subreport (one row per section of its
     /// instance). It keeps as many whole rows on a page as fit; the rest continues at the top of the next page's body.
     /// </summary>
     internal sealed class Flow
     {
-        public Flow(ReportElement element, double top, double minHeight, List<Row> rows, bool keepTogether, double gap,
-            Func<int, double, double, List<Prim>>? decor, bool first = true)
+        public Flow(ReportElement element, double top, double minHeight, List<Row> rows, bool keepTogether, SubreportSpacing spacing,
+            Func<Flow, List<Prim>>? decor, bool isSubreport = false, bool first = true)
         {
             Element = element;
             Top = top;
             MinHeight = minHeight;
             Rows = rows;
             KeepTogether = keepTogether;
-            Gap = gap;
+            Spacing = spacing;
             Decor = decor;
+            IsSubreport = isSubreport;
             First = first;
         }
 
         public ReportElement Element { get; }
 
-        /// <summary>Where the first row starts, relative to the block's top.</summary>
+        /// <summary>Where the fragment starts, relative to the block's top.</summary>
         public double Top { get; }
 
         /// <summary>The element's design height: the first fragment is at least this tall.</summary>
@@ -372,24 +395,28 @@ namespace SimpleReports.Layout
         /// <summary>Crystal's "Keep Object Together" (AD19 rule 6).</summary>
         public bool KeepTogether { get; }
 
-        /// <summary>Space above and below a continuation (a subreport's, measured in WP8 case w05).</summary>
-        public double Gap { get; }
+        /// <summary>Space above and below a subreport fragment from its border (WP27.1; before: WP8 w05, WP26.2 u/v).</summary>
+        public SubreportSpacing Spacing { get; }
 
-        /// <summary>Background and border of one fragment: (seq, top, height) → prims relative to the block's top.</summary>
-        public Func<int, double, double, List<Prim>>? Decor { get; }
+        /// <summary>True for a subreport flow (its design height must fit where it starts, WP26.2 v4, WP27.1).</summary>
+        public bool IsSubreport { get; }
+
+        /// <summary>Background, border and debug frame of one fragment → prims relative to the block's top.</summary>
+        public Func<Flow, List<Prim>>? Decor { get; }
 
         /// <summary>The fragment that holds the element's first row (its design height applies).</summary>
         public bool First { get; }
 
         public double RowsHeight => Rows.Sum(r => r.Height);
 
-        /// <summary>The fragment's height: at least the design height on the first fragment.</summary>
-        public double Height => First ? Math.Max(MinHeight, RowsHeight) : RowsHeight + 2 * Gap;
+        /// <summary>The fragment's height: at least the design height on the first fragment, plus the border spacing.</summary>
+        public double Height => (First ? Math.Max(MinHeight, RowsHeight) : Spacing.TopGap + RowsHeight) + Spacing.BottomGap;
 
         /// <summary>The element order of the flow's decoration.</summary>
         public int Seq { get; set; }
 
-        public Flow With(double top, List<Row> rows, bool first) => new Flow(Element, top, MinHeight, rows, KeepTogether, Gap, Decor, first) { Seq = Seq };
+        public Flow With(double top, List<Row> rows, bool first) =>
+            new Flow(Element, top, MinHeight, rows, KeepTogether, Spacing, Decor, IsSubreport, first) { Seq = Seq };
     }
 
     /// <summary>One row of a flow: a line of text (prims relative to the row's top) or a section of a subreport.</summary>

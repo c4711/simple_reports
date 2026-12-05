@@ -1,6 +1,10 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.30** (2026-12-03) · Based on: [feature_description.md](feature_description.md) v1.18 (the "spec") and [architecture.md](architecture.md) v1.27
+Status: **Draft v0.32** (2026-12-05) · Based on: [feature_description.md](feature_description.md) v1.19 (the "spec") and [architecture.md](architecture.md) v1.29
+
+Changes from v0.31 (WP27.1 built): added `T-LAY-22` (`Wp271CaseTests`, 57 Crystal 13.0.39 subreport border & spacing cases in `tests/layout/crystal/wp27_1_crystal.tsv`, [checks/WP27.1_subreport_border.md](checks/WP27.1_subreport_border.md)) and `ConverterTests.SubreportBorderConvertsOnlyWhenNotNone`.
+
+Changes from v0.30 (WP27 built): added `T-LAY-21` (`Wp27CaseTests`, 12 Crystal 13.0.39 multi-page `keepTogether` subreport cases in `tests/layout/crystal/wp27_crystal.tsv`, [checks/WP27_subreport_pagination.md](checks/WP27_subreport_pagination.md)).
 
 Changes from v0.29 (WP18 built): T-SYN-01, T-SYN-02 and T-SYN-04 as built in `tests/SimpleReports.Synth.Tests` (unit + `Category=Sql` in `build.ps1`), plus two first end-to-end host parity runs ([checks/WP18_synth.md](checks/WP18_synth.md)).
 
@@ -157,6 +161,8 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 | T-LAY-18 | Named paper sizes have Crystal's size in whole twips, both dimensions, both orientations; a row that ends exactly at the page end fits as in Crystal (WP13 finding 15). |
 | T-LAY-19 | WP6's page splits t01 and t06 S18 and repeated group headers in a subreport over several pages, line by line against Crystal. |
 | T-LAY-20 | "Arial (W1)" (Q35): the converter maps it to the font Crystal draws (Microsoft Sans Serif), and the host report that uses it passes its parity run. |
+| T-LAY-21 | Multi-page `keepTogether` subreport pagination (WP27, finding WP18-1): 12 Crystal cases (`tests/layout/crystal/wp27_crystal.tsv`, `Wp27CaseTests`) covering mid-page, below-text, top-of-page (with/without `ReportHeader`), fitting-on-Page-2, and 3+-page continuation, line by line within 0.5 pt. |
+| T-LAY-22 | Subreport border spacing and stroke rendering (WP27.1, follow-up `WP27-1`): 57 Crystal cases (`tests/layout/crystal/wp27_1_crystal.tsv`, `Wp271CaseTests`) across borderless (`none`), single-side (`top`, `bottom`, `left`), `solid`, `dash`, `dot`, and `double` subreport borders, checking both text baselines within 0.5 pt and drawn border strokes within 0.6 pt. |
 | ~~T-LAY-14~~ | Dropped: `justify` is not supported (spec Q33, one corpus report). |
 
 **As built (WP8)** in `SimpleReports.Core.Tests/Layout`:

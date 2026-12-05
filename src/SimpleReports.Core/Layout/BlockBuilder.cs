@@ -123,13 +123,7 @@ namespace SimpleReports.Layout
         /// <summary>The line pitch, in line heights, by which a fixed box counts the lines it shows (WP6 t06).</summary>
         private const double FixedLinePitch = 1.201;
 
-        /// <summary>
-        /// The space Crystal leaves above a subreport that continues on or moves to a page, and below a subreport that is taller
-        /// than its design height: 40 twips (WP26.2 cases u2–u4, v3–v5; before: WP8 w05, K4 d5).
-        /// </summary>
-        public const double SubreportContinuationGap = 2;
-
-        /// <summary>Width of a text element's border lines (Crystal's single border measured 1.08 pt in w05).</summary>
+        /// <summary>Width of a text element's or subreport's border lines (Crystal's single border measured 1.08 pt in w05).</summary>
         public const double BorderWidth = 1;
 
         private static readonly Regex ColorPattern = new Regex(@"\A#[0-9A-Fa-f]{6}\z", RegexOptions.CultureInvariant);
@@ -387,15 +381,15 @@ namespace SimpleReports.Layout
                 if (lines[i].Text.Length > 0) prims.Add(Line(lines[i], iy + ascent + i * lineHeight, top + lineHeight, new ClipBox(element.X, top, element.W, lineHeight)));
                 rows.Add(new Row(lineHeight, prims) { Origin = top });
             }
-            Func<int, double, double, List<Prim>>? decor = null;
+            Func<Flow, List<Prim>>? decor = null;
             if (style.BackColor != null || !element.Border.IsNone || _ctx.Frames)
-                decor = (s, top, height) =>
+                decor = f =>
                 {
-                    List<Prim> prims = Decoration(element, style, s, source, top - pad.Top, height + pad.Top + pad.Bottom);
-                    Frame(prims, s, source, element.X, top - pad.Top, element.W, height + pad.Top + pad.Bottom);
+                    List<Prim> prims = Decoration(element, style, f.Seq, source, f.Top - pad.Top, f.Height + pad.Top + pad.Bottom);
+                    Frame(prims, f.Seq, source, element.X, f.Top - pad.Top, element.W, f.Height + pad.Top + pad.Bottom);
                     return prims;
                 };
-            block.Flows.Add(new Flow(element, iy, ih, rows, element.Options.KeepTogether, 0, decor) { Seq = seq });
+            block.Flows.Add(new Flow(element, iy, ih, rows, element.Options.KeepTogether, SubreportSpacing.None, decor) { Seq = seq });
             return lines.Count * lineHeight > ih + Epsilon ? iy + lines.Count * lineHeight + pad.Bottom : 0;
         }
 
@@ -529,11 +523,52 @@ namespace SimpleReports.Layout
                 block.HasStrokes |= inner.HasStrokes;
                 foreach (var d in inner.Duplicates) block.Duplicates[d.Key] = d.Value;
             }
-            Func<int, double, double, List<Prim>>? frame = null;
-            if (_ctx.Frames)
-                frame = (s, top, height) => new List<Prim> { new PFrame(s, source, element.X, top, element.W, height) };
-            block.Flows.Add(new Flow(element, element.Y, element.H, rows, element.Options.KeepTogether, SubreportContinuationGap, frame) { Seq = seq });
-            return y > element.H + Epsilon ? element.Y + y + SubreportContinuationGap : 0;
+            SubreportSpacing spacing = SubreportSpacing.Of(element.Border);
+            Func<Flow, List<Prim>>? decor = null;
+            if (!element.Border.IsNone || _ctx.Frames)
+                decor = f =>
+                {
+                    List<Prim> prims = SubreportBorder(element, f, source);
+                    Frame(prims, f.Seq, source, element.X, f.Top, element.W, f.Height);
+                    return prims;
+                };
+            block.Flows.Add(new Flow(element, element.Y, element.H, rows, element.Options.KeepTogether, spacing, decor, isSubreport: true) { Seq = seq });
+            return y > element.H + Epsilon || spacing.BottomGap > 0 ? element.Y + Math.Max(element.H, y) + spacing.BottomGap : 0;
+        }
+
+        /// <summary>
+        /// Border lines around one printed fragment of a subreport (WP27.1): 1 pt lines 1.5 pt outside the fragment's content box
+        /// (plus an outer ring 3.5 pt outside for double borders). A top line above the section top (y &lt; 0) is clipped away, as in Crystal.
+        /// </summary>
+        private static List<Prim> SubreportBorder(SubreportElement element, Flow f, string source)
+        {
+            var prims = new List<Prim>();
+            Border b = element.Border;
+            if (b.IsNone) return prims;
+            double rTop = Splitter.RowsTop(f);
+            double rBottom = rTop + (f.First ? Math.Max(f.MinHeight, f.RowsHeight) : f.RowsHeight);
+            void Ring(bool outer)
+            {
+                double d = outer ? 3.5 : 1.5;
+                double Out(BorderLine s) => s == BorderLine.None ? 0 : (s == BorderLine.Double && outer ? 3.5 : 1.5);
+                double hx1 = element.X - (b.Left == BorderLine.None ? 0 : Out(b.Left) + 0.5);
+                double hx2 = element.X + element.W + (b.Right == BorderLine.None ? 0 : Out(b.Right) + 0.5);
+                double vy1 = Math.Max(0, rTop - (b.Top == BorderLine.None ? 0 : Out(b.Top) + 0.5));
+                double vy2 = rBottom + (b.Bottom == BorderLine.None ? 0 : Out(b.Bottom) + 0.5);
+                void Side(BorderLine kind, double ax, double ay, double bx, double by)
+                {
+                    if (kind == BorderLine.None || (outer && kind != BorderLine.Double)) return;
+                    LineStyle ls = kind == BorderLine.Dash ? LineStyle.Dash : kind == BorderLine.Dot ? LineStyle.Dot : LineStyle.Solid;
+                    prims.Add(new PLine(f.Seq, source, ax, ay, bx, by, BorderWidth, b.Color, ls));
+                }
+                if (rTop - d >= -Epsilon) Side(b.Top, hx1, rTop - d, hx2, rTop - d);
+                Side(b.Right, element.X + element.W + d, vy1, element.X + element.W + d, vy2);
+                Side(b.Bottom, hx1, rBottom + d, hx2, rBottom + d);
+                Side(b.Left, element.X - d, vy1, element.X - d, vy2);
+            }
+            Ring(false);
+            if (b.Top == BorderLine.Double || b.Right == BorderLine.Double || b.Bottom == BorderLine.Double || b.Left == BorderLine.Double) Ring(true);
+            return prims;
         }
 
         private static string Source(Records records, SectionDefinition section, ReportElement element)

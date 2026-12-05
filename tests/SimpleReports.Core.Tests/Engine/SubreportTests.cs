@@ -166,11 +166,18 @@ namespace SimpleReports.Core.Tests.Engine
             Assert.Equal(head.X + 10, Text(model, 1, "x").X, 3);
             Assert.Equal(head.Baseline + 24, Text(model, 1, "x").Baseline, 3);
 
-            // The subreport grows like a growing text: the section ends 2 pt below its content (6 sections of 12 pt from y = 4),
-            // the space below its box in the design is not kept (Crystal cases WP26.2 v1 to v6).
-            Assert.Equal(id1.Baseline + 78, Text(model, 1, "2").Baseline, 3);
+            // A borderless subreport (the default) grows like a growing text: the section ends right at its content (6 sections of 12 pt from y = 4),
+            // and the space below its box in the design is not kept (Crystal cases WP26.2 v1 to v6, WP27.1 nb_v3).
+            Assert.Equal(id1.Baseline + 76, Text(model, 1, "2").Baseline, 3);
             // Order 2 has no rows: with suppressBlank its instance prints nothing and the section keeps its height.
             Assert.Equal(Text(model, 1, "2").Baseline + 20, Text(model, 1, "4").Baseline, 3);
+
+            // With border="solid", Crystal adds 2 pt below the subreport and draws the border lines around each fragment (WP27.1).
+            string bordered = Report("", @"<Details name=""D"" height=""20"">" + Field("id", "{o.id}", w: 40, extra: "format=\"0\"")
+                + Subreport(sections, x: 100, y: 4, h: 12, attributes: "suppressBlank=\"true\" border=\"solid\"") + "</Details>");
+            PageModelDocument borderedModel = Render(bordered, new Provider("[{'o.id':1},{'o.id':2},{'o.id':4}]", Positions));
+            Assert.Equal(Text(borderedModel, 1, "1").Baseline + 78, Text(borderedModel, 1, "2").Baseline, 3);
+            Assert.Equal(8, borderedModel.Pages[0].Items.OfType<LineItem>().Count());
         }
 
         [Fact]

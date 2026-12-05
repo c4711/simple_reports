@@ -1,6 +1,9 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.18** (2026-12-02) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.19** (2026-12-05) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.18 (WP27 & WP27.1 built, [checks/WP27_subreport_pagination.md](checks/WP27_subreport_pagination.md), [checks/WP27.1_subreport_border.md](checks/WP27.1_subreport_border.md)):
+- `<Subreport>` supports `border` and `borderColor` (default `none`, drawn around each printed fragment); Crystal's 2 pt (4 pt for `double`) top and bottom spacing applies only on sides that have a border, while borderless subreports (all 594 corpus subreports) have 0 pt gap (§3.7, reference).
 
 Changes from v1.17 (WP26 built):
 - Q35 settled ("Arial (W1)" is drawn as Microsoft Sans Serif), Q42 and Q43 built; `<Field allowClipping>`; A3, A4 and A5 in whole twips as Crystal prints them (§13, reference).
@@ -423,7 +426,7 @@ Crystal's evaluation-time model (`WhilePrintingRecords`, global and shared varia
   - Running totals and `RecordNumber` restart with each instance.
 - **Layout.**
   - A subreport prints its report header/footer, group and details sections. Its own **page header and page footer print once**, as ordinary sections before and after its body (Crystal behaviour confirmed in K4); they do not repeat on every page.
-  - It can grow and break across pages inside its parent section, section by section like a growing text; on the next page it continues 2.16 pt below the top of the body (WP8).
+  - It can grow and break across pages inside its parent section, section by section like a growing text. `<Subreport>` accepts `border` and `borderColor` (default `none`, drawn around each printed fragment); a top or bottom border reserves 2 pt (4 pt for `double`) on that side, whereas a borderless subreport continues directly at the top of the body with 0 pt gap (WP8, WP27.1).
   - An instance without rows can be suppressed ("suppress blank subreport").
 
 ---
