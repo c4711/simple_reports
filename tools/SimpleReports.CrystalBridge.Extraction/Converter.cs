@@ -121,17 +121,28 @@ namespace SimpleReports.CrystalBridge
                 _log.Add(LogLevel.Approximated, "main", "printer default paper", "written as A4");
                 size = "A4";
             }
+            int contentW = po.Int("PageContentWidth");
+            int contentH = po.Int("PageContentHeight");
+            int totalW = contentW + m.Int("Left") + m.Int("Right");
+            int totalH = contentH + m.Int("Top") + m.Int("Bottom");
+            int portraitW = landscape ? totalH : totalW;
+            int portraitH = landscape ? totalW : totalH;
+            // WP15-3: Crystal can store a named PaperSize (e.g. PaperA4) alongside DissociatePageSizeAndPrinterPaperSize=true
+            // with custom label dimensions in PageContentWidth/PageContentHeight; honor the custom size when they diverge.
+            if (size != null && po.Flag("DissociatePageSizeAndPrinterPaperSize") && contentW > 0 && contentH > 0
+                && !MatchesNamedPaper(size, portraitW, portraitH))
+            {
+                size = null;
+            }
             if (size != null)
             {
                 page.Add(new XAttribute("size", size));
             }
             else
             {
-                int width = po.Int("PageContentWidth") + m.Int("Left") + m.Int("Right");
-                int height = po.Int("PageContentHeight") + m.Int("Top") + m.Int("Bottom");
-                if (landscape) (width, height) = (height, width);   // written in portrait orientation
-                page.Add(new XAttribute("width", RasUnits.Pt(width)), new XAttribute("height", RasUnits.Pt(height)));
-                if (paper != "User") _log.Add(LogLevel.Approximated, "main", "paper size " + paper, "written as a custom size");
+                page.Add(new XAttribute("width", RasUnits.Pt(portraitW)), new XAttribute("height", RasUnits.Pt(portraitH)));
+                if (paper != "User" && !po.Flag("DissociatePageSizeAndPrinterPaperSize"))
+                    _log.Add(LogLevel.Approximated, "main", "paper size " + paper, "written as a custom size");
             }
             page.Add(new XAttribute("orientation", landscape ? "landscape" : "portrait"));
             page.Add(new XAttribute("margins", string.Join(" ", new[] { "Top", "Right", "Bottom", "Left" }.Select(s => RasUnits.Pt(m.Int(s))))));
@@ -151,6 +162,23 @@ namespace SimpleReports.CrystalBridge
                 case "PaperFanfoldLegalGerman": return "FanfoldGermanLegal";
                 default: return null;
             }
+        }
+
+        private static bool MatchesNamedPaper(string size, int portraitWidthTwips, int portraitHeightTwips)
+        {
+            int expectedW, expectedH;
+            switch (size)
+            {
+                case "A3": expectedW = 16838; expectedH = 23811; break;
+                case "A4": expectedW = 11906; expectedH = 16838; break;
+                case "A5": expectedW = 8391; expectedH = 11906; break;
+                case "Letter": expectedW = 12240; expectedH = 15840; break;
+                case "Legal": expectedW = 12240; expectedH = 20160; break;
+                case "FanfoldGerman": expectedW = 12240; expectedH = 17280; break;
+                case "FanfoldGermanLegal": expectedW = 12240; expectedH = 18720; break;
+                default: return false;
+            }
+            return Math.Abs(portraitWidthTwips - expectedW) <= 100 && Math.Abs(portraitHeightTwips - expectedH) <= 100;
         }
 
         private XElement? Options()
@@ -301,11 +329,11 @@ namespace SimpleReports.CrystalBridge
                 foreach (XElement f in t.Children("Fields").OrderBy(f => f.Text("Name"), StringComparer.OrdinalIgnoreCase))
                 {
                     string field = f.Text("Name");
-                    if (f.Int("UseCount") <= 0 && !used.Contains(alias + "." + field)) continue;
+                    bool isUsed = f.Int("UseCount") > 0 || used.Contains(alias + "." + field);
                     string? type = RasUnits.ValueType(f.Text("Type"));
                     if (type == null)
                     {
-                        _log.Add(LogLevel.Unsupported, c.Id, "field type " + f.Text("Type"), alias + "." + field);
+                        if (isUsed) _log.Add(LogLevel.Unsupported, c.Id, "field type " + f.Text("Type"), alias + "." + field);
                         continue;
                     }
                     table.Add(new XElement(Ns + "Field", new XAttribute("name", field), new XAttribute("type", type)));

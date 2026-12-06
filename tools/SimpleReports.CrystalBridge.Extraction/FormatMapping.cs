@@ -25,9 +25,9 @@ namespace SimpleReports.CrystalBridge
                 case "date":
                     return system ? "dd.MM.yyyy" : Date(fieldFormat.Child("DateFormat"), log, where);
                 case "datetime":
-                    if (system) return "dd.MM.yyyy  HH:mm:ss";
-                    string date = Date(fieldFormat.Child("DateFormat"), log, where);
-                    string time = Time(fieldFormat.Child("TimeFormat"), log, where);
+                    // WP15-2: Crystal honors DateTimeOrder (e.g. DateOnly) even when UseSystemDefault is true.
+                    string date = system ? "dd.MM.yyyy" : Date(fieldFormat.Child("DateFormat"), log, where);
+                    string time = system ? "HH:mm:ss" : Time(fieldFormat.Child("TimeFormat"), log, where);
                     XElement? both = fieldFormat.Child("DateTimeFormat");
                     string separator = both.Text("DateTimeSeparator").Length > 0 ? both.Text("DateTimeSeparator") : "  ";
                     switch (both.Text("DateTimeOrder"))
