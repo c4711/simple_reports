@@ -41,6 +41,10 @@ namespace SimpleReports.CrystalBridge.Tests
             Assert.Equal("FanfoldGerman landscape", Attributes(Page(PrintOptions("PaperFanfoldStdGerman", "Landscape")), "size", "orientation"));
             // a custom size is written in portrait orientation
             Assert.Equal("- 170.05 235.35", Attributes(Page(PrintOptions("User", "Landscape", 3800, 3116)), "size", "width", "height"));
+            // WP15-3: DissociatePageSizeAndPrinterPaperSize=true with custom label dimensions overrides a named PaperA4
+            XElement dissocLabel = PrintOptions("PaperA4", "Landscape", 5670, 3119);
+            dissocLabel.Add(new XElement(dissocLabel.Name.Namespace + "DissociatePageSizeAndPrinterPaperSize", "true"));
+            Assert.Equal("- 170.2 328.85 landscape", Attributes(Page(dissocLabel), "size", "width", "height", "orientation"));
 
             Conversion c = Convert(Dump(Database(""), Def(), Areas(), PrintOptions("Default"), Flags("ConvertOtherNullsToDefault EnableUseCaseInsensitiveSQLData EnableSelectDistinctRecords")));
             Assert.Equal("true - true", Attributes(c.Report.Root!.Element(Converter.Ns + "Options")!, "caseInsensitiveStrings", "convertNullToDefault", "convertOtherNullsToDefault"));
@@ -51,14 +55,22 @@ namespace SimpleReports.CrystalBridge.Tests
         // ------------------------------------------------------------------ data
 
         [Fact]
-        public void TablesHoldTheFieldsTheReportUses()
+        public void TablesHoldAllSupportedFieldsForRuntimeSelection()
         {
+            // WP15-1: declare every supported column of a table so host runtime RecordSelection (H4)
+            // can filter on columns not placed on the report canvas; unused unsupported types (BLOB/memo)
+            // are skipped without error, while used unsupported types still report Unsupported.
             Conversion c = Convert(Dump(
-                Database(TableNamed("host.dbo.orders", "o", "*no:xsd:long", "Sorted:xsd:dateTime", "inFormula:xsd:string", "commented:xsd:string", "unused:xsd:string", "blob:persistentMemo")),
+                Database(TableNamed("host.dbo.orders", "o", "*no:xsd:long", "Sorted:xsd:dateTime", "inFormula:xsd:string", "commented:xsd:string", "unused:xsd:string", "blob:xsd:base64Binary")),
                 Def(Formula("f", "xsd:string", "{O.INFORMULA} // {o.commented}\n& \"{o.unused}\""), sorts: Sort("o", "sorted")), Areas()));
             XElement table = Checked(c).Descendants(Converter.Ns + "Table").Single();
             Assert.Equal("orders o", Attributes(table, "name", "alias"));
-            Assert.Equal(new[] { "inFormula string", "no number", "Sorted datetime" }, table.Elements().Select(f => Attributes(f, "name", "type")));
+            Assert.Equal(new[] { "commented string", "inFormula string", "no number", "Sorted datetime", "unused string" }, table.Elements().Select(f => Attributes(f, "name", "type")));
+
+            Conversion usedBlob = Convert(Dump(
+                Database(TableNamed("host.dbo.orders", "o", "*blob:xsd:base64Binary")),
+                Def(), Areas()));
+            Assert.Contains("field type xsd:base64Binary", Items(usedBlob, LogLevel.Unsupported));
         }
 
         [Fact]

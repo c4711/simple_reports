@@ -77,6 +77,11 @@ namespace SimpleReports.CrystalBridge.Tests
             Assert.Equal("HH:mm", Format("xsd:time", common + time));
             Assert.Equal("dd.MM.yyyy", Format("xsd:dateTime", common + "<DateFormat><SystemDefaultType>ShortDate</SystemDefaultType></DateFormat>" + time + "<DateTimeFormat><DateTimeOrder>DateOnly</DateTimeOrder></DateTimeFormat>"));
             Assert.Equal("dd.MM.yyyy HH:mm", Format("xsd:dateTime", common + "<DateFormat><SystemDefaultType>ShortDate</SystemDefaultType></DateFormat>" + time + "<DateTimeFormat><DateTimeOrder>DateThenTime</DateTimeOrder><DateTimeSeparator> </DateTimeSeparator></DateTimeFormat>"));
+            // WP15-2: UseSystemDefault=true still honors DateTimeOrder (e.g. DateOnly / TimeOnly)
+            const string sys = "<CommonFormat><UseSystemDefault>true</UseSystemDefault></CommonFormat>";
+            Assert.Equal("dd.MM.yyyy  HH:mm:ss", Format("xsd:dateTime", sys));
+            Assert.Equal("dd.MM.yyyy", Format("xsd:dateTime", sys + "<DateTimeFormat><DateTimeOrder>DateOnly</DateTimeOrder></DateTimeFormat>"));
+            Assert.Equal("HH:mm:ss", Format("xsd:dateTime", sys + "<DateTimeFormat><DateTimeOrder>TimeOnly</DateTimeOrder></DateTimeFormat>"));
         }
 
         // ------------------------------------------------------------------ formulas that do not compile
