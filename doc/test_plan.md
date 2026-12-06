@@ -1,6 +1,10 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.32** (2026-12-05) · Based on: [feature_description.md](feature_description.md) v1.19 (the "spec") and [architecture.md](architecture.md) v1.29
+Status: **Draft v0.34** (2026-12-06) · Based on: [feature_description.md](feature_description.md) v1.20 (the "spec") and [architecture.md](architecture.md) v1.29
+
+Changes from v0.33 (WP17 built): `T-PERF-01`…`05` as built in `tests/SimpleReports.Benchmarks` (`tests/perf/baseline.json`, wired into `build.ps1 -Full`) and `T-SEC-04` as built in `tests/SimpleReports.Fuzz` (5 s in `build.ps1`, 10 min in `build.ps1 -Full`, configurable via `SR_FUZZ_SECONDS`), with "As built (WP17)" notes in §4.9–§4.10 ([checks/WP17.1_perf.md](checks/WP17.1_perf.md), [checks/WP17.2_perf_fuzz.md](checks/WP17.2_perf_fuzz.md)).
+
+Changes from v0.32 (2026-12-06): **WP25** (the 2 faulty host reports) moved to Phase 2; Phase 1 exit (§8) updated to the **44** Phase 1 host reports.
 
 Changes from v0.31 (WP27.1 built): added `T-LAY-22` (`Wp271CaseTests`, 57 Crystal 13.0.39 subreport border & spacing cases in `tests/layout/crystal/wp27_1_crystal.tsv`, [checks/WP27.1_subreport_border.md](checks/WP27.1_subreport_border.md)) and `ConverterTests.SubreportBorderConvertsOnlyWhenNotNone`.
 
@@ -302,6 +306,8 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 
 Results are tracked over time; a regression > 20 % against the last release fails the `-Full` run.
 
+**As built (WP17):** `tests/SimpleReports.Benchmarks` (multi-targeted `net48` x86 with `<PlatformTarget>x86</PlatformTarget>` and `net10.0` x64; `IsPackable=false`) runs `--check all --baseline tests/perf/baseline.json` in `build.ps1 -Full` (invoking both compiled executables directly so `net48` always asserts `IntPtr.Size == 4`) and `--bench` via `BenchmarkDotNet` (`0.15.8`, MIT, test-only) for `[MemoryDiagnoser]` profiling. `T-PERF-04` and `T-PERF-05` execute in fresh isolated `net48` x86 child processes asserting OS `PeakWorkingSet64`; `T-PERF-05` uses a streaming fake `DbConnection`/`DbDataReader` into `SqlDataProvider` plus a `HashJoin` fan-out check; `T-PERF-01` spawns the compiled `sr.exe` directly. `tests/perf/baseline.json` enforces ≤ 1.20 × baseline (with a 50 ms / 10 MB noise floor), overridable via `SR_SKIP_PERF_BASELINE=1` or updated via `SR_UPDATE_PERF_BASELINE=1`. Results: [checks/WP17.1_perf.md](checks/WP17.1_perf.md), [checks/WP17.2_perf_fuzz.md](checks/WP17.2_perf_fuzz.md).
+
 ### 4.10 Security and robustness (T-SEC)
 
 | ID | Test |
@@ -311,6 +317,8 @@ Results are tracked over time; a regression > 20 % against the last release fail
 | T-SEC-03 | Image path traversal (`..\..\`, absolute paths, UNC) rejected. |
 | T-SEC-04 | Fuzzing (random generation from the XSD and grammar) of the XML reader and formula parser (`tests/SimpleReports.Fuzz`, PQ4): 5 s in every `build.ps1` run, 10 min in every `-Full` run (WP17), and 24 h in Phase 2 hardening (WP22); unhandled exception or crash = bug. |
 | T-SEC-05 | SQL: see T-SQL-05. |
+
+**As built (WP17):** `tests/SimpleReports.Fuzz` (`net10.0`, `IsPackable=false`) implements `T-SEC-04` with a deterministic `SplitMix64` structure-aware + mutational fuzzer for the formula lexer/parser/compiler/evaluator (`FormulaFuzzer`) and XML reader/validator (`XmlFuzzer`), writing any crash input and seed to `TestResults/fuzz/`. `FuzzSmokeTests` runs 5 s (2.5 s each) in every normal `build.ps1`; `FuzzExtendedTests` (`Category=Full`) runs 10 min (5 min each) in `build.ps1 -Full`, overridable via `SR_FUZZ_SECONDS=86400` for WP22. Two unhandled exceptions discovered during WP17 (`ReportReader.DetectEncoding` and `Units.TryParseLength`) were fixed and pinned in `DefinitionTests`.
 
 ### 4.11 CLI and Claude loop (T-CLI)
 
@@ -460,7 +468,7 @@ If the two-run comparison turns out to be unreliable for some reports, a "print 
 | Phase | Exit criteria |
 |---|---|
 | **0 – Spike** (go/no-go) | Q19 PDFsharp checks pass (T-PDF-01/02, T-DET-01/02); T-FONT-04 identical line breaks PDF/GDI+ on the spike reports; first ≥ 150 conformance cases pass; T-HOST-01 x86 smoke with `ReportConnection` passes; parity diff end to end on 5 extracted reports with level 2 ≥ 80 % (indicating a reachable 90 %); T-PERF-03 meets threshold. |
-| **1 – MVP** | All automated suites green on all target frameworks; conformance cover every function in spec §4; golden tests for every T-LAY item; T-SQL complete; T-PERF-01/02/04 and T-SEC-04 (10 min) meet thresholds; **all 46 host reports accepted per §7**; no open defect of severity 1 or 2. |
+| **1 – MVP** | All automated suites green on all target frameworks; conformance cover every function in spec §4; golden tests for every T-LAY item; T-SQL complete; T-PERF-01/02/04 and T-SEC-04 (10 min) meet thresholds; **all 44 Phase 1 host reports accepted per §7** (the 2 faulty reports of WP25 move to Phase 2); no open defect of severity 1 or 2. |
 | **2 – Corpus** | Batch parity over all 537 reports run; each failure classified (engine bug, converter gap, accepted deviation) and the share of reports passing Q14 reported; public samples and `doc/reference.md` complete; T-SEC-04 fuzzing 24 h without crash. |
 
 ### Defect severity

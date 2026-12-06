@@ -153,7 +153,7 @@ namespace SimpleReports.Definition
             if (at >= 0 && head.StartsWith("<?xml", StringComparison.Ordinal))
             {
                 int start = at + 10;
-                int end = head.IndexOfAny(new[] { '"', '\'' }, start);
+                int end = start < head.Length ? head.IndexOfAny(new[] { '"', '\'' }, start) : -1;
                 if (end > start)
                 {
                     switch (head.Substring(start, end - start).ToLowerInvariant())

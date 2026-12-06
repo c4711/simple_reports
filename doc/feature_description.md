@@ -1,6 +1,9 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.19** (2026-12-05) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.20** (2026-12-06) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.19 (2026-12-06):
+- Owner decision: **WP25** (the 2 faulty host reports) moved to Phase 2; Phase 1 MVP acceptance (§11) covers the **44** remaining host reports.
 
 Changes from v1.18 (WP27 & WP27.1 built, [checks/WP27_subreport_pagination.md](checks/WP27_subreport_pagination.md), [checks/WP27.1_subreport_border.md](checks/WP27.1_subreport_border.md)):
 - `<Subreport>` supports `border` and `borderColor` (default `none`, drawn around each printed fragment); Crystal's 2 pt (4 pt for `double`) top and bottom spacing applies only on sides that have a border, while borderless subreports (all 594 corpus subreports) have 0 pt gap (§3.7, reference).
@@ -643,8 +646,8 @@ The corpus is proprietary customer material, while the engine is public. That le
 | Phase | Content |
 |---|---|
 | **0 – Feasibility spike** (1–2 weeks) | CrystalBridge inventory (prototype already done) and extraction of 5 representative reports into XML; a minimal engine that renders text, fields and lines with one group to PDF (PDFsharp) from an x86 .NET 4.8 host and from .NET 8, reading from SQL Server through `ReportConnection`; a text-position diff end to end; the PDFsharp checks from Q19; the first cases of the **formula conformance suite** (Q26); the TrueType metrics reader with identical line breaks in PDF and GDI+ (Q27). **Go/no-go.** |
-| **1 – MVP (host parity)** | All sections and subsections, nested groups, sorting, record selection, summaries, running totals, `Previous`/`Next`, formula subset (§4), conditional suppress and font formatting, styles, CanGrow/KeepTogether/suppressBlank, PageNofM, static images, lines and boxes spanning sections, **subreports**, parameters, PDF, **printing and preview** (Q20), CLI, XSD, diagnostics, the VB-friendly API, **`Data.SqlServer`** with `ReportConnection`, and converter, render and diff. **Acceptance:** the reports used by the three host applications (Q21, 46) pass the Q14 thresholds. The hosts switch **report by report** (§17). |
-| **2 – Corpus coverage and hardening** | Batch comparison over all corpus reports (546 in K7) and the long tail it finds, incl. formula and summary subreport links and the special field `FileAuthor`; performance; documentation; first public release. |
+| **1 – MVP (host parity)** | All sections and subsections, nested groups, sorting, record selection, summaries, running totals, `Previous`/`Next`, formula subset (§4), conditional suppress and font formatting, styles, CanGrow/KeepTogether/suppressBlank, PageNofM, static images, lines and boxes spanning sections, **subreports**, parameters, PDF, **printing and preview** (Q20), CLI, XSD, diagnostics, the VB-friendly API, **`Data.SqlServer`** with `ReportConnection`, and converter, render and diff. **Acceptance:** the **44** Phase 1 host reports (46 of Q21 minus the 2 faulty reports deferred to Phase 2 in WP25) pass the Q14 thresholds. The hosts switch **report by report** (§17). |
+| **2 – Corpus coverage and hardening** | Two faulty host reports (WP25, deferred from Phase 1), batch comparison over all corpus reports (546 in K7) and the long tail it finds, incl. formula and summary subreport links and the special field `FileAuthor`; performance; documentation; first public release. |
 
 **Phase 0 result (2026-11-21): Go** (Q39). All go criteria are met; details in [checks/S4_gonogo.md](checks/S4_gonogo.md).
 
