@@ -169,6 +169,17 @@ if ($SkipTests) {
     } else {
         Write-Warning 'SQL integration skipped: SQL Server Express is not reachable.'
     }
+
+    # T-PERF-01..05 (WP17, test plan section 4.9): run only with -Full.
+    # Invokes the compiled net48 x86 exe directly so 32-bit Windows host memory/speed are measured (IntPtr.Size == 4).
+    if ($Full) {
+        Write-Step 'Performance & memory (T-PERF)'
+        $baseline = Join-Path $root 'tests\perf\baseline.json'
+        $benchNet48 = Join-Path $root "tests\SimpleReports.Benchmarks\bin\$Configuration\net48\SimpleReports.Benchmarks.exe"
+        $benchNet10 = Join-Path $root "tests\SimpleReports.Benchmarks\bin\$Configuration\net10.0\SimpleReports.Benchmarks.exe"
+        Invoke-Native $benchNet48 @('--check', 'all', '--baseline', $baseline)
+        Invoke-Native $benchNet10 @('--check', 'all', '--baseline', $baseline)
+    }
 }
 
 if ($Pack -or $Publish) {

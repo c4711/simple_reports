@@ -480,6 +480,27 @@ namespace SimpleReports.Core.Tests
             Assert.DoesNotContain(all, d => d.Severity == DiagnosticSeverity.Error);
         }
 
+        [Fact]
+        public void TruncatedXmlEncodingDeclarationReportsNotReadable()
+        {
+            // Found by WP17.2 XML fuzzer (T-SEC-04): truncated `<?xml ... encoding=` previously threw ArgumentOutOfRangeException in DetectEncoding.
+            Diagnostic err = Assert.Single(Errors("<?xml version=\"1.0\" encoding="));
+            Assert.Equal(DiagnosticCodes.NotReadable, err.Code);
+        }
+
+        [Theory]
+        [InlineData("Infinity")]
+        [InlineData("-Infinity")]
+        [InlineData("NaN")]
+        [InlineData("999999999999999999999999999999mm")]
+        public void NonFiniteOrHugeLengthReportsInvalidValueInsteadOfOverflow(string badLength)
+        {
+            // Found by WP17.2 XML fuzzer (T-SEC-04): double.TryParse accepted "Infinity"/"NaN", later overflowing decimal cast in ReportValidator.Pt.
+            IReadOnlyList<Diagnostic> errors = Errors(Report(body: "<Text x=\"" + badLength + "\" y=\"0\" w=\"20mm\" h=\"5mm\">hi</Text>"));
+            Assert.NotEmpty(errors);
+            Assert.DoesNotContain(errors, d => d.Code == "SR9000");
+        }
+
         // ------------------------------------------------------------------ diagnostic catalogue
 
         [Fact]

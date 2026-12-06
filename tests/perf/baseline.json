@@ -1,0 +1,28 @@
+{
+  "Updated": "2026-12-06",
+  "Entries": {
+    "T-PERF-02@net48-x86": {
+      "ElapsedMs": 3024.0999999999999
+    },
+    "T-PERF-03@net48-x86": {
+      "ElapsedMs": 618.10000000000002
+    },
+    "T-PERF-04@net48-x86": {
+      "ElapsedMs": 3020.5999999999999,
+      "PeakWorkingSetMb": 313.80000000000001
+    },
+    "T-PERF-05@net48-x86": {
+      "ElapsedMs": 320.80000000000001,
+      "PeakWorkingSetMb": 198.80000000000001
+    },
+    "T-PERF-01@net10-x64": {
+      "ElapsedMs": 395.69999999999999
+    },
+    "T-PERF-02@net10-x64": {
+      "ElapsedMs": 2878.6999999999998
+    },
+    "T-PERF-03@net10-x64": {
+      "ElapsedMs": 254.80000000000001
+    }
+  }
+}

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP17.2 (T-SEC-04, PQ4, OQ3): Deterministic structure-aware + mutational fuzzer for the XML reader
+       and formula parser/compiler/evaluator. Targets net10.0 only (same parser/reader source as netstandard2.0;
+       keeps normal build.ps1 at 5 s and -Full at 10 min). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SimpleReports.Core\SimpleReports.Core.csproj" />
+  </ItemGroup>
+</Project>

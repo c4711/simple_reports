@@ -20,7 +20,12 @@ namespace SimpleReports.Definition
 
             if (!double.TryParse(number, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double value))
                 return false;
-            pt = Points.Round(value * factor);
+            if (double.IsNaN(value) || double.IsInfinity(value))
+                return false;
+            double scaled = value * factor;
+            if (double.IsNaN(scaled) || double.IsInfinity(scaled) || Math.Abs(scaled) > 1e12)
+                return false;
+            pt = Points.Round(scaled);
             return true;
         }
     }
@@ -30,7 +35,7 @@ namespace SimpleReports.Definition
     {
         public static double Round(double value)
         {
-            if (double.IsNaN(value) || double.IsInfinity(value)) return value;
+            if (double.IsNaN(value) || double.IsInfinity(value) || Math.Abs(value) > 1e27) return value;
             return (double)Math.Round((decimal)value, 2, MidpointRounding.AwayFromZero);
         }
     }

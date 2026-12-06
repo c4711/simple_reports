@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP17 (test plan §4.9): Performance and memory benchmarks (T-PERF-01..05).
+       net48 builds as x86 so the hosts' exact 32-bit runtime is measured (IntPtr.Size == 4). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <PlatformTarget Condition="'$(TargetFramework)' == 'net48'">x86</PlatformTarget>
+    <!-- BenchmarkDotNet emits diagnostics/obsoletes on some platforms; keep strict warnings enabled. -->
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Data" Condition="'$(TargetFramework)' == 'net48'" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="System.Text.Json" Condition="'$(TargetFramework)' == 'net48'" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SimpleReports.Core\SimpleReports.Core.csproj" />
+    <ProjectReference Include="..\..\src\SimpleReports.Pdf\SimpleReports.Pdf.csproj" />
+    <ProjectReference Include="..\..\src\SimpleReports.Data.InMemory\SimpleReports.Data.InMemory.csproj" />
+    <ProjectReference Include="..\..\src\SimpleReports.Data.Sql\SimpleReports.Data.Sql.csproj" />
+  </ItemGroup>
+</Project>
