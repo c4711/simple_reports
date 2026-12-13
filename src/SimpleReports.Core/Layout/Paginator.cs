@@ -102,6 +102,17 @@ namespace SimpleReports.Layout
                     if (_cursor + areaHeight > FooterTop + Epsilon) NewPage(instance.Row, index);
                 }
 
+                bool reportHeader = section.Kind == SectionKind.ReportHeader;
+                bool staticSuppress = section.Suppress && !_main.HasFormula(section.Options.Conditionals.Get("suppress"));
+                if (staticSuppress)
+                {
+                    EndSpans(section, instance.Records, _cursor);
+                    continue;
+                }
+                // WP15.2-3: Advance a pending page break before evaluating conditional suppress formulas (e.g. pagenumber = 1),
+                // so page-dependent suppress expressions see the new page's logical PageNumber.
+                if (_breakPending && !reportHeader) NewPage(instance.Row, index);
+
                 if (_builder.Flag(instance, SectionFlag.Suppress))
                 {
                     EndSpans(section, instance.Records, _cursor);
@@ -112,13 +123,6 @@ namespace SimpleReports.Layout
                 {
                     EndSpans(section, instance.Records, _cursor);
                     continue;
-                }
-
-                bool reportHeader = section.Kind == SectionKind.ReportHeader;
-                if (_breakPending && !reportHeader)
-                {
-                    NewPage(instance.Row, index);
-                    block = _builder.Build(instance);
                 }
 
                 if (_pageHeaderPending && !reportHeader) PlacePageHeader(instance.Row);
@@ -151,6 +155,8 @@ namespace SimpleReports.Layout
             }
 
             if (_page == null) StartPage();
+            // WP15.2-3: When a ReportHeader had newPageAfter on an empty report, honor the break before placing PageHeader.
+            if (_breakPending && _pageHeaderPending) NewPage(_lastRow, _instances.Count);
             if (_pageHeaderPending) PlacePageHeader(_lastRow);
             FinishPage();   // ends the spans to the page footer; the others (their end section never printed) end at the body bottom
             _spans.Clear();
@@ -305,6 +311,7 @@ namespace SimpleReports.Layout
             for (int i = first; i <= last && i < _instances.Count; i++)
             {
                 SectionInstance instance = _instances[i];
+                if (instance.Section.Kind == SectionKind.GroupHeader && instance.FirstOfGroup) _ctx.LastValue.Clear();
                 if (_builder.Flag(instance, SectionFlag.Suppress)) continue;
                 Block block = _builder.Build(instance);
                 if (_builder.Flag(instance, SectionFlag.SuppressBlank) && block.IsBlank) continue;
@@ -322,6 +329,8 @@ namespace SimpleReports.Layout
             {
                 _openGroups[instance.Level] = index;
                 foreach (int deeper in _openGroups.Keys.Where(l => l > instance.Level).ToList()) _openGroups.Remove(deeper);
+                // WP15.2-1: Crystal resets "suppress if duplicated" in Details on every group break (even when the group header is suppressed).
+                _ctx.LastValue.Clear();
             }
             else if (instance.Section.Kind == SectionKind.GroupFooter)
             {

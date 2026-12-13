@@ -230,10 +230,9 @@ namespace SimpleReports.WinForms.Tests
                     Assert.Equal("Drucken…", dialog.PrintButton!.Text);
                     Assert.Equal("Als PDF speichern…", dialog.SavePdfButton.Text);
                     Assert.Equal("lay10_text_and_boxes", dialog.Text);
-                    Assert.Same(model, ((PageModelPrintDocument)dialog.Document!).Model);
-                    // The built-in button would print to the default printer without a dialog.
-                    var toolStrip = dialog.Controls.OfType<System.Windows.Forms.ToolStrip>().Single();
-                    Assert.False(toolStrip.Items.Cast<System.Windows.Forms.ToolStripItem>().Single(i => i.Name == "printToolStripButton").Available);
+                    Assert.Same(model, dialog.Document.Model);
+                    Assert.NotNull(dialog.PreviewControl);
+                    Assert.Equal(1.0, dialog.PreviewControl.ZoomFactor, 3);
                 }
                 using (PageModelPreviewDialog dialog = PageModelPrinter.CreatePreview(model, new PdfOptions(Now), false, CultureInfo.GetCultureInfo("en-US")))
                 {

@@ -19,9 +19,12 @@ namespace SimpleReports.CrystalBridge
             {
                 case "number":
                     if (hasNumeric) return Number(numeric!, log, where);
-                    return RasUnits.IsInteger(valueType) ? "#,##0" : "#,##0.00";
+                    string numDefault = RasUnits.IsInteger(valueType) ? "#,##0" : "#,##0.00";
+                    // WP15.2-2: Crystal honors SuppressIfZero even when UseSystemDefault is true.
+                    return numeric != null && numeric.Flag("SuppressIfZero") ? numDefault + ";-" + numDefault + ";\"\"" : numDefault;
                 case "currency":
-                    return hasNumeric ? Number(numeric!, log, where) : null;
+                    if (hasNumeric) return Number(numeric!, log, where);
+                    return numeric != null && numeric.Flag("SuppressIfZero") ? "#,##0.00;-#,##0.00;\"\"" : null;
                 case "date":
                     return system ? "dd.MM.yyyy" : Date(fieldFormat.Child("DateFormat"), log, where);
                 case "datetime":

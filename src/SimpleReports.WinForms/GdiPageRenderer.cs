@@ -37,18 +37,22 @@ namespace SimpleReports.WinForms
         public int Y(double pt) => (int)Math.Round(pt * DpiY / 72.0, MidpointRounding.AwayFromZero) - OffsetY;
     }
 
-    /// <summary>How text is drawn: GDI text for printers (AD16 G1), glyph outlines for the screen preview (G3).</summary>
+    /// <summary>How text is drawn: GDI text for printers (AD16 G1), ClearType GDI for direct screen preview (B7), glyph outlines for metafile preview (G3).</summary>
     internal enum TextDrawing
     {
         /// <summary>GDI <c>ExtTextOutW</c>: real text with per-glyph advances in device pixels; for printers.</summary>
         Gdi,
 
         /// <summary>
-        /// GDI+ glyph outlines, filled anti-aliased, each glyph at its exact Page Model position; for the preview. GDI text
-        /// replayed from the preview metafile at screen size is hinted per glyph and snapped to screen pixels, which looks
-        /// jagged and spaces letters unevenly (M-02).
+        /// GDI+ glyph outlines, filled anti-aliased, each glyph at its exact Page Model position; for EMF metafile replay.
         /// </summary>
         Outlines,
+
+        /// <summary>
+        /// Direct GDI <c>ExtTextOutW</c> with <c>CLEARTYPE_QUALITY</c> hinted directly at the active screen zoom × monitor DPI
+        /// onto an opaque page bitmap (B7): sharp TrueType hinting and RGB subpixel rendering at any zoom without EMF replay.
+        /// </summary>
+        ClearType,
     }
 
     /// <summary>
@@ -64,7 +68,7 @@ namespace SimpleReports.WinForms
         private readonly PageModelDocument _model;
         private readonly Dictionary<string, FontEntry> _fonts = new Dictionary<string, FontEntry>(StringComparer.Ordinal);
         private readonly Dictionary<string, FontMetrics> _metrics = new Dictionary<string, FontMetrics>(StringComparer.Ordinal);
-        private readonly Dictionary<(string, int, bool, bool), IntPtr> _handles = new Dictionary<(string, int, bool, bool), IntPtr>();
+        private readonly Dictionary<(string, int, bool, bool, bool), IntPtr> _handles = new Dictionary<(string, int, bool, bool, bool), IntPtr>();
         private readonly Dictionary<string, ImageEntry> _imageEntries = new Dictionary<string, ImageEntry>(StringComparer.Ordinal);
         private readonly Dictionary<string, Image> _images = new Dictionary<string, Image>(StringComparer.Ordinal);
         private readonly Dictionary<string, PrivateFontCollection> _collections = new Dictionary<string, PrivateFontCollection>(StringComparer.OrdinalIgnoreCase);
@@ -100,6 +104,19 @@ namespace SimpleReports.WinForms
             if (problems.Count > 0) throw new ReportException(problems);
         }
 
+        /// <summary>Exact bounding rectangle (in pt) of a character slice within a <see cref="TextItem"/>, for search highlighting (B6).</summary>
+        public RectangleF MeasureTextSlicePt(TextItem item, int start, int length)
+        {
+            double[] advances = _metrics[item.Font].Advances(item.Text, item.Size);
+            double x0 = item.X;
+            for (int i = 0; i < start && i < advances.Length; i++) x0 += advances[i];
+            double w = 0;
+            for (int i = start; i < start + length && i < advances.Length; i++) w += advances[i];
+            double top = item.Baseline - item.Size * 0.85;
+            double height = item.Size * 1.15;
+            return new RectangleF((float)x0, (float)top, (float)Math.Max(2.0, w), (float)height);
+        }
+
         /// <summary>Draws one page in its item order, text with GDI (printers).</summary>
         public void DrawPage(Graphics g, Page page, DeviceSpace device) => DrawPage(g, page, device, TextDrawing.Gdi);
 
@@ -112,22 +129,44 @@ namespace SimpleReports.WinForms
                 DrawGraphics(g, items, 0, items.Count, device);
                 return;
             }
+            bool clearType = textDrawing == TextDrawing.ClearType;
             int i = 0;
             while (i < items.Count)
             {
                 int end = i;
                 bool text = items[i] is TextItem;
                 while (end < items.Count && (items[end] is TextItem) == text) end++;
-                if (text) DrawText(g, items, i, end, device);
+                if (text) DrawText(g, items, i, end, device, clearType);
                 else DrawGraphics(g, items, i, end, device);
                 i = end;
             }
         }
 
+        /// <summary>
+        /// Renders one page onto an opaque white 32bpp RGB bitmap at the exact target resolution (monitor DPI × zoom),
+        /// using direct ClearType hinted GDI text (B7) or the requested <paramref name="textDrawing"/> mode.
+        /// </summary>
+        public Bitmap RenderPageBitmap(Page page, double dpiX, double dpiY, TextDrawing textDrawing)
+        {
+            int width = Math.Max(1, (int)Math.Round(page.Width * dpiX / 72.0, MidpointRounding.AwayFromZero));
+            int height = Math.Max(1, (int)Math.Round(page.Height * dpiY / 72.0, MidpointRounding.AwayFromZero));
+            var bitmap = new Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+            bitmap.SetResolution((float)dpiX, (float)dpiY);
+            using (Graphics g = Graphics.FromImage(bitmap))
+            {
+                g.Clear(System.Drawing.Color.White);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                DrawPage(g, page, new DeviceSpace(dpiX, dpiY, 0, 0), textDrawing);
+            }
+            return bitmap;
+        }
+
         // ------------------------------------------------------------------ text (GDI)
 
-        /// <summary>One batch of consecutive text items on the device context of <paramref name="g"/> (G1).</summary>
-        private void DrawText(Graphics g, IReadOnlyList<PageItem> items, int start, int end, DeviceSpace device)
+        /// <summary>One batch of consecutive text items on the device context of <paramref name="g"/> (G1 / B7).</summary>
+        private void DrawText(Graphics g, IReadOnlyList<PageItem> items, int start, int end, DeviceSpace device, bool clearType)
         {
             IntPtr hdc = g.GetHdc();
             try
@@ -140,7 +179,7 @@ namespace SimpleReports.WinForms
                     for (int i = start; i < end; i++)
                     {
                         var item = (TextItem)items[i];
-                        if (item.Text.Length > 0) DrawLine(hdc, item, device);
+                        if (item.Text.Length > 0) DrawLine(hdc, item, device, clearType);
                     }
                 }
                 finally
@@ -154,9 +193,9 @@ namespace SimpleReports.WinForms
             }
         }
 
-        private void DrawLine(IntPtr hdc, TextItem item, DeviceSpace device)
+        private void DrawLine(IntPtr hdc, TextItem item, DeviceSpace device, bool clearType)
         {
-            NativeMethods.SelectObject(hdc, Font(item, device));
+            NativeMethods.SelectObject(hdc, Font(item, device, clearType));
             NativeMethods.SetTextColor(hdc, ColorRef(item.Color));
             int[] dx = Advances(item, device, out int x);
             int y = device.Y(item.Baseline);
@@ -196,12 +235,12 @@ namespace SimpleReports.WinForms
             return dx;
         }
 
-        private IntPtr Font(TextItem item, DeviceSpace device)
+        private IntPtr Font(TextItem item, DeviceSpace device, bool clearType)
         {
             int em = (int)Math.Round(item.Size * device.DpiY / 72.0, MidpointRounding.AwayFromZero);
-            var key = (item.Font, em, item.Underline, item.Strike);
+            var key = (item.Font, em, item.Underline, item.Strike, clearType);
             if (_handles.TryGetValue(key, out IntPtr handle)) return handle;
-            handle = GdiFonts.Create(_fonts[item.Font], em, item.Underline, item.Strike);
+            handle = GdiFonts.Create(_fonts[item.Font], em, item.Underline, item.Strike, clearType);
             if (handle == IntPtr.Zero) throw new InvalidOperationException("CreateFont failed for " + _fonts[item.Font].Family + ".");
             _handles.Add(key, handle);
             return handle;

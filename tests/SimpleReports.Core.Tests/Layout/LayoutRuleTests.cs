@@ -203,5 +203,48 @@ namespace SimpleReports.Core.Tests.Layout
             Assert.Equal(140, model.Pages.SelectMany(p => p.Items.OfType<TextItem>()).Count(t => t.Text.StartsWith("S", StringComparison.Ordinal) && t.Text != "SPACER"));
             Assert.Empty(model.Pages.SelectMany(p => p.Items.OfType<LineItem>()));
         }
+
+        [Fact]
+        public void SuppressIfDuplicatedResetsOnSuppressedGroupBreak()
+        {
+            // WP15.2-1: Crystal resets suppressIfDuplicated in Details on every group break, even when the group header is suppressed.
+            string xml = Frame("dup",
+                "<GroupHeader name=\"GH\" height=\"12\" group=\"G1\" suppress=\"true\"/>"
+                + Section("Details", "D", 240, "<Field name=\"F\" x=\"0\" y=\"0\" w=\"120\" h=\"12\" value=\"{T.txt}\" suppressIfDuplicated=\"true\"/>"),
+                head: "<Groups><Group name=\"G1\" on=\"{T.g}\"/></Groups>");
+            RowSet rows = Rows(new[] { (1, "A", "SAME"), (2, "A", "SAME"), (3, "B", "SAME"), (4, "B", "SAME") });
+            PageModelDocument model = Model(xml, rows);
+            List<TextItem> printed = model.Pages.SelectMany(p => p.Items.OfType<TextItem>()).Where(t => t.Text == "SAME").ToList();
+            Assert.Equal(2, printed.Count);
+        }
+
+        [Fact]
+        public void PendingPageBreakAdvancesBeforeConditionalSuppressAndOnEmptyReportHeader()
+        {
+            // WP15.2-3 (part 1): a GroupFooter with newPageAfter + resetPageNumberAfter must advance PageNumber to 1
+            // before the next group's conditional suppress ("PageNumber <> 1") is evaluated.
+            string xml = Frame("brk",
+                "<GroupHeader name=\"GH\" height=\"12\" group=\"G1\" newPageAfter=\"true\"><Conditional property=\"suppress\">PageNumber &lt;&gt; 1</Conditional>"
+                + Text("Cover", 0, 0, 2000, 200, "COVER") + "</GroupHeader>"
+                + Section("Details", "D", 240, Field("Row", "{T.txt}", 0, 0, 2000, 200))
+                + "<GroupFooter name=\"GF\" height=\"12\" group=\"G1\" newPageAfter=\"true\" resetPageNumberAfter=\"true\"/>",
+                head: "<Groups><Group name=\"G1\" on=\"{T.g}\"/></Groups>");
+            RowSet rows = Rows(new[] { (1, "A", "R1"), (2, "B", "R2") });
+            PageModelDocument model = Model(xml, rows);
+            // Pages: 1 (Cover A), 2 (R1), 3 (Cover B), 4 (R2), 5 (ReportFooter after GF's newPageAfter).
+            Assert.Equal(5, model.Pages.Count);
+            Assert.Equal(2, model.Pages.SelectMany(p => p.Items.OfType<TextItem>()).Count(t => t.Text == "COVER"));
+
+            // WP15.2-3 (part 2): ReportHeader with newPageAfter="true" on an empty report still breaks before PageHeader.
+            string emptyXml = "<Report xmlns=\"urn:simplereports:v1\" name=\"emp\"><Page size=\"Letter\" margins=\"18 18 18 18\"/>" + LayoutKit.Data + "<Sections>"
+                + "<ReportHeader name=\"RH\" height=\"20\" newPageAfter=\"true\">" + Text("H", 0, 0, 2000, 200, "RH") + "</ReportHeader>"
+                + "<PageHeader name=\"PH\" height=\"20\">" + Text("P", 0, 0, 2000, 200, "PH") + "</PageHeader>"
+                + Section("Details", "D", 240, Field("Row", "{T.txt}", 0, 0, 2000, 200))
+                + "</Sections></Report>";
+            PageModelDocument emptyModel = Model(emptyXml, Rows(Array.Empty<(int, string, string)>()));
+            Assert.Equal(2, emptyModel.Pages.Count);
+            Assert.Contains(emptyModel.Pages[0].Items.OfType<TextItem>(), t => t.Text == "RH");
+            Assert.Contains(emptyModel.Pages[1].Items.OfType<TextItem>(), t => t.Text == "PH");
+        }
     }
 }

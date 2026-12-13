@@ -39,9 +39,13 @@ namespace SimpleReports.WinForms
 
         /// <summary>A GDI font for a Page Model font at an em height in device pixels; the caller deletes it.</summary>
         public static IntPtr Create(FontEntry font, int emPixels, bool underline, bool strike) =>
+            Create(font, emPixels, underline, strike, false);
+
+        /// <summary>A GDI font for a Page Model font at an em height in device pixels, optionally using ClearType hinting for screen preview (B7).</summary>
+        public static IntPtr Create(FontEntry font, int emPixels, bool underline, bool strike, bool clearType) =>
             NativeMethods.CreateFontW(-Math.Max(1, emPixels), 0, 0, 0, font.Bold ? NativeMethods.FW_BOLD : NativeMethods.FW_NORMAL, font.Italic ? 1u : 0u,
                 underline ? 1u : 0u, strike ? 1u : 0u, NativeMethods.DEFAULT_CHARSET, NativeMethods.OUT_TT_ONLY_PRECIS, NativeMethods.CLIP_DEFAULT_PRECIS,
-                NativeMethods.ANTIALIASED_QUALITY, NativeMethods.DEFAULT_PITCH, font.Family);
+                clearType ? NativeMethods.CLEARTYPE_QUALITY : NativeMethods.ANTIALIASED_QUALITY, NativeMethods.DEFAULT_PITCH, font.Family);
 
         /// <summary>
         /// AD16 G2: checks that GDI selects each font's own file for its face name, weight and style. The data GDI

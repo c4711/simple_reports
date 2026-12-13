@@ -25,6 +25,7 @@ namespace SimpleReports.WinForms
         public const uint OUT_TT_ONLY_PRECIS = 7;
         public const uint CLIP_DEFAULT_PRECIS = 0;
         public const uint ANTIALIASED_QUALITY = 4;
+        public const uint CLEARTYPE_QUALITY = 5;
         public const uint DEFAULT_PITCH = 0;
 
         public const uint GDI_ERROR = 0xFFFFFFFF;
