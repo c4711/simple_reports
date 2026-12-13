@@ -11,6 +11,8 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 | B3 | Additional data providers (PostgreSQL, ODBC, in-memory data, CSV files) | **accepted** for in-memory and CSV (spec Q41, WP20); new for PostgreSQL and ODBC | 2026-11-18 |
 | B4 | Named lengths (layout variables) for coordinates in the report XML | new | 2026-11-24 |
 | B5 | Smaller deployments: replace dependencies with smaller alternatives or own code reduced to what is used | new | 2026-11-27 |
+| B6 | Customizable or replaceable WinForms preview dialog layout | implemented | 2026-12-13 |
+| B7 | Sharp text rendering in preview "Auto" zoom mode | implemented | 2026-12-13 |
 
 ---
 
@@ -203,3 +205,117 @@ The CLI project already drops SkiaSharp's native symbols (85 MB per Windows plat
 2. Is an own Page Model rasterizer acceptable for `sr render --png` (spec C9 says the PDF is rasterized)?
 3. Which platforms must the dev tools support besides Windows x64?
 4. Which phase? Not needed for host parity (M1–M3); a candidate before the public release.
+
+## B6 – Customizable or replaceable WinForms preview dialog layout
+
+**Requirement:** Replace the legacy `System.Windows.Forms.PrintPreviewDialog` chrome in `SimpleReports.WinForms` with a clean, usability-optimized, customizable WinForms preview dialog styled after the Bakery sample application (Windows 11 Fluent Light aesthetic).
+
+**Observation & analysis (2026-12-13):**
+
+- Today `PageModelPreviewDialog` (`src/SimpleReports.WinForms/PageModelPreviewDialog.cs`) inherits from `System.Windows.Forms.PrintPreviewDialog`, which wraps `PrintPreviewControl` and a fixed Windows 2000-style `ToolStrip`. `PageModelPreviewDialog` already splices its own `PrintButton` and `SavePdfButton` into that `ToolStrip`.
+- **This layout is not mandated by GDI+.** `GdiPageRenderer.DrawPage(Graphics, Page, DeviceSpace, TextDrawing)` (`src/SimpleReports.WinForms/GdiPageRenderer.cs`) draws onto any `Graphics` surface. `PrintPreviewDialog` / `PrintPreviewControl` is purely a WinForms convenience wrapper.
+- Replacing `PrintPreviewDialog` with a dedicated `Form` (and reusable `UserControl`) directly unblocks **B7** because it removes `PrintPreviewControl`'s EMF metafile replay.
+
+### Target UI Specification (Fluent Preview Dialog)
+
+#### 1. Visual Style & Technical Constraints
+
+- **Visual language (matching `samples/Bakery/Bakery.App`):** Windows 11 Fluent Light palette:
+  - Window & status bar chrome: `#F3F3F3`; command bar & thumbnail rail: `#F9F9F9`; divider hairlines: `#E0E3E8`; page canvas backdrop: `#E2E5EA`.
+  - Primary accent button: `#0067C0` (hover `#1975C5`, pressed `#005A9E`, white foreground); secondary buttons: `#FFFFFF` surface with `#D6D8DC` border (hover `#F5F5F5`, active toggle `#E8F2FC` fill / `#B4D3F2` border / `#005A9E` icon).
+  - Typography: `Segoe UI` (9 pt / 12–13 px UI labels, `Tabular` alignment for page numbers and percentages), crisp vector/GDI+ line icons (16 px, scaled with DPI).
+  - Report pages rendered as pure white `#FFFFFF` sheets with a subtle elevation shadow and 16–20 px vertical spacing between pages.
+- **Implementation & packaging constraints:**
+  - Pure managed WinForms (`AnyCPU`, targeting `net48` and `net10.0-windows`) with **no native binaries** (`T-HOST-02`) and **no third-party UI libraries** (no WPF dependency in `SimpleReports.WinForms`).
+  - Public API on `SimpleReports` / `SimpleReports.WinForms` stays VB.NET-friendly on `.NET Framework 4.8` (no generics in public types—use arrays instead of `IReadOnlyList<T>`, no extension methods, no optional-parameter-only overloads; architecture §10).
+  - Respects `src/BannedSymbols.txt` (culture passed explicitly; no `CultureInfo.CurrentCulture`, `DateTime.Now`, etc.).
+  - Localized in German (`de`) and English (fallback) via the preview `CultureInfo`, as today.
+
+#### 2. Layout & Numbered UI Elements (`#1`–`#17`)
+
+The dialog is structured into five regions: Title Bar (`#1`), single-row 48 px Command Bar (`#2`–`#12`, grouped Left / Center / Right), Collapsible Left Thumbnail Rail (`#13`), Continuous Scrollable Page Canvas with Floating Search Pill (`#14`–`#15`), and Compact 30 px Bottom Status Bar (`#16`–`#17`).
+
+| # | Element | Region | Labels (`de` / `en`) & Behavior |
+|---:|---|---|---|
+| **1** | **Window Title Bar** | Top | Document icon + `DocumentName` (e.g. `Rechnung R-2026-0042 – Druckvorschau` / `… – Print Preview`), standard Minimize / Maximize / Close buttons. Initial size: 80 % × 90 % of primary screen working area, centered, resizable (minimum `640 × 440`). `Esc` closes the dialog (unless the inline search bar `#14` is open, in which case `Esc` closes search first). |
+| **2** | **Primary Split-Button `Drucken`** | Toolbar Left | High-emphasis accent button (`#0067C0`). **Main click (`Strg+P`):** prints directly to `printerName` if configured, or opens the standard print dialog (`PageModelPrinter.PrintWithDialog`) when `printerName == null`. **Dropdown (`▾`, `Strg+Umschalt+P`):** offers `Drucken…` / `Print…` (print dialog) and quick selection of installed printers (optional). Hidden when `allowPrint == false`. |
+| **3** | **`Als PDF speichern…`** | Toolbar Left | Secondary button with PDF icon (`Strg+S`). Opens `SaveFileDialog` with sanitized `DocumentName + ".pdf"` and writes the exact bytes produced by `PdfRenderer.Render` for the previewed `PageModel` (`T-GDI-04`). |
+| **4** | **Host-Action Slot (optional)** | Toolbar Left | Extensibility slot for host-registered custom toolbar buttons (e.g. *Per E-Mail senden…*, *Archivieren*). Rendered only when the host supplies custom actions in `PreviewOptions`; hidden by default so the toolbar stays uncluttered. |
+| **5** | **Sidebar Toggle** | Toolbar Center | Toggle button (*Seitenübersicht* / *Pages pane*) that expands or collapses the left thumbnail rail (`#13`). Collapsed by default on 1-page reports; configurable via `PreviewOptions`. |
+| **6** | **First / Previous Page (`\|<` `‹`)** | Toolbar Center | Jumps to page 1 (`Home`) or previous page (`PgUp`). Disabled when on page 1 or when the report has 0 pages. |
+| **7** | **Editable Page Input + Total** | Toolbar Center | Compact numeric text box showing the 1-based active page followed by `von N` / `of N`. Pressing `Enter` jumps to the entered page (clamped to `1..N`); invalid input reverts on blur. Updates automatically as the user scrolls. |
+| **8** | **Next / Last Page (`›` `>\|`)** | Toolbar Center | Jumps to next page (`PgDn`) or last page (`End`). Disabled when on page `N` or when the report has 0 pages. |
+| **9** | **Zoom Controls (`−` / Dropdown / `+`)** | Toolbar Right | Step-out (`−`, `Strg+-`), zoom preset dropdown (`Seitenbreite` / `Page Width`, `Ganze Seite` / `Whole Page`, `50 %`, `75 %`, `100 %`, `125 %`, `150 %`, `200 %`, `400 %`), and step-in (`+`, `Strg++`; `Strg+0` resets to default zoom). Default initial zoom: **`100 %`** (or `Seitenbreite` when configured)—avoiding legacy `Auto` downscaling (B7). |
+| **10** | **Fit Mode Quick-Toggle** | Toolbar Right | One-click toggle between *Seitenbreite* (Page Width) and *Ganze Seite* (Whole Page). Highlighted when a fit mode is active; clears highlight when a manual percentage is chosen. |
+| **11** | **Page Layout Toggle** | Toolbar Right | Switches between **Single Page** continuous vertical scroll (default) and **Two-Page Spread** side-by-side layout. Replaces the legacy 1/2/3/4/6-page toolbar buttons. |
+| **12** | **Search Toggle** | Toolbar Right | Magnifying-glass toggle button (`Strg+F`). Opens and focuses the floating inline search pill (`#14`); clicking again or pressing `Esc` closes it and clears highlights. |
+| **13** | **Collapsible Thumbnail Rail** | Left Pane | `158 px` wide scrollable list of scaled page thumbnails (`SEITEN (N)` / `PAGES (N)`) rendered lazily from the `PageModel`, with page number below each thumbnail and a `#0067C0` border highlight on the active page. Clicking a thumbnail scrolls smoothly to that page. |
+| **14** | **Floating Inline Search Pill** | Viewport Top-Right | Non-modal rounded overlay card anchored top-right inside the viewport (`z-order` above pages): search text box, match counter (`1 / 2`, or `0 / 0` when none), Previous (`▲`, `Shift+F3`) and Next (`▼`, `F3`) match buttons, and Close (`×`, `Esc`). Searches `TextItem` runs in the `PageModel` (case-insensitive substring), highlights all matches on visible pages, emphasizes the current match, and scrolls to it. |
+| **15** | **Direct-Rendered Page Canvas** | Main Viewport | Double-buffered, continuously scrollable surface on `#E2E5EA` backdrop. Renders visible pages only (virtualized by viewport bounds) directly at active zoom × monitor DPI without `PrintPreviewControl` EMF replay (enabling B7 sharp text). Supports vertical/horizontal scrollbars, `Strg+Mausrad` zoom centered around the cursor, and drag-to-pan when zoomed beyond viewport width. |
+| **16** | **Status Bar: Document Info** | Bottom Left | Displays active page paper format and orientation (e.g. `A4 Hochformat (210 × 297 mm) · Seite 1 von 3` / `A4 Portrait (210 × 297 mm) · Page 1 of 3`), derived from `Page.WidthPt`/`Page.HeightPt`. |
+| **17** | **Status Bar: Zoom Slider** | Bottom Right | Smooth continuous zoom slider (`25 %`–`400 %`, logarithmic or piecewise linear with snap detent at `100 %`) flanked by `−` / `+` and a right-aligned tabular percentage readout (`100 %`). Synchronized bidirectionally with `#9`, `#10`, and `Strg+Mausrad`. |
+
+#### 3. Empty Report & Error Handling
+
+- **Empty report (`Model.Pages.Count == 0`, AD46):** Hide the thumbnail rail (`#13`), disable `#2` (Print), `#3` (Save as PDF), `#5`–`#12`, and `#17`, and display the centered notice (`Keine Datensätze: der Bericht hat keine Seiten.` / `No records: the report has no pages.`) on the canvas (`#15`).
+- **Print / Save I/O errors:** Catch `IOException`, `UnauthorizedAccessException`, and `ReportException` and report them via an error dialog (or inline banner) without crashing the preview.
+
+#### 4. Customization & Embeddability API (Sketch)
+
+To support both drop-in modal previews and host customization/embedding:
+
+- **`ReportPreviewControl : UserControl`** (`SimpleReports.WinForms`): reusable embeddable control containing regions `#2`–`#17` so hosts can embed report previews directly inside MDI children, tabs, or custom forms.
+- **`PageModelPreviewDialog : Form`** (`SimpleReports.WinForms`): modal dialog hosting `ReportPreviewControl` (preserving existing `ReportEngine.ShowPreview(...)` overloads and `SaveAsPdf(string)` / `PrintButton` / `SavePdfButton` / `Notice` test hooks or clean equivalents).
+- **`PreviewOptions`** (plain VB.NET-friendly class, passed to an optional `ShowPreview(owner, options)` overload):
+  - `AllowPrint` (`bool`, default `true`), `AllowSavePdf` (`bool`, default `true`), `AllowSearch` (`bool`, default `true`), `ShowThumbnails` (`bool`, default auto: `Pages.Count > 1`), `ShowStatusBar` (`bool`, default `true`), `ShowPageLayoutToggle` (`bool`, default `true`).
+  - `InitialZoomMode` (`Zoom100` | `PageWidth` | `WholePage`, default `Zoom100`).
+  - `PrinterName` (`string?`), `Title` (`string?`), `CustomActions` (`PreviewAction[]`, rendered in slot `#4`, where each `PreviewAction` holds `Text`, optional `Icon`, and an `EventHandler` / callback receiving the previewed `PageModel` and `SaveAsPdf` helper).
+
+#### 5. Acceptance Criteria
+
+1. All existing `ReportEngine.ShowPreview(...)` overloads work unchanged on `net48` (x86 & x64) and `net10.0-windows`.
+2. `SaveAsPdf(path)` from the preview produces byte-identical PDFs to `ReportEngine.RenderPdf` (`T-GDI-04`).
+3. Page navigation (`#6`–`#8`, `#13`, keyboard shortcuts), zoom synchronization (`#9`, `#10`, `#17`, `Strg+Mausrad`), text search (`#12`, `#14`), two-page spread (`#11`), custom host actions (`#4`), and empty-report notice (`AD46`) are covered by automated tests.
+4. `SimpleReports.WinForms` ships zero native binaries (`T-HOST-02`, `tools/check-packages.ps1`) and passes `SimpleReports.Architecture.Tests` and `BannedSymbols`.
+
+**Open questions**
+
+1. Should the Print split-button (`#2`) dropdown list installed Windows printers directly, or simply offer `Drucken` (direct) vs. `Drucken…` (standard Windows print dialog)?
+2. Should `ReportPreviewControl` (`UserControl`) be exposed publicly in the same WP as the new `PageModelPreviewDialog`, or kept internal until a host requests embedded previews?
+3. Which phase? Pairs naturally with **B7** (rendering backend for `#15`) and host GUI modernization work.
+
+## B7 – Sharp text rendering in preview "Auto" zoom mode
+
+**Requirement:** Text in the WinForms preview dialog shall render sharply in `"Auto"` zoom mode (fit-to-page), comparable to Crystal Reports' preview viewer.
+
+**Observation & root-cause analysis (Host A pilot verification, 2026-12-13):**
+
+When running a host report in Host A, the legacy SimpleReports preview appeared noticeably blurry in `"Auto"` zoom mode, whereas Crystal's preview of the same report was sharp. Three mechanisms caused this:
+
+1. **Unhinted glyph outlines with grayscale anti-aliasing (`TextDrawing.Outlines`, primary cause):**
+   - `PageModelPrintDocument.OnPrintPage` (`src/SimpleReports.WinForms/PageModelPrintDocument.cs`) switches preview rendering to `TextDrawing.Outlines` (AD16 G3 / M-02, introduced because GDI `ExtTextOutW` replayed through `PrintPreviewControl`'s EMF metafile looked jagged and unevenly spaced).
+   - `GdiPageRenderer.DrawOutlines` (`src/SimpleReports.WinForms/GdiPageRenderer.cs`) converts every glyph to a vector path via `GraphicsPath.AddString(...)` and fills it with `SmoothingMode.AntiAlias` (`g.FillPath`).
+   - `GraphicsPath.FillPath` performs **no TrueType hinting / pixel-grid snapping** and uses **grayscale anti-aliasing only** (no Windows ClearType RGB subpixel rendering).
+   - In `"Auto"` zoom, `PrintPreviewDialog` scales an entire A4 page to fit vertically in the window (typically **~65–80% zoom**). At that fractional scale, 8–10 pt stems are narrower than 1 screen pixel and straddle pixel boundaries, so grayscale AA smears them into soft gray pixels. At 100%–150% zoom, stems cover more pixels and look much sharper.
+2. **`PrintPreviewControl` EMF metafile replay vs. Crystal's direct hinted screen rendering:**
+   - `PrintPreviewDialog` records each page into an Enhanced Metafile (`PreviewPrintController`) and replays it scaled into the viewport.
+   - Crystal's WinForms viewer renders text directly to the screen at the active zoom using hinted GDI / ClearType text (and defaults to a larger zoom such as 100% / Page Width), keeping stems snapped to screen pixels.
+3. **High-DPI scaling multiplier in DPI-unaware hosts:**
+   - Hosts without a DPI-awareness `app.manifest` are virtualized at 96 DPI by Windows on 125%/150%/200% displays and DWM bitmap-stretched, compounding the softness of unhinted outlines at fractional `"Auto"` zoom.
+
+**Candidate fixes**
+
+1. **Minimal workaround:** Default the preview to `100%` or *Page Width* (`AutoZoom = false; Zoom = 1.0`) instead of `"Auto"`, avoiding the ~70% scale on initial open (does not fix `"Auto"` zoom itself).
+2. **Custom preview canvas (combined with B6):** Drop `PrintPreviewControl` EMF replay and render directly at the active screen zoom + monitor DPI using hinted ClearType / DirectWrite (e.g., Direct2D/DirectWrite via P/Invoke or managed wrapper, keeping T-HOST-02's no-native-binaries rule).
+3. **PDF-based preview (combined with B6):** Render the already-generated PDF bytes via Windows' built-in `Windows.Data.Pdf` (WinRT, no native binaries to ship; cf. B5 candidate 1a) or an optional PDF viewer package, guaranteeing 100% visual parity with `Save as PDF` and sharp subpixel rendering at any zoom.
+
+**Notes**
+
+- Product packages (`SimpleReports.WinForms`) must continue to ship without native binaries (T-HOST-02, `tools/check-packages.ps1`).
+- Printing (`TextDrawing.Gdi` via `ExtTextOutW`) and PDF output (`SimpleReports.Pdf`) are unaffected by this issue.
+
+**Open questions**
+
+1. Should the quick workaround (default zoom = 100% / Page Width) be applied immediately while a custom preview (B6 + B7) is designed?
+2. Which rendering backend is preferred for the custom preview canvas: direct ClearType/DirectWrite rendering of the Page Model, or `Windows.Data.Pdf` rasterization of the PDF at target zoom × monitor DPI?
+3. Should the host integration guide also document adding a Per-Monitor-V2 DPI manifest for hosts running on High-DPI displays?

@@ -128,14 +128,37 @@ namespace SimpleReports.WinForms
             });
         }
 
+        /// <summary>
+        /// Shows the modal Fluent preview configured with <paramref name="options"/> (B6, B7): custom toolbar actions,
+        /// initial zoom mode, thumbnail rail visibility, search, and optional fixed printer.
+        /// </summary>
+        public static void ShowPreview(PageModelDocument model, PdfOptions pdfOptions, PreviewOptions options, IWin32Window? owner, CultureInfo culture)
+        {
+            if (model == null) throw new ArgumentNullException(nameof(model));
+            if (pdfOptions == null) throw new ArgumentNullException(nameof(pdfOptions));
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            if (culture == null) throw new ArgumentNullException(nameof(culture));
+            OnUiThread(owner, o =>
+            {
+                using (PageModelPreviewDialog dialog = CreatePreview(model, pdfOptions, culture, options))
+                    dialog.ShowDialog(o);
+            });
+        }
+
         /// <summary>The preview dialog, fonts checked (SR5030 before any window opens), not shown yet.</summary>
         internal static PageModelPreviewDialog CreatePreview(PageModelDocument model, PdfOptions pdfOptions, bool allowPrint, CultureInfo culture, string? printerName = null)
+        {
+            return CreatePreview(model, pdfOptions, culture, new PreviewOptions { AllowPrint = allowPrint, PrinterName = printerName });
+        }
+
+        /// <summary>The preview dialog with <paramref name="options"/>, fonts checked (SR5030 before any window opens), not shown yet.</summary>
+        internal static PageModelPreviewDialog CreatePreview(PageModelDocument model, PdfOptions pdfOptions, CultureInfo culture, PreviewOptions options)
         {
             var document = new PageModelPrintDocument(model);
             try
             {
                 document.Renderer.Verify();
-                return new PageModelPreviewDialog(document, pdfOptions, allowPrint, culture, printerName);
+                return new PageModelPreviewDialog(document, pdfOptions, culture, options);
             }
             catch
             {

@@ -468,12 +468,32 @@ namespace SimpleReports
             Output(() => PageModelPrinter.ShowPreview(model, new PdfOptions(_preparedNow), printerName, owner, _culture));
         }
 
+        /// <summary>
+        /// Shows the modal Fluent preview configured with <paramref name="options"/> (B6, B7): initial zoom mode,
+        /// thumbnail rail, search, custom host toolbar actions, and optional fixed printer.
+        /// </summary>
+        public void ShowPreview(IWin32Window? owner, PreviewOptions options)
+        {
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            PageModelDocument model = Layout();
+            Output(() => PageModelPrinter.ShowPreview(model, new PdfOptions(_preparedNow), options, owner, _culture));
+        }
+
         /// <summary>The preview dialog of the current request, not shown (tests).</summary>
         internal PageModelPreviewDialog CreatePreview(bool allowPrint, string? printerName = null)
         {
             PageModelDocument model = Layout();
             PageModelPreviewDialog? dialog = null;
             Output(() => dialog = PageModelPrinter.CreatePreview(model, new PdfOptions(_preparedNow), allowPrint, _culture, printerName));
+            return dialog!;
+        }
+
+        /// <summary>The preview dialog of the current request with custom options, not shown (tests).</summary>
+        internal PageModelPreviewDialog CreatePreview(PreviewOptions options)
+        {
+            PageModelDocument model = Layout();
+            PageModelPreviewDialog? dialog = null;
+            Output(() => dialog = PageModelPrinter.CreatePreview(model, new PdfOptions(_preparedNow), _culture, options));
             return dialog!;
         }
 
