@@ -82,6 +82,9 @@ namespace SimpleReports.CrystalBridge.Tests
             Assert.Equal("dd.MM.yyyy  HH:mm:ss", Format("xsd:dateTime", sys));
             Assert.Equal("dd.MM.yyyy", Format("xsd:dateTime", sys + "<DateTimeFormat><DateTimeOrder>DateOnly</DateTimeOrder></DateTimeFormat>"));
             Assert.Equal("HH:mm:ss", Format("xsd:dateTime", sys + "<DateTimeFormat><DateTimeOrder>TimeOnly</DateTimeOrder></DateTimeFormat>"));
+            // WP15.2-2: UseSystemDefault=true still honors NumericFormat/SuppressIfZero
+            Assert.Equal("#,##0.00;-#,##0.00;\"\"", Format("xsd:decimal", sys + "<NumericFormat><SuppressIfZero>true</SuppressIfZero></NumericFormat>"));
+            Assert.Equal("#,##0;-#,##0;\"\"", Format("xsd:int", sys + "<NumericFormat><SuppressIfZero>true</SuppressIfZero></NumericFormat>"));
         }
 
         // ------------------------------------------------------------------ formulas that do not compile
