@@ -182,6 +182,14 @@ namespace SimpleReports.WinForms
                 ZoomRequested?.Invoke(this, Math.Max(0.25, Math.Min(4.0, _zoom * factor)));
                 return;
             }
+            if ((ModifierKeys & Keys.Shift) == Keys.Shift && _hScroll.Visible)
+            {
+                int step = Math.Max(40, _hScroll.SmallChange * 3);
+                int delta = e.Delta > 0 ? -step : step;
+                SetScrollValue(_hScroll, _hScroll.Value + delta);
+                Invalidate();
+                return;
+            }
             if (_vScroll.Visible)
             {
                 int step = Math.Max(40, _vScroll.SmallChange * 3);
@@ -209,6 +217,14 @@ namespace SimpleReports.WinForms
             base.OnMouseMove(e);
             if (!_dragging) return;
             if (_hScroll.Visible) SetScrollValue(_hScroll, _dragScrollOrigin.X - (e.X - _dragStart.X));
+            if ((ModifierKeys & Keys.Shift) == Keys.Shift && _hScroll.Visible)
+            {
+                int step = Math.Max(40, _hScroll.SmallChange * 3);
+                int delta = e.Delta > 0 ? -step : step;
+                SetScrollValue(_hScroll, _hScroll.Value + delta);
+                Invalidate();
+                return;
+            }
             if (_vScroll.Visible) SetScrollValue(_vScroll, _dragScrollOrigin.Y - (e.Y - _dragStart.Y));
             OnScrolled();
         }
@@ -252,9 +268,10 @@ namespace SimpleReports.WinForms
                     // Soft elevation shadow
                     g.FillRectangle(shadowBrush, dest.X + 3, dest.Y + 4, dest.Width, dest.Height);
 
-                    // Direct ClearType bitmap rendered at exact target DPI × zoom (B7)
+                    // Direct ClearType bitmap rendered at exact target DPI × zoom (B7): blit 1:1 device pixels
+                    // (DrawImageUnscaled scales by g.DpiX / bmp.HorizontalResolution, which cancels zoom and blurs).
                     Bitmap bmp = GetOrRenderPage(i, effDpiX, effDpiY);
-                    g.DrawImageUnscaled(bmp, dest.X, dest.Y);
+                    g.DrawImage(bmp, dest, new Rectangle(0, 0, bmp.Width, bmp.Height), GraphicsUnit.Pixel);
                     g.DrawRectangle(borderPen, dest.X, dest.Y, dest.Width - 1, dest.Height - 1);
 
                     // Search highlights on this page
@@ -344,13 +361,18 @@ namespace SimpleReports.WinForms
                 rows.Add((i, count, rowW, rowH));
             }
 
-            int viewW = Math.Max(1, ClientSize.Width - SystemInformation.VerticalScrollBarWidth);
-            _contentWidth = Math.Max(viewW, maxRowW + OuterMargin * 2);
+            int totalH = OuterMargin;
+            foreach (var row in rows) totalH += row.RowHeight + PageGap;
+            _contentHeight = totalH - PageGap + OuterMargin;
+            _contentWidth = maxRowW + OuterMargin * 2;
 
+            UpdateScrollBars();
+
+            int layoutW = Math.Max(ViewportSize().Width, _contentWidth);
             int y = OuterMargin;
             foreach (var row in rows)
             {
-                int x = Math.Max(OuterMargin, (_contentWidth - row.RowWidth) / 2);
+                int x = Math.Max(OuterMargin, (layoutW - row.RowWidth) / 2);
                 for (int c = 0; c < row.Count; c++)
                 {
                     Page p = pages[row.Start + c];
@@ -361,9 +383,7 @@ namespace SimpleReports.WinForms
                 }
                 y += row.RowHeight + PageGap;
             }
-            _contentHeight = y - PageGap + OuterMargin;
 
-            UpdateScrollBars();
             if (preservePage && anchorPage >= 0 && anchorPage < _pageRects.Count && _vScroll.Visible)
                 SetScrollValue(_vScroll, Math.Max(0, _pageRects[anchorPage].Y - OuterMargin));
             Invalidate();
@@ -376,6 +396,7 @@ namespace SimpleReports.WinForms
             bool needV = _contentHeight > h;
             bool needH = _contentWidth > (w - (needV ? SystemInformation.VerticalScrollBarWidth : 0));
             if (needH && !needV) needV = _contentHeight > (h - SystemInformation.HorizontalScrollBarHeight);
+            if (needV && !needH) needH = _contentWidth > (w - SystemInformation.VerticalScrollBarWidth);
 
             int viewW = Math.Max(1, w - (needV ? SystemInformation.VerticalScrollBarWidth : 0));
             int viewH = Math.Max(1, h - (needH ? SystemInformation.HorizontalScrollBarHeight : 0));

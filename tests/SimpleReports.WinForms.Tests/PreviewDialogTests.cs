@@ -254,6 +254,55 @@ namespace SimpleReports.WinForms.Tests
             });
         }
 
+        [Fact]
+        public void ZoomedCanvasBlitsOneToOneAndShowsHorizontalScrollBarWhenWiderThanViewport()
+        {
+            PageModelDocument model = Printing.Read("lay10_text_and_boxes.pagemodel.json");
+            Models.OnSta(() =>
+            {
+                using (PageModelPreviewDialog dialog = PageModelPrinter.CreatePreview(model, new PdfOptions(Now), CultureInfo.GetCultureInfo("de-DE"), new PreviewOptions()))
+                {
+                    dialog.Opacity = 0;
+                    dialog.Size = new Size(900, 700);
+                    dialog.Show();
+                    try
+                    {
+                        ReportPreviewControl ctrl = dialog.PreviewControl;
+                        PreviewCanvas canvas = FindAllControls(ctrl).OfType<PreviewCanvas>().Single();
+                        HScrollBar hScroll = FindAllControls(canvas).OfType<HScrollBar>().Single();
+
+                        // 1) At 25 % zoom on a 900 px wide window: page is ~198 px wide, centered.
+                        // No horizontal scrollbar, and the backdrop to the right of the 25 % page must NOT be overwritten
+                        // by a 4× upscaled bitmap (regression guard against Graphics.DrawImageUnscaled DPI scaling).
+                        ctrl.SetZoom(0.25);
+                        Application.DoEvents();
+                        Assert.False(hScroll.Visible);
+
+                        using (var shot = new Bitmap(canvas.Width, canvas.Height))
+                        {
+                            canvas.DrawToBitmap(shot, new Rectangle(0, 0, canvas.Width, canvas.Height));
+                            // Sample well to the right of the centered ~198 px page (e.g. rightmost 80 px inside viewport)
+                            int probeX = Math.Max(0, canvas.Width - 60);
+                            int probeY = Math.Min(canvas.Height - 1, 80);
+                            Color backdrop = shot.GetPixel(probeX, probeY);
+                            Assert.Equal(Color.FromArgb(0xE2, 0xE5, 0xEA).ToArgb(), backdrop.ToArgb());
+                        }
+
+                        // 2) At 200 % fixed zoom on a 900 px wide window: page is ~1588 px wide > viewport width.
+                        // Horizontal scrollbar must appear and allow scrolling.
+                        ctrl.SetZoom(2.0);
+                        Application.DoEvents();
+                        Assert.True(hScroll.Visible);
+                        Assert.True(hScroll.Maximum >= hScroll.LargeChange);
+                    }
+                    finally
+                    {
+                        dialog.Close();
+                    }
+                }
+            });
+        }
+
         private static bool HasNonWhitePixels(Bitmap bmp)
         {
             for (int y = 0; y < bmp.Height; y += 2)
