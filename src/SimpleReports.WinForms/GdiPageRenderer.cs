@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using SimpleReports.Diagnostics;
 using SimpleReports.Fonts;
 using SimpleReports.PageModel;
@@ -150,7 +152,10 @@ namespace SimpleReports.WinForms
         {
             int width = Math.Max(1, (int)Math.Round(page.Width * dpiX / 72.0, MidpointRounding.AwayFromZero));
             int height = Math.Max(1, (int)Math.Round(page.Height * dpiY / 72.0, MidpointRounding.AwayFromZero));
-            var bitmap = new Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+            if (textDrawing != TextDrawing.Outlines)
+                return RenderPageBitmapWithDib(page, width, height, dpiX, dpiY, textDrawing == TextDrawing.ClearType);
+
+            var bitmap = new Bitmap(width, height, PixelFormat.Format32bppRgb);
             bitmap.SetResolution((float)dpiX, (float)dpiY);
             using (Graphics g = Graphics.FromImage(bitmap))
             {
@@ -163,6 +168,92 @@ namespace SimpleReports.WinForms
             return bitmap;
         }
 
+        /// <summary>
+        /// Renders onto a real 32bpp top-down GDI DIB section instead of calling <see cref="Graphics.GetHdc"/> on a
+        /// GDI+ <see cref="Bitmap"/>. <c>Graphics.FromImage(bitmap).GetHdc()</c> hands GDI a temporary surface filled
+        /// with a near-black color-key sentinel (<c>0x000C0B0D</c>), causing ClearType/antialiased black text drawn
+        /// with <c>TRANSPARENT</c> background mode to blend against near-black and appear artificially bold.
+        /// </summary>
+        private Bitmap RenderPageBitmapWithDib(Page page, int width, int height, double dpiX, double dpiY, bool clearType)
+        {
+            IntPtr memDc = NativeMethods.CreateCompatibleDC(IntPtr.Zero);
+            if (memDc == IntPtr.Zero) throw new InvalidOperationException("CreateCompatibleDC failed.");
+            IntPtr hbmp = IntPtr.Zero;
+            IntPtr oldBmp = IntPtr.Zero;
+            try
+            {
+                var bi = new NativeMethods.BITMAPINFO
+                {
+                    bmiHeader = new NativeMethods.BITMAPINFOHEADER
+                    {
+                        biSize = (uint)Marshal.SizeOf(typeof(NativeMethods.BITMAPINFOHEADER)),
+                        biWidth = width,
+                        biHeight = -height, // top-down
+                        biPlanes = 1,
+                        biBitCount = 32,
+                        biCompression = NativeMethods.BI_RGB,
+                    },
+                };
+                hbmp = NativeMethods.CreateDIBSection(memDc, ref bi, NativeMethods.DIB_RGB_COLORS, out IntPtr bits, IntPtr.Zero, 0);
+                if (hbmp == IntPtr.Zero || bits == IntPtr.Zero)
+                    throw new InvalidOperationException("CreateDIBSection failed.");
+                oldBmp = NativeMethods.SelectObject(memDc, hbmp);
+
+                using (Graphics g = Graphics.FromHdc(memDc))
+                    g.Clear(System.Drawing.Color.White);
+
+                var device = new DeviceSpace(dpiX, dpiY, 0, 0);
+                IReadOnlyList<PageItem> items = page.Items;
+                int i = 0;
+                while (i < items.Count)
+                {
+                    int end = i;
+                    bool text = items[i] is TextItem;
+                    while (end < items.Count && (items[end] is TextItem) == text) end++;
+                    if (text)
+                    {
+                        DrawTextOnHdc(memDc, items, i, end, device, clearType);
+                    }
+                    else
+                    {
+                        using (Graphics g = Graphics.FromHdc(memDc))
+                        {
+                            g.SmoothingMode = SmoothingMode.AntiAlias;
+                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                            DrawGraphics(g, items, i, end, device);
+                        }
+                    }
+                    i = end;
+                }
+
+                var bitmap = new Bitmap(width, height, PixelFormat.Format32bppRgb);
+                bitmap.SetResolution((float)dpiX, (float)dpiY);
+                BitmapData data = bitmap.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
+                try
+                {
+                    int rowBytes = width * 4;
+                    var row = new byte[rowBytes];
+                    for (int y = 0; y < height; y++)
+                    {
+                        Marshal.Copy(IntPtr.Add(bits, y * rowBytes), row, 0, rowBytes);
+                        Marshal.Copy(row, 0, IntPtr.Add(data.Scan0, y * data.Stride), rowBytes);
+                    }
+                }
+                finally
+                {
+                    bitmap.UnlockBits(data);
+                }
+                return bitmap;
+            }
+            finally
+            {
+                if (oldBmp != IntPtr.Zero) NativeMethods.SelectObject(memDc, oldBmp);
+                if (hbmp != IntPtr.Zero) NativeMethods.DeleteObject(hbmp);
+                NativeMethods.DeleteDC(memDc);
+            }
+        }
+
         // ------------------------------------------------------------------ text (GDI)
 
         /// <summary>One batch of consecutive text items on the device context of <paramref name="g"/> (G1 / B7).</summary>
@@ -171,25 +262,30 @@ namespace SimpleReports.WinForms
             IntPtr hdc = g.GetHdc();
             try
             {
-                int saved = NativeMethods.SaveDC(hdc);
-                try
-                {
-                    NativeMethods.SetTextAlign(hdc, NativeMethods.TA_BASELINE | NativeMethods.TA_LEFT);
-                    NativeMethods.SetBkMode(hdc, NativeMethods.TRANSPARENT);
-                    for (int i = start; i < end; i++)
-                    {
-                        var item = (TextItem)items[i];
-                        if (item.Text.Length > 0) DrawLine(hdc, item, device, clearType);
-                    }
-                }
-                finally
-                {
-                    NativeMethods.RestoreDC(hdc, saved);
-                }
+                DrawTextOnHdc(hdc, items, start, end, device, clearType);
             }
             finally
             {
                 g.ReleaseHdc(hdc);
+            }
+        }
+
+        private void DrawTextOnHdc(IntPtr hdc, IReadOnlyList<PageItem> items, int start, int end, DeviceSpace device, bool clearType)
+        {
+            int saved = NativeMethods.SaveDC(hdc);
+            try
+            {
+                NativeMethods.SetTextAlign(hdc, NativeMethods.TA_BASELINE | NativeMethods.TA_LEFT);
+                NativeMethods.SetBkMode(hdc, NativeMethods.TRANSPARENT);
+                for (int i = start; i < end; i++)
+                {
+                    var item = (TextItem)items[i];
+                    if (item.Text.Length > 0) DrawLine(hdc, item, device, clearType);
+                }
+            }
+            finally
+            {
+                NativeMethods.RestoreDC(hdc, saved);
             }
         }
 
@@ -253,9 +349,10 @@ namespace SimpleReports.WinForms
             GraphicsState state = g.Save();
             try
             {
-                // Page units in pt; the origin moves by the same exact device offset as the text (M-01 follow-up).
-                g.PageUnit = GraphicsUnit.Point;
-                g.TranslateTransform((float)(-device.OffsetX * 72.0 / device.DpiX), (float)(-device.OffsetY * 72.0 / device.DpiY));
+                // Scale from pt to device pixels explicitly so Graphics.FromHdc(memDc) matches zoom DPI, not monitor DPI.
+                g.PageUnit = GraphicsUnit.Pixel;
+                g.TranslateTransform(-device.OffsetX, -device.OffsetY);
+                g.ScaleTransform((float)(device.DpiX / 72.0), (float)(device.DpiY / 72.0));
                 for (int i = start; i < end; i++)
                 {
                     switch (items[i])

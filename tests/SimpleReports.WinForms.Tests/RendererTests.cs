@@ -117,6 +117,45 @@ namespace SimpleReports.WinForms.Tests
             }
         }
 
+        [Fact]
+        public void ClearTypePreviewBitmapBlendsAgainstWhiteAndScalesGraphicsAtZoomDpi()
+        {
+            // Regression test: Graphics.FromImage(bitmap).GetHdc() initializes a near-black color-key surface
+            // (0x000C0B0D), turning ClearType fringes solid black ("fake bold"). Rendering via a real GDI DIB
+            // section preserves smooth ClearType blending against white and scales GDI+ graphics to zoom DPI.
+            FontEntry font = Models.LiberationSans();
+            PageModelDocument model = Models.OnePage(new[] { font },
+                new RectItem(72, 72, 144, 36, null, 0, "solid", "#000000", 0, null),
+                Models.Text("f1", 72, 160, 10, "SimpleReports Preview 1234567890", 180));
+            const double ZoomDpi = 144.0; // 150% of 96 dpi
+            using (var renderer = new GdiPageRenderer(model))
+            using (Bitmap bitmap = renderer.RenderPageBitmap(model.Pages[0], ZoomDpi, ZoomDpi, TextDrawing.ClearType))
+            {
+                // Box at 144 dpi (2 px/pt): covers pixels 144..431 x 144..215.
+                Assert.True(Dark(bitmap, 144, 144) && Dark(bitmap, 431, 215)
+                    && !Dark(bitmap, 143, 144) && !Dark(bitmap, 144, 217) && !Dark(bitmap, 433, 215));
+
+                // Inspect text band around baseline y = 160 pt = 320 px: must contain both dark ink and
+                // intermediate anti-aliased / ClearType subpixel pixels (not 1-bit near-black blobs).
+                int inkPixels = 0;
+                int intermediatePixels = 0;
+                for (int y = 295; y <= 330; y++)
+                {
+                    for (int x = 140; x <= 420; x++)
+                    {
+                        Color c = bitmap.GetPixel(x, y);
+                        if (c.R == 255 && c.G == 255 && c.B == 255) continue;
+                        inkPixels++;
+                        bool hasIntermediate = (c.R > 32 && c.R < 224) || (c.G > 32 && c.G < 224) || (c.B > 32 && c.B < 224);
+                        if (hasIntermediate) intermediatePixels++;
+                    }
+                }
+                Assert.True(inkPixels > 100, "expected rendered text ink, got " + inkPixels);
+                Assert.True(intermediatePixels * 4 >= inkPixels,
+                    "expected anti-aliased/ClearType edge pixels, got " + intermediatePixels + " of " + inkPixels + " non-white pixels");
+            }
+        }
+
         private static Bitmap Draw(GdiPageRenderer renderer, PageModel.Page page, int dpi, int offsetX, int offsetY)
         {
             var bitmap = new Bitmap((int)(page.Width * dpi / 72), (int)(page.Height * dpi / 72), PixelFormat.Format24bppRgb);
