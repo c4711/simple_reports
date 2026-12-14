@@ -246,5 +246,39 @@ namespace SimpleReports.Core.Tests.Layout
             Assert.Contains(emptyModel.Pages[0].Items.OfType<TextItem>(), t => t.Text == "RH");
             Assert.Contains(emptyModel.Pages[1].Items.OfType<TextItem>(), t => t.Text == "PH");
         }
+
+        [Fact]
+        public void MultiSubsectionRepeatOnNewPageDoesNotDuplicateUnplacedHeaderSubsections()
+        {
+            // WP15.3-1: When a multi-subsection GroupHeader (repeatOnNewPage="true") breaks to a new page before subsection 2
+            // (whether subsection 1 was suppressed or printed on the previous page), NewPage must not repeat subsections >= nextIndex.
+            // Case A: subsection 1 is conditionally suppressed for group B, and subsection 2 moves to page 2 -> subsection 2 prints once.
+            string xmlSuppressed = Frame("ghrep1",
+                "<GroupHeader name=\"GH1\" height=\"24\" group=\"G1\" keepTogether=\"true\" repeatOnNewPage=\"true\">"
+                + "<Conditional property=\"suppress\">{T.g} = \"B\"</Conditional>"
+                + Text("H1", 0, 0, 2000, 200, "SUB1") + "</GroupHeader>"
+                + "<GroupHeader name=\"GH2\" height=\"20\" group=\"G1\" keepTogether=\"true\" repeatOnNewPage=\"true\">"
+                + Text("H2", 0, 0, 2000, 200, "SUB2") + "</GroupHeader>"
+                + Section("Details", "D", 1220, Field("Row", "{T.txt}", 0, 0, 2000, 200)),
+                head: "<Groups><Group name=\"G1\" on=\"{T.g}\"/></Groups>");
+            // Page 1 body is 666.75 pt (792 - 36 margins - 30 PH - 30 PF - 29.25 RH); Group A takes 24+20+610=654 pt, leaving 12.75 pt.
+            var rowsA = Enumerable.Range(1, 10).Select(i => (i, "A", "A" + i)).Append((11, "B", "B1")).ToArray();
+            PageModelDocument modelA = Model(xmlSuppressed, Rows(rowsA));
+            Assert.Equal(2, modelA.Pages.Count);
+            Assert.Equal(1, modelA.Pages[1].Items.OfType<TextItem>().Count(t => t.Text == "SUB2"));
+
+            // Case B: subsection 1 (10 pt) prints near the bottom of page 1 (10+20+624=654 pt) and subsection 2 (20 pt) moves to page 2 -> page 2 repeats SUB1 once and prints SUB2 once.
+            string xmlPrinted = Frame("ghrep2",
+                "<GroupHeader name=\"GH1\" height=\"10\" group=\"G1\" keepTogether=\"true\" repeatOnNewPage=\"true\">"
+                + Text("H1", 0, 0, 2000, 200, "SUB1") + "</GroupHeader>"
+                + "<GroupHeader name=\"GH2\" height=\"20\" group=\"G1\" keepTogether=\"true\" repeatOnNewPage=\"true\">"
+                + Text("H2", 0, 0, 2000, 200, "SUB2") + "</GroupHeader>"
+                + Section("Details", "D", 1248, Field("Row", "{T.txt}", 0, 0, 2000, 200)),
+                head: "<Groups><Group name=\"G1\" on=\"{T.g}\"/></Groups>");
+            PageModelDocument modelB = Model(xmlPrinted, Rows(rowsA));
+            Assert.Equal(2, modelB.Pages.Count);
+            Assert.Equal(1, modelB.Pages[1].Items.OfType<TextItem>().Count(t => t.Text == "SUB1"));
+            Assert.Equal(1, modelB.Pages[1].Items.OfType<TextItem>().Count(t => t.Text == "SUB2"));
+        }
     }
 }
