@@ -357,7 +357,8 @@ namespace SimpleReports.Layout
                 int first = _openGroups[level];
                 if (_headerCut.Contains(level)) continue;
                 if (first >= nextIndex) continue;
-                for (int i = first; i < _instances.Count; i++)
+                // WP15.3-1: Only repeat group-header subsections already processed before nextIndex; never repeat subsections still about to print.
+                for (int i = first; i < nextIndex && i < _instances.Count; i++)
                 {
                     SectionInstance h = _instances[i];
                     if (h.Section.Kind != SectionKind.GroupHeader || h.Level != level || (i > first && h.FirstOfGroup)) break;
