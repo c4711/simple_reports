@@ -189,6 +189,71 @@ namespace SimpleReports.WinForms.Tests
             Assert.True(File.Exists(pdfFromAction) && new FileInfo(pdfFromAction).Length > 100);
         }
 
+        [Fact]
+        public void ZoomAndPrintDropdownMenusCanBeOpenedSelectedAndClosedRepeatedly()
+        {
+            // Regression: disposing ContextMenuStrip synchronously inside its Closed event threw ObjectDisposedException
+            // in ToolStripDropDown.ReparentToDropDownOwnerWindow() when picking a zoom preset or closing the menu.
+            PageModelDocument model = Printing.Read("lay10_text_and_boxes.pagemodel.json");
+
+            Models.OnSta(() =>
+            {
+                using (PageModelPreviewDialog dialog = PageModelPrinter.CreatePreview(model, new PdfOptions(Now), CultureInfo.GetCultureInfo("de-DE"), new PreviewOptions()))
+                {
+                    dialog.Opacity = 0;
+                    dialog.Show();
+                    try
+                    {
+                        ReportPreviewControl ctrl = dialog.PreviewControl;
+                        Button zoomPresetButton = FindAllControls(ctrl).OfType<Button>().Single(b => b.Name == "srZoomPreset");
+                        Button printMenuButton = FindAllControls(ctrl).OfType<Button>().Single(b => b.Name == "srPrintMenu");
+
+                        // Open zoom menu and select "Ganze Seite" (Whole Page)
+                        zoomPresetButton.PerformClick();
+                        ContextMenuStrip? zoomMenu = ctrl.ZoomMenu;
+                        Assert.NotNull(zoomMenu);
+                        Assert.True(zoomMenu!.Visible);
+                        ToolStripMenuItem wholePageItem = zoomMenu.Items.OfType<ToolStripMenuItem>().Single(i => i.Text == "Ganze Seite");
+                        wholePageItem.PerformClick();
+                        zoomMenu.Close(ToolStripDropDownCloseReason.ItemClicked);
+                        Application.DoEvents();
+                        Assert.False(zoomMenu.IsDisposed);
+                        Assert.Equal(PreviewZoomMode.WholePage, ctrl.ActiveFitMode);
+
+                        // Re-open zoom menu: "Ganze Seite" should be checked; pick "150 %"
+                        zoomPresetButton.PerformClick();
+                        Assert.True(wholePageItem.Checked);
+                        ToolStripMenuItem zoom150Item = zoomMenu.Items.OfType<ToolStripMenuItem>().Single(i => i.Text == "150 %");
+                        zoom150Item.PerformClick();
+                        zoomMenu.Close(ToolStripDropDownCloseReason.ItemClicked);
+                        Application.DoEvents();
+                        Assert.False(zoomMenu.IsDisposed);
+                        Assert.Null(ctrl.ActiveFitMode);
+                        Assert.Equal(1.5, ctrl.ZoomFactor, 3);
+
+                        // Open and close the print options menu repeatedly
+                        printMenuButton.PerformClick();
+                        ContextMenuStrip? printMenu = ctrl.PrintMenu;
+                        Assert.NotNull(printMenu);
+                        Assert.True(printMenu!.Visible);
+                        printMenu.Close(ToolStripDropDownCloseReason.AppClicked);
+                        Application.DoEvents();
+                        Assert.False(printMenu.IsDisposed);
+
+                        printMenuButton.PerformClick();
+                        Assert.True(printMenu.Visible);
+                        printMenu.Close(ToolStripDropDownCloseReason.AppClicked);
+                        Application.DoEvents();
+                        Assert.False(printMenu.IsDisposed);
+                    }
+                    finally
+                    {
+                        dialog.Close();
+                    }
+                }
+            });
+        }
+
         private static bool HasNonWhitePixels(Bitmap bmp)
         {
             for (int y = 0; y < bmp.Height; y += 2)

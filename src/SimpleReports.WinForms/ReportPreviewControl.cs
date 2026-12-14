@@ -82,6 +82,11 @@ namespace SimpleReports.WinForms
         private readonly Label _zoomReadoutLabel;
 
         private PreviewZoomMode? _activeFitMode;
+        private ContextMenuStrip? _printMenu;
+        private ContextMenuStrip? _zoomMenu;
+        private ToolStripMenuItem? _zoomFitWidthItem;
+        private ToolStripMenuItem? _zoomWholePageItem;
+        private readonly List<KeyValuePair<ToolStripMenuItem, double>> _zoomStepItems = new List<KeyValuePair<ToolStripMenuItem, double>>();
         private List<PreviewSearchMatch> _searchMatches = new List<PreviewSearchMatch>();
         private int _activeMatchIndex = -1;
         private bool _thumbnailsVisible;
@@ -513,6 +518,10 @@ namespace SimpleReports.WinForms
         /// <summary>Underlying print document for printing and test inspection.</summary>
         public PageModelPrintDocument Document => _document;
 
+        internal ContextMenuStrip? ZoomMenu => _zoomMenu;
+
+        internal ContextMenuStrip? PrintMenu => _printMenu;
+
         /// <summary>Total number of pages in the previewed Page Model.</summary>
         public int PageCount => _document.Model.Pages.Count;
 
@@ -882,45 +891,55 @@ namespace SimpleReports.WinForms
         private void ShowPrintMenu()
         {
             if (_printDropButton == null) return;
-            var menu = new ContextMenuStrip();
-            if (_options.PrinterName != null)
+            if (_printMenu == null)
             {
-                var directItem = new ToolStripMenuItem((_german ? "Direkt drucken (" : "Print directly (") + _options.PrinterName + ")");
-                directItem.Click += (s, e) => PrintPrimary();
-                menu.Items.Add(directItem);
+                _printMenu = new ContextMenuStrip();
+                if (_options.PrinterName != null)
+                {
+                    var directItem = new ToolStripMenuItem((_german ? "Direkt drucken (" : "Print directly (") + _options.PrinterName + ")");
+                    directItem.Click += (s, e) => PrintPrimary();
+                    _printMenu.Items.Add(directItem);
+                }
+                var dialogItem = new ToolStripMenuItem(_german ? "Drucken…" : "Print…");
+                dialogItem.Click += (s, e) => PrintWithDialog();
+                _printMenu.Items.Add(dialogItem);
             }
-            var dialogItem = new ToolStripMenuItem(_german ? "Drucken…" : "Print…");
-            dialogItem.Click += (s, e) => PrintWithDialog();
-            menu.Items.Add(dialogItem);
-            menu.Closed += (s, e) => menu.Dispose();
-            menu.Show(_printDropButton, new Point(0, _printDropButton.Height));
+            _printMenu.Show(_printDropButton, new Point(0, _printDropButton.Height));
         }
 
         private void ShowZoomMenu()
         {
-            var menu = new ContextMenuStrip();
-            var fitW = new ToolStripMenuItem(_german ? "Seitenbreite" : "Page Width") { Checked = _activeFitMode == PreviewZoomMode.PageWidth };
-            fitW.Click += (s, e) => SetZoomMode(PreviewZoomMode.PageWidth);
-            menu.Items.Add(fitW);
-
-            var fitP = new ToolStripMenuItem(_german ? "Ganze Seite" : "Whole Page") { Checked = _activeFitMode == PreviewZoomMode.WholePage };
-            fitP.Click += (s, e) => SetZoomMode(PreviewZoomMode.WholePage);
-            menu.Items.Add(fitP);
-
-            menu.Items.Add(new ToolStripSeparator());
-            foreach (double step in new[] { 0.50, 0.75, 1.00, 1.25, 1.50, 2.00, 4.00 })
+            if (_zoomMenu == null)
             {
-                double captured = step;
-                int pct = (int)Math.Round(step * 100.0, MidpointRounding.AwayFromZero);
-                var item = new ToolStripMenuItem(pct.ToString(CultureInfo.InvariantCulture) + " %")
+                _zoomMenu = new ContextMenuStrip();
+                _zoomFitWidthItem = new ToolStripMenuItem(_german ? "Seitenbreite" : "Page Width");
+                _zoomFitWidthItem.Click += (s, e) => SetZoomMode(PreviewZoomMode.PageWidth);
+                _zoomMenu.Items.Add(_zoomFitWidthItem);
+
+                _zoomWholePageItem = new ToolStripMenuItem(_german ? "Ganze Seite" : "Whole Page");
+                _zoomWholePageItem.Click += (s, e) => SetZoomMode(PreviewZoomMode.WholePage);
+                _zoomMenu.Items.Add(_zoomWholePageItem);
+
+                _zoomMenu.Items.Add(new ToolStripSeparator());
+                foreach (double step in new[] { 0.50, 0.75, 1.00, 1.25, 1.50, 2.00, 4.00 })
                 {
-                    Checked = !_activeFitMode.HasValue && Math.Abs(_canvas.Zoom - step) < 0.01,
-                };
-                item.Click += (s, e) => SetZoom(captured);
-                menu.Items.Add(item);
+                    double captured = step;
+                    int pct = (int)Math.Round(step * 100.0, MidpointRounding.AwayFromZero);
+                    var item = new ToolStripMenuItem(pct.ToString(CultureInfo.InvariantCulture) + " %");
+                    item.Click += (s, e) => SetZoom(captured);
+                    _zoomMenu.Items.Add(item);
+                    _zoomStepItems.Add(new KeyValuePair<ToolStripMenuItem, double>(item, step));
+                }
             }
-            menu.Closed += (s, e) => menu.Dispose();
-            menu.Show(_zoomPresetButton, new Point(0, _zoomPresetButton.Height));
+
+            if (_zoomFitWidthItem != null) _zoomFitWidthItem.Checked = _activeFitMode == PreviewZoomMode.PageWidth;
+            if (_zoomWholePageItem != null) _zoomWholePageItem.Checked = _activeFitMode == PreviewZoomMode.WholePage;
+            foreach (KeyValuePair<ToolStripMenuItem, double> entry in _zoomStepItems)
+            {
+                entry.Key.Checked = !_activeFitMode.HasValue && Math.Abs(_canvas.Zoom - entry.Value) < 0.01;
+            }
+
+            _zoomMenu.Show(_zoomPresetButton, new Point(0, _zoomPresetButton.Height));
         }
 
         private void PrintPrimary()
@@ -1114,6 +1133,10 @@ namespace SimpleReports.WinForms
         {
             if (disposing)
             {
+                _printMenu?.Dispose();
+                _printMenu = null;
+                _zoomMenu?.Dispose();
+                _zoomMenu = null;
                 _toolTip.Dispose();
                 foreach (Bitmap bmp in _ownedIcons) bmp.Dispose();
                 _ownedIcons.Clear();
