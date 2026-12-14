@@ -1,6 +1,10 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.29** (2026-12-05) · Based on: [feature_description.md](feature_description.md) v1.19
+Status: **Draft v1.30** (2026-12-14) · Based on: [feature_description.md](feature_description.md) v1.20
+
+Changes from v1.29 (WP25 Report A, [work_log.md](work_log.md#wp25-two-faulty-host-reports), [checks/WP25_report_a.md](checks/WP25_report_a.md)):
+- **WP25 Report A (`JoinPlan`, §7.2):** `JoinPlan.Create` roots the join tree at the first table that can reach every table without reversing any `leftOuter` link (preferring tables that are used or have an enforced link, so unused unenforced tables remain prunable leaves under AD41). Shared by `Data.Sql` and `Data.InMemory`.
+- **WP25 Report A (`Converter.AreaBreaks`):** area-level `ResetPageNumberAfter` on body areas (`GroupHeader`, `Details`, `GroupFooter`) is emitted on every section of the area so split multi-section areas reset page numbering on the earlier page as Crystal does.
 
 Changes from v1.28 (WP27.1 built, [work_log.md](work_log.md#wp271-subreport-border-and-spacing), [checks/WP27.1_subreport_border.md](checks/WP27.1_subreport_border.md)):
 - **WP27.1:** `<Subreport border="…" borderColor="…">` (default `none`) in the XSD, `SubreportElement`, `ReportReader` and `CrystalBridge` converter; `SubreportSpacing(TopGap, BottomGap)` replaces the fixed 2 pt gap / 1.5 pt slack constants from 57 Crystal cases (`Wp271CaseTests`: 0 pt for `none`, 2 pt for `solid`/`dash`/`dot`, 4 pt for `double`, independent per top/bottom side, while `Flow.IsSubreport` preserves the design-height start rule), and `BlockBuilder.SubreportBorder` draws per-fragment border lines with section-top clipping (§8.3, §13.2).
@@ -503,7 +507,7 @@ As built (WP5):
 ### 7.2 SQL generation (Q23)
 
 - **Input**: `DataModel` with tables, aliases, links (`inner`, `leftOuter`), used fields with types.
-- **Join tree** (Core's `JoinPlan`, shared with Data.InMemory since WP20): links form a tree rooted at the first table (Crystal's link order); all links that bring in the same table form one `JOIN … ON a AND b`, also when they come from two different tables. A table is **left out** when the request uses none of its fields, all links that join it have `enforced="false"`, and no other table is joined through it (repeated until nothing changes), as Crystal leaves out tables of "Not Enforced" links (**AD41**).
+- **Join tree** (Core's `JoinPlan`, shared with Data.InMemory since WP20): links form a tree rooted at the first table that can reach every table without reversing a `leftOuter` link (preferring a table that is used or has an enforced link, WP25), joined in link order (Crystal's link order); all links that bring in the same table form one `JOIN … ON a AND b`, also when they come from two different tables. A table is **left out** when the request uses none of its fields, all links that join it have `enforced="false"`, and no other table is joined through it (repeated until nothing changes), as Crystal leaves out tables of "Not Enforced" links (**AD41**).
 - **Identifiers**: table names (and `ReplaceTable` targets) are validated by the dialect: `\A[A-Za-z_][A-Za-z0-9_ $#@.]*\z`, at most `schema.name` (no database part, so the connection's database applies, H3); then quoted (SQL Server: brackets, `]` doubled). Column names and aliases come from the report and may contain anything but NUL; quoting alone makes them safe (§9 security, T-SQL-05).
 - **Values**: always parameters created by the dialect (SQL Server: `SqlParameter` with explicit `SqlDbType`: `nvarchar(4000)`, or `nvarchar(max)` for longer strings, `float`, `decimal`, `bit`, `datetime2`, `time`); never concatenated.
 - **Output**: `SELECT <used columns AS [alias.field]> FROM … JOIN … WHERE <pushed> ORDER BY <pushed>`; the database override is applied with the connection's `Initial Catalog`, so table names stay unqualified.

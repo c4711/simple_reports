@@ -209,7 +209,7 @@ namespace SimpleReports.CrystalBridge.Tests
             }
             string g = Group("t", "g"), header = Area("Group", "Header", "", "", Section("GH", 200));
 
-            Assert.Equal(new[] { "GFa 10 - - - -", "GFb 10 - true true -" },
+            Assert.Equal(new[] { "GFa 10 - - true -", "GFb 10 - true true -" },
                 Breaks("GroupFooter", g, header, Area("Group", "Footer", "NewPageAfter ResetPageNumberAfter", "", Section("GFa", 200), Section("GFb", 200))));
             // the area breaks although its last section does not print: an empty section carries the break
             Assert.Equal(new[] { "GF 10 - - - true", "GroupFooterArea_after 0 - true - -" },
