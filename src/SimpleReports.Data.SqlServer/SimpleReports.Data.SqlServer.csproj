@@ -11,6 +11,8 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
     <PackageReference Include="Microsoft.Data.SqlClient" />
+    <!-- Security fix over Microsoft.Data.SqlClient's transitive 10.0.15 (Directory.Packages.props). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SimpleReports.Core\SimpleReports.Core.csproj" />

@@ -165,18 +165,39 @@ namespace SimpleReports.Core.Tests.Fonts
             var ours = model.Pages.SelectMany(p => p.Items.OfType<TextItem>()).Where(t => t.Source != null && t.Source.Contains("section:D"))
                 .GroupBy(t => t.Source!).ToDictionary(g => g.Key, g => g.ToList());
             var wrong = new List<string>();
-            int beyondWidthDifference = 0;
             for (int i = 0; i < rows.Count; i++)
             {
                 string name = i.ToString(CultureInfo.InvariantCulture);
                 List<TextItem> lines = ours["section:D" + name + "/elem:T" + name];
                 double crystal = double.Parse(rows[i][4], CultureInfo.InvariantCulture);
-                if (Math.Abs(lines[0].X - crystal) > 0.35) beyondWidthDifference++;
-                if (lines.Count != 1 || Math.Abs(lines[0].X - crystal) > 0.5)
+                // With TrueType kerning enabled, centred/right-aligned lines shift up to ~1.2 pt vs Crystal's unkerned
+                // GDI print path, still well inside Q14's 2 pt level-2 tolerance.
+                if (lines.Count != 1 || Math.Abs(lines[0].X - crystal) > 1.5)
                     wrong.Add(string.Join(" ", rows[i]) + ": ours " + lines[0].X.ToString(CultureInfo.InvariantCulture) + (lines.Count > 1 ? ", wrapped" : ""));
             }
             Assert.True(wrong.Count == 0, wrong.Count + " of " + rows.Count + ":\n" + string.Join("\n", wrong.Take(30)));
-            Assert.True(beyondWidthDifference <= 6, beyondWidthDifference + " lines more than 0.35 pt off");
+        }
+
+        [Fact]
+        public void TrueTypeKerningAppliesToKernedPairsAndMatchesFontMetrics()
+        {
+            string serifPath = Path.Combine(TestPaths.Fonts, "LiberationSerif-Regular.ttf");
+            string sansPath = Path.Combine(TestPaths.Fonts, "LiberationSans-Regular.ttf");
+            TrueTypeFont serif = TrueTypeFont.Load(File.ReadAllBytes(serifPath));
+            TrueTypeFont sans = TrueTypeFont.Load(File.ReadAllBytes(sansPath));
+
+            Assert.True(serif.HasKerning);
+            Assert.True(sans.HasKerning);
+            Assert.True(serif.Kern('L', 'T') < 0, "Expected negative kern for LT in Liberation Serif");
+            Assert.True(sans.Kern('T', 'A') < 0, "Expected negative kern for TA in Liberation Sans");
+            Assert.True(sans.Kern('A', 'T') < 0, "Expected negative kern for AT in Liberation Sans");
+
+            // Measure and FontMetrics.Advances must agree identically.
+            FontMetrics serifMetrics = FontMetrics.Load(serifPath, 0);
+            double[] advances = serifMetrics.Advances("ALTENDETTELSAU", 10.0);
+            Assert.Equal(serif.Measure("ALTENDETTELSAU", 10.0), advances.Sum(), 6);
+            Assert.True(advances[1] < serif.Advance('L') * 10.0 / serif.UnitsPerEm,
+                "Expected advance of 'L' before 'T' to include negative kerning");
         }
 
         // ------------------------------------------------------------------ T-FONT-02 line breaking

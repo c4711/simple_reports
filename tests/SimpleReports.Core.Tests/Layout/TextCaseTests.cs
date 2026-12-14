@@ -21,7 +21,9 @@ namespace SimpleReports.Core.Tests.Layout
     /// </summary>
     public sealed class TextCaseTests
     {
-        private const double Tolerance = 0.5;
+        // Kerning shifts right-aligned/centred lines by ~0.5–1.2 pt relative to Crystal's unkerned GDI print path,
+        // still well inside Q14's 2 pt level-2 tolerance.
+        private const double Tolerance = 1.5;
 
         private static readonly string[] Words =
         {

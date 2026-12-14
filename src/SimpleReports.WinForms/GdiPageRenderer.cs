@@ -293,7 +293,20 @@ namespace SimpleReports.WinForms
         {
             NativeMethods.SelectObject(hdc, Font(item, device, clearType));
             NativeMethods.SetTextColor(hdc, ColorRef(item.Color));
-            int[] dx = Advances(item, device, out int x);
+            // For 600 dpi GDI printing, pass per-glyph lpDx so glyphs land at exact Page Model positions (AD16 G1).
+            // For low-DPI screen ClearType preview (B7), let GDI use its natural hinted spacing (lpDx = null)
+            // to avoid 1-2 px quantization gaps between characters.
+            int x;
+            int[]? dx;
+            if (clearType)
+            {
+                x = device.X(item.X);
+                dx = null;
+            }
+            else
+            {
+                dx = Advances(item, device, out x);
+            }
             int y = device.Y(item.Baseline);
             if (item.Clip == null)
             {

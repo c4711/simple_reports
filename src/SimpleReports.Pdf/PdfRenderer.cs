@@ -10,6 +10,7 @@ using PdfSharp.Drawing;
 using PdfSharp.Fonts;
 using PdfSharp.Pdf;
 using SimpleReports.Diagnostics;
+using SimpleReports.Fonts;
 using SimpleReports.PageModel;
 
 namespace SimpleReports.Pdf
@@ -41,7 +42,12 @@ namespace SimpleReports.Pdf
                 throw new ReportException(new[] { new Diagnostic(DiagnosticCodes.NoPages, DiagnosticSeverity.Error, "The report has no pages: there are no records, and it suppresses printing then (suppressIfNoRecords). A PDF needs at least one page.", SourceLocation.None) });
 
             var keys = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (FontEntry font in model.Fonts) keys[font.Id] = ContentFontResolver.Register(font.Path, font.Index);
+            var metrics = new Dictionary<string, FontMetrics>(StringComparer.Ordinal);
+            foreach (FontEntry font in model.Fonts)
+            {
+                keys[font.Id] = ContentFontResolver.Register(font.Path, font.Index);
+                metrics[font.Id] = FontMetrics.Load(font.Path, font.Index);
+            }
 
             var document = new PdfDocument();
             string date = "D:" + options.CreationDate.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
@@ -71,7 +77,7 @@ namespace SimpleReports.Pdf
                         switch (item)
                         {
                             case TextItem text:
-                                DrawText(g, text, keys, fonts);
+                                DrawText(g, text, keys, metrics, fonts);
                                 break;
                             case LineItem line:
                                 g.DrawLine(Pen(line.Color, line.Width, line.Style), line.X1, line.Y1, line.X2, line.Y2);
@@ -98,7 +104,7 @@ namespace SimpleReports.Pdf
             output.Write(bytes, 0, bytes.Length);
         }
 
-        private static void DrawText(XGraphics g, TextItem text, Dictionary<string, string> keys, Dictionary<(string, double, XFontStyleEx), XFont> fonts)
+        private static void DrawText(XGraphics g, TextItem text, Dictionary<string, string> keys, Dictionary<string, FontMetrics> metrics, Dictionary<(string, double, XFontStyleEx), XFont> fonts)
         {
             // Underline and strike-through are drawn by PDFsharp from the font's own metrics.
             XFontStyleEx style = (text.Underline ? XFontStyleEx.Underline : XFontStyleEx.Regular) | (text.Strike ? XFontStyleEx.Strikeout : XFontStyleEx.Regular);
@@ -114,8 +120,79 @@ namespace SimpleReports.Pdf
                 state = g.Save();
                 g.IntersectClip(new XRect(text.Clip.X, text.Clip.Y, text.Clip.W, text.Clip.H));
             }
-            g.DrawString(text.Text, font!, new XSolidBrush(Color(text.Color)), text.X, text.Baseline, XStringFormats.BaseLineLeft);
+            var brush = new XSolidBrush(Color(text.Color));
+            FontMetrics fm = metrics[text.Font];
+            if (text.Text.Length <= 1 || !fm.HasKerning)
+            {
+                g.DrawString(text.Text, font!, brush, text.X, text.Baseline, XStringFormats.BaseLineLeft);
+            }
+            else
+            {
+                DrawKernedString(g, text.Text, font!, brush, fm, text.Size, text.X, text.Baseline);
+            }
             if (state != null) g.Restore(state);
+        }
+
+        /// <summary>
+        /// Draws <paramref name="s"/> split only at non-zero TrueType kern boundaries so PDFsharp positions every
+        /// kerned glyph at the exact Page Model coordinate without extra operators when no kerning applies.
+        /// </summary>
+        private static void DrawKernedString(XGraphics g, string s, XFont font, XBrush brush, FontMetrics fm, double size, double x, double baseline)
+        {
+            // Quick check: avoid allocating advances when no adjacent pair in the line has kerning.
+            bool hasPair = false;
+            for (int i = 0; i < s.Length;)
+            {
+                int cp = s[i];
+                int step = char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1]) ? 2 : 1;
+                if (step == 2) cp = char.ConvertToUtf32(s[i], s[i + 1]);
+                int next = i + step;
+                if (next < s.Length)
+                {
+                    int nextCp = char.IsHighSurrogate(s[next]) && next + 1 < s.Length && char.IsLowSurrogate(s[next + 1])
+                        ? char.ConvertToUtf32(s[next], s[next + 1])
+                        : s[next];
+                    if (fm.Kern(cp, nextCp, size) != 0)
+                    {
+                        hasPair = true;
+                        break;
+                    }
+                }
+                i = next;
+            }
+            if (!hasPair)
+            {
+                g.DrawString(s, font, brush, x, baseline, XStringFormats.BaseLineLeft);
+                return;
+            }
+
+            double[] advances = fm.Advances(s, size);
+            int segStart = 0;
+            double segX = x;
+            double curX = x;
+            for (int i = 0; i < s.Length;)
+            {
+                int cp = s[i];
+                int step = char.IsHighSurrogate(s[i]) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1]) ? 2 : 1;
+                if (step == 2) cp = char.ConvertToUtf32(s[i], s[i + 1]);
+                curX += advances[i];
+                int next = i + step;
+                if (next < s.Length)
+                {
+                    int nextCp = char.IsHighSurrogate(s[next]) && next + 1 < s.Length && char.IsLowSurrogate(s[next + 1])
+                        ? char.ConvertToUtf32(s[next], s[next + 1])
+                        : s[next];
+                    if (fm.Kern(cp, nextCp, size) != 0)
+                    {
+                        g.DrawString(s.Substring(segStart, next - segStart), font, brush, segX, baseline, XStringFormats.BaseLineLeft);
+                        segStart = next;
+                        segX = curX;
+                    }
+                }
+                i = next;
+            }
+            if (segStart < s.Length)
+                g.DrawString(s.Substring(segStart), font, brush, segX, baseline, XStringFormats.BaseLineLeft);
         }
 
         private static XPen Pen(string color, double width, string style)

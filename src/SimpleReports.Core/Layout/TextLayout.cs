@@ -61,7 +61,7 @@ namespace SimpleReports.Layout
                 do
                 {
                     long units = 0, wordEndUnits = 0;
-                    int i = pos, wordEnd = -1;
+                    int i = pos, wordEnd = -1, prevCp = -1;
                     bool inWord = false, overflow = false;
                     while (i < p.Length)
                     {
@@ -74,7 +74,9 @@ namespace SimpleReports.Layout
                                 wordEndUnits = units;
                                 inWord = false;
                             }
+                            if (prevCp >= 0) units += font.Kern(prevCp, ' ');
                             units += font.Advance(' ');
+                            prevCp = ' ';
                             i++;
                             continue;
                         }
@@ -84,13 +86,14 @@ namespace SimpleReports.Layout
                             cp = char.ConvertToUtf32(c, p[i + 1]);
                             length = 2;
                         }
-                        long next = units + font.Advance(cp);
+                        long next = units + (prevCp >= 0 ? font.Kern(prevCp, cp) : 0) + font.Advance(cp);
                         if (next > limit)
                         {
                             overflow = true;
                             break;
                         }
                         units = next;
+                        prevCp = cp;
                         inWord = true;
                         i += length;
                     }
@@ -109,8 +112,8 @@ namespace SimpleReports.Layout
                         // Break after the last whole word; the spaces after it end this line.
                         int next = wordEnd;
                         while (next < p.Length && p[next] == ' ') next++;
-                        long spaces = (next - wordEnd) * (long)font.Advance(' ');
-                        result.Add(new TextLine(p.Substring(pos, wordEnd - pos), wordEndUnits * scale, (wordEndUnits + spaces) * scale));
+                        double alignW = font.Measure(p.Substring(pos, next - pos), size);
+                        result.Add(new TextLine(p.Substring(pos, wordEnd - pos), wordEndUnits * scale, alignW));
                         pos = next;
                     }
                     else

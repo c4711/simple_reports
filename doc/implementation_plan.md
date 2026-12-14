@@ -162,7 +162,7 @@ To reach M1 early, WP2–WP10 first implement only what the simplest host report
 | WP | Content | Effort |
 |---|---|---|
 | **WP25** Two faulty host reports | Moved from Phase 1 (owner decision, 2026-12-06). Two live host reports whose tables the test copy originally lacked ([WP13 report](checks/WP13_crystalbridge.md), finding 18), including their parity runs and migration sign-off (removed from WP15). **(1) Fix / re-extract:** Report A: rename the outdated table in a copy of the `.rpt` under `local/`, check against host call sites, re-extract with Crystal's SQL, and release the fixed `.rpt` to the hosts. Report B (**PQ6, 2026-12-01**): missing table added to test copy and production and re-extracted with Crystal's SQL in WP26. **(2) Diagnose & migrate:** explain Report A's 39 vs. 1 vs. 140 page difference (SQL, `export-data` snapshot, links, saved data, hidden selections/conditions), fix any converter/engine cause with a test, pass Level 1 & Level 2 parity (`typical`/`empty`/`edge` + `--coverage`) and test-system sign-off (`M-04`) on both reports; write anonymized diagnosis in `doc/checks/` | 1–3 |
-| **WP24** Corpus batch | Extract and diff all 537 reports; classify failures (engine bug, converter gap, accepted deviation); the special field `FileAuthor` (8 corpus reports, spec v1.14): an `author` attribute on `<Report>`, the special field in the function library, the converter copies Crystal's report summary author | 10–20 |
+| ~~WP24~~ | Corpus batch (537 reports + `FileAuthor`): dropped (owner decision, 2026-12-14) | – |
 | ~~WP21~~ | Multi-column details: dropped, no corpus use (spec Q10, Q33) | – |
 | **WP22** Hardening | 24 h fuzzing, performance work, error message review | 3–5 |
 | **WP23** Public release | Corpus-leak review of the full history, switch the repository to public, enable push/PR triggers on hosted runners (AD22 follow-up), publish to nuget.org | 2–3 |
@@ -217,10 +217,9 @@ The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails. **La
 Phase 0 (**M0**, 2026-11-21) and Phase 1 (**M1**, **M2**, **M3**, 2026-12-14, engine `0.3.3`) are done ([work_log.md](work_log.md)): all **44 / 44** Phase 1 host reports passed automated parity (**132 / 132 Level 1 PASS**, 99.01 % aggregate Level 2 across 35,351 runs, 0 line-break differences) and owner `M-04` sign-off (`local/wp15/signoff.md`). Next (Phase 2, §5):
 
 1. **WP25** (the 2 faulty host reports deferred from Phase 1): fix/re-extract Report A and run parity & sign-off on Report A and Report B.
-2. **WP24** (537-report corpus batch + `FileAuthor` special field).
-3. **WP22** (hardening: 24 h fuzzing, performance work, error message review).
-4. **WP23** (public release: full-history corpus-leak review, switch repository to public, publish to nuget.org).
-5. **Owner:**
+2. **WP22** (hardening: 24 h fuzzing, performance work, error message review).
+3. **WP23** (public release: full-history corpus-leak review, switch repository to public, publish to nuget.org).
+4. **Owner:**
    - push `main` and make it the default branch (the remote has only `docs/architecture-v0.2`); keep a backup of `local/`;
    - **M-BK-01** on the sample application (use cases 1–7 in both themes, invoice on the office printer);
    - release the fixed `.rpt` of Report A when starting Phase 2 (WP25).

@@ -113,11 +113,11 @@ namespace SimpleReports.WinForms
 
         [DllImport("gdi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool ExtTextOutW(IntPtr hdc, int x, int y, uint options, ref RECT clip, string text, uint count, int[] dx);
+        public static extern bool ExtTextOutW(IntPtr hdc, int x, int y, uint options, ref RECT clip, string text, uint count, int[]? dx);
 
         [DllImport("gdi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool ExtTextOutW(IntPtr hdc, int x, int y, uint options, IntPtr clip, string text, uint count, int[] dx);
+        public static extern bool ExtTextOutW(IntPtr hdc, int x, int y, uint options, IntPtr clip, string text, uint count, int[]? dx);
 
         [DllImport("gdi32.dll", ExactSpelling = true)]
         public static extern int GetDeviceCaps(IntPtr hdc, int index);

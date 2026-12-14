@@ -6,8 +6,8 @@ using System.Text;
 namespace SimpleReports.Fonts
 {
     /// <summary>
-    /// Minimal TrueType reader (architecture §8.2): advance widths (no kerning, no shaping), cmap
-    /// formats 4 and 12, and the vertical metrics needed for GDI's line height at 600 dpi (AD25).
+    /// Minimal TrueType reader (architecture §8.2): advance widths, Format 0 kerning pairs ('kern'),
+    /// cmap formats 4 and 12, and the vertical metrics needed for GDI's line height at 600 dpi (AD25).
     /// Reads single fonts (TTF) and the faces of a collection (TTC). Immutable after loading, so one
     /// instance serves every thread (the metrics cache of architecture §8.2).
     /// </summary>
@@ -22,13 +22,17 @@ namespace SimpleReports.Fonts
         private readonly ushort[] _advances;
         private readonly Dictionary<int, int> _glyphs;
         private readonly Dictionary<int, (int Ascent, int Descent)> _vdmx;
+        private readonly Dictionary<uint, short> _kern;
 
         /// <summary>Advance per code point below <see cref="DirectRange"/>; an unmapped one is stored as -1 - advance of glyph 0.</summary>
         private readonly int[] _direct;
 
+        /// <summary>Glyph index per code point below <see cref="DirectRange"/> (0 when unmapped).</summary>
+        private readonly int[] _directGlyph;
+
         private TrueTypeFont(
             int unitsPerEm, short hheaAscender, short hheaDescender, short hheaLineGap, ushort winAscent, ushort winDescent,
-            ushort[] advances, Dictionary<int, int> glyphs, Dictionary<int, (int, int)> vdmx, FontNames names)
+            ushort[] advances, Dictionary<int, int> glyphs, Dictionary<int, (int, int)> vdmx, Dictionary<uint, short> kern, FontNames names)
         {
             UnitsPerEm = unitsPerEm;
             HheaAscender = hheaAscender;
@@ -39,10 +43,23 @@ namespace SimpleReports.Fonts
             _advances = advances;
             _glyphs = glyphs;
             _vdmx = vdmx;
+            _kern = kern;
             Names = names;
             _direct = new int[DirectRange];
+            _directGlyph = new int[DirectRange];
             for (int cp = 0; cp < DirectRange; cp++)
-                _direct[cp] = _glyphs.TryGetValue(cp, out int g) ? AdvanceOfGlyph(g) : -1 - AdvanceOfGlyph(0);
+            {
+                if (_glyphs.TryGetValue(cp, out int g))
+                {
+                    _direct[cp] = AdvanceOfGlyph(g);
+                    _directGlyph[cp] = g;
+                }
+                else
+                {
+                    _direct[cp] = -1 - AdvanceOfGlyph(0);
+                    _directGlyph[cp] = 0;
+                }
+            }
         }
 
         public int UnitsPerEm { get; }
@@ -76,9 +93,10 @@ namespace SimpleReports.Fonts
 
             var glyphs = ReadCmap(data, Table(tables, "cmap").Offset);
             var vdmx = tables.TryGetValue("VDMX", out var v) ? ReadVdmx(data, v.Offset) : new Dictionary<int, (int, int)>();
+            var kern = tables.TryGetValue("kern", out var k) ? ReadKern(data, k.Offset, k.Length) : new Dictionary<uint, short>();
             FontNames names = ReadNames(data, tables);
 
-            return new TrueTypeFont(unitsPerEm, ascender, descender, lineGap, winAscent, winDescent, advances, glyphs, vdmx, names);
+            return new TrueTypeFont(unitsPerEm, ascender, descender, lineGap, winAscent, winDescent, advances, glyphs, vdmx, kern, names);
         }
 
         /// <summary>
@@ -268,10 +286,24 @@ namespace SimpleReports.Fonts
 
         private int AdvanceOfGlyph(int glyph) => _advances[Math.Min(glyph, _advances.Length - 1)];
 
-        /// <summary>Width of a string in pt at the given size (unhinted advance widths, K2).</summary>
+        /// <summary>Kerning adjustment in font units between two adjacent code points (0 when no kern pair applies).</summary>
+        public int Kern(int leftCodePoint, int rightCodePoint)
+        {
+            if (_kern.Count == 0) return 0;
+            int left = (uint)leftCodePoint < DirectRange ? _directGlyph[leftCodePoint] : (_glyphs.TryGetValue(leftCodePoint, out int lg) ? lg : 0);
+            int right = (uint)rightCodePoint < DirectRange ? _directGlyph[rightCodePoint] : (_glyphs.TryGetValue(rightCodePoint, out int rg) ? rg : 0);
+            uint key = ((uint)left << 16) | (uint)right;
+            return _kern.TryGetValue(key, out short val) ? val : 0;
+        }
+
+        /// <summary>Whether the font has any horizontal kerning pairs.</summary>
+        public bool HasKerning => _kern.Count > 0;
+
+        /// <summary>Width of a string in pt at the given size (unhinted advance widths plus kerning).</summary>
         public double Measure(string text, double size)
         {
             long units = 0;
+            int prevCp = -1;
             for (int i = 0; i < text.Length; i++)
             {
                 int cp = text[i];
@@ -280,7 +312,9 @@ namespace SimpleReports.Fonts
                     cp = char.ConvertToUtf32(text[i], text[i + 1]);
                     i++;
                 }
+                if (prevCp >= 0) units += Kern(prevCp, cp);
                 units += Advance(cp);
+                prevCp = cp;
             }
             return units * size / UnitsPerEm;
         }
@@ -405,6 +439,48 @@ namespace SimpleReports.Fonts
                 }
             }
             return map;
+        }
+
+        /// <summary>TrueType 'kern' table (version 0, horizontal Format 0 subtables): glyph-pair kerning values in font units.</summary>
+        private static Dictionary<uint, short> ReadKern(byte[] data, int offset, int length)
+        {
+            var result = new Dictionary<uint, short>();
+            if (length < 4 || offset + length > data.Length) return result;
+            int version = U16(data, offset);
+            if (version != 0) return result;
+            int nTables = U16(data, offset + 2);
+            int end = offset + length;
+            int pos = offset + 4;
+            for (int t = 0; t < nTables; t++)
+            {
+                if (pos + 6 > end) break;
+                int subLength = U16(data, pos + 2);
+                int coverage = U16(data, pos + 4);
+                if (subLength < 6 || pos + subLength > end) break;
+                int subEnd = pos + subLength;
+                bool horizontal = (coverage & 0x01) != 0;
+                bool minimum = (coverage & 0x02) != 0;
+                bool crossStream = (coverage & 0x04) != 0;
+                bool @override = (coverage & 0x08) != 0;
+                int format = (coverage >> 8) & 0xFF;
+                if (horizontal && !minimum && !crossStream && format == 0 && pos + 14 <= subEnd)
+                {
+                    int nPairs = U16(data, pos + 6);
+                    for (int p = 0; p < nPairs; p++)
+                    {
+                        int e = pos + 14 + 6 * p;
+                        if (e + 6 > subEnd) break;
+                        uint key = ((uint)U16(data, e) << 16) | (uint)U16(data, e + 2);
+                        short val = S16(data, e + 4);
+                        if (@override || !result.TryGetValue(key, out short existing))
+                            result[key] = val;
+                        else
+                            result[key] = (short)(existing + val);
+                    }
+                }
+                pos = subEnd;
+            }
+            return result;
         }
 
         /// <summary>VDMX: per pixel height, the yMax/yMin GDI uses for a 1:1 aspect ratio.</summary>
