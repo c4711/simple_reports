@@ -83,6 +83,7 @@ Optional machine-specific notes belong in `CLAUDE.local.md` (git-ignored), never
   6. tell the owner what they have to do or check.
 - **Git.** One branch per WP from `main`. Commit and push only when the owner asks. When the owner asks to commit a completed WP, merge its branch into `main` in the same step (`git merge --no-ff`, after the commit's checks passed); push only when asked. Subject lines like `WP26.1: …` in English. The working tree may hold the owner's edits: look before overwriting.
 - **Language.** Documents, code, diagnostics and commit messages in plain English; German only in texts users of the sample application or the preview see.
+- **Readable IDs in communication.** Never present bare project identifiers (such as `M1`, `M-04`, `PQ2`, `T-HOST-03`, `AD46`, `RK25`, or `OQ5`) to the owner without explanation; always add at least a short descriptive phrase or sentence in brackets next to the ID (e.g. `M-04 (manual back-to-back test-system sign-off per report)`).
 
 ---
 
