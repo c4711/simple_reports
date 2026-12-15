@@ -1,6 +1,8 @@
 # SimpleReports – Implementation Plan
 
-Status: **Draft v0.10** (2026-12-14) · Based on: [feature_description.md](feature_description.md) v1.20 (the "spec"), [architecture.md](architecture.md) v1.30, [test_plan.md](test_plan.md) v0.34 · History: [work_log.md](work_log.md)
+Status: **Draft v0.11** (2026-12-15) · Based on: [feature_description.md](feature_description.md) v1.20 (the "spec"), [architecture.md](architecture.md) v1.31, [test_plan.md](test_plan.md) v0.34 · History: [work_log.md](work_log.md)
+
+Changes in v0.11 (2026-12-15): **WP25 ✅ complete** ([checks/WP25_report_b.md](checks/WP25_report_b.md), [WP25_plan.md](WP25_plan.md)): Report B extracted, 18 pt tab-stop layout fix implemented (`TextLayout`/`BlockBuilder`, pinned in `LayoutRuleTests`), 3/3 live test-copy parity runs PASS (100.0 % L2, 98.0 % pixels, 0 missing/extra glyphs), published `0.3.5`, Host B `M-04` signed off. All **46 / 46** live host reports are now parity-verified and signed off. §5 and §7 updated.
 
 Changes in v0.10 (2026-12-14): **WP25 Report A** done ([checks/WP25_report_a.md](checks/WP25_report_a.md), [WP25_plan.md](WP25_plan.md)): fixed `.rpt` table reference and re-extracted with Crystal's SQL; diagnosed 39 vs. 1 vs. 140 page difference and fixed two bugs (`JoinPlan.Create` `leftOuter` root selection in `SimpleReports.Core`, `Converter.AreaBreaks` area-level `ResetPageNumberAfter`); 3/3 live test-copy parity runs PASS (99.8–100.0 % L2, 0 missing/extra glyphs); published `0.3.4`; owner `M-04` sign-off passed on Host A. WP25 Report B remains next.
 
@@ -163,7 +165,7 @@ To reach M1 early, WP2–WP10 first implement only what the simplest host report
 
 | WP | Content | Effort |
 |---|---|---|
-| **WP25** Two faulty host reports | **Report A ✅ done 2026-12-14** ([checks/WP25_report_a.md](checks/WP25_report_a.md), [WP25_plan.md](WP25_plan.md), engine `0.3.4`): outdated table repointed & released, 39 vs. 1 vs. 140 diagnosed (`JoinPlan.Create` `leftOuter` root fix + `Converter.AreaBreaks` area `ResetPageNumberAfter` fix), 3/3 parity PASS (99.8–100 % L2, 0 missing/extra), Host A `M-04` signed off. **Report B remaining** (**PQ6, 2026-12-01**, table added & re-extracted in WP26): run parity (`typical`/`empty`/`edge` + `--coverage`) and `M-04` sign-off | 1–3 |
+| **WP25** ✅ Two faulty host reports | **Done 2026-12-15** (engine `0.3.5`, [Report A](checks/WP25_report_a.md), [Report B](checks/WP25_report_b.md), [WP25_plan.md](WP25_plan.md)): **Report A** (2026-12-14, `0.3.4`): outdated table repointed & released, 39 vs. 1 vs. 140 diagnosed (`JoinPlan.Create` `leftOuter` root fix + `Converter.AreaBreaks` area `ResetPageNumberAfter` fix), 3/3 parity PASS (99.8–100 % L2), Host A `M-04` signed off. **Report B** (2026-12-15, `0.3.5`): fresh extract, 18 pt tab-stop fix (`TextLayout`/`BlockBuilder`), 3/3 parity PASS (100.0 % L2, 98.0 % pixels), Host B `M-04` signed off. All **46 / 46** live host reports migrated & signed off | 1–3 |
 | ~~WP24~~ | Corpus batch (537 reports + `FileAuthor`): dropped (owner decision, 2026-12-14) | – |
 | ~~WP21~~ | Multi-column details: dropped, no corpus use (spec Q10, Q33) | – |
 | **WP22** Hardening | 24 h fuzzing, performance work, error message review | 3–5 |
@@ -216,11 +218,10 @@ The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails. **La
 
 ## 7. Next steps
 
-Phase 0 (**M0**, 2026-11-21) and Phase 1 (**M1**, **M2**, **M3**, 2026-12-14, engine `0.3.3`) are done ([work_log.md](work_log.md)): all **44 / 44** Phase 1 host reports passed automated parity (**132 / 132 Level 1 PASS**, 99.01 % aggregate Level 2 across 35,351 runs, 0 line-break differences) and owner `M-04` sign-off (`local/wp15/signoff.md`). Next (Phase 2, §5):
+Phase 0 (**M0**, 2026-11-21), Phase 1 (**M1**, **M2**, **M3**, 2026-12-14), and **WP25** (2026-12-15, engine `0.3.5`) are done ([work_log.md](work_log.md)): all **46 / 46** live host reports passed automated parity and owner `M-04` sign-off (`local/wp15/signoff.md`). Next (Phase 2, §5):
 
-1. **WP25 (Part 2 — Report B):** Report A is done and signed off (2026-12-14, engine `0.3.4`); run parity (`typical`/`empty`/`edge` + `--coverage`) and `M-04` sign-off on Report B.
-2. **WP22** (hardening: 24 h fuzzing, performance work, error message review).
-3. **WP23** (public release: full-history corpus-leak review, switch repository to public, publish to nuget.org).
-4. **Owner:**
+1. **WP22** (hardening: 24 h fuzzing, performance work, error message review).
+2. **WP23** (public release: full-history corpus-leak review, switch repository to public, publish to nuget.org).
+3. **Owner:**
    - push `main` and make it the default branch (the remote has only `docs/architecture-v0.2`); keep a backup of `local/`;
    - **M-BK-01** on the sample application (use cases 1–7 in both themes, invoice on the office printer).

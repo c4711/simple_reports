@@ -80,3 +80,4 @@ Each step names who acts: **Agent** (Claude/Antigravity) or **Owner**.
    **Decision:** owner, 2026-12-14: the owner makes the change in the Crystal designer (option 2); `EnableSaveDataWithReport` reset to `false` via RAS script.
 
 **Status (Part 1 — Report A):** ✅ **Done 2026-12-14** (engine `0.3.4`, [checks/WP25_report_a.md](checks/WP25_report_a.md), Host A `M-04` signed off).
+**Status (Part 2 — Report B):** ✅ **Done 2026-12-15** (engine `0.3.5`, [checks/WP25_report_b.md](checks/WP25_report_b.md), 18 pt tab-stop fix, 3/3 parity PASS at 100.0 % L2, Host B `M-04` signed off). **WP25 complete.**
