@@ -6,13 +6,14 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 
 | ID | Title | Status | Filed |
 |---|---|---|---|
-| B1 | Embed XML files into PDF documents for electronic invoices | new | 2026-11-18 |
-| B2 | Generate and embed a valid ZUGFeRD file through the API | new | 2026-11-18 |
+| B1 | Embed XML files into PDF documents for electronic invoices | analysed ([einvoice_spec.md](einvoice_spec.md)) | 2026-11-18 |
+| B2 | Generate and embed a valid ZUGFeRD file through the API | analysed ([einvoice_spec.md](einvoice_spec.md)) | 2026-11-18 |
 | B3 | Additional data providers (PostgreSQL, ODBC, in-memory data, CSV files) | **accepted** for in-memory and CSV (spec Q41, WP20); new for PostgreSQL and ODBC | 2026-11-18 |
 | B4 | Named lengths (layout variables) for coordinates in the report XML | new | 2026-11-24 |
 | B5 | Smaller deployments: replace dependencies with smaller alternatives or own code reduced to what is used | new | 2026-11-27 |
-| B6 | Customizable or replaceable WinForms preview dialog layout | implemented | 2026-12-13 |
-| B7 | Sharp text rendering in preview "Auto" zoom mode | implemented | 2026-12-13 |
+| B6 | Customizable or replaceable WinForms preview dialog layout | **done** (2026-12-15) | 2026-12-13 |
+| B7 | Sharp text rendering in preview "Auto" zoom mode | **done** (2026-12-15) | 2026-12-13 |
+| B8 | Replace PDFsharp 6.2.4 with an own minimal PDF/A-3b writer | analysed | 2026-12-15 |
 
 ---
 
@@ -190,7 +191,7 @@ The CLI project already drops SkiaSharp's native symbols (85 MB per Windows plat
    - (c) Keep PDFium, drop SkiaSharp: render with PDFium into a plain pixel buffer and draw the overlay and encode the PNG with own code (−12 MB per platform).
 2. **SQL Server client (5 MB):** only Windows authentication against SQL Server is used. Options: load `Data.SqlServer` only when `--server` is given (no size gain, but no load time); an `sr` build on net48 with the in-box `System.Data.SqlClient`; trimming (`PublishTrimmed`) to drop the Azure and identity code paths, if SqlClient tolerates it.
 3. **Platforms:** publish per runtime identifier (`-r win-x64`, 28 MB) instead of a portable folder; decide which platforms the dev tools support at all (the hosts and the dev PC are Windows).
-4. **PDFsharp (1.8 MB):** used for writing PDF only; its barcode, charting, snippet and quality assemblies are not used. Check whether they can be left out of the deployment, or whether an own PDF writer for the Page Model's primitives (text with embedded font subsets, lines, rectangles, images) would be smaller and as deterministic. AD23 pins PDFsharp 6.2.4 for its licence, so a replacement also removes that constraint.
+4. **PDFsharp (1.8 MB):** used for writing PDF only; its barcode, charting, snippet and quality assemblies are not used. Check whether they can be left out of the deployment, or replace PDFsharp with an own minimal PDF/A-3b writer for the Page Model's primitives — tracked and evaluated in detail as **[B8](#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer)** (~3–4.5 days). AD23 pins PDFsharp 6.2.4 for its licence, so B8 also removes that constraint.
 5. **Self-contained and single-file** publishing for the tools, with trimming, compared with framework-dependent output.
 
 **Notes**
@@ -207,6 +208,8 @@ The CLI project already drops SkiaSharp's native symbols (85 MB per Windows plat
 4. Which phase? Not needed for host parity (M1–M3); a candidate before the public release.
 
 ## B6 – Customizable or replaceable WinForms preview dialog layout
+
+**Status:** **done** (2026-12-15).
 
 **Requirement:** Replace the legacy `System.Windows.Forms.PrintPreviewDialog` chrome in `SimpleReports.WinForms` with a clean, usability-optimized, customizable WinForms preview dialog styled after the Bakery sample application (Windows 11 Fluent Light aesthetic).
 
@@ -286,6 +289,8 @@ To support both drop-in modal previews and host customization/embedding:
 
 ## B7 – Sharp text rendering in preview "Auto" zoom mode
 
+**Status:** **done** (2026-12-15).
+
 **Requirement:** Text in the WinForms preview dialog shall render sharply in `"Auto"` zoom mode (fit-to-page), comparable to Crystal Reports' preview viewer.
 
 **Observation & root-cause analysis (Host A pilot verification, 2026-12-13):**
@@ -319,3 +324,29 @@ When running a host report in Host A, the legacy SimpleReports preview appeared 
 1. Should the quick workaround (default zoom = 100% / Page Width) be applied immediately while a custom preview (B6 + B7) is designed?
 2. Which rendering backend is preferred for the custom preview canvas: direct ClearType/DirectWrite rendering of the Page Model, or `Windows.Data.Pdf` rasterization of the PDF at target zoom × monitor DPI?
 3. Should the host integration guide also document adding a Per-Monitor-V2 DPI manifest for hosts running on High-DPI displays?
+
+## B8 – Replace PDFsharp 6.2.4 with an own minimal PDF/A-3b writer
+
+**Requirement:** Replace `PDFsharp 6.2.4` in `SimpleReports.Pdf` with a zero-dependency, pure-managed PDF writer reduced to the exact primitives SimpleReports draws (`TextItem`, `LineItem`, `RectItem`, `ImageItem`, clipping, underline/strikethrough, and native PDF/A-3b with embedded files and XMP).
+
+**Origin:** Evaluated on 2026-12-15 as **Option C** of [einvoice_spec.md](einvoice_spec.md) `EI-Q3` (deferred in favour of Option A's ~60-line post-save incremental update under the 2-day effort criterion); also listed as candidate 4 of **[B5](#b5--smaller-deployments-replace-dependencies-with-smaller-alternatives-or-own-code-reduced-to-what-is-used)**.
+
+**Benefits**
+- Eliminates the frozen `PDFsharp 6.2.4` MIT dependency (AD23 / RK19; PDFsharp 6.5+ is AGPL-3.0) and shrinks host deployments by ~1.8 MB (B5).
+- Removes both post-save workarounds (K1 determinism patches and K1b XMP incremental update) in favour of a clean single-xref PDF with native PDF/A-3b `/Metadata`.
+- Enables cross-runtime byte-identical PDFs if paired with deterministic compression (K1 F2).
+
+**Effort evaluation (2026-12-15, agent coding + owner spec review)**
+
+| Component (`netstandard2.0` + `net10.0`, zero third-party deps) | Scope & risk | Estimate |
+|---|---|---:|
+| 1. PDF container, xref, Flate streams, content streams (4 primitives, clip, dash, underline/strikeout) + native PDF/A-3b (`/AF`, `OutputIntent`, XMP) | Straightforward (~600 LOC) | ~0.5–1 day |
+| 2. Pure-managed image decoding (no `System.Drawing` on `netstandard2.0`): PNG (filters 0–4, RGB/RGBA alpha compositing for PDF/A-3b, palette, grayscale, interlaced), JPEG SOF header parsing, BMP | Moderate (~450–600 LOC + edge cases) | ~0.5–1 day |
+| 3. TrueType binary font subsetting (`T-PDF-02`): `glyf`/`loca` + composite glyph closure, `hmtx`/`head`/`hhea`/`maxp`/`OS/2`/`cmap`/`post`/`name` rebuild with checksums, TTC extraction, `Type0`/`CIDFontType2`/`ToUnicode` CMap/`W` widths array passing **veraPDF `3b`** + PDFium + Adobe Reader | **Main effort & risk driver** (~900–1,200 LOC; `TrueTypeFont.cs` currently reads metrics only, no binary subsetting) | ~1.5–2 days |
+| 4. Golden PDF regeneration (`tests/det/samples.sha256`), `T-PDF-01`…`05`, `T-DET-01`…`04`, `T-PERF-02` (1,000-page speed), visual & veraPDF verification on `net48` + `net10.0` | Mandatory full regression gate | ~0.5 day |
+| **Total** | | **~3–4.5 days** |
+
+**Open questions**
+
+1. Which phase? Candidate for post-v1 / B5 deployment-size work, or earlier if a PDFsharp 6.2.4 limitation blocks a real PDF/A-3b case (e.g. image transparency or color spaces).
+2. Should deterministic Flate compression (managed Zlib or stored/fixed-Huffman level) be included so `net48` and `net10.0` produce byte-identical PDFs without stream decompression (AD24)?
