@@ -208,6 +208,15 @@ namespace SimpleReports.Data.InMemory.Tests
         }
 
         [Fact]
+        public void LeftOuterLinkRootsAtFromTableEvenWhenToTableIsFirst()
+        {
+            // Right-hand table B is listed first, but A --leftOuter--> B must keep all rows of A, not B.
+            TableDataProvider provider = Csv(("a", "id|1|2"), ("b", "id|1|99"));
+            DataRequest request = Request(new[] { B, A }, new[] { Link("a.id", "b.id", LinkType.LeftOuter) });
+            Assert.Equal("1 1; null 2", Dump(provider, request));
+        }
+
+        [Fact]
         public void LinksThatAreNoTreeAreRejected()
         {
             TableDataProvider provider = Csv(("a", "id|1"), ("b", "id|1"));

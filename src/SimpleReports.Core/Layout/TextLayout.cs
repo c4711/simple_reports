@@ -30,12 +30,38 @@ namespace SimpleReports.Layout
     {
         private const double Tolerance = 0.005;
 
+        /// <summary>Crystal's default tab stop interval: 0.25 inch = 18 pt = 360 twips (measured WP25 Report B).</summary>
+        public const double TabStop = 18.0;
+
+        /// <summary>Next tab stop strictly past <paramref name="offset"/> (pt from the line's left edge).</summary>
+        public static double NextTabStop(double offset) => (System.Math.Floor(offset / TabStop + 1e-6) + 1) * TabStop;
+
+        /// <summary>Advance width of a single line in pt, expanding <c>\t</c> to <see cref="TabStop"/> stops.</summary>
+        public static double MeasureLine(string text, TrueTypeFont font, double size)
+        {
+            if (text.IndexOf('\t') < 0) return font.Measure(text, size);
+            double x = 0;
+            int start = 0;
+            while (true)
+            {
+                int tab = text.IndexOf('\t', start);
+                if (tab < 0)
+                {
+                    if (start < text.Length) x += font.Measure(text.Substring(start), size);
+                    return x;
+                }
+                if (tab > start) x += font.Measure(text.Substring(start, tab - start), size);
+                x = NextTabStop(x);
+                start = tab + 1;
+            }
+        }
+
         /// <summary>The first line of a value, without trailing blanks: what a one-line field prints (S3).</summary>
         public static TextLine FirstLine(string text, FontFace face, double size)
         {
             int end = text.IndexOfAny(new[] { '\r', '\n' });
             string line = (end < 0 ? text : text.Substring(0, end)).TrimEnd(' ');
-            double width = face.Font.Measure(line, size);
+            double width = MeasureLine(line, face.Font, size);
             return new TextLine(line, width, width);
         }
 
@@ -66,7 +92,7 @@ namespace SimpleReports.Layout
                     while (i < p.Length)
                     {
                         char c = p[i];
-                        if (c == ' ')
+                        if (c == ' ' || c == '\t')
                         {
                             if (inWord)
                             {
@@ -74,9 +100,17 @@ namespace SimpleReports.Layout
                                 wordEndUnits = units;
                                 inWord = false;
                             }
-                            if (prevCp >= 0) units += font.Kern(prevCp, ' ');
-                            units += font.Advance(' ');
-                            prevCp = ' ';
+                            if (c == '\t')
+                            {
+                                units = (long)System.Math.Round(NextTabStop(units * scale) / scale);
+                                prevCp = -1;
+                            }
+                            else
+                            {
+                                if (prevCp >= 0) units += font.Kern(prevCp, ' ');
+                                units += font.Advance(' ');
+                                prevCp = ' ';
+                            }
                             i++;
                             continue;
                         }
@@ -102,7 +136,7 @@ namespace SimpleReports.Layout
                     {
                         string rest = p.Substring(pos);
                         string trimmed = rest.TrimEnd(' ');
-                        double w = inWord ? units * scale : font.Measure(trimmed, size);
+                        double w = inWord ? units * scale : MeasureLine(trimmed, font, size);
                         result.Add(new TextLine(trimmed, w, units * scale));
                         break;
                     }
@@ -111,8 +145,8 @@ namespace SimpleReports.Layout
                     {
                         // Break after the last whole word; the spaces after it end this line.
                         int next = wordEnd;
-                        while (next < p.Length && p[next] == ' ') next++;
-                        double alignW = font.Measure(p.Substring(pos, next - pos), size);
+                        while (next < p.Length && (p[next] == ' ' || p[next] == '\t')) next++;
+                        double alignW = MeasureLine(p.Substring(pos, next - pos), font, size);
                         result.Add(new TextLine(p.Substring(pos, wordEnd - pos), wordEndUnits * scale, alignW));
                         pos = next;
                     }
@@ -121,8 +155,8 @@ namespace SimpleReports.Layout
                         // The first word does not fit the box: break it between characters, at least one per line.
                         int cut = i > pos ? i : pos + (char.IsHighSurrogate(p[pos]) && pos + 1 < p.Length ? 2 : 1);
                         string part = p.Substring(pos, cut - pos);
-                        double w = font.Measure(part, size);
-                        result.Add(new TextLine(part.TrimEnd(' '), font.Measure(part.TrimEnd(' '), size), w));
+                        double w = MeasureLine(part, font, size);
+                        result.Add(new TextLine(part.TrimEnd(' '), MeasureLine(part.TrimEnd(' '), font, size), w));
                         pos = cut;
                     }
                 }

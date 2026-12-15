@@ -341,14 +341,36 @@ namespace SimpleReports.Layout
             string font = _ctx.FontId(face);
             double sign = reserveSign ? face.Font.Measure("-", style.Size) : 0;
 
-            PText Line(TextLine line, double baseline, double bottom, ClipBox clip)
+            void AddLine(List<Prim> target, TextLine line, double baseline, double bottom, ClipBox clip)
             {
                 double x = ix + sign;
                 if (style.Align == TextAlign.Right) x = ix + iw - line.AlignWidth;
                 else if (style.Align == TextAlign.Center) x = Math.Max(ix, ix + (iw - line.AlignWidth + sign) / 2);   // WP6 t01/t03 I
                 // Clipped when the line leaves the text area sideways or the box at the bottom (WP6 t04).
                 bool overflow = x < ix - 0.005 || x + line.Width > ix + iw + 0.005 || bottom > clip.Y + clip.H + 0.005;
-                return new PText(seq, source, x, baseline, font, style, line.Text, line.Width, overflow ? clip : null);
+                ClipBox? lineClip = overflow ? clip : null;
+                if (line.Text.IndexOf('\t') < 0)
+                {
+                    target.Add(new PText(seq, source, x, baseline, font, style, line.Text, line.Width, lineClip));
+                    return;
+                }
+                double curX = x;
+                int start = 0;
+                while (true)
+                {
+                    int tab = line.Text.IndexOf('\t', start);
+                    int end = tab < 0 ? line.Text.Length : tab;
+                    if (end > start)
+                    {
+                        string seg = line.Text.Substring(start, end - start);
+                        double segW = face.Font.Measure(seg, style.Size);
+                        target.Add(new PText(seq, source, curX, baseline, font, style, seg, segW, lineClip));
+                        curX += segW;
+                    }
+                    if (tab < 0) break;
+                    curX = x + TextLayout.NextTabStop(curX - x);
+                    start = tab + 1;
+                }
             }
 
             if (!canGrow)
@@ -361,8 +383,20 @@ namespace SimpleReports.Layout
                 for (int i = 0; i < lines.Count; i++)
                 {
                     double lineTop = iy + offset + i * lineHeight;
+                    double lineBottom = Math.Min(lineTop + lineHeight, Math.Max(lineTop, element.Y + element.H));
                     // A line counts up to the box's bottom: it is clipped there anyway (a Times 10 line in an 11.3 pt box, S3 R4).
-                    pieceLines.Add(new PieceLine(lineTop, Math.Min(lineTop + lineHeight, Math.Max(lineTop, element.Y + element.H)), lines[i].Text.Length == 0 ? null : Line(lines[i], lineTop + ascent, lineTop + lineHeight, clip)));
+                    if (lines[i].Text.Length == 0)
+                    {
+                        pieceLines.Add(new PieceLine(lineTop, lineBottom, null));
+                        continue;
+                    }
+                    var segs = new List<Prim>(1);
+                    AddLine(segs, lines[i], lineTop + ascent, lineTop + lineHeight, clip);
+                    if (segs.Count == 0)
+                        pieceLines.Add(new PieceLine(lineTop, lineBottom, null));
+                    else
+                        foreach (Prim seg in segs)
+                            pieceLines.Add(new PieceLine(lineTop, lineBottom, seg));
                 }
                 block.Pieces.Add(Piece.Text(element.Y, element.Y + element.H, element, pieceLines, (top, height) =>
                 {
@@ -378,7 +412,7 @@ namespace SimpleReports.Layout
             {
                 double top = iy + i * lineHeight;
                 var prims = new List<Prim>();
-                if (lines[i].Text.Length > 0) prims.Add(Line(lines[i], iy + ascent + i * lineHeight, top + lineHeight, new ClipBox(element.X, top, element.W, lineHeight)));
+                if (lines[i].Text.Length > 0) AddLine(prims, lines[i], iy + ascent + i * lineHeight, top + lineHeight, new ClipBox(element.X, top, element.W, lineHeight));
                 rows.Add(new Row(lineHeight, prims) { Origin = top });
             }
             Func<Flow, List<Prim>>? decor = null;

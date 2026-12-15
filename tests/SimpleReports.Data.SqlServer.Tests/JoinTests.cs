@@ -120,6 +120,31 @@ namespace SimpleReports.Data.SqlServer.Tests
         }
 
         [Fact]
+        public void LeftOuterLinkRootsAtFromTableEvenWhenToTableIsFirst()
+        {
+            // WP25: Crystal's Table list can put the right-hand table (customer) before the left-hand table (invoice).
+            // JoinPlan must root on the left-hand side of leftOuter links so the join is not reversed, and still drop
+            // unused unenforced tables (AD41).
+            string customerFirst = @"
+<Table name=""customer"" alias=""cu"">
+  <Field name=""CustNo"" type=""number""/>
+  <Field name=""Name"" type=""string""/>
+</Table>
+<Table name=""invoice"" alias=""inv"">
+  <Field name=""InvNo"" type=""number""/>
+  <Field name=""CustNo"" type=""number""/>
+</Table>" + Notes + @"
+<Link from=""nt.CustNo"" to=""inv.CustNo"" enforced=""false""/>
+<Link from=""inv.CustNo"" to=""cu.CustNo"" type=""leftOuter""/>";
+            ReportRun run = RunReport(customerFirst, new[] { "{inv.InvNo}", "{cu.Name}" });
+            Assert.Equal(
+                "SELECT [cu].[Name] AS [cu.Name], [inv].[InvNo] AS [inv.InvNo] " +
+                "FROM [invoice] AS [inv] LEFT OUTER JOIN [customer] AS [cu] ON [inv].[CustNo] = [cu].[CustNo]",
+                SqlOf(run.Request!).Text);
+            Assert.Equal(_sql.Scalar("SELECT COUNT(*) FROM invoice i LEFT JOIN customer c ON i.CustNo = c.CustNo"), run.Rows.Count);
+        }
+
+        [Fact]
         public void ALinkOverTwoFieldPairsFromTwoTablesIsOneJoin()
         {
             string data = Invoices + Positions + @"

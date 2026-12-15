@@ -280,5 +280,28 @@ namespace SimpleReports.Core.Tests.Layout
             Assert.Equal(1, modelB.Pages[1].Items.OfType<TextItem>().Count(t => t.Text == "SUB1"));
             Assert.Equal(1, modelB.Pages[1].Items.OfType<TextItem>().Count(t => t.Text == "SUB2"));
         }
+
+        [Fact]
+        public void TabsExpandToEighteenPointStopsInFixedAndGrowingFields()
+        {
+            // WP25 Report B: Crystal expands \t to 0.25 in (18 pt) tab stops from the line's left edge and emits
+            // separate runs without \t (no missing-glyph box in PDF/GDI).
+            string xml = Frame("tabs",
+                "<Details name=\"D\" height=\"30\">"
+                + "<Field name=\"Grow\" x=\"10\" y=\"0\" w=\"300\" h=\"12\" value=\"{T.txt}\" canGrow=\"true\" font=\"Arial\" size=\"11pt\"/>"
+                + "<Field name=\"Fixed\" x=\"10\" y=\"14\" w=\"300\" h=\"12\" value=\"{T.txt}\" font=\"Arial\" size=\"11pt\"/>"
+                + "</Details>");
+            PageModelDocument model = Model(xml, Rows(new[] { (1, "A", "•\tFirst\n1.\tSecond") }));
+            TextItem[] grow = model.Pages[0].Items.OfType<TextItem>().Where(t => t.Source != null && t.Source.Contains("elem:Grow")).ToArray();
+            Assert.Equal(new[] { "•", "First", "1.", "Second" }, grow.Select(t => t.Text).ToArray());
+            Assert.All(grow, t => Assert.DoesNotContain("\t", t.Text));
+            Assert.Equal(18.0, grow[1].X - grow[0].X, 2);
+            Assert.Equal(18.0, grow[3].X - grow[2].X, 2);
+            Assert.Equal(grow[1].X, grow[3].X, 2);
+
+            TextItem[] fix = model.Pages[0].Items.OfType<TextItem>().Where(t => t.Source != null && t.Source.Contains("elem:Fixed")).ToArray();
+            Assert.Equal(new[] { "•", "First" }, fix.Select(t => t.Text).ToArray());
+            Assert.Equal(18.0, fix[1].X - fix[0].X, 2);
+        }
     }
 }

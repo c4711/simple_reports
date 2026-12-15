@@ -713,7 +713,11 @@ namespace SimpleReports.CrystalBridge
                             sections.Add(last);
                         }
                         AddFlag(last, "newPageAfter", after);
-                        AddFlag(last, "resetPageNumberAfter", reset);
+                        if (body && reset != null)
+                            foreach (XElement s in sections)
+                                AddFlag(s, "resetPageNumberAfter", reset);
+                        else
+                            AddFlag(last, "resetPageNumberAfter", reset);
                     }
                 }
             }
