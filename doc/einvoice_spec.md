@@ -1,8 +1,8 @@
 # SimpleReports – Electronic Invoices Specification (B1 & B2)
 
-Status: **Draft v0.2** (2026-12-15) · Backlog items: [B1](backlog.md#b1--embed-xml-files-into-pdf-documents-for-electronic-invoices) and [B2](backlog.md#b2--generate-and-embed-a-valid-zugferd-file-through-the-api) · Based on: [feature_description.md](feature_description.md) v1.20, [architecture.md](architecture.md) v1.31, [K1b check report](checks/K1b_pdfa3.md)
+Status: **v1.0 (Decided)** (2026-12-15) · Backlog items: [B1](backlog.md#b1--embed-xml-files-into-pdf-documents-for-electronic-invoices) and [B2](backlog.md#b2--generate-and-embed-a-valid-zugferd-file-through-the-api) · Based on: [feature_description.md](feature_description.md) v1.20, [architecture.md](architecture.md) v1.31, [K1b check report](checks/K1b_pdfa3.md)
 
-Changes in v0.2 (2026-12-15): Folded in owner decisions on `EI-Q1`, `EI-Q2`, `EI-Q4`, `EI-Q5`, `EI-Q6`, `EI-Q7`, and `EI-Q8` (all as recommended); added brief Option C (own PDF writer) evaluation under `EI-Q3` (concludes Option A under the 2-day effort criterion).
+Changes in v1.0 (2026-12-15): Folded in all remaining owner decisions (`EI-Q9`…`EI-Q14`, all as recommended): B1 types extend `SimpleReports.Pdf.PdfOptions` (`EI-Q9`), preview `Save as PDF…` supports `PdfOptions` (`EI-Q10`), RGBA PNG transparency handled via PDF/A-3b `/Group` probe (`EI-Q11`), deterministic UTC `Z` / optional `UtcOffset` timestamps and `ForFacturX` profile auto-detection/cross-check (`EI-Q12`), `Diagnostic[]` + `SR5050`–`SR5059` / `SR6xxx` error contract (`EI-Q13`), and full 0 %-VAT exemption reasons, `BG-3` preceding invoice, line allowances/charges, and `AD46` 0-page behavior (`EI-Q14`). All 14 open questions (`EI-Q1`…`EI-Q14`) are decided; ready for `architecture.md` updates and implementation planning.
 
 This document specifies **B1** (PDF/A-3b output with embedded XML / associated files) and **B2** (programmatic generation and embedding of valid ZUGFeRD / Factur-X EN 16931 and XRechnung 3.0 electronic invoices). **Delivery order (`EI-Q8`):** B1 is implemented first; B2 follows in a separate work package.
 
@@ -47,9 +47,9 @@ flowchart LR
 ```
 
 - **`SimpleReports.Core`:** Untouched. Layout and `PageModel` carry no e-invoice concepts.
-- **`SimpleReports.Pdf` (B1):** Extended with PDF/A-3b conformance, embedded associated files (`/AF`, `AFRelationship`, MIME subtype, `/Params`), sRGB ICC `OutputIntent`, and deterministic XMP metadata written via the post-save incremental update already proven in [K1b_pdfa3.md](checks/K1b_pdfa3.md).
-- **`SimpleReports` (Facade, B1):** Exposes general `PdfExportOptions` / `PdfAttachment[]` + `PdfConformance.PdfA3b` (plus `PdfExportOptions.ForFacturX(...)` as a one-line convenience helper, **EI-Q2**) on `Report.RenderPdf` and `Report.TryRenderPdf`, so hosts can attach an existing `factur-x.xml` or arbitrary associated files without referencing `SimpleReports.Pdf` directly.
-- **`SimpleReports.ZugFerd` (B2, separate optional NuGet package):** Holds the invoice domain model (`ZugFerdInvoice`, parties, addresses, line items, VAT breakdown, allowances/charges, payment terms), CII XML serializer, basic structural/arithmetic self-checks, and a helper to build a `PdfAttachment` / `PdfOptions` for `Report.RenderPdf`. Hosts that only need B1 do not ship B2.
+- **`SimpleReports.Pdf` (B1, `EI-Q9`):** Owns `PdfConformance`, `PdfAttachmentRelationship`, `PdfAttachment`, `FacturXMetadata`, and extends the existing `SimpleReports.Pdf.PdfOptions` with PDF/A-3b conformance, embedded associated files (`/AF`, `AFRelationship`, MIME subtype, `/Params`), sRGB ICC `OutputIntent`, and deterministic XMP metadata written via the post-save incremental update already proven in [K1b_pdfa3.md](checks/K1b_pdfa3.md).
+- **`SimpleReports` (Facade, B1, `EI-Q2`, `EI-Q9`, `EI-Q10`):** Accepts `SimpleReports.Pdf.PdfOptions` on `Report.RenderPdf` and `Report.TryRenderPdf` (and optionally via `PreviewOptions.PdfOptions` / `Report.PdfOptions` so preview "Save as PDF…" produces identical PDF/A-3b bytes, `T-GDI-04`).
+- **`SimpleReports.ZugFerd` (B2, separate optional NuGet package):** Depends on `SimpleReports.Pdf` (and `SimpleReports.Core`), never on `WinForms` or `Data.SqlServer`. Holds the invoice domain model (`ZugFerdInvoice`, parties, addresses, line items, VAT breakdown, allowances/charges, payment terms), CII XML serializer, `Diagnostic[]` validator, and `ZugFerdWriter.ToPdfOptions(...)` returning `SimpleReports.Pdf.PdfOptions`. Hosts that only need B1 do not ship B2.
 
 ---
 
@@ -58,17 +58,18 @@ flowchart LR
 ### 3.1 PDF/A-3b Container Requirements (ISO 19005-3)
 Proven against **veraPDF 1.30.4** (flavour `3b`) in [K1b_pdfa3.md](checks/K1b_pdfa3.md):
 
-1. **Color space & OutputIntent (`EI-Q1`):**
+1. **Color space, OutputIntent & PNG transparency (`EI-Q1`, `EI-Q11`):**
    - Bundle a CC0 / public-domain **sRGB ICC v2 profile** (`sRGB-elle-V2-srgbtrc.icc`, ~3 KB, attribution in `THIRD-PARTY-NOTICES.md`) as an embedded resource in `SimpleReports.Pdf` and write it as a `/GTS_PDFA1` `OutputIntent` with `OutputConditionIdentifier = "sRGB"`, so `DeviceRGB` drawing operations satisfy veraPDF rule `6.2.4.3`.
-   - Ensure no transparency groups / alpha channels violate PDF/A-3b (PNG images with alpha must either be composited onto white or carry valid PDF/A-3b soft-mask handling verified by veraPDF).
+   - **PNG alpha (`EI-Q11`):** Run an RGBA PNG probe against veraPDF `3b` at the start of B1; emit `/Group << /S /Transparency /CS /DeviceRGB >>` on PDF/A-3b pages via PDFsharp's `PdfPage.Elements` API (or composite alpha onto white if PDFsharp's `/SMask` still fails any veraPDF rule), verified in `T-EI-01`.
 2. **Embedded file & Associated File (`/AF`) entries:**
    - Create an embedded file stream (`/Type /EmbeddedFile`) with:
      - `/Subtype` = MIME type as a PDF Name (e.g. `/text#2Fxml` for `text/xml` via PDFsharp `SetName("/Subtype", "/text/xml")`);
-     - `/Params` dictionary containing `/Size` and deterministic `/ModDate` (derived from `PdfOptions.Timestamp` / `RenderRequest.Now`, never wall-clock time).
+     - `/Params` dictionary containing `/Size` and deterministic `/ModDate` (derived from `PdfOptions.CreationDate` + `UtcOffset`, never wall-clock time).
    - Create a File Specification dictionary (`/Type /Filespec`) with `/F`, `/UF` (Unicode filename, e.g. `factur-x.xml`), `/Desc`, `/EF << /F … /UF … >>`, and `/AFRelationship` (`/Alternative`, `/Data`, `/Source`, `/Supplement`, or `/Unspecified`).
    - Register the filespec in both the document's `/Names /EmbeddedFiles` name tree and the catalog's `/AF` array.
-3. **XMP Metadata (Post-Save Incremental Update):**
+3. **XMP Metadata & Timestamps (Post-Save Incremental Update, `EI-Q3`, `EI-Q12`):**
    - PDFsharp 6.2.4's `PdfDocument.PrepareForSave` unconditionally overwrites `/Metadata` with its own non-PDF/A XMP (`K1b_pdfa3.md`).
+   - **Timestamps (`EI-Q12`):** In PDF/A-3b mode, `PdfOptions.CreationDate` is formatted as UTC (`Z`: `D:yyyyMMddHHmmssZ` in `/Info` and `yyyy-MM-ddTHH:mm:ssZ` in XMP) by default, or with an explicit caller-supplied `TimeSpan? UtcOffset` (e.g. `+01'00'` / `+01:00`). Never reads `TimeZoneInfo.Local`.
    - `SimpleReports.Pdf`'s post-save layer (AD23) appends a standard **PDF incremental update** (~60 lines) containing:
      - A new uncompressed XMP metadata stream with:
        - `pdfaid:part = 3`, `pdfaid:conformance = B`;
@@ -78,10 +79,10 @@ Proven against **veraPDF 1.30.4** (flavour `3b`) in [K1b_pdfa3.md](checks/K1b_pd
      - A new catalog revision pointing `/Metadata` to the new XMP object, plus updated `xref` and `trailer`.
 4. **Font embedding:** Already satisfied by `SimpleReports.Pdf` (all fonts embedded as TrueType subsets).
 
-### 3.2 Public API Sketch (B1, VB.NET-friendly)
+### 3.2 Public API (B1, VB.NET-friendly, `EI-Q9`, `EI-Q10`, `EI-Q12`)
 
 ```csharp
-namespace SimpleReports
+namespace SimpleReports.Pdf
 {
     public enum PdfConformance { Standard = 0, PdfA3b = 1 }
 
@@ -106,29 +107,38 @@ namespace SimpleReports
         public string Version { get; }            // e.g. "1.0"
     }
 
-    public sealed class PdfExportOptions
+    public sealed class PdfOptions // extends existing SimpleReports.Pdf.PdfOptions
     {
+        public PdfOptions(DateTime creationDate);
+        public DateTime CreationDate { get; }
+        public TimeSpan? UtcOffset { get; set; }  // null => Z (UTC) in PDF/A-3b (EI-Q12)
+        public string? Title { get; set; }
+        public string? Author { get; set; }
         public PdfConformance Conformance { get; set; }
         public PdfAttachment[] Attachments { get; set; }
         public FacturXMetadata? FacturX { get; set; }
-        public string? Title { get; set; }
-        public string? Author { get; set; }
+
+        public static PdfOptions ForFacturX(DateTime creationDate, string xmlPath, string? conformanceLevel = null);
+        public static PdfOptions ForFacturX(DateTime creationDate, byte[] xmlBytes, string? conformanceLevel = null);
     }
 }
 ```
 
-Facade overloads on `Report`:
-- `void RenderPdf(string path, PdfExportOptions options)`
-- `void RenderPdf(Stream output, PdfExportOptions options)`
-- `PdfResult TryRenderPdf(string path, PdfExportOptions options)`
+Facade overloads on `Report` (using `Report`'s `_preparedNow` when `PdfOptions.CreationDate` is default, or the caller's `PdfOptions`):
+- `void RenderPdf(string path, PdfOptions options)`
+- `void RenderPdf(Stream output, PdfOptions options)`
+- `PdfResult TryRenderPdf(string path, PdfOptions options)`
+- `PdfResult TryRenderPdf(Stream output, PdfOptions options)`
+- **Preview integration (`EI-Q10`):** `PreviewOptions.PdfOptions` (optional) propagates `PdfOptions` to `PageModelPrinter.ShowPreview` so "Save as PDF…" writes byte-identical PDF/A-3b output (`T-GDI-04`).
+- **0-page behavior (`AD46`, `EI-Q14`):** unchanged — `RenderPdf` throws `SR5003` (`NoPages`) and `TryRenderPdf` returns `PageCount = 0` without writing a file.
 
-Convenience factory for the common Factur-X / ZUGFeRD case:
-- `PdfExportOptions.ForFacturX(string xmlPath, string conformanceLevel)` / `PdfExportOptions.ForFacturX(byte[] xmlBytes, string conformanceLevel)` — sets `Conformance = PdfA3b`, attaches `factur-x.xml` with MIME `text/xml` and relationship `Alternative`, and populates `FacturXMetadata`.
+Convenience factory `PdfOptions.ForFacturX(...)` (`EI-Q12`):
+- Sets `Conformance = PdfA3b`, attaches `factur-x.xml` with MIME `text/xml` and relationship `Alternative`, validates well-formed XML + `CrossIndustryInvoice` root element, and either auto-detects `conformanceLevel` from `ram:GuidelineSpecifiedDocumentContextParameter/ram:ID` (when `conformanceLevel == null`) or verifies that an explicitly supplied `conformanceLevel` matches the XML (raising a diagnostic on mismatch).
 
-### 3.3 Diagnostics (B1)
-Register stable `SR5xxx` codes in `DiagnosticCodes.cs` (never reusing codes):
+### 3.3 Diagnostics (B1, `EI-Q13`)
+Register stable **`SR5050`–`SR5059`** codes in `DiagnosticCodes.cs` (never reusing codes):
 - Invalid attachment filename (empty, path separators, NUL) or empty content.
-- Invalid MIME type or non-well-formed XML when attaching a Factur-X payload.
+- Invalid MIME type, malformed XML, missing `CrossIndustryInvoice` root, or `conformanceLevel` mismatch when attaching a Factur-X payload.
 - Conflicting options (e.g. `FacturX` metadata set with `Conformance = Standard`, or `FacturX.FileName` not present in `Attachments`).
 
 ### 3.4 CLI Support (B1)
@@ -152,23 +162,24 @@ Plain, VB.NET-friendly immutable/POCO classes (no generics in public signatures;
 
 | Class | Key Fields (EN 16931 BT mapping) |
 |---|---|
-| `ZugFerdInvoice` | `InvoiceNumber` (BT-1), `IssueDate` (BT-2), `TypeCode` (BT-3: `380` invoice / `381` credit note / `389` self-billed), `CurrencyCode` (BT-5, default `"EUR"`), `BuyerReference` (BT-10), `Profile`, `Seller`, `Buyer`, `DeliveryDate` / `BillingPeriod`, `PaymentMeans`, `PaymentTerms`, `Lines` (`ZugFerdLine[]`), `AllowancesCharges` (`ZugFerdAllowanceCharge[]`), `Notes` (`ZugFerdNote[]`) |
+| `ZugFerdInvoice` | `InvoiceNumber` (BT-1), `IssueDate` (BT-2), `TypeCode` (BT-3: `380` invoice / `381` credit note / `389` self-billed), `CurrencyCode` (BT-5, default `"EUR"`), `BuyerReference` (BT-10), `Profile`, `Seller`, `Buyer`, `DeliveryDate` / `BillingPeriod`, `PrecedingInvoice` (`BG-3`: number + optional issue date, `EI-Q14`), `PaymentMeans`, `PaymentTerms`, `Lines` (`ZugFerdLine[]`), `AllowancesCharges` (`ZugFerdAllowanceCharge[]`), `Notes` (`ZugFerdNote[]`) |
 | `ZugFerdParty` | `Name` (BT-27/44), `Street`, `AdditionalAddress`, `PostalCode`, `City`, `CountryCode` (ISO 3166-1 alpha-2), `VatId` (BT-31/48), `TaxNumber` (BT-32), `ElectronicAddress` + scheme (BT-34/49, e.g. `EM` email), `ContactName`, `ContactPhone`, `ContactEmail` |
-| `ZugFerdLine` | `LineId` (BT-126), `Description` / `ItemName` (BT-153), `SellerItemId` (BT-155), `Quantity` (BT-129), `UnitCode` (BT-130, UN/ECE Rec 20 e.g. `"C62"` piece, `"LTR"` litre, `"HUR"` hour), `NetUnitPrice` (BT-146), `LineNetAmount` (BT-131), `TaxCategoryCode` (BT-151: `"S"` standard, `"Z"` zero, `"E"` exempt, `"AE"` reverse charge), `TaxRatePercent` (BT-152) |
+| `ZugFerdLine` | `LineId` (BT-126), `Description` / `ItemName` (BT-153), `SellerItemId` (BT-155), `Quantity` (BT-129), `UnitCode` (BT-130, UN/ECE Rec 20 e.g. `"C62"` piece, `"LTR"` litre, `"HUR"` hour), `NetUnitPrice` (BT-146), `LineNetAmount` (BT-131), `AllowancesCharges` (line-level `ZugFerdAllowanceCharge[]`, `EI-Q14`), `TaxCategoryCode` (BT-151: `"S"`, `"Z"`, `"E"`, `"AE"`, `"K"`, `"G"`, `"O"`, `EI-Q14`), `TaxRatePercent` (BT-152), `TaxExemptionReason` (BT-120), `TaxExemptionReasonCode` (BT-121) |
 | `ZugFerdPaymentMeans` | `TypeCode` (BT-81: `30`/`58` SEPA credit transfer, `59` SEPA direct debit), `Iban` (BT-84/91), `Bic` (BT-86), `CreditorReferenceId` (BT-90), `MandateReference` (BT-89), `PaymentReference` (BT-83) |
-| `ZugFerdTotals` | Computed deterministically from `Lines` + `AllowancesCharges` (or explicitly verified if supplied): `LineTotalAmount` (BT-106), `AllowanceTotalAmount` (BT-107), `ChargeTotalAmount` (BT-108), `TaxBasisTotalAmount` (BT-109), `TaxTotalAmount` (BT-110), `GrandTotalAmount` (BT-112), `DuePayableAmount` (BT-115), plus per-rate `ZugFerdTaxBreakdown[]` |
+| `ZugFerdTotals` | Computed deterministically from `Lines` + `AllowancesCharges` (or explicitly verified if supplied): `LineTotalAmount` (BT-106), `AllowanceTotalAmount` (BT-107), `ChargeTotalAmount` (BT-108), `TaxBasisTotalAmount` (BT-109), `TaxTotalAmount` (BT-110), `GrandTotalAmount` (BT-112), `DuePayableAmount` (BT-115), plus per-rate `ZugFerdTaxBreakdown[]` (carrying `TaxExemptionReason` / `TaxExemptionReasonCode` for `E`/`O`/`AE`/`K`/`G`) |
 
-### 4.3 Built-in Pre-Flight Validation & Consistency
-Before serializing XML, `ZugFerdValidator.Validate(ZugFerdInvoice)` checks:
-1. **Mandatory EN 16931 fields** (invoice number, issue date, seller/buyer name & address, VAT ID or tax number, currency, at least one line, unit codes, tax categories).
-2. **Arithmetic consistency (BR-CO-10…BR-CO-16):** Every line's `NetUnitPrice × Quantity` (rounded half-away-from-zero to 2 decimals) matches `LineNetAmount`, sum of lines ± document allowances/charges equals `TaxBasisTotalAmount`, per-rate VAT sums equal `TaxTotalAmount`, and `TaxBasisTotalAmount + TaxTotalAmount == GrandTotalAmount`.
-3. **Optional visual/XML total cross-check:** Helper allowing the host to pass the invoice total printed by the report (or a `decimal` expected grand total) and fail with a diagnostic if the XML `GrandTotalAmount` differs by even `0.01` from the printed invoice.
+### 4.3 Built-in Pre-Flight Validation & Error Contract (`EI-Q13`)
+Follows AD21 using `SimpleReports.Diagnostics.Diagnostic` and `ReportException` with a dedicated **`SR6001`–`SR6099`** code range:
+- `Diagnostic[] ZugFerdValidator.Validate(ZugFerdInvoice invoice)` checks:
+  1. **Mandatory EN 16931 / XRechnung 3.0 fields** (invoice number, issue date, seller/buyer name & address, VAT ID or tax number, currency, at least one line, unit codes, tax categories, mandatory `TaxExemptionReason` / `TaxExemptionReasonCode` for `E`/`O`, and `BuyerReference` + seller contact/electronic address for `XRechnung`).
+  2. **Arithmetic consistency (BR-CO-10…BR-CO-16):** Every line's `NetUnitPrice × Quantity` ± line allowances/charges (rounded half-away-from-zero to 2 decimals) matches `LineNetAmount`, sum of lines ± document allowances/charges equals `TaxBasisTotalAmount`, per-rate VAT sums equal `TaxTotalAmount`, and `TaxBasisTotalAmount + TaxTotalAmount == GrandTotalAmount`.
+  3. **Optional visual/XML total cross-check:** Overload taking the report's printed `decimal expectedGrandTotal` and reporting an `SR6xxx` error if `GrandTotalAmount` differs by even `0.01`.
 
-### 4.4 Deterministic CII XML Writer
+### 4.4 Deterministic CII XML Writer (`EI-Q9`, `EI-Q13`)
 - Writes UTF-8 (without BOM) using `XmlWriter` with invariant formatting (`CultureInfo.InvariantCulture`), deterministic element order per the CII D16B XSD, and zero wall-clock or random values.
-- Two output modes:
-  1. `byte[] ZugFerdWriter.WriteXml(ZugFerdInvoice invoice)` — standalone CII XML (also usable for pure XRechnung without PDF).
-  2. `PdfExportOptions ZugFerdWriter.ToPdfOptions(ZugFerdInvoice invoice)` — produces `PdfExportOptions` (`Conformance = PdfA3b`, `factur-x.xml` attached, `FacturXMetadata` populated) ready to pass directly to `report.RenderPdf(path, options)`.
+- Throwing and non-throwing VB.NET-friendly entry points:
+  1. `byte[] ZugFerdWriter.WriteXml(ZugFerdInvoice invoice)` / `ZugFerdXmlResult TryWriteXml(ZugFerdInvoice invoice)` — standalone CII XML (throws `ReportException` or returns `Succeeded` + `XmlBytes` + `Diagnostics`).
+  2. `PdfOptions ZugFerdWriter.ToPdfOptions(ZugFerdInvoice invoice, DateTime creationDate)` / `ZugFerdPdfOptionsResult TryToPdfOptions(ZugFerdInvoice invoice, DateTime creationDate)` — produces `SimpleReports.Pdf.PdfOptions` (`Conformance = PdfA3b`, `factur-x.xml` attached, `FacturXMetadata` populated) ready to pass directly to `report.RenderPdf(path, options)`.
 
 ---
 
@@ -300,3 +311,75 @@ K1b used Windows' system sRGB profile, which cannot be redistributed in an MIT-l
 **Recommendation: (a)** — B1 is small, already proven by K1b, and has a concrete host consumer today; B2 can follow cleanly once B1 is in place and EI-Q4–EI-Q7 are decided.
 
 **Decision:** Decided 2026-12-15: **(a)** (as recommended — folded into §7).
+
+---
+
+### EI-Q9 – Package placement of B1 options & attachment types (`PdfOptions` vs. `PdfExportOptions`)
+`SimpleReports.Pdf` already defines `SimpleReports.Pdf.PdfOptions(DateTime creationDate)`. In §2, `SimpleReports.ZugFerd` depends on `SimpleReports.Pdf` (not on the `SimpleReports` facade, which pulls in `WinForms` and `Data.SqlServer`). If the new B1 types (`PdfConformance`, `PdfAttachment`, `FacturXMetadata`) lived in the `SimpleReports` facade namespace, `SimpleReports.ZugFerd` could not return them without pulling in the whole facade.
+
+- **(a) Place `PdfConformance`, `PdfAttachmentRelationship`, `PdfAttachment`, `FacturXMetadata`, and extend `SimpleReports.Pdf.PdfOptions` directly in `SimpleReports.Pdf` (adding a parameterless/factory constructor or `PdfExportOptions` in `SimpleReports.Pdf`), and use those exact types on `Report.RenderPdf` / `TryRenderPdf` in the `SimpleReports` facade.** Single set of types shared by `SimpleReports`, `SimpleReports.Pdf`, `SimpleReports.WinForms`, `SimpleReports.Cli`, and `SimpleReports.ZugFerd`; zero duplicate DTOs; `SimpleReports.ZugFerd` stays free of `WinForms`/`SqlServer`.
+- **(b) Define duplicate facade DTOs in `SimpleReports` and map them to `SimpleReports.Pdf.PdfOptions`, and make `SimpleReports.ZugFerd` depend on `SimpleReports` (facade).** Avoids callers importing `SimpleReports.Pdf`, but forces `SimpleReports.ZugFerd` to transitively pull in `WinForms` and `Data.SqlServer` (violating lean packaging).
+
+**Recommendation: (a)** — put the B1 types in `SimpleReports.Pdf` (extending `PdfOptions` with `Conformance`, `Attachments`, `FacturX`, `Author`, and `ForFacturX(...)` factories) and accept `PdfOptions` on `Report.RenderPdf` / `TryRenderPdf`. Matches how `ReportConnection` lives in `Data.SqlServer` and `PreviewOptions` lives in `WinForms` while being accepted by the facade.
+
+**Decision:** Decided 2026-12-15: **(a)** (as recommended — folded into §2, §3.2, and §4.4).
+
+---
+
+### EI-Q10 – Preview dialog "Save as PDF…" (`ShowPreview`) with PDF/A-3b / attachments
+`ReportEngine.ShowPreview(...)` currently passes `new PdfOptions(_preparedNow)` to `PageModelPrinter.ShowPreview` so "Save as PDF…" produces the exact same bytes as `RenderPdf` (`T-GDI-04`).
+
+- **(a) Allow setting `PdfOptions` on `PreviewOptions` (or passing `PdfOptions` via a `Report.PdfOptions` property), so "Save as PDF…" from the preview dialog also produces a valid PDF/A-3b / ZUGFeRD file when configured.** Preserves `T-GDI-04` byte identity between preview save and `RenderPdf`.
+- **(b) Keep B1 scoped to `RenderPdf` / `TryRenderPdf` only; preview "Save as PDF…" continues to write standard PDF.** Smaller change (touches zero WinForms code), at the cost of preview-saved PDFs not carrying the e-invoice attachment.
+
+**Recommendation: (a)** — `PageModelPrinter.ShowPreview` already takes `PdfOptions` as a parameter (`ReportEngine.cs:456`), so adding an optional `PdfOptions?` on `PreviewOptions` (or a `Report.PdfOptions` property) is ~5 lines and preserves `T-GDI-04`.
+
+**Decision:** Decided 2026-12-15: **(a)** (as recommended — folded into §2 and §3.2).
+
+---
+
+### EI-Q11 – PNG transparency / alpha channels in PDF/A-3b (ISO 19005-3 rule 6.4)
+Check K1b tested a text-only synthetic report without images, whereas real invoice reports embed PNG logos, footers, and QR codes. In PDF/A-3b, an RGBA PNG with an `/SMask` violates veraPDF rule `6.4` unless the page declares a `/Group << /S /Transparency /CS /DeviceRGB >>` transparency group (or the alpha channel is flattened onto white). PDFsharp 6.2.4 does not add `/Group` automatically.
+
+- **(a) Run a quick K1b-style probe with an RGBA PNG against veraPDF `3b` at the start of B1 implementation; set `/Group << /S /Transparency /CS /DeviceRGB >>` on every PDF/A-3b page via PDFsharp's public `PdfPage.Elements` API (or composite alpha onto white if PDFsharp's `/SMask` still fails any veraPDF rule).** Verifies real host images against veraPDF `3b` instead of guessing (`CLAUDE.md` §1.3).
+- **(b) Reject PNGs with an alpha channel in PDF/A-3b mode with a diagnostic.** Breaks existing host reports that already have transparent PNG logos.
+
+**Recommendation: (a)** — probe an RGBA PNG against veraPDF `3b` first (5-minute check) and emit `/Group << /S /Transparency /CS /DeviceRGB >>` on PDF/A-3b pages (verified in `T-EI-01`).
+
+**Decision:** Decided 2026-12-15: **(a)** (as recommended — folded into §3.1).
+
+---
+
+### EI-Q12 – Deterministic PDF/A-3b timestamps (`CreationDate` timezone) & `ForFacturX` XML inspection
+`PdfRenderer.cs:53` currently writes `/CreationDate` without a timezone (`D:yyyyMMddHHmmss`), whereas veraPDF `3b` (rule `6.7.3`) requires `/Info` dates and XMP `xmp:CreateDate` / `xmp:ModifyDate` to agree including timezone — and `BannedSymbols.txt` forbids `TimeZoneInfo.Local` / `ToLocalTime` / `ToUniversalTime` (G5 determinism). Also, `ForFacturX` takes an XML payload plus `conformanceLevel`.
+
+- **(a) Treat `PdfOptions.CreationDate` as UTC (`Z`) by default in PDF/A-3b (`D:yyyyMMddHHmmssZ` + `yyyy-MM-ddTHH:mm:ssZ`), with an optional explicit `TimeSpan? UtcOffset` on `PdfOptions` for callers that want a fixed offset (e.g. `+01:00`). In `ForFacturX(xml, conformanceLevel)`, verify well-formed XML + `CrossIndustryInvoice` root element, and allow `conformanceLevel = null` to auto-detect the profile from `ram:GuidelineSpecifiedDocumentContextParameter/ram:ID` (erroring if an explicit level contradicts the XML).** 100 % deterministic, zero `TimeZoneInfo.Local`, and prevents XMP/XML profile mismatches.
+- **(b) Always write `Z` (no `UtcOffset` property) and require the caller to always pass `conformanceLevel` without inspecting the XML.** Simpler, but allows silent XMP vs. XML profile mismatches that fail Mustang/KoSIT validation.
+
+**Recommendation: (a)** — auto-detecting or cross-checking `conformanceLevel` against the CII `GuidelineSpecifiedDocumentContextParameter` is ~20 lines of `XDocument` and eliminates the #1 real-world Factur-X integration bug.
+
+**Decision:** Decided 2026-12-15: **(a)** (as recommended — folded into §3.1 and §3.2).
+
+---
+
+### EI-Q13 – B2 validation & error-handling contract (`Diagnostic[]` + `SRxxxx` codes)
+SimpleReports follows AD21 (structured `Diagnostic[]` with stable `SRxxxx` codes, plus throwing and `Try*` non-throwing methods).
+
+- **(a) Define a dedicated `SR6xxx` range (e.g. `SR6001`–`SR6099` in `SimpleReports.ZugFerd` or `DiagnosticCodes.cs`) for e-invoice/ZUGFeRD validation; `ZugFerdValidator.Validate(invoice)` returns `Diagnostic[]`, `ZugFerdWriter.WriteXml` / `ToPdfOptions` throw `ReportException` on errors, and `TryWriteXml` / `TryToPdfOptions` return a VB.NET-friendly result object with `Succeeded` + `Diagnostics`.** Consistent with AD21 and `TryRenderPdf`.
+- **(b) Use plain `ValidationException` / string error lists in `SimpleReports.ZugFerd`.** Inconsistent with the rest of SimpleReports.
+
+**Recommendation: (a)** — reuse `SimpleReports.Diagnostics.Diagnostic` and `ReportException` (already in `SimpleReports.Core`) with stable `SR6xxx` codes (and `SR5050`–`SR5059` for B1 container errors in `SimpleReports.Pdf`).
+
+**Decision:** Decided 2026-12-15: **(a)** (as recommended — folded into §3.3, §4.3, and §4.4).
+
+---
+
+### EI-Q14 – B2 EN 16931 domain-model completeness for real host invoices
+Real host invoices include **0 % VAT** lines (e.g. prepaid vouchers / multi-purpose vouchers, which under EN 16931 require category `E` exempt or `O` outside scope of VAT **plus** mandatory `TaxExemptionReason` BT-120 / `TaxExemptionReasonCode` BT-121, or Schematron `BR-E-10`/`BR-O-10` fails), as well as **credit notes** (`TypeCode = 381`, often referencing a preceding invoice `BG-3`) and **discounts/surcharges**.
+
+- **(a) Include in B2 v1: VAT categories `S`, `Z`, `E`, `AE`, `K`, `G`, `O` with `TaxExemptionReason` (BT-120) and `TaxExemptionReasonCode` (BT-121), `PrecedingInvoiceReference` (`BG-3`: invoice number + optional issue date), both document-level and line-level `AllowancesCharges`, and explicit `0`-page (`AD46`) behavior when `Report.RenderPdf` has 0 pages (existing `SR5003` / `TryRenderPdf` `PageCount = 0` without writing a file).** Covers Host A's real 0 %-VAT voucher invoices and credit notes out of the box without a v2 breaking change.
+- **(b) Minimal `S`/`Z`/`E`/`AE` + document-level allowances only; add `O`/exemption reasons, `BG-3`, and line allowances later.** Risks failing EN 16931 Schematron on Host A's very first 0 %-VAT invoice.
+
+**Recommendation: (a)** — those fields add ~15 lines to the model and ~40 lines to the CII writer, and prevent an immediate Schematron blocker on 0 %-VAT invoices.
+
+**Decision:** Decided 2026-12-15: **(a)** (as recommended — folded into §3.2, §4.2, and §4.3).
