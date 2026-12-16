@@ -16,10 +16,15 @@ Usage:
       --culture  culture for formula checks; default: the report's culture, else de-DE
       --fonts    font folder, searched in order; default: the Windows fonts folder
   sr render <report.xml> [data and render options] [--out <file.pdf>]
+            [--pdfa3] [--attach <file>]... [--facturx <xmlFile>] [--facturx-profile <level>]
             [--png] [--overlay] [--dpi <n>] [--pages <list>] [--format text|json]
-      Renders a report to PDF, and with --png or --overlay to one PNG image per
+      Renders a report to PDF (or PDF/A-3b), and with --png or --overlay to one PNG image per
       page, to look at the result.
       --out      the PDF; default: <name>.pdf next to <name>.report.xml
+      --pdfa3    writes a PDF/A-3b (ISO 19005-3) document with sRGB OutputIntent and XMP
+      --attach   embeds a file as a PDF /AF Supplement attachment (repeat for multiple files)
+      --facturx  enables PDF/A-3b and embeds <xmlFile> as factur-x.xml with Factur-X XMP
+      --facturx-profile  explicit Factur-X conformance level (default: auto-detected from XML)
       --png      also writes each page as <pdf name>-<page>.png
       --overlay  also writes <pdf name>-<page>.overlay.png: the page with the box
                  and name of every element (magenta) and section (dashed blue)
@@ -1452,4 +1457,10 @@ Every message has a stable code. `--format json` gives code, severity, file, lin
 | SR5020 | Another component set PDFsharp's global font resolver. |
 | SR5030 | The printer's font does not match the Page Model's font file. |
 | SR5040 | The reference PDF of sr diff cannot be read. |
+| SR5050 | An attachment file name is empty, contains path separators or control characters, or duplicates another attachment. |
+| SR5051 | An attachment payload is null or empty. |
+| SR5052 | An attachment MIME type is empty or not a valid type/subtype token. |
+| SR5053 | A Factur-X XML payload is not well-formed XML, contains a DTD, or does not have a CrossIndustryInvoice root element. |
+| SR5054 | The Factur-X conformance level contradicts the XML guideline ID or is unrecognized when auto-detecting. |
+| SR5055 | PDF export options are inconsistent (for example Factur-X metadata with Standard conformance, missing attachment, or invalid UTC offset). |
 | SR9000 | Unexpected error: a bug in SimpleReports. |

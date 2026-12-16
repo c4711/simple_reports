@@ -95,10 +95,15 @@ Usage:
       --culture  culture for formula checks; default: the report's culture, else de-DE
       --fonts    font folder, searched in order; default: the Windows fonts folder
   sr render <report.xml> [data and render options] [--out <file.pdf>]
+            [--pdfa3] [--attach <file>]... [--facturx <xmlFile>] [--facturx-profile <level>]
             [--png] [--overlay] [--dpi <n>] [--pages <list>] [--format text|json]
-      Renders a report to PDF, and with --png or --overlay to one PNG image per
+      Renders a report to PDF (or PDF/A-3b), and with --png or --overlay to one PNG image per
       page, to look at the result.
       --out      the PDF; default: <name>.pdf next to <name>.report.xml
+      --pdfa3    writes a PDF/A-3b (ISO 19005-3) document with sRGB OutputIntent and XMP
+      --attach   embeds a file as a PDF /AF Supplement attachment (repeat for multiple files)
+      --facturx  enables PDF/A-3b and embeds <xmlFile> as factur-x.xml with Factur-X XMP
+      --facturx-profile  explicit Factur-X conformance level (default: auto-detected from XML)
       --png      also writes each page as <pdf name>-<page>.png
       --overlay  also writes <pdf name>-<page>.overlay.png: the page with the box
                  and name of every element (magenta) and section (dashed blue)
@@ -381,7 +386,10 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
         {
             var inputs = new RenderInputs("render");
             string? outFile = null;
-            bool png = false, overlay = false;
+            bool png = false, overlay = false, pdfA3 = false;
+            var attachFiles = new List<string>();
+            string? facturXFile = null;
+            string? facturXProfile = null;
             int dpi = PageImages.DefaultDpi;
             SortedSet<int>? pages = null;
             for (int i = 0; i < args.Length; i++)
@@ -390,6 +398,10 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
                 switch (args[i])
                 {
                     case "--out": outFile = Value(args, ref i); break;
+                    case "--pdfa3": pdfA3 = true; break;
+                    case "--attach": attachFiles.Add(Value(args, ref i)); break;
+                    case "--facturx": facturXFile = Value(args, ref i); break;
+                    case "--facturx-profile": facturXProfile = Value(args, ref i); break;
                     case "--png": png = true; break;
                     case "--overlay": overlay = true; break;
                     case "--dpi": dpi = PageImages.ParseDpi(Value(args, ref i)); break;
@@ -402,6 +414,8 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
             }
             inputs.Check();
             if (pages != null && !png && !overlay) throw new UsageException("--pages selects the pages written as images; use it with --png or --overlay.");
+            if (facturXProfile != null && facturXFile == null) throw new UsageException("--facturx-profile requires --facturx <xmlFile>.");
+            PdfOptions pdfOptions = BuildRenderPdfOptions(inputs.Now, pdfA3, attachFiles, facturXFile, facturXProfile);
             string pdfFile = Path.GetFullPath(outFile ?? RenderInputs.Stem(inputs.Report!) + ".pdf");
 
             RenderOutcome outcome = inputs.Render(frames: overlay);
@@ -427,7 +441,7 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
                 {
                     using (var stream = new MemoryStream())
                     {
-                        PdfRenderer.Render(model, stream, new PdfOptions(inputs.Now));
+                        PdfRenderer.Render(model, stream, pdfOptions);
                         pdf = stream.ToArray();
                     }
                 }
@@ -452,6 +466,49 @@ Exit codes: 0 ok, 1 report errors, 2 usage error, 3 internal error.
                 WriteText(output, 1, diagnostics);
             }
             return outcome.Result == null || diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error) ? ExitReportErrors : ExitOk;
+        }
+
+        private static PdfOptions BuildRenderPdfOptions(DateTime now, bool pdfA3, List<string> attachFiles, string? facturXFile, string? facturXProfile)
+        {
+            if (facturXFile == null && !pdfA3 && attachFiles.Count == 0)
+                return new PdfOptions(now);
+
+            var attachments = new List<PdfAttachment>();
+            PdfOptions options;
+            if (facturXFile != null)
+            {
+                if (!File.Exists(facturXFile))
+                    throw new UsageException("Factur-X XML file not found: " + facturXFile);
+                options = PdfOptions.ForFacturX(now, facturXFile, facturXProfile);
+                attachments.AddRange(options.Attachments);
+            }
+            else
+            {
+                options = new PdfOptions(now) { Conformance = pdfA3 ? PdfConformance.PdfA3b : PdfConformance.Standard };
+            }
+
+            foreach (string file in attachFiles)
+            {
+                if (!File.Exists(file))
+                    throw new UsageException("Attachment file not found: " + file);
+                string fileName = Path.GetFileName(file);
+                byte[] content = File.ReadAllBytes(file);
+                attachments.Add(new PdfAttachment(fileName, content, InferMimeType(fileName), PdfAttachmentRelationship.Supplement, fileName));
+            }
+            options.Attachments = attachments.ToArray();
+            return options;
+        }
+
+        private static string InferMimeType(string fileName)
+        {
+            switch (Path.GetExtension(fileName).ToLowerInvariant())
+            {
+                case ".xml": return "text/xml";
+                case ".csv": return "text/csv";
+                case ".txt": return "text/plain";
+                case ".json": return "application/json";
+                default: return "application/octet-stream";
+            }
         }
 
         /// <summary>

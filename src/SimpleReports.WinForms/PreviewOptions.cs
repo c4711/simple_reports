@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using SimpleReports.PageModel;
+using SimpleReports.Pdf;
 
 namespace SimpleReports.WinForms
 {
@@ -107,6 +108,12 @@ namespace SimpleReports.WinForms
         /// <summary>Optional custom host actions shown in toolbar slot #4 (VB.NET-friendly array).</summary>
         public PreviewAction[] CustomActions { get; set; } = Array.Empty<PreviewAction>();
 
+        /// <summary>
+        /// Optional PDF export options used by "Save as PDF…" in the preview dialog (AD47, EI-Q10) so the saved
+        /// file matches <c>Report.RenderPdf(path, options)</c> byte for byte (including PDF/A-3b and attachments).
+        /// </summary>
+        public PdfOptions? PdfOptions { get; set; }
+
         internal PreviewOptions Clone() => new PreviewOptions
         {
             AllowPrint = AllowPrint,
@@ -120,6 +127,7 @@ namespace SimpleReports.WinForms
             PrinterName = PrinterName,
             Title = Title,
             CustomActions = CustomActions == null || CustomActions.Length == 0 ? Array.Empty<PreviewAction>() : (PreviewAction[])CustomActions.Clone(),
+            PdfOptions = PdfOptions,
         };
     }
 }

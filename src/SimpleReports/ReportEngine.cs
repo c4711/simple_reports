@@ -349,9 +349,28 @@ namespace SimpleReports
             if (Layout().Pages.Count == 0)
             {
                 Delete(path);
-                Pdf(out _);   // SR5003
+                Pdf(null, out _);   // SR5003
             }
-            byte[] pdf = Pdf(out _);
+            byte[] pdf = Pdf(null, out _);
+            Write(path, pdf);
+        }
+
+        /// <summary>
+        /// Renders the report to a PDF file with explicit <paramref name="options"/> (e.g. PDF/A-3b, embedded files,
+        /// Factur-X metadata, AD47). When <c>options.CreationDate</c> is <c>default</c>, the report's prepared timestamp
+        /// is stamped automatically.
+        /// </summary>
+        public void RenderPdf(string path, PdfOptions options)
+        {
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            ValidatePdfOptionsOrThrow(options);
+            if (Layout().Pages.Count == 0)
+            {
+                Delete(path);
+                Pdf(options, out _);   // SR5003
+            }
+            byte[] pdf = Pdf(options, out _);
             Write(path, pdf);
         }
 
@@ -359,7 +378,20 @@ namespace SimpleReports
         public void RenderPdf(Stream stream)
         {
             if (stream == null) throw new ArgumentNullException(nameof(stream));
-            byte[] pdf = Pdf(out _);
+            byte[] pdf = Pdf(null, out _);
+            stream.Write(pdf, 0, pdf.Length);
+        }
+
+        /// <summary>
+        /// Renders the report as PDF into <paramref name="stream"/> with explicit <paramref name="options"/> (AD47).
+        /// Throws <see cref="ReportException"/> for report or option errors.
+        /// </summary>
+        public void RenderPdf(Stream stream, PdfOptions options)
+        {
+            if (stream == null) throw new ArgumentNullException(nameof(stream));
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            ValidatePdfOptionsOrThrow(options);
+            byte[] pdf = Pdf(options, out _);
             stream.Write(pdf, 0, pdf.Length);
         }
 
@@ -370,14 +402,36 @@ namespace SimpleReports
         public PdfResult TryRenderPdf(string path)
         {
             if (path == null) throw new ArgumentNullException(nameof(path));
-            return Try(pdf => Write(path, pdf), () => Delete(path));
+            return Try(pdf => Write(path, pdf), () => Delete(path), null);
+        }
+
+        /// <summary>
+        /// Renders the report to a PDF file with explicit <paramref name="options"/> (AD47); never throws for report,
+        /// option (<c>SR5050</c>–<c>SR5055</c>), or output-file (<c>SR5002</c>) errors.
+        /// </summary>
+        public PdfResult TryRenderPdf(string path, PdfOptions options)
+        {
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            return Try(pdf => Write(path, pdf), () => Delete(path), options);
         }
 
         /// <summary>Renders the report as PDF into <paramref name="stream"/>; never throws for report errors.</summary>
         public PdfResult TryRenderPdf(Stream stream)
         {
             if (stream == null) throw new ArgumentNullException(nameof(stream));
-            return Try(pdf => stream.Write(pdf, 0, pdf.Length), () => { });
+            return Try(pdf => stream.Write(pdf, 0, pdf.Length), () => { }, null);
+        }
+
+        /// <summary>
+        /// Renders the report as PDF into <paramref name="stream"/> with explicit <paramref name="options"/> (AD47);
+        /// never throws for report or option errors.
+        /// </summary>
+        public PdfResult TryRenderPdf(Stream stream, PdfOptions options)
+        {
+            if (stream == null) throw new ArgumentNullException(nameof(stream));
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            return Try(pdf => stream.Write(pdf, 0, pdf.Length), () => { }, options);
         }
 
         /// <summary>
@@ -475,8 +529,9 @@ namespace SimpleReports
         public void ShowPreview(IWin32Window? owner, PreviewOptions options)
         {
             if (options == null) throw new ArgumentNullException(nameof(options));
+            if (options.PdfOptions != null) ValidatePdfOptionsOrThrow(options.PdfOptions);
             PageModelDocument model = Layout();
-            Output(() => PageModelPrinter.ShowPreview(model, new PdfOptions(_preparedNow), options, owner, _culture));
+            Output(() => PageModelPrinter.ShowPreview(model, ResolvePdfOptions(options.PdfOptions), options, owner, _culture));
         }
 
         /// <summary>The preview dialog of the current request, not shown (tests).</summary>
@@ -491,9 +546,11 @@ namespace SimpleReports
         /// <summary>The preview dialog of the current request with custom options, not shown (tests).</summary>
         internal PageModelPreviewDialog CreatePreview(PreviewOptions options)
         {
+            if (options == null) throw new ArgumentNullException(nameof(options));
+            if (options.PdfOptions != null) ValidatePdfOptionsOrThrow(options.PdfOptions);
             PageModelDocument model = Layout();
             PageModelPreviewDialog? dialog = null;
-            Output(() => dialog = PageModelPrinter.CreatePreview(model, new PdfOptions(_preparedNow), _culture, options));
+            Output(() => dialog = PageModelPrinter.CreatePreview(model, ResolvePdfOptions(options.PdfOptions), _culture, options));
             return dialog!;
         }
 
@@ -503,16 +560,17 @@ namespace SimpleReports
         // ------------------------------------------------------------------ internals
 
         /// <param name="none">What to do when the report has no pages (AD46): delete an older file.</param>
-        private PdfResult Try(Action<byte[]> write, Action none)
+        private PdfResult Try(Action<byte[]> write, Action none, PdfOptions? options)
         {
             try
             {
+                if (options != null) ValidatePdfOptionsOrThrow(options);
                 if (Layout().Pages.Count == 0)
                 {
                     none();
                     return new PdfResult(true, _prepared?.RowCount ?? 0, 0, Diagnostics);
                 }
-                byte[] pdf = Pdf(out int pages);
+                byte[] pdf = Pdf(options, out int pages);
                 write(pdf);
                 return new PdfResult(true, _prepared?.RowCount ?? 0, pages, Diagnostics);
             }
@@ -520,6 +578,22 @@ namespace SimpleReports
             {
                 return new PdfResult(false, _prepared?.RowCount ?? 0, 0, Diagnostics);
             }
+        }
+
+        private void ValidatePdfOptionsOrThrow(PdfOptions options)
+        {
+            Diagnostic[] errors = PdfRenderer.ValidateOptions(options);
+            if (errors.Length > 0)
+            {
+                Diagnostics = errors;
+                throw new ReportException(Diagnostics);
+            }
+        }
+
+        private PdfOptions ResolvePdfOptions(PdfOptions? options)
+        {
+            if (options == null) return new PdfOptions(_preparedNow);
+            return options.CreationDate == default(DateTime) ? options.WithCreationDate(_preparedNow) : options;
         }
 
         /// <summary>Runs a print or preview step; its errors join the layout's diagnostics (AD21).</summary>
@@ -536,7 +610,7 @@ namespace SimpleReports
             }
         }
 
-        private byte[] Pdf(out int pages)
+        private byte[] Pdf(PdfOptions? options, out int pages)
         {
             PageModelDocument model = Layout();
             pages = model.Pages.Count;
@@ -544,7 +618,7 @@ namespace SimpleReports
             {
                 using (var stream = new MemoryStream())
                 {
-                    PdfRenderer.Render(model, stream, new PdfOptions(_preparedNow));
+                    PdfRenderer.Render(model, stream, ResolvePdfOptions(options));
                     return stream.ToArray();
                 }
             }

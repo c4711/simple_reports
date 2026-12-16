@@ -17,6 +17,7 @@ Imports System.Text
 Imports SimpleReports
 Imports SimpleReports.Data.SqlServer
 Imports SimpleReports.Diagnostics
+Imports SimpleReports.Pdf
 
 Module Program
     Private Const Database As String = "SimpleReportsHostSmoke"
@@ -107,6 +108,22 @@ Module Program
             report.RenderPdf(stream)
             Check(stream.Length = New FileInfo(pdf).Length, "RenderPdf(stream) writes the same PDF as RenderPdf(path)")
         End Using
+
+        ' T-EI-06 (B1, AD47): PDF/A-3b with embedded factur-x.xml from VB.NET x86 (no-DateTime overload stamps preparedNow).
+        Dim fxXml = Encoding.UTF8.GetBytes(
+            "<?xml version=""1.0"" encoding=""UTF-8""?>" &
+            "<rsm:CrossIndustryInvoice xmlns:rsm=""urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"" " &
+            "xmlns:ram=""urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"">" &
+            "<rsm:ExchangedDocumentContext><ram:GuidelineSpecifiedDocumentContextParameter>" &
+            "<ram:ID>urn:cen.eu:en16931:2017</ram:ID>" &
+            "</ram:GuidelineSpecifiedDocumentContextParameter></rsm:ExchangedDocumentContext>" &
+            "</rsm:CrossIndustryInvoice>")
+        Dim pdfA3 = Path.Combine(outDir, "hostsmoke_facturx.pdf")
+        report.RenderPdf(pdfA3, PdfOptions.ForFacturX(fxXml))
+        CheckPdf(pdfA3)
+        Dim pdfA3Text = Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(pdfA3))
+        Check(pdfA3Text.Contains("<pdfaid:part>3</pdfaid:part>") AndAlso pdfA3Text.Contains("factur-x.xml") AndAlso pdfA3Text.Contains("<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>"),
+              "RenderPdf(PdfOptions.ForFacturX) writes PDF/A-3b with factur-x.xml and EN 16931 XMP")
 
         ' The nightly job (H8, Q28): no rows, no PDF; TryRenderPdf never throws for report errors.
         report.RecordSelection = "{ord.Amount} > 1000000"
