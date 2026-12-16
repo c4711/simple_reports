@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.34** (2026-12-06) · Based on: [feature_description.md](feature_description.md) v1.20 (the "spec") and [architecture.md](architecture.md) v1.29
+Status: **Draft v0.35** (2026-12-16) · Based on: [feature_description.md](feature_description.md) v1.21 (the "spec") and [architecture.md](architecture.md) v1.32
+
+Changes from v0.34 (2026-12-16, electronic invoices B1 & B2 accepted, spec Q44, AD47, AD48, [einvoice_spec.md](einvoice_spec.md), [einvoice_plan.md](einvoice_plan.md)): added §4.13 Electronic Invoices (`T-EI-01`…`T-EI-06`), `Category=EInvoice` optional dev-only validator suite (`build.ps1 -RequireEInvoice`, `local/einvoice.json`) in §3 and §11.2, and traceability for Q44/AD47/AD48 in §9.
 
 Changes from v0.33 (WP17 built): `T-PERF-01`…`05` as built in `tests/SimpleReports.Benchmarks` (`tests/perf/baseline.json`, wired into `build.ps1 -Full`) and `T-SEC-04` as built in `tests/SimpleReports.Fuzz` (5 s in `build.ps1`, 10 min in `build.ps1 -Full`, configurable via `SR_FUZZ_SECONDS`), with "As built (WP17)" notes in §4.9–§4.10 ([checks/WP17.1_perf.md](checks/WP17.1_perf.md), [checks/WP17.2_perf_fuzz.md](checks/WP17.2_perf_fuzz.md)).
 
@@ -78,11 +80,12 @@ This plan defines what is tested, how, with which data, where it runs, and when 
 
 | Suite | Project | Runs where | Data | Gate |
 |---|---|---|---|---|
-| Unit, facade & CLI | `tests/SimpleReports.Core.Tests`, `….Pdf.Tests`, `….Data.SqlServer.Tests` (unit part), `….Data.InMemory.Tests`, `….Tests`, `….Cli.Tests`, `….CrystalBridge.Tests`, `….Compare.Tests`, `Bakery.Tests` | `build.ps1`, before every code/test/`samples`/`reference.md` commit (prose-only doc commits run `check-corpus.ps1` only, AD22) | inline, `/samples` | must pass |
+| Unit, facade & CLI | `tests/SimpleReports.Core.Tests`, `….Pdf.Tests`, `….ZugFerd.Tests` (WP29), `….Data.SqlServer.Tests` (unit part), `….Data.InMemory.Tests`, `….Tests`, `….Cli.Tests`, `….CrystalBridge.Tests`, `….Compare.Tests`, `Bakery.Tests` | `build.ps1`, before every code/test/`samples`/`reference.md` commit (prose-only doc commits run `check-corpus.ps1` only, AD22) | inline, `/samples` | must pass |
 | Formula conformance | `tests/SimpleReports.Core.Tests` (`Expressions/ConformanceTests`) | `build.ps1` | `tests/conformance/*.cases.json` + Crystal results | must pass |
 | Golden layout | `tests/SimpleReports.Core.Tests` (`Layout/GoldenTests`) | `build.ps1` | `/samples`, `tests/layout/golden` | must pass |
 | SQL integration | `tests/SimpleReports.Data.SqlServer.Tests`, `….Cli.Tests`, `Bakery.Tests` (`Category=Sql`) | `build.ps1` (needs SQL Server Express) | `tests/sql/sqltests.sql` | must pass |
 | Renderer & print | `tests/SimpleReports.WinForms.Tests`, `….Tests`, `Bakery.Tests` (`Category=Print`) | `build.ps1` | golden Page Models | must pass |
+| E-Invoice validators | `tests/SimpleReports.Pdf.Tests`, `….ZugFerd.Tests`, `Bakery.Tests` (`Category=EInvoice`, WP28/WP29) | `build.ps1` (dev-only optional veraPDF + Mustang/KoSIT; enforced via `-RequireEInvoice`, §11.2) | synthetic PDF/A-3b & CII invoices | must pass when tools present or `-RequireEInvoice` |
 | Host smoke (x86) | `tests/HostSmoke.VB` (VB.NET, net48, x86) | `build.ps1` | SQL Server Express | must pass |
 | Architecture | `tests/SimpleReports.Architecture.Tests` | `build.ps1` | – | must pass |
 | Performance & memory | `tests/SimpleReports.Benchmarks` (BenchmarkDotNet, WP17) | `build.ps1 -Full`, on demand and before each release | generated | thresholds, §4.9 |
@@ -92,7 +95,7 @@ This plan defines what is tested, how, with which data, where it runs, and when 
 
 Frameworks: **xUnit** for all automated suites; golden files with a small in-house helper (`Approve` mode via `SR_UPDATE_GOLDEN=1`); **BenchmarkDotNet** for performance. All are test-only dependencies and are not shipped.
 
-**Target frameworks under test.** Core and Pdf tests run on **net48** (consumes the netstandard2.0 build) and **net10.0**, so both builds are covered. CLI and architecture tests run on net10.0.
+**Target frameworks under test.** Core, Pdf and ZugFerd tests run on **net48** (consumes the netstandard2.0 build) and **net10.0**, so both builds are covered. CLI and architecture tests run on net10.0.
 
 ---
 
@@ -359,6 +362,19 @@ Results are tracked over time; a regression > 20 % against the last release fail
 
 **As built (WP14, 2026-12-01, [checks/WP14_diff.md](checks/WP14_diff.md)):** T-CB-04 in `tests/SimpleReports.Compare.Tests` (net10.0): every golden Page Model against its own PDF passes all levels with 100 %; injected errors are detected exactly, on synthetic pages and, on the dev PC, on eight Crystal printouts of K2 and K4; the rules of levels 1 and 2 one by one (tolerances, whitespace, leading blanks, other page, wrong numbers, order of matching, overflowing fields, clipped text, line breaks, section sequences, ties); page-count mismatch, wrong value and shift each fail their own verdict only; the JSON, HTML and summary files; the pixel comparison.
 
+### 4.13 Electronic Invoices (T-EI, spec Q44, AD47, AD48)
+
+Planned in **WP28** (B1) and **WP29** (B2), matching [einvoice_spec.md](einvoice_spec.md) §5 and [einvoice_plan.md](einvoice_plan.md):
+
+| ID | Scope | Test / pass criterion |
+|---|---|---|
+| T-EI-01 | B1 PDF/A-3b conformance (`Category=EInvoice`, WP28) | Generated PDFs (minimal, multi-page, RGBA PNG + RGB PNG + JPEG + BMP images, single `factur-x.xml`, multi-attachment) pass **veraPDF** flavour `3b` with 0 failed rules. |
+| T-EI-02 | B1 determinism (WP28) | Repeated renders produce byte-identical PDF/A-3b output on `net48` and `net10.0`; cross-runtime comparison after stream decompression is byte-identical (AD24, G5); zero random UUIDs or wall-clock dates; changing attachment bytes changes `/ID` and `DocumentID`/`InstanceID`; `PreviewOptions.PdfOptions` produces byte-identical PDF/A-3b output via `SaveAsPdf` (`T-GDI-04`). Existing golden PDFs (`tests/det/samples.sha256`) stay unchanged. |
+| T-EI-03 | B1 error handling (WP28) | Every `SR5050`–`SR5055` code (invalid attachment name/content/MIME, malformed Factur-X XML or DTD, profile mismatch, conflicting `PdfOptions`) exercised via `RenderPdf` (throws `ReportException`, no partial file) and `TryRenderPdf` (`Succeeded == false`, `Diagnostics` populated, no file created); `AD46` 0-page behaviour unchanged with `PdfOptions`; CLI `sr render --pdfa3` / `--facturx` / `--attach` error handling verified. |
+| T-EI-04 | B2 CII XSD + EN 16931 / XRechnung 3.0 Schematron (WP29) | Generated XML for 7 test cases (standard German B2B `EN 16931` invoice, credit note `381` with `BG-3` preceding invoice, multi-VAT-rate incl. 0 % `E`/`O` with BT-120/BT-121, SEPA direct debit `59`, document & line allowances/charges, `BASIC` & `BASIC WL`, standalone `XRechnung 3.0`) passes pure-C# UN/CEFACT CII D16B XSD validation, `SR6001`–`SR6089` validator error tests (incl. `expectedGrandTotal` off by `0.01`), and `net48`/`net10.0` determinism in default `build.ps1`, **and** passes **Mustang / KoSIT** EN 16931 + XRechnung 3.0 Schematron validation with 0 errors under `Category=EInvoice`. |
+| T-EI-05 | B2 end-to-end hybrid PDF (`Category=EInvoice`, WP29) | `report.RenderPdf(path, ZugFerdWriter.ToPdfOptions(invoice))` and `samples/Bakery` ZUGFeRD export pass both **veraPDF** `3b` **and** **Mustang / KoSIT** hybrid ZUGFeRD validation with 0 errors. |
+| T-EI-06 | Packaging & VB.NET x86 smoke (WP28 & WP29) | `tools/check-packages.ps1` (`T-HOST-02`, pure managed `AnyCPU`, zero native binaries for `SimpleReports.Pdf` and `SimpleReports.ZugFerd`) and `HostSmoke.VB` (32-bit `net48` x86) exercise both B1 (`PdfOptions.ForFacturX(...)`) and B2 (`ZugFerdInvoice` → `ZugFerdWriter.ToPdfOptions(...)` → `RenderPdf`). |
+
 ---
 
 ## 5. Crystal parity testing (Q14)
@@ -503,6 +519,7 @@ If the two-run comparison turns out to be unreliable for some reports, a "print 
 | Q26 (semantics, culture) | T-FX-CONF, T-DET-03, T-DET-05 |
 | Q35, Q42 (Arial (W1), numbers too wide) | T-LAY-20, T-LAY-17 |
 | Q43, AD46 (reports without records) | T-API-07, T-CLI-06, T-CB-06, §5 empty runs |
+| Q44, AD47, AD48 (electronic invoices B1 & B2) | T-EI-01…06, T-GDI-04 |
 | H5, AD45 (positional text parameters) | T-API-06, T-DATA-08 |
 | Q40, Q38 (synthetic data, ties) | T-SYN-*, §5 |
 | Q27 (text measurement, Page Model) | T-FONT-*, T-PDF-01, T-GDI-01, T-GDI-05…07 |
@@ -540,6 +557,14 @@ The SQL integration suite (T-SQL), the x86 host smoke test (T-HOST-01) and T-PER
 - **Missing instance:** `build.ps1` **skips** the host smoke test and the T-SQL step with a warning naming this dependency (the host smoke test probes the server). With `build.ps1 -RequireSql` (used before releases) a missing instance fails the run. Run directly (`dotnet test`), the T-SQL tests fail with a message naming the dependency; `--filter Category!=Sql` leaves them out.
 - The schema and data scripts (`tests/sql/`) create a dedicated test database and drop it at the end; they never touch other databases on the instance.
 - Version: SQL Server 2019 Express or newer, matching the T-SQL features the generator emits.
+
+### 11.2 Dependency: E-Invoice Validators (`Category=EInvoice`, optional dev-only)
+
+The external PDF/A-3b and EN 16931 / XRechnung 3.0 Schematron conformance tests (`T-EI-01`, `T-EI-04` Schematron part, `T-EI-05`, trait `Category=EInvoice`) use **veraPDF** (flavour `3b`) and **Mustangproject** / **KoSIT Validator** running on Java (e.g. a portable Java 21 runtime on the dev PC). This is an **optional, dev-only external dependency** (never shipped in NuGet packages, `EI-Q6`):
+
+- **Configuration (`EI-P5`):** Local validator paths live in git-ignored `local/einvoice.json` (mirroring `local/crystalbridge.json`), with environment-variable overrides (`SR_VERAPDF`, `SR_MUSTANG_JAR`, `SR_JAVA_HOME`) so no global `PATH` changes are required.
+- **Missing tools:** Default `build.ps1` runs all pure-C# unit, UN/CEFACT CII D16B XSD, and determinism tests (`T-EI-02`, `T-EI-03`, `T-EI-04` XSD/unit part, `T-EI-06`) everywhere without Java, and runs `Category=EInvoice` in a dedicated step that **skips with a warning** when the validators are absent. Passing `build.ps1 -RequireEInvoice` (used on the dev PC and before releases, mirroring `-RequireSql`) fails the run if the validators are missing.
+- Running `dotnet test` directly can exclude them with `--filter Category!=EInvoice`.
 
 ## 12. Roles
 

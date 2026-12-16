@@ -1,6 +1,9 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.20** (2026-12-06) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.21** (2026-12-16) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.20 (2026-12-16, electronic invoices B1 & B2 accepted, [einvoice_spec.md](einvoice_spec.md), [einvoice_plan.md](einvoice_plan.md)):
+- **Q44 decided:** promoted electronic invoices **B1** (PDF/A-3b container with embedded `/AF` associated files in `SimpleReports.Pdf`, **WP28**) and **B2** (optional `SimpleReports.ZugFerd` package for ZUGFeRD / Factur-X EN 16931 and XRechnung 3.0 CII generation, **WP29**) from the backlog into the specification (§2, §5.1, §6.1, §11, §13).
 
 Changes from v1.19 (2026-12-06):
 - Owner decision: **WP25** (the 2 faulty host reports) moved to Phase 2; Phase 1 MVP acceptance (§11) covers the **44** remaining host reports.
@@ -186,8 +189,13 @@ SimpleReports is **open source** (Q17). Its main consumers are existing **Visual
 │  lines, lines, rectangles, images at exact positions (pt)           │
 │  – serializable to JSON (the "layout dump", dev/test artifact)      │
 ├─────────────────────────────────────────────────────────────────────┤
-│ SimpleReports.Pdf (netstandard2.0 + net10.0) → PDF                  │
-│  backend: PDFsharp 6 (Q19), pure managed, AnyCPU                    │
+│ SimpleReports.Pdf (netstandard2.0 + net10.0) → PDF / PDF/A-3b       │
+│  backend: PDFsharp 6 (Q19), pure managed, AnyCPU; embedded /AF      │
+│  associated files, sRGB OutputIntent & deterministic XMP (Q44)      │
+├─────────────────────────────────────────────────────────────────────┤
+│ SimpleReports.ZugFerd (netstandard2.0 + net10.0, optional) –        │
+│  structured ZUGFeRD / Factur-X (EN 16931) & XRechnung 3.0 CII       │
+│  invoice model, validator and XML writer (Q44; zero third-party)    │
 ├─────────────────────────────────────────────────────────────────────┤
 │ SimpleReports.WinForms (net48 + net10.0-windows; Q20)               │
 │  → Print(printer), ShowPreview() via PrintDocument (GDI+)           │
@@ -225,7 +233,7 @@ Key design decisions:
 1. **The Page Model is the central contract.** Layout produces a renderer-independent list of positioned primitives, and the PDF writer and the GDI+ printer are thin serializers over it. All text is measured and broken into lines **once, in Core**, by its own TrueType metrics reader (Q27), so the PDF, the printout and the preview have identical line breaks. Renderers only draw; they never measure or wrap. The JSON dump of the Page Model is a dev and test artifact, not a product output. It lets Claude and the unit tests check a layout without reading pixels.
 2. **The core does not know about databases.** Data comes in through a small interface. Adapters for DataSet/DataTable, `IEnumerable<T>`, JSON and CSV are thin and optional.
 3. **Crystal-specific code is kept apart.** It lives in a separate dev-only tool on .NET Framework 4.8, so the engine never depends on Crystal runtimes. Because the Core targets netstandard2.0, CrystalBridge can also reference the Core directly where that helps (e.g. to validate converted XML right after extraction).
-4. **.NET Framework 4.8 compatibility is a hard constraint.** Core and Pdf target `netstandard2.0` as well as `net10.0`. Data.SqlServer targets `net48` and `net10.0` (§15.1). The public API is VB-friendly (§5.1).
+4. **.NET Framework 4.8 compatibility is a hard constraint.** Core, Pdf and ZugFerd target `netstandard2.0` as well as `net10.0`. Data.SqlServer targets `net48` and `net10.0` (§15.1). The public API is VB-friendly (§5.1).
 
 ---
 
@@ -496,6 +504,10 @@ The host applications let Crystal read SQL Server directly (Q18, §15). The norm
   ```
 
 - Further members required by the host applications (§15): `RecordSelection` (runtime formula that replaces the report's own), `ReplaceTable(old, new)` and `HasTable(name)`, `Parameters` (declared parameter names, types and default flags) and `SetParameterFromText(index, text)` (parses a positional VB string in `Report.Culture` according to the parameter's declared type, architecture AD45), `RowCount`, `Diagnostics` (warnings and errors of the last call), and (Q20) `Print(printerName)` / `ShowPreview()`.
+- **Electronic invoices and PDF/A-3b (Q44, [einvoice_spec.md](einvoice_spec.md))**:
+  - `Report.RenderPdf(path, options)` / `RenderPdf(stream, options)` and `TryRenderPdf(path, options)` / `TryRenderPdf(stream, options)` accept `SimpleReports.Pdf.PdfOptions` (configuring `PdfConformance.PdfA3b`, `Attachments`, `FacturX`, `Author`, and `UtcOffset`). Convenience factories `PdfOptions.ForFacturX(xmlPath[, conformanceLevel])` and `ForFacturX(xmlBytes[, conformanceLevel])` (plus overloads taking an explicit `DateTime creationDate`) attach `factur-x.xml` and validate/detect the Factur-X profile. When `PdfOptions.CreationDate` is `default` (via parameterless `PdfOptions()` or the no-`DateTime` factories), `Report` stamps its prepared timestamp automatically.
+  - `PreviewOptions.PdfOptions` propagates `PdfOptions` to `ShowPreview(...)` so "Save as PDF…" from the preview dialog writes byte-identical PDF/A-3b output.
+  - In the optional `SimpleReports.ZugFerd` package, `ZugFerdWriter` exposes VB.NET-friendly throwing and non-throwing entry points: `WriteXml(invoice)` / `TryWriteXml(invoice)` for standalone CII XML, and `ToPdfOptions(invoice[, creationDate])` / `TryToPdfOptions(invoice[, creationDate])` (plus `expectedGrandTotal` cross-check overloads) returning `PdfOptions` ready for `Report.RenderPdf` / `TryRenderPdf`. Validation and writer errors use `ReportException` and `Diagnostic[]` with stable `SR6001`–`SR6099` codes (B1 container errors use `SR5050`–`SR5059`).
 
 - **Error model (Q28)**:
   - The engine **never shows UI**, except the preview dialog itself. It never calls `MsgBox` and never ends the process.
@@ -535,12 +547,23 @@ The host applications let Crystal read SQL Server directly (Q18, §15). The norm
   - A missing font is a validation warning that names the fallback, never a silent substitution.
   - Because the project is open source, the repository and CI must not ship Microsoft fonts. Tests use the metric-compatible **Liberation Sans/Serif** (SIL OFL) instead; production on Windows uses the real fonts.
 - **Paper**: A4 portrait (416) and landscape (93) dominate. A few reports use the printer default (21), German fanfold (2) or custom sizes (5). The converter maps "printer default" to A4 and custom sizes to explicit dimensions.
-- **Output**: **PDF** (Q6) is the only file format. The Page Model JSON dump stays as a dev/test artifact. PNG images exist only inside the dev tooling, rasterized from the PDF (§8.3), so they never become a product dependency.
+- **Output**: **PDF** (Q6, including PDF/A-3b with embedded associated files, Q44) is the only file format. The Page Model JSON dump stays as a dev/test artifact. PNG images exist only inside the dev tooling, rasterized from the PDF (§8.3), so they never become a product dependency.
 - **Printing and screen preview** (Q20) come from the package `SimpleReports.WinForms`. It draws the same Page Model onto a `System.Drawing.Printing.PrintDocument`: text with GDI and explicit per-glyph positions, lines, boxes and images with GDI+ (architecture AD16, check K3):
   - `Print(printerName)`: silent printing to a named printer, with copies, collation, duplex (default simplex, as in the hosts today), paper size and orientation from the report, and an `IsValid` check of the printer.
   - `ShowPreview()`: a modal `PrintPreviewDialog` with zoom, page navigation and a print button, plus a "Save as PDF" button added to its toolbar. The print button opens the print dialog, or prints without one when the host passes a printer name.
   - Every glyph is placed at its position from the Page Model; the renderer never wraps or re-flows text. Text reaches the printer as real text with embedded fonts (not as images), so PDF and archive printers keep it searchable. The fonts are loaded from the Page Model's font files; they do not have to be installed. Hard printer margins are compensated, so objects land at their report positions (checked on the hosts' printer in M-01).
   - Not supported inside Windows services (a `System.Drawing` printing limitation). The hosts only print interactively.
+
+### 6.1 PDF/A-3b conformance and embedded files (Q44)
+
+When `PdfOptions.Conformance` is set to `PdfConformance.PdfA3b`, `SimpleReports.Pdf` emits an ISO 19005-3 (PDF/A-3b) container suitable for hybrid electronic invoices (ZUGFeRD / Factur-X) and general associated files; `PdfConformance.Standard` without attachments keeps the existing byte-identical output path untouched:
+
+- **sRGB OutputIntent:** Bundles a CC0 / public-domain sRGB v2 ICC profile (`sRGB-elle-V2-srgbtrc.icc`) as an embedded resource in `SimpleReports.Pdf` and writes a `/GTS_PDFA1` `OutputIntent` (`OutputConditionIdentifier = "sRGB"`).
+- **Embedded fonts:** All used TrueType fonts are subset-embedded in the PDF, as in standard PDF output.
+- **PNG transparency handling:** RGBA PNGs with alpha channels are handled for PDF/A-3b compliance (page transparency group `/Group << /S /Transparency /CS /DeviceRGB >>` or alpha compositing onto white, verified against veraPDF `3b`).
+- **Associated files (`/AF`):** Each `PdfAttachment` is embedded as an `/EmbeddedFile` stream with its MIME `/Subtype` and deterministic `/Params` (`/Size`, `/ModDate`), referenced by a `/Filespec` (`/F`, `/UF`, `/Desc`, `/EF`, `/AFRelationship`) in both `/Names /EmbeddedFiles` and the catalog `/AF` array. `PdfOptions.ForFacturX(...)` attaches `factur-x.xml` (`text/xml`, `/Alternative`), validates well-formed XML and the `CrossIndustryInvoice` root element, and auto-detects or cross-checks the conformance level.
+- **Deterministic XMP metadata:** Written via a post-save incremental update in `SimpleReports.Pdf` (keeping PDFsharp pinned at 6.2.4, Q19), containing `pdfaid:part = 3`, `pdfaid:conformance = B`, `/Info`-consistent metadata with UTC `Z` (or explicit `UtcOffset`, never `TimeZoneInfo.Local`) timestamps, deterministic `DocumentID`/`InstanceID` seeded from the Page Model and attachment hashes (G5), and the Factur-X `pdfaExtension:schemas` block when `FacturX` metadata is present.
+- **0-page behaviour (Q43, architecture AD46):** Applies unchanged with `PdfOptions` — when `suppressIfNoRecords="true"` yields zero pages, `RenderPdf` raises `SR5003` and `TryRenderPdf` returns `PageCount = 0` without writing a file (deleting any older file at the target path).
 
 ---
 
@@ -647,7 +670,7 @@ The corpus is proprietary customer material, while the engine is public. That le
 |---|---|
 | **0 – Feasibility spike** (1–2 weeks) | CrystalBridge inventory (prototype already done) and extraction of 5 representative reports into XML; a minimal engine that renders text, fields and lines with one group to PDF (PDFsharp) from an x86 .NET 4.8 host and from .NET 8, reading from SQL Server through `ReportConnection`; a text-position diff end to end; the PDFsharp checks from Q19; the first cases of the **formula conformance suite** (Q26); the TrueType metrics reader with identical line breaks in PDF and GDI+ (Q27). **Go/no-go.** |
 | **1 – MVP (host parity)** | All sections and subsections, nested groups, sorting, record selection, summaries, running totals, `Previous`/`Next`, formula subset (§4), conditional suppress and font formatting, styles, CanGrow/KeepTogether/suppressBlank, PageNofM, static images, lines and boxes spanning sections, **subreports**, parameters, PDF, **printing and preview** (Q20), CLI, XSD, diagnostics, the VB-friendly API, **`Data.SqlServer`** with `ReportConnection`, and converter, render and diff. **Acceptance:** the **44** Phase 1 host reports (46 of Q21 minus the 2 faulty reports deferred to Phase 2 in WP25) pass the Q14 thresholds. The hosts switch **report by report** (§17). |
-| **2 – Corpus coverage and hardening** | Two faulty host reports (WP25, deferred from Phase 1), batch comparison over all corpus reports (546 in K7) and the long tail it finds, incl. formula and summary subreport links and the special field `FileAuthor`; performance; documentation; first public release. |
+| **2 – Corpus coverage and hardening** | Electronic invoices: PDF/A-3b container & embedded XML (B1, **WP28**, before hardening WP22 and public release WP23) and ZUGFeRD / Factur-X EN 16931 & XRechnung 3.0 generation (B2, **WP29**, follow-up after WP28; placement before or after WP23 decided after WP28); two faulty host reports (WP25, deferred from Phase 1); batch comparison over all corpus reports (546 in K7) and the long tail it finds, incl. formula and summary subreport links and the special field `FileAuthor`; hardening (WP22), performance, documentation, and first public release (WP23). |
 
 **Phase 0 result (2026-11-21): Go** (Q39). All go criteria are met; details in [checks/S4_gonogo.md](checks/S4_gonogo.md).
 
@@ -773,10 +796,11 @@ The second pass dumps the complete report model of every report through Crystal'
 | Q41 | Data that is not in a database (backlog B3, in-memory and CSV part) | **Decided 2026-11-25:** a new optional package `SimpleReports.Data.InMemory` (netstandard2.0, net10.0; depends only on Core): an in-memory provider that joins registered tables along `<Link>` with a hash join in SQL Server's semantics (null never matches, Crystal's string equality, AD41 for unenforced links), plus `CsvDataProvider(folder)` with one CSV file per table (§5). Q3 stays: Core does no joins. First consumer: the sample application ([sample_bakery_app.md](sample_bakery_app.md)). Work package WP20. PostgreSQL and ODBC stay in backlog B3. |
 | Q42 | Numbers too wide for their field (WP13 finding 14) | **Decided 2026-11-29, as recommended:** a number that does not fit its field prints as `#` characters, as Crystal does by default; an attribute allows clipping instead (Crystal: "Allow Field Clipping"; RAS does not expose it, so the converter cannot read it; measured 2026-12-01: off in a new report, where the numbers print as `#`). Until then the engine clips the text, which can show a wrong number. The exact rule (when a number counts as too wide, how many `#`) comes from a Crystal case first (WP26.2, [checks/WP26_templates.md](checks/WP26_templates.md)). **Built 2026-12-02 (WP26.2, [checks/WP26_layout.md](checks/WP26_layout.md)):** too wide means the text plus the width of a minus sign (for a number without one) is wider than the field, in whole twips; then as many `#` as fit print from the left edge. `allowClipping="true"` on `<Field>` cuts the number off instead. |
 | Q43 | Empty reports ("Suppress Printing If No Records", WP13 finding 16, PQ1) | **Decided 2026-12-01, as recommended:** new option `<Options suppressIfNoRecords="true"/>` (default `false`, preserving intentional empty-state pages such as `daily_revenue`). When `true` and the main report has zero rows after selection, layout returns a 0-page `PageModel`: `Print` spools nothing, `ShowPreview` shows an empty-report notice without printable pages, `TryRenderPdf` succeeds with `RowCount = 0, PageCount = 0` without writing a file, and `RenderPdf` raises SR5003 (architecture AD46). Because RAS XML does not expose Crystal's flag, `CrystalBridge render` writes `crystal.empty.json` on 0-page printouts and `sr diff --batch` compares 0 pages vs 0 pages as PASS (revealing mismatches on empty-result parity runs so converted reports set the option where Crystal has it). **Measured 2026-12-01:** 33 of 46 host reports print nothing without records ([checks/WP26_templates.md](checks/WP26_templates.md)); the designer of Crystal Reports for Visual Studio cannot set the flag. **Built 2026-12-02 (WP26.3).** The empty run in `CrystalBridge extract --database` sets the option where Crystal prints nothing. |
+| Q44 | Electronic invoices – PDF/A-3b with embedded XML (B1) and ZUGFeRD / Factur-X & XRechnung 3.0 generation (B2) | **Decided 2026-12-15** ([einvoice_spec.md](einvoice_spec.md) `EI-Q1`–`EI-Q14`, [einvoice_plan.md](einvoice_plan.md) `EI-P1`–`EI-P5`): **B1 (`WP28`)** extends `SimpleReports.Pdf` with PDF/A-3b conformance (CC0 sRGB ICC `OutputIntent`, PNG transparency handling, general `/AF` embedded files + `PdfOptions.ForFacturX(...)` profile detection/cross-check, deterministic UTC/`UtcOffset` timestamps and post-save XMP incremental update over pinned PDFsharp 6.2.4), `Report.RenderPdf`/`TryRenderPdf(..., PdfOptions)`, `PreviewOptions.PdfOptions`, CLI flags, and `SR5050`–`SR5059` diagnostics; `AD46` 0-page behaviour is unchanged. **B2 (`WP29`)** adds the optional zero-dependency `SimpleReports.ZugFerd` package (VB.NET-friendly EN 16931 / `BASIC` / `BASIC WL` / `XRechnung 3.0` invoice model incl. 0 %-VAT exemption reasons, `BG-3` preceding invoice and line allowances/charges, in-house deterministic CII D16B `XmlWriter`, `Diagnostic[]` + `SR6001`–`SR6099` validator, throwing/`Try*` APIs, and `samples/Bakery` export). Dev-only Java validators (veraPDF, Mustang/KoSIT) run under `Category=EInvoice` (configured in `local/einvoice.json`, enforceable via `-RequireEInvoice`). B1 (`WP28`) runs next before `WP22`/`WP23`; B2 (`WP29`) placement relative to `WP23` is decided after `WP28`. |
 
 ### Open
 
-None. The architecture-readiness review (§16), the K7 questions (Q30–Q35), the spike questions (Q36–Q40) and Q41–Q43 are resolved.
+None. The architecture-readiness review (§16), the K7 questions (Q30–Q35), the spike questions (Q36–Q40) and Q41–Q44 are resolved.
 
 ---
 
