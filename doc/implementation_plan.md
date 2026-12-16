@@ -1,6 +1,8 @@
 # SimpleReports – Implementation Plan
 
-Status: **Draft v0.13** (2026-12-16) · Based on: [feature_description.md](feature_description.md) v1.21 (the "spec"), [architecture.md](architecture.md) v1.32, [test_plan.md](test_plan.md) v0.35 · History: [work_log.md](work_log.md)
+Status: **Draft v0.14** (2026-12-16) · Based on: [feature_description.md](feature_description.md) v1.21 (the "spec"), [architecture.md](architecture.md) v1.32, [test_plan.md](test_plan.md) v0.35 · History: [work_log.md](work_log.md)
+
+Changes in v0.14 (2026-12-16): **WP29 ✅ complete** ([checks/WP29_zugferd.md](checks/WP29_zugferd.md), [einvoice_plan.md](einvoice_plan.md)): optional zero-dependency `SimpleReports.ZugFerd` package (VB.NET-friendly model, `SR6001`–`SR6071` validator, deterministic CII D16B writer for `BASIC WL` / `BASIC` / `EN 16931` / `XRechnung 3.0`), `samples/Bakery` ZUGFeRD export (`EI-P4`), `HostSmoke.VB` x86 B2 smoke, pure-C# CII D16B XSD tests, and `build.ps1 -Pack -RequireEInvoice` (Mustangproject 2.27.0 + veraPDF 1.30.4 `3b` PASS across all 9 XML scenarios, hybrid PDF, and Bakery invoice; 8/8 pure managed `AnyCPU` `.nupkg` packages). §5, §6 (`RK27`), and §7 updated.
 
 Changes in v0.13 (2026-12-16): **WP28 ✅ complete** ([checks/WP28_pdfa3.md](checks/WP28_pdfa3.md), [einvoice_plan.md](einvoice_plan.md)): PDF/A-3b container, CC0 `sRGB-v2-micro.icc` `OutputIntent`, `image.Interpolate = false` + page `/Group` for RGBA PNGs, `/AF` attachments, deterministic post-save XMP incremental update, `Report` / `PreviewOptions` / `sr render` integration, `SR5050`–`SR5055`, `HostSmoke.VB` x86, and `build.ps1 -Pack -RequireEInvoice` (4/4 veraPDF `3b` PASS on `net48` & `net10.0`). §5, §6 (`RK27`), and §7 updated.
 
@@ -175,7 +177,7 @@ To reach M1 early, WP2–WP10 first implement only what the simplest host report
 | ~~WP21~~ | Multi-column details: dropped, no corpus use (spec Q10, Q33) | – |
 | **WP22** Hardening | 24 h fuzzing, performance work, error message review | 3–5 |
 | **WP23** Public release | Corpus-leak review of the full history, switch the repository to public, enable push/PR triggers on hosted runners (AD22 follow-up), publish to nuget.org | 2–3 |
-| **WP29** Electronic invoices – B2 (ZUGFeRD / Factur-X EN 16931 & XRechnung 3.0) | Follow-up after `WP28` (whether `WP29` runs before or after `WP23` is decided after `WP28`, `EI-P2`, [einvoice_plan.md](einvoice_plan.md) §4): optional zero-dependency `SimpleReports.ZugFerd` package (VB.NET-friendly model, pre-flight `Diagnostic[]` + `SR6001`–`SR6099` validator, deterministic CII D16B `XmlWriter`), `samples/Bakery` ZUGFeRD export (`EI-P4`), pure-C# XSD + Mustang/KoSIT Schematron & hybrid tests (`T-EI-04`…`06`) | 5.5–8 |
+| **WP29** ✅ Electronic invoices – B2 (ZUGFeRD / Factur-X EN 16931 & XRechnung 3.0) | **Done 2026-12-16** ([report](checks/WP29_zugferd.md), [einvoice_plan.md](einvoice_plan.md) §4): optional zero-dependency `SimpleReports.ZugFerd` package (`netstandard2.0;net10.0`, VB.NET-friendly model, `SR6001`–`SR6071` pre-flight validator, deterministic CII D16B `XmlWriter` for `BASIC WL`/`BASIC`/`EN 16931`/`XRechnung 3.0`), `samples/Bakery` ZUGFeRD export (`EI-P4`), `HostSmoke.VB` x86 B2 smoke, pure-C# XSD + Mustang 2.27.0 Schematron & veraPDF `3b` hybrid tests (`T-EI-04`…`06`, 0 errors; `T-HOST-02` 8/8 packages pure managed `AnyCPU`) | 5.5–8 |
 
 Backlog items B1 (`WP28`), B2 (`WP29`), and the in-memory/CSV part of B3 (`WP20`) are accepted; remaining backlog items (PostgreSQL/ODBC in B3, B4, B5, B8) enter a phase only after a decision ([backlog.md](backlog.md)).
 
@@ -217,7 +219,7 @@ Severity combines likelihood and impact:
 | RK26 | Synthetic parity data misses patterns of real data (value combinations, long texts, special characters, volumes), so a report passes parity but differs on real data | medium | medium | **Medium** | Value domains taken from the report's formulas and the test copy's schema; `sr-synth` (`WP18`) + `sr render --coverage` (`WP26`) verified end to end on two host reports (all reachable conditional/selection branches covered); human sign-off with real data on the test system (test plan §7); every difference found there becomes a profile case; per-report fallback to Crystal by deleting one file | WP26 ✅, WP18 ✅, WP15, owner |
 | RK25 | Records with equal sort keys print in SQL Server's order for Crystal's query, which the engine cannot reproduce (spec Q38); **WP13:** 33 of 46 host reports warn on non-unique sort keys (12 read a table without a unique key); two of the five S3 reports have ties (R5 loses 11 % in level 2, 9 page headers show another record) | high | low | **Medium** | Converter warning on non-unique sort keys (WP13); **PQ2:** the owner edits the `.rpt` only where ties visibly alter headers, group breaks, running totals or page splits on real data (such as R5); for the rest, parity runs on unique-key synthetic data (WP18) or an `export-data` snapshot, `.report.xml` may gain a deterministic tie-breaker `<Sort>` afterwards (G5), and harmless adjacent-row swaps are accepted at sign-off | WP13 ✅, WP15, owner |
 | RK18 | SAP Crystal runtime on the dev PC becomes unavailable (update, reinstall, licence) | low | medium | **Low** | Installer and version (13.0.39) archived locally; CrystalBridge is dev-only | owner |
-| RK27 | External Java-based e-invoice validators (`veraPDF`, `Mustang` / `KoSIT`) drift across versions or are unavailable on contributor/dev machines | low | medium | **Low** | Pure-C# UN/CEFACT CII D16B XSD + unit/determinism tests run in default `build.ps1` without Java; external validators are isolated in optional `Category=EInvoice` (configured via git-ignored `local/einvoice.json`, enforced with `build.ps1 -RequireEInvoice`) with pinned local validator versions (**WP28:** veraPDF 1.30.4 + portable Temurin JRE 21 verified in `build.ps1 -RequireEInvoice`) | WP28 ✅, WP29, owner |
+| RK27 | External Java-based e-invoice validators (`veraPDF`, `Mustang` / `KoSIT`) drift across versions or are unavailable on contributor/dev machines | low | medium | **Low** | Pure-C# UN/CEFACT CII D16B XSD + unit/determinism tests run in default `build.ps1` without Java; external validators are isolated in optional `Category=EInvoice` (configured via git-ignored `local/einvoice.json`, enforced with `build.ps1 -RequireEInvoice`) with pinned local validator versions (**WP28/WP29:** veraPDF 1.30.4 + Mustangproject 2.27.0 + portable Temurin JRE 21 verified in `build.ps1 -Pack -RequireEInvoice`) | WP28 ✅, WP29 ✅, owner |
 
 The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails. **Last review: 2026-12-01** (before WP26).
 
@@ -225,11 +227,10 @@ The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails. **La
 
 ## 7. Next steps
 
-Phase 0 (**M0**, 2026-11-21), Phase 1 (**M1**, **M2**, **M3**, 2026-12-14), **WP25** (2026-12-15, engine `0.3.5`), and **WP28** (2026-12-16, B1 PDF/A-3b & embedded XML) are done ([work_log.md](work_log.md)): all **46 / 46** live host reports passed automated parity and owner `M-04` sign-off (`local/wp15/signoff.md`). Next (Phase 2, §5):
+Phase 0 (**M0**, 2026-11-21), Phase 1 (**M1**, **M2**, **M3**, 2026-12-14), **WP25** (2026-12-15, engine `0.3.5`), **WP28** (2026-12-16, B1 PDF/A-3b & embedded XML), and **WP29** (2026-12-16, B2 `SimpleReports.ZugFerd` & Bakery ZUGFeRD export) are done ([work_log.md](work_log.md)): all **46 / 46** live host reports passed automated parity and owner `M-04` sign-off (`local/wp15/signoff.md`). Next (Phase 2, §5):
 
-1. **Owner decision (`EI-P2`):** decide whether **WP29** (B2: optional `SimpleReports.ZugFerd` EN 16931 & XRechnung 3.0 package + `samples/Bakery` export, [einvoice_plan.md](einvoice_plan.md) §4) runs now (before `WP22`/`WP23`) or after `WP23`.
-2. **WP22** (hardening: 24 h fuzzing, performance work, error message review).
-3. **WP23** (public release: full-history corpus-leak review, switch repository to public, publish to nuget.org).
-4. **Owner:**
+1. **WP22** (hardening: 24 h fuzzing, performance work, error message review).
+2. **WP23** (public release: full-history corpus-leak review, switch repository to public, publish to nuget.org).
+3. **Owner:**
    - push `main` and make it the default branch (the remote has only `docs/architecture-v0.2`); keep a backup of `local/`;
-   - **M-BK-01** on the sample application (use cases 1–7 in both themes, invoice on the office printer).
+   - **M-BK-01** on the sample application (use cases 1–7 in both themes, invoice on the office printer, plus ZUGFeRD-PDF export).

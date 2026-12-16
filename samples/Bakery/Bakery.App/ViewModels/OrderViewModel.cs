@@ -423,7 +423,7 @@ public sealed partial class OrderViewModel : PageViewModel
         Load();
         ShowSuccess("Rechnung " + invoice!.InvoiceNo + " erstellt", "Archiviert als " + invoice.PdfFile + ".");
         PageMessage? message = Message;
-        if (Try("Vorschau nicht möglich", () => Host.Output.Preview(Host.Reports.Invoice(Data, invoice), Host.Printer))) Message = message;
+        if (Try("Vorschau nicht möglich", () => Host.Output.Preview(Host.Reports.Invoice(Data, invoice), Host.Printer, Host.Reports.InvoicePdfOptions(Data, invoice)))) Message = message;
     }
 
     private async Task RecordPaymentAsync()
@@ -435,6 +435,17 @@ public sealed partial class OrderViewModel : PageViewModel
 
     [RelayCommand]
     private void ShowArchivedInvoice() => new ArchivedInvoice(Host, _order!.InvoiceNo, a => Try("Rechnung kann nicht angezeigt werden", a)).Preview();
+
+    [RelayCommand]
+    private void ExportZugFerd()
+    {
+        Invoice? invoice = _order != null ? Data.Invoice(_order.InvoiceNo) : null;
+        if (invoice == null) return;
+        string? target = Host.Dialogs.PickPdfFile(invoice.InvoiceNo + "_zugferd.pdf");
+        if (string.IsNullOrEmpty(target)) return;
+        if (Try("ZUGFeRD-Export fehlgeschlagen", () => File.WriteAllBytes(target, Host.Reports.RenderInvoiceZugFerd(Data, invoice))))
+            ShowSuccess("ZUGFeRD-PDF gespeichert", Path.GetFileName(target));
+    }
 
     [RelayCommand]
     private void PrintInvoice() => new ArchivedInvoice(Host, _order!.InvoiceNo, a => Try("Rechnung kann nicht gedruckt werden", a)).Print();

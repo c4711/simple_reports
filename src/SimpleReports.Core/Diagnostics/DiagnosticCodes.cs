@@ -91,6 +91,40 @@ namespace SimpleReports.Diagnostics
         public const string FacturXProfileMismatch = "SR5054";
         public const string ConflictingPdfOptions = "SR5055";
 
+        // ---------------------------------------------------------------- SR6xxx electronic invoices (ZUGFeRD / Factur-X / XRechnung)
+        public const string InvoiceNull = "SR6001";
+        public const string MissingInvoiceNumber = "SR6002";
+        public const string InvalidIssueDate = "SR6003";
+        public const string InvalidInvoiceTypeCode = "SR6004";
+        public const string InvalidCurrencyCode = "SR6005";
+        public const string MissingSeller = "SR6006";
+        public const string MissingBuyer = "SR6007";
+        public const string MissingPartyName = "SR6008";
+        public const string InvalidCountryCode = "SR6009";
+        public const string MissingSellerTaxIdentifier = "SR6010";
+        public const string InvalidBillingPeriod = "SR6011";
+        public const string MissingBuyerReference = "SR6020";
+        public const string MissingSellerContact = "SR6021";
+        public const string MissingElectronicAddress = "SR6022";
+        public const string MissingPaymentInstructions = "SR6023";
+        public const string LinesNotAllowedInProfile = "SR6024";
+        public const string NoInvoiceLines = "SR6030";
+        public const string MissingLineId = "SR6031";
+        public const string MissingItemName = "SR6032";
+        public const string MissingUnitCode = "SR6033";
+        public const string InvalidNetUnitPrice = "SR6034";
+        public const string InvalidTaxCategory = "SR6035";
+        public const string InvalidTaxRate = "SR6036";
+        public const string MissingTaxExemptionReason = "SR6037";
+        public const string InvalidAllowanceCharge = "SR6038";
+        public const string InvalidNote = "SR6039";
+        public const string InvalidPaymentMeansTypeCode = "SR6050";
+        public const string MissingPaymentIban = "SR6051";
+        public const string MissingDirectDebitMandate = "SR6052";
+        public const string InvalidPrecedingInvoice = "SR6053";
+        public const string LineNetAmountMismatch = "SR6070";
+        public const string GrandTotalMismatch = "SR6071";
+
         // ---------------------------------------------------------------- SR9xxx internal
         public const string Internal = "SR9000";
 
@@ -168,6 +202,38 @@ namespace SimpleReports.Diagnostics
             [InvalidFacturXXml] = "A Factur-X XML payload is not well-formed XML, contains a DTD, or does not have a CrossIndustryInvoice root element.",
             [FacturXProfileMismatch] = "The Factur-X conformance level contradicts the XML guideline ID or is unrecognized when auto-detecting.",
             [ConflictingPdfOptions] = "PDF export options are inconsistent (for example Factur-X metadata with Standard conformance, missing attachment, or invalid UTC offset).",
+            [InvoiceNull] = "The e-invoice object is null.",
+            [MissingInvoiceNumber] = "The e-invoice number (BT-1) is empty.",
+            [InvalidIssueDate] = "The e-invoice issue date (BT-2) is missing or invalid.",
+            [InvalidInvoiceTypeCode] = "The e-invoice type code (BT-3) is empty or unsupported.",
+            [InvalidCurrencyCode] = "The e-invoice currency code (BT-5) is not a valid 3-letter ISO 4217 code.",
+            [MissingSeller] = "The e-invoice seller party (BG-4) is missing.",
+            [MissingBuyer] = "The e-invoice buyer party (BG-7) is missing.",
+            [MissingPartyName] = "An e-invoice party name (BT-27 or BT-44) is empty.",
+            [InvalidCountryCode] = "An e-invoice party country code (BT-40 or BT-55) is not a valid 2-letter ISO 3166-1 alpha-2 code.",
+            [MissingSellerTaxIdentifier] = "The e-invoice seller has neither a VAT ID (BT-31) nor a tax registration number (BT-32).",
+            [InvalidBillingPeriod] = "The e-invoice billing period end date (BT-74) is earlier than the start date (BT-73).",
+            [MissingBuyerReference] = "XRechnung requires a non-empty buyer reference / Leitweg-ID (BT-10).",
+            [MissingSellerContact] = "XRechnung requires seller contact name, phone, and email (BG-6).",
+            [MissingElectronicAddress] = "XRechnung requires an electronic address and scheme for both seller (BT-34) and buyer (BT-49).",
+            [MissingPaymentInstructions] = "XRechnung requires payment means (BG-16) or payment terms (BT-20 / BT-9).",
+            [LinesNotAllowedInProfile] = "The BASIC WL profile does not allow invoice line items.",
+            [NoInvoiceLines] = "The e-invoice has no line items (at least one line is required for BASIC, EN 16931, and XRechnung).",
+            [MissingLineId] = "An e-invoice line has an empty or duplicate line identifier (BT-126).",
+            [MissingItemName] = "An e-invoice line has an empty item name (BT-153).",
+            [MissingUnitCode] = "An e-invoice line has an empty unit of measure code (BT-130).",
+            [InvalidNetUnitPrice] = "An e-invoice line has a negative net unit price (BT-146); use a negative quantity for credit lines.",
+            [InvalidTaxCategory] = "An e-invoice line or allowance/charge has an unsupported VAT category code (expected S, Z, E, AE, K, G, or O).",
+            [InvalidTaxRate] = "An e-invoice VAT rate percent is invalid for its VAT category (must be > 0 for S and 0 for Z, E, AE, K, G, O).",
+            [MissingTaxExemptionReason] = "VAT categories E, O, AE, K, and G require a tax exemption reason (BT-120) or reason code (BT-121).",
+            [InvalidAllowanceCharge] = "An e-invoice allowance or charge is null, has a negative amount, or is missing a reason.",
+            [InvalidNote] = "An e-invoice note is null or has empty content (BT-22).",
+            [InvalidPaymentMeansTypeCode] = "Payment means type code (BT-81) is empty.",
+            [MissingPaymentIban] = "SEPA credit transfer (58) and SEPA direct debit (59) require an IBAN.",
+            [MissingDirectDebitMandate] = "SEPA direct debit (59) requires both CreditorReferenceId (BT-90) and MandateReference (BT-89).",
+            [InvalidPrecedingInvoice] = "Preceding invoice reference (BG-3) has an empty invoice number (BT-25).",
+            [LineNetAmountMismatch] = "An e-invoice line's explicit LineNetAmount (BT-131) does not match its calculated net amount.",
+            [GrandTotalMismatch] = "The computed e-invoice grand total (BT-112) does not match the expected printed grand total.",
             [Internal] = "Unexpected error: a bug in SimpleReports.",
         };
     }

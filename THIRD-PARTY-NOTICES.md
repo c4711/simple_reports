@@ -17,3 +17,11 @@ This repository includes the following third-party assets under permissive open-
 > You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission.
 >
 > Full legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+---
+
+## Factur-X / UN/CEFACT CII D16B XSD Schemas (Test-Only)
+
+- **Files:** `tests/SimpleReports.ZugFerd.Tests/Schemas/Factur-X_EN16931*.xsd` (used only by automated tests; never shipped in any NuGet package)
+- **Upstream:** Factur-X / ZUGFeRD (FNFE-MPE & FeRD) / UN/CEFACT Cross Industry Invoice D16B
+- **License:** Freely redistributable public standard schemas published by UN/CEFACT and FeRD / FNFE-MPE.

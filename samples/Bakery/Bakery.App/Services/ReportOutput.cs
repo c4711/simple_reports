@@ -2,6 +2,8 @@ using System.Drawing.Printing;
 using System.Windows;
 using System.Windows.Interop;
 using SimpleReports;
+using SimpleReports.Pdf;
+using SimpleReports.WinForms;
 
 namespace Bakery.App;
 
@@ -17,6 +19,9 @@ public interface IReportOutput
 
     /// <summary>The preview; its print button prints to <paramref name="printer"/> without a dialog (BK-R22).</summary>
     void Preview(Report report, string? printer);
+
+    /// <summary>The preview with custom PDF save options (e.g. ZUGFeRD / Factur-X PDF/A-3b, EI-Q10 / EI-P4).</summary>
+    void Preview(Report report, string? printer, PdfOptions? pdfOptions);
 
     /// <summary>Prints without a dialog.</summary>
     void Print(Report report, string printer);
@@ -41,10 +46,16 @@ public sealed class ReportOutput : IReportOutput
 
     public bool IsValid(string printer) => new PrinterSettings { PrinterName = printer }.IsValid;
 
-    public void Preview(Report report, string? printer)
+    public void Preview(Report report, string? printer) => Preview(report, printer, null);
+
+    public void Preview(Report report, string? printer, PdfOptions? pdfOptions)
     {
-        if (printer == null) report.ShowPreview(Owner, true);
-        else report.ShowPreview(Owner, printer);
+        var options = new PreviewOptions
+        {
+            PrinterName = printer,
+            PdfOptions = pdfOptions,
+        };
+        report.ShowPreview(Owner, options);
     }
 
     public void Print(Report report, string printer) => report.Print(printer);
