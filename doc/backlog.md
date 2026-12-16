@@ -6,8 +6,8 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 
 | ID | Title | Status | Filed |
 |---|---|---|---|
-| B1 | Embed XML files into PDF documents for electronic invoices | **accepted** (spec Q44, AD47, WP28; [einvoice_spec.md](einvoice_spec.md), [einvoice_plan.md](einvoice_plan.md)) | 2026-11-18 |
-| B2 | Generate and embed a valid ZUGFeRD file through the API | **accepted** (spec Q44, AD48, WP29; [einvoice_spec.md](einvoice_spec.md), [einvoice_plan.md](einvoice_plan.md)) | 2026-11-18 |
+| B1 | Embed XML files into PDF documents for electronic invoices | **done** (2026-12-16, spec Q44, AD47, WP28; [einvoice_spec.md](einvoice_spec.md), [einvoice_plan.md](einvoice_plan.md)) | 2026-11-18 |
+| B2 | Generate and embed a valid ZUGFeRD file through the API | **done** (2026-12-16, spec Q44, AD48, WP29; [einvoice_spec.md](einvoice_spec.md), [einvoice_plan.md](einvoice_plan.md)) | 2026-11-18 |
 | B3 | Additional data providers (PostgreSQL, ODBC, in-memory data, CSV files) | **accepted** for in-memory and CSV (spec Q41, WP20); new for PostgreSQL and ODBC | 2026-11-18 |
 | B4 | Named lengths (layout variables) for coordinates in the report XML | new | 2026-11-24 |
 | B5 | Smaller deployments: replace dependencies with smaller alternatives or own code reduced to what is used | new | 2026-11-27 |

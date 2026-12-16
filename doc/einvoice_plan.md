@@ -1,6 +1,10 @@
 # SimpleReports – Electronic Invoices Implementation Plan (B1 & B2)
 
-Status: **v1.0 (Decided)** (2026-12-15) · Based on: [einvoice_spec.md](einvoice_spec.md) v1.0 (Decided), [feature_description.md](feature_description.md) v1.20, [architecture.md](architecture.md) v1.31, [test_plan.md](test_plan.md) v0.34, [K1b check report](checks/K1b_pdfa3.md)
+Status: **v1.2 (All Phases Complete — WP28 & WP29 Done)** (2026-12-16) · Based on: [einvoice_spec.md](einvoice_spec.md) v1.0 (Decided), [feature_description.md](feature_description.md) v1.21, [architecture.md](architecture.md) v1.32, [test_plan.md](test_plan.md) v0.35, [K1b check report](checks/K1b_pdfa3.md), [WP28 check report](checks/WP28_pdfa3.md), [WP29 check report](checks/WP29_zugferd.md)
+
+Changes in v1.2 (2026-12-16): Marked **Phase 2 – WP29 (B2)** as **✅ Done** ([checks/WP29_zugferd.md](checks/WP29_zugferd.md)): shipped optional zero-dependency `SimpleReports.ZugFerd`, registered `SR6001`–`SR6071` in `DiagnosticCodes.cs`, integrated ZUGFeRD / Factur-X EN 16931 export in `samples/Bakery` (`EI-P4`), added `HostSmoke.VB` x86 B2 smoke, and verified all 9 XML scenarios + hybrid PDF + Bakery invoice against official CII D16B XSD, Mustangproject 2.27.0 Schematron, and veraPDF 1.30.4 `3b` in `.\build.ps1 -Pack -RequireEInvoice`.
+
+Changes in v1.1 (2026-12-16): Marked **Phase 0** (Items 2.1–2.3) and **Phase 1 – WP28 (B1)** as **✅ Done** (merged into `main`, commit `93ecaba`, [checks/WP28_pdfa3.md](checks/WP28_pdfa3.md)). Recorded two as-built probe adjustments in WP28: switched from Elle Stone's ICC profile (CC-BY-SA-3.0) to CC0 1.0 `sRGB-v2-micro.icc` (456 bytes, `Compact-ICC-Profiles`), and added `image.Interpolate = false` alongside page `/Group` transparency to satisfy ISO 19005-3 clause `6.2.8-3` across RGBA PNG, RGB PNG, JPEG, and BMP. **Phase 2 – WP29 (B2)** remains pending.
 
 Changes in v1.0 (2026-12-15): Folded in all 5 owner decisions (`EI-P1`–`EI-P5`): `SR6001`–`SR6099` live in `DiagnosticCodes.cs` (`EI-P1`), Phase 0 + `WP28` (B1) run next before `WP22`/`WP23` with `WP29` (B2) placement decided after `WP28` (`EI-P2`), parameterless `PdfOptions()` and no-`DateTime` `ForFacturX`/`ToPdfOptions` overloads default to `Report`'s `_preparedNow` (`EI-P3`), `WP29` includes ZUGFeRD / Factur-X invoice export in `samples/Bakery` (`EI-P4`), and dev-only Java validators are configured via git-ignored `local/einvoice.json` + env-var overrides (`EI-P5`). Ready for Phase 0 execution.
 
@@ -10,11 +14,11 @@ This plan turns [einvoice_spec.md](einvoice_spec.md) (Backlog **B1** and **B2**)
 
 ## 1. Phase Overview & Dependencies
 
-| Phase / WP | Scope | Key Deliverables | Depends on | Effort |
-|---|---|---|---|---|
-| **Phase 0** – Spec & Architecture Alignment | Promote B1 & B2 from backlog into the normative docs | `feature_description.md` v1.21, `architecture.md` v1.32, `test_plan.md` v0.35, `implementation_plan.md` v0.12, `backlog.md` | – (`EI-P1`–`EI-P5` decided) | ~0.5 day |
-| **Phase 1 – WP28** (B1: PDF/A-3b & Embedded XML) | PDF/A-3b container, `/AF` attachments, XMP incremental update, facade & preview integration, CLI flags | `SimpleReports.Pdf`, `SimpleReports`, `SimpleReports.WinForms`, `SimpleReports.Cli`, `THIRD-PARTY-NOTICES.md`, `T-EI-01`…`03`, `T-EI-06` (B1) | Phase 0 (runs before `WP22`/`WP23`, `EI-P2`) | ~2–3 days |
-| **Phase 2 – WP29** (B2: ZUGFeRD / Factur-X & XRechnung 3.0) | New optional `SimpleReports.ZugFerd` package (model, validator, CII D16B writer) + `samples/Bakery` ZUGFeRD export (`EI-P4`) | `SimpleReports.ZugFerd`, `SimpleReports.ZugFerd.Tests`, `samples/Bakery`, `T-EI-04`…`06` | WP28 (before or after `WP23`, `EI-P2`) | ~5.5–8 days |
+| Phase / WP | Status | Scope | Key Deliverables | Depends on | Effort |
+|---|---|---|---|---|---|
+| **Phase 0** – Spec & Architecture Alignment | **✅ Done** (2026-12-16) | Promote B1 & B2 from backlog into the normative docs | `feature_description.md` v1.21, `architecture.md` v1.32, `test_plan.md` v0.35, `implementation_plan.md` v0.12→v0.13, `backlog.md` | – (`EI-P1`–`EI-P5` decided) | ~0.5 day |
+| **Phase 1 – WP28** (B1: PDF/A-3b & Embedded XML) | **✅ Done** (2026-12-16, `main` `93ecaba`) | PDF/A-3b container, `/AF` attachments, XMP incremental update, facade & preview integration, CLI flags | `SimpleReports.Pdf`, `SimpleReports`, `SimpleReports.WinForms`, `SimpleReports.Cli`, `THIRD-PARTY-NOTICES.md`, `T-EI-01`…`03`, `T-EI-06` (B1), [WP28_pdfa3.md](checks/WP28_pdfa3.md) | Phase 0 (ran before `WP22`/`WP23`, `EI-P2`) | ~2–3 days |
+| **Phase 2 – WP29** (B2: ZUGFeRD / Factur-X & XRechnung 3.0) | **✅ Done** (2026-12-16) | New optional `SimpleReports.ZugFerd` package (model, validator, CII D16B writer) + `samples/Bakery` ZUGFeRD export (`EI-P4`) | `SimpleReports.ZugFerd`, `SimpleReports.ZugFerd.Tests`, `samples/Bakery`, `T-EI-04`…`06`, [WP29_zugferd.md](checks/WP29_zugferd.md) | WP28 (ran before `WP22`/`WP23`) | ~5.5–8 days |
 
 All work preserves SimpleReports' core invariants (`CLAUDE.md` §1):
 - **Core isolation (`AD2`):** `SimpleReports.Core` layout and `PageModel` carry no e-invoice concepts and zero third-party dependencies.
@@ -25,11 +29,11 @@ All work preserves SimpleReports' core invariants (`CLAUDE.md` §1):
 
 ---
 
-## 2. Phase 0 – Normative Documentation & Architecture Updates
+## 2. Phase 0 – Normative Documentation & Architecture Updates ✅ (Done 2026-12-16)
 
-Run this phase on a small prep commit (or as the opening step of `wp28`) **before** writing product code. Because it touches prose only (`doc/*.md`), it only requires `.\tools\check-corpus.ps1`.
+Completed as the opening commit of `wp28` (`032790c`, merged in `93ecaba`); passed `.\tools\check-corpus.ps1`.
 
-### 2.1 `doc/feature_description.md` (v1.20 → v1.21)
+### 2.1 `doc/feature_description.md` (v1.20 → v1.21) ✅
 1. **§2 (Architecture overview):** Mention PDF/A-3b output with embedded associated files in `SimpleReports.Pdf` and the optional `SimpleReports.ZugFerd` package for structured EN 16931 / XRechnung 3.0 CII invoice generation.
 2. **§5.1 (Host API):** Document the `Report.RenderPdf(..., PdfOptions)` / `TryRenderPdf(..., PdfOptions)` overloads, `PdfOptions.ForFacturX(...)`, `PreviewOptions.PdfOptions` (`EI-Q10`), and `ZugFerdWriter` throwing / `Try*` entry points (`EI-Q13`).
 3. **§6 (Layout and rendering):** Add a short subsection on PDF/A-3b conformance (sRGB OutputIntent, embedded fonts, PNG transparency handling, associated files `/AF`, deterministic XMP metadata) and confirm that `AD46` 0-page behavior (`SR5003` / `TryRenderPdf` `PageCount = 0`) applies unchanged (`EI-Q14`).
@@ -37,7 +41,7 @@ Run this phase on a small prep commit (or as the opening step of `wp28`) **befor
 5. **§13 (Decision log):** Add resolved decision **`Q44`** summarizing the accepted B1 & B2 scope and linking to [einvoice_spec.md](einvoice_spec.md) (`EI-Q1`–`EI-Q14`).
 6. Add a `"Changes in v1.21"` header entry.
 
-### 2.2 `doc/architecture.md` (v1.31 → v1.32)
+### 2.2 `doc/architecture.md` (v1.31 → v1.32) ✅
 1. **§2 (Assemblies and packages):**
    - Update `SimpleReports.Pdf` description to include PDF/A-3b conformance, embedded associated files (`/AF`), bundled CC0 sRGB ICC profile, and `PdfOptions` / `PdfAttachment` / `FacturXMetadata`.
    - Add **`SimpleReports.ZugFerd`** (`netstandard2.0;net10.0`, optional NuGet package; allowed references: `SimpleReports.Core`, `SimpleReports.Pdf`; zero third-party dependencies; never references `WinForms` or `Data.SqlServer`).
@@ -62,7 +66,7 @@ Run this phase on a small prep commit (or as the opening step of `wp28`) **befor
    - Add **`AD48`** (B2 `SimpleReports.ZugFerd` optional package: in-house deterministic CII D16B writer over `XmlWriter`, EN 16931 + XRechnung 3.0, `Diagnostic[]` + `SR6xxx`, `EI-Q4`/`EI-Q5`/`EI-Q7`/`EI-Q13`/`EI-Q14`).
 9. Add a `"Changes in v1.32"` header entry.
 
-### 2.3 `doc/test_plan.md`, `doc/implementation_plan.md`, `doc/backlog.md`
+### 2.3 `doc/test_plan.md`, `doc/implementation_plan.md`, `doc/backlog.md` ✅
 1. **`doc/test_plan.md` (v0.34 → v0.35):**
    - Add a new subsection **§4.13 Electronic Invoices (`T-EI-01`…`T-EI-06`)** matching [einvoice_spec.md](einvoice_spec.md) §5.
    - Document `Category=EInvoice` (dev-only optional validator suite using veraPDF + Mustang/KoSIT, enforceable via `build.ps1 -RequireEInvoice`, mirroring `Category=Sql` / `-RequireSql`) in §3 and §11.
@@ -74,11 +78,16 @@ Run this phase on a small prep commit (or as the opening step of `wp28`) **befor
 
 ---
 
-## 3. Phase 1 – WP28: B1 – PDF/A-3b Container & Embedded XML (~2–3 days)
+## 3. Phase 1 – WP28: B1 – PDF/A-3b Container & Embedded XML ✅ (Done 2026-12-16)
 
-Branch: `wp28` from `main`.
+Branch: `wp28` from `main` — completed and merged into `main` (`93ecaba`). Full report in [checks/WP28_pdfa3.md](checks/WP28_pdfa3.md).
 
-### Step 1.0 – ICC Profile Procurement & RGBA PNG Transparency Probe (`EI-Q1`, `EI-Q11`)
+**As-built notes:**
+- **ICC profile (`EI-Q1`):** Upstream `ellelstone/elles_icc_profiles` licenses `sRGB-elle-V2-srgbtrc.icc` under CC-BY-SA-3.0 (Share-Alike), so `SimpleReports.Pdf` embeds **`sRGB-v2-micro.icc`** (456 bytes, **CC0 1.0 Universal**, `saucecontrol/Compact-ICC-Profiles`) instead, attributed in `THIRD-PARTY-NOTICES.md`.
+- **Image probe (`EI-Q11`):** veraPDF `1.30.4` (`3b`) flagged ISO 19005-3 clause `6.2.8-3` (`/Interpolate true` default in PDFsharp 6.2.4); setting `image.Interpolate = false` alongside page `/Group << /Type /Group /S /Transparency /CS /DeviceRGB >>` passes `3b` with 0 failed rules across RGBA PNG, RGB PNG, JPEG, and BMP.
+- **Verification:** `.\build.ps1 -Pack -RequireEInvoice` passed across `net48` and `net10.0` (4/4 veraPDF `3b` conformance tests each, `HostSmoke.VB` x86, `T-HOST-02` package scan, zero changes to `tests/det/samples.sha256`).
+
+### Step 1.0 – ICC Profile Procurement & RGBA PNG Transparency Probe (`EI-Q1`, `EI-Q11`) ✅
 1. Download the CC0 / public-domain **`sRGB-elle-V2-srgbtrc.icc`** (~3 KB, Elle Stone's `Compact-ICC-Profiles`) into `src/SimpleReports.Pdf/Resources/sRGB-elle-V2-srgbtrc.icc` and add attribution + license text to `THIRD-PARTY-NOTICES.md` at the repository root.
 2. Verify `sRGB-elle-V2-srgbtrc.icc` and an **RGBA PNG** (with alpha transparency, plus RGB PNG, JPEG, and BMP) in a quick throw-away probe (extending `spikes/K1_pdfsharp/K1b.PdfA/`) against **veraPDF 1.30.4** (`flavour 3b`):
    - Confirm `sRGB-elle-V2-srgbtrc.icc` passes rule `6.2.4.3`.
@@ -86,7 +95,7 @@ Branch: `wp28` from `main`.
    - If PDFsharp's `/SMask` still triggers any veraPDF `3b` rule (e.g. `6.4` or `6.2.10`), note the exact rule and switch to alpha-compositing RGBA PNGs onto white in `SimpleReports.Pdf` for PDF/A-3b mode.
 3. Record probe findings for `doc/checks/WP28_pdfa3.md`.
 
-### Step 1.1 – Diagnostics (`SR5050`–`SR5059`)
+### Step 1.1 – Diagnostics (`SR5050`–`SR5059`) ✅
 Register stable codes in `src/SimpleReports.Core/Diagnostics/DiagnosticCodes.cs` (and descriptions in `DiagnosticCodes.Descriptions`):
 
 | Code | Constant | Meaning |
@@ -100,7 +109,7 @@ Register stable codes in `src/SimpleReports.Core/Diagnostics/DiagnosticCodes.cs`
 
 *(Codes `SR5056`–`SR5059` remain reserved for future B1/PDF/A-3b container errors.)*
 
-### Step 1.2 – `SimpleReports.Pdf` Public Types & Container Writer
+### Step 1.2 – `SimpleReports.Pdf` Public Types & Container Writer ✅
 1. **Public API (`src/SimpleReports.Pdf/PdfOptions.cs`, extracted from `PdfRenderer.cs`):**
    - `PdfConformance` (`Standard = 0`, `PdfA3b = 1`)
    - `PdfAttachmentRelationship` (`Alternative = 0`, `Data = 1`, `Source = 2`, `Supplement = 3`, `Unspecified = 4`)
@@ -140,7 +149,7 @@ Register stable codes in `src/SimpleReports.Core/Diagnostics/DiagnosticCodes.cs`
      - Append new XMP object (`N`), updated catalog object pointing `/Metadata N 0 R`, incremental `xref`, `trailer` with `/Prev`, and `%%EOF`.
 5. **Embed ICC resource in `src/SimpleReports.Pdf/SimpleReports.Pdf.csproj`** (`<EmbeddedResource Include="Resources\sRGB-elle-V2-srgbtrc.icc" />`).
 
-### Step 1.3 – Facade (`SimpleReports`) & Preview (`SimpleReports.WinForms`)
+### Step 1.3 – Facade (`SimpleReports`) & Preview (`SimpleReports.WinForms`) ✅
 1. **`src/SimpleReports/ReportEngine.cs`:**
    - Add four VB.NET-friendly overloads on `Report`:
      - `void RenderPdf(string path, PdfOptions options)`
@@ -152,7 +161,7 @@ Register stable codes in `src/SimpleReports.Core/Diagnostics/DiagnosticCodes.cs`
 2. **`src/SimpleReports.WinForms/PreviewOptions.cs`:**
    - Add `public PdfOptions? PdfOptions { get; set; }` (and copy it in `Clone()`). `SimpleReports.WinForms` already references `SimpleReports.Pdf` (`ArchitectureTests.cs:37`), so no new assembly edge is added.
 
-### Step 1.4 – CLI (`SimpleReports.Cli`) & `doc/reference.md`
+### Step 1.4 – CLI (`SimpleReports.Cli`) & `doc/reference.md` ✅
 1. **`src/SimpleReports.Cli/Program.cs` (`sr render`):**
    - Add flags:
      - `--pdfa3`: sets `Conformance = PdfConformance.PdfA3b`.
@@ -164,7 +173,7 @@ Register stable codes in `src/SimpleReports.Core/Diagnostics/DiagnosticCodes.cs`
    dotnet run --project src\SimpleReports.Cli -c Release -- reference --out doc\reference.md
    ```
 
-### Step 1.5 – Tests, Build Gate & Closing WP28
+### Step 1.5 – Tests, Build Gate & Closing WP28 ✅
 1. **Unit, determinism & error tests (`tests/SimpleReports.Pdf.Tests`, `tests/SimpleReports.Tests`, `tests/SimpleReports.WinForms.Tests`, `tests/SimpleReports.Cli.Tests`):**
    - **`T-EI-02` (Determinism):** Repeated renders on `net48` and `net10.0` produce byte-identical PDF/A-3b files; cross-runtime comparison after stream decompression is byte-identical; no random UUIDs or wall-clock timestamps; changing attachment bytes changes `/ID` and `DocumentID`/`InstanceID`.
    - **`T-EI-03` (Error handling):** Every `SR5050`–`SR5055` code exercised via `RenderPdf` (throws `ReportException`, no partial output file) and `TryRenderPdf` (`Succeeded == false`, `Diagnostics` populated, no file created). Also verify `AD46` 0-page behavior with `PdfOptions`.
@@ -184,9 +193,14 @@ Register stable codes in `src/SimpleReports.Core/Diagnostics/DiagnosticCodes.cs`
 
 ---
 
-## 4. Phase 2 – WP29: B2 – ZUGFeRD / Factur-X EN 16931 & XRechnung 3.0 (~5.5–8 days)
+## 4. Phase 2 – WP29: B2 – ZUGFeRD / Factur-X EN 16931 & XRechnung 3.0 ✅ (Done 2026-12-16)
 
-Branch: `wp29` from `main` (after WP28 is merged; before or after `WP23` per `EI-P2`).
+Branch: `wp29` from `main` — completed and verified in [checks/WP29_zugferd.md](checks/WP29_zugferd.md).
+
+**As-built notes:**
+- **`BASIC WL` `LineTotalAmount`:** Mustangproject 2.27.0 (`FX-SCH-A-000189` / `BR-12`) requires `ram:LineTotalAmount` even in `BASIC WL`, so `ZugFerdWriter` always emits `ram:LineTotalAmount`.
+- **Outside-scope VAT (`O`) & `BR-CO-26`:** Added `ZugFerdParty.PartyId` (`BT-29`/`BT-46`, emitted as `<ram:ID>`) so non-VAT-registered sellers (category `O`, no `VatId`) satisfy `BR-CO-26`, and omitted `RateApplicablePercent` for category `O` (`BR-O-05`/`BR-O-09`).
+- **Verification:** `.\build.ps1 -Pack -RequireEInvoice` passed across `net48` and `net10.0` (10/10 `SimpleReports.ZugFerd.Tests` Mustang + veraPDF `3b` each, Bakery multi-VAT-rate invoice Mustang + veraPDF `3b`, `HostSmoke.VB` x86 B2 smoke, 8/8 `T-HOST-02` pure managed `AnyCPU` packages).
 
 ### Step 2.0 – Project Skeleton, Architecture Rules & Diagnostics
 1. Create `src/SimpleReports.ZugFerd/SimpleReports.ZugFerd.csproj`:

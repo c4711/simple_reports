@@ -8,7 +8,7 @@
   <!-- Architecture §12: banned APIs (clock, current culture, double.ToString, Unicode categories)
        for every library below the facade. The facade, the CLI, tools and tests may use them. -->
   <PropertyGroup>
-    <SrBannedApis Condition="'$(MSBuildProjectName)' == 'SimpleReports.Core' or '$(MSBuildProjectName)' == 'SimpleReports.Pdf' or '$(MSBuildProjectName)' == 'SimpleReports.Data.Sql' or '$(MSBuildProjectName)' == 'SimpleReports.Data.SqlServer' or '$(MSBuildProjectName)' == 'SimpleReports.Data.InMemory' or '$(MSBuildProjectName)' == 'SimpleReports.WinForms'">true</SrBannedApis>
+    <SrBannedApis Condition="'$(MSBuildProjectName)' == 'SimpleReports.Core' or '$(MSBuildProjectName)' == 'SimpleReports.Pdf' or '$(MSBuildProjectName)' == 'SimpleReports.Data.Sql' or '$(MSBuildProjectName)' == 'SimpleReports.Data.SqlServer' or '$(MSBuildProjectName)' == 'SimpleReports.Data.InMemory' or '$(MSBuildProjectName)' == 'SimpleReports.WinForms' or '$(MSBuildProjectName)' == 'SimpleReports.ZugFerd'">true</SrBannedApis>
   </PropertyGroup>
   <ItemGroup Condition="'$(SrBannedApis)' == 'true'">
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />

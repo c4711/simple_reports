@@ -11,6 +11,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Bakery.App;
 using SimpleReports;
+using SimpleReports.Pdf;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using PageKind = Bakery.App.PageKind;
@@ -71,6 +72,17 @@ internal sealed class TestOutput : IReportOutput
     }
 
     public void Preview(Report report, string? printer) => Add("preview>" + printer, report);
+
+    public void Preview(Report report, string? printer, PdfOptions? pdfOptions)
+    {
+        if (pdfOptions == null)
+        {
+            Add("preview>" + printer, report);
+            return;
+        }
+        report.RenderPdf(Stream.Null, pdfOptions);
+        Calls.Add("preview>" + printer + " " + report.Name);
+    }
 
     public void Print(Report report, string printer) => Add("print>" + printer, report);
 

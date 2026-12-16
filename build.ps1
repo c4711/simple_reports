@@ -176,13 +176,23 @@ if ($SkipTests) {
     # T-EI-01 (WP28) & T-EI-04/05 (WP29): optional dev-only external e-invoice validators (veraPDF / Mustang, test plan section 11.2).
     Write-Step 'E-Invoice (T-EI)'
     $veraPdfPath = $env:SR_VERAPDF
+    $mustangJarPath = $env:SR_MUSTANG_JAR
     $einvoiceConfig = Join-Path $root 'local\einvoice.json'
-    if (-not $veraPdfPath -and (Test-Path $einvoiceConfig)) {
+    if (Test-Path $einvoiceConfig) {
         $eiCfg = Get-Content $einvoiceConfig -Raw | ConvertFrom-Json
-        if ($eiCfg.PSObject.Properties['veraPdf']) { $veraPdfPath = $eiCfg.veraPdf }
+        if (-not $veraPdfPath -and $eiCfg.PSObject.Properties['veraPdf']) { $veraPdfPath = $eiCfg.veraPdf }
+        if (-not $mustangJarPath -and $eiCfg.PSObject.Properties['mustangJar']) { $mustangJarPath = $eiCfg.mustangJar }
     }
     if ($veraPdfPath -and (Test-Path $veraPdfPath)) {
         Invoke-Native dotnet @('test', (Join-Path $root 'tests\SimpleReports.Pdf.Tests\SimpleReports.Pdf.Tests.csproj'), '--no-build', '--nologo', '-c', $Configuration, '--filter', 'Category=EInvoice')
+        if ($mustangJarPath -and (Test-Path $mustangJarPath)) {
+            foreach ($project in @('tests\SimpleReports.ZugFerd.Tests\SimpleReports.ZugFerd.Tests.csproj', 'tests\Bakery.Tests\Bakery.Tests.csproj')) {
+                Invoke-Native dotnet @('test', (Join-Path $root $project), '--no-build', '--nologo', '-c', $Configuration, '--filter', 'Category=EInvoice')
+            }
+        } else {
+            if ($RequireEInvoice) { throw 'E-Invoice tests: Mustang CLI JAR is not configured or not found and -RequireEInvoice is set (configure local\einvoice.json or SR_MUSTANG_JAR).' }
+            Write-Warning 'E-Invoice Schematron tests skipped: Mustang CLI JAR is not configured (set SR_MUSTANG_JAR or local\einvoice.json; test plan section 11.2).'
+        }
     } else {
         if ($RequireEInvoice) { throw 'E-Invoice tests: veraPDF is not configured or not found and -RequireEInvoice is set (configure local\einvoice.json or SR_VERAPDF).' }
         Write-Warning 'E-Invoice tests skipped: veraPDF is not configured (set SR_VERAPDF or local\einvoice.json; test plan section 11.2).'

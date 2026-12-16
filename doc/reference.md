@@ -1463,4 +1463,36 @@ Every message has a stable code. `--format json` gives code, severity, file, lin
 | SR5053 | A Factur-X XML payload is not well-formed XML, contains a DTD, or does not have a CrossIndustryInvoice root element. |
 | SR5054 | The Factur-X conformance level contradicts the XML guideline ID or is unrecognized when auto-detecting. |
 | SR5055 | PDF export options are inconsistent (for example Factur-X metadata with Standard conformance, missing attachment, or invalid UTC offset). |
+| SR6001 | The e-invoice object is null. |
+| SR6002 | The e-invoice number (BT-1) is empty. |
+| SR6003 | The e-invoice issue date (BT-2) is missing or invalid. |
+| SR6004 | The e-invoice type code (BT-3) is empty or unsupported. |
+| SR6005 | The e-invoice currency code (BT-5) is not a valid 3-letter ISO 4217 code. |
+| SR6006 | The e-invoice seller party (BG-4) is missing. |
+| SR6007 | The e-invoice buyer party (BG-7) is missing. |
+| SR6008 | An e-invoice party name (BT-27 or BT-44) is empty. |
+| SR6009 | An e-invoice party country code (BT-40 or BT-55) is not a valid 2-letter ISO 3166-1 alpha-2 code. |
+| SR6010 | The e-invoice seller has neither a VAT ID (BT-31) nor a tax registration number (BT-32). |
+| SR6011 | The e-invoice billing period end date (BT-74) is earlier than the start date (BT-73). |
+| SR6020 | XRechnung requires a non-empty buyer reference / Leitweg-ID (BT-10). |
+| SR6021 | XRechnung requires seller contact name, phone, and email (BG-6). |
+| SR6022 | XRechnung requires an electronic address and scheme for both seller (BT-34) and buyer (BT-49). |
+| SR6023 | XRechnung requires payment means (BG-16) or payment terms (BT-20 / BT-9). |
+| SR6024 | The BASIC WL profile does not allow invoice line items. |
+| SR6030 | The e-invoice has no line items (at least one line is required for BASIC, EN 16931, and XRechnung). |
+| SR6031 | An e-invoice line has an empty or duplicate line identifier (BT-126). |
+| SR6032 | An e-invoice line has an empty item name (BT-153). |
+| SR6033 | An e-invoice line has an empty unit of measure code (BT-130). |
+| SR6034 | An e-invoice line has a negative net unit price (BT-146); use a negative quantity for credit lines. |
+| SR6035 | An e-invoice line or allowance/charge has an unsupported VAT category code (expected S, Z, E, AE, K, G, or O). |
+| SR6036 | An e-invoice VAT rate percent is invalid for its VAT category (must be > 0 for S and 0 for Z, E, AE, K, G, O). |
+| SR6037 | VAT categories E, O, AE, K, and G require a tax exemption reason (BT-120) or reason code (BT-121). |
+| SR6038 | An e-invoice allowance or charge is null, has a negative amount, or is missing a reason. |
+| SR6039 | An e-invoice note is null or has empty content (BT-22). |
+| SR6050 | Payment means type code (BT-81) is empty. |
+| SR6051 | SEPA credit transfer (58) and SEPA direct debit (59) require an IBAN. |
+| SR6052 | SEPA direct debit (59) requires both CreditorReferenceId (BT-90) and MandateReference (BT-89). |
+| SR6053 | Preceding invoice reference (BG-3) has an empty invoice number (BT-25). |
+| SR6070 | An e-invoice line's explicit LineNetAmount (BT-131) does not match its calculated net amount. |
+| SR6071 | The computed e-invoice grand total (BT-112) does not match the expected printed grand total. |
 | SR9000 | Unexpected error: a bug in SimpleReports. |

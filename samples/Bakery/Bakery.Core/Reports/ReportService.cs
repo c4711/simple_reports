@@ -2,6 +2,7 @@ using System.Text;
 using SimpleReports;
 using SimpleReports.Data;
 using SimpleReports.Data.InMemory;
+using SimpleReports.Pdf;
 
 namespace Bakery;
 
@@ -39,6 +40,17 @@ public sealed class ReportService : IDisposable
 
     /// <summary>The invoice as it is stored.</summary>
     public Report Invoice(BakeryData data, Invoice invoice) => Invoice(_engine, data.Company, invoice);
+
+    /// <summary>Builds PDF/A-3b ZUGFeRD / Factur-X EN 16931 options for an issued invoice, cross-checked against <see cref="Invoice.GrossTotal"/>.</summary>
+    public PdfOptions InvoicePdfOptions(BakeryData data, Invoice invoice) => ZugFerdExport.ToPdfOptions(data, invoice);
+
+    /// <summary>Renders an issued invoice as a hybrid ZUGFeRD / Factur-X EN 16931 PDF/A-3b document.</summary>
+    public byte[] RenderInvoiceZugFerd(BakeryData data, Invoice invoice)
+    {
+        using var pdf = new MemoryStream();
+        Invoice(data, invoice).RenderPdf(pdf, InvoicePdfOptions(data, invoice));
+        return pdf.ToArray();
+    }
 
     /// <summary>
     /// The PDF of an invoice that is not written yet: the tables that change are registered, so they take the place of their

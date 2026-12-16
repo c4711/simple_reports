@@ -17,5 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\SimpleReports\SimpleReports.csproj" />
+    <ProjectReference Include="..\..\src\SimpleReports.ZugFerd\SimpleReports.ZugFerd.csproj" />
   </ItemGroup>
 </Project>

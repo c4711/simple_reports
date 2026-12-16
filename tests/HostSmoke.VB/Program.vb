@@ -18,6 +18,7 @@ Imports SimpleReports
 Imports SimpleReports.Data.SqlServer
 Imports SimpleReports.Diagnostics
 Imports SimpleReports.Pdf
+Imports SimpleReports.ZugFerd
 
 Module Program
     Private Const Database As String = "SimpleReportsHostSmoke"
@@ -124,6 +125,51 @@ Module Program
         Dim pdfA3Text = Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(pdfA3))
         Check(pdfA3Text.Contains("<pdfaid:part>3</pdfaid:part>") AndAlso pdfA3Text.Contains("factur-x.xml") AndAlso pdfA3Text.Contains("<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>"),
               "RenderPdf(PdfOptions.ForFacturX) writes PDF/A-3b with factur-x.xml and EN 16931 XMP")
+
+        ' T-EI-06 (B2, AD48): construct ZugFerdInvoice in VB.NET x86, generate CII XML & PDF/A-3b hybrid invoice.
+        Dim zfInvoice As New ZugFerdInvoice With {
+            .InvoiceNumber = "VB-2026-0001",
+            .IssueDate = New DateTime(2026, 12, 16),
+            .TypeCode = "380",
+            .CurrencyCode = "EUR",
+            .Profile = ZugFerdProfile.En16931,
+            .Seller = New ZugFerdParty With {
+                .Name = "Musterwerk GmbH",
+                .Street = "Industriestr. 1",
+                .PostalCode = "10115",
+                .City = "Berlin",
+                .CountryCode = "DE",
+                .VatId = "DE123456789"
+            },
+            .Buyer = New ZugFerdParty With {
+                .Name = "Kunde GmbH",
+                .Street = "Hauptstr. 2",
+                .PostalCode = "20095",
+                .City = "Hamburg",
+                .CountryCode = "DE"
+            },
+            .PaymentMeans = New ZugFerdPaymentMeans With {
+                .TypeCode = "58",
+                .Iban = "DE89370400440532013000"
+            },
+            .Lines = New ZugFerdLine() {
+                New ZugFerdLine With {
+                    .LineId = "1",
+                    .ItemName = "Lizenz SimpleReports",
+                    .Quantity = 2D,
+                    .UnitCode = "C62",
+                    .NetUnitPrice = 100D,
+                    .TaxCategoryCode = "S",
+                    .TaxRatePercent = 19D
+                }
+            }
+        }
+        Dim zfPdf = Path.Combine(outDir, "hostsmoke_zugferd.pdf")
+        report.RenderPdf(zfPdf, ZugFerdWriter.ToPdfOptions(zfInvoice, 238D))
+        CheckPdf(zfPdf)
+        Dim zfPdfText = Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(zfPdf))
+        Check(zfPdfText.Contains("<pdfaid:part>3</pdfaid:part>") AndAlso zfPdfText.Contains("factur-x.xml") AndAlso zfPdfText.Contains("<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>"),
+              "RenderPdf(ZugFerdWriter.ToPdfOptions) writes hybrid ZUGFeRD PDF/A-3b from VB.NET x86")
 
         ' The nightly job (H8, Q28): no rows, no PDF; TryRenderPdf never throws for report errors.
         report.RecordSelection = "{ord.Amount} > 1000000"
