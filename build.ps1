@@ -38,6 +38,9 @@ param(
     # Fail instead of skipping when SQL Server Express is not reachable (test plan section 11.1).
     [switch]$RequireSql,
 
+    # Fail instead of skipping when external e-invoice validators (veraPDF / Mustang) are not configured (test plan section 11.2).
+    [switch]$RequireEInvoice,
+
     # Also run the tests in the "Full" category: performance, memory and long fuzzing (test plan section 3).
     [switch]$Full,
 
@@ -127,9 +130,9 @@ if ($SkipTests) {
 } else {
     # dotnet test runs every target framework of each test project (net48, net10.0).
     Write-Step ($(if ($Full) { 'Test (all, -Full)' } else { 'Test' }))
-    # The SQL integration suite (Category=Sql) and the print tests (Category=Print) run in their own steps below.
+    # The SQL integration suite (Category=Sql), print tests (Category=Print), and external e-invoice validator suite (Category=EInvoice) run in their own steps below.
     $testArgs = @('test', $solution, '--no-build', '--nologo', '-c', $Configuration)
-    if ($Full) { $testArgs += @('--filter', 'Category!=Sql&Category!=Print') } else { $testArgs += @('--filter', 'Category!=Full&Category!=Sql&Category!=Print') }
+    if ($Full) { $testArgs += @('--filter', 'Category!=Sql&Category!=Print&Category!=EInvoice') } else { $testArgs += @('--filter', 'Category!=Full&Category!=Sql&Category!=Print&Category!=EInvoice') }
     Invoke-Native dotnet $testArgs
 
     # T-GDI-01, -05, -07, the print case of T-API-05 and the sample application's reprint (BK-R15) print through the 600 dpi GDI printer path of K3 into PDF files.
@@ -168,6 +171,21 @@ if ($SkipTests) {
         }
     } else {
         Write-Warning 'SQL integration skipped: SQL Server Express is not reachable.'
+    }
+
+    # T-EI-01 (WP28) & T-EI-04/05 (WP29): optional dev-only external e-invoice validators (veraPDF / Mustang, test plan section 11.2).
+    Write-Step 'E-Invoice (T-EI)'
+    $veraPdfPath = $env:SR_VERAPDF
+    $einvoiceConfig = Join-Path $root 'local\einvoice.json'
+    if (-not $veraPdfPath -and (Test-Path $einvoiceConfig)) {
+        $eiCfg = Get-Content $einvoiceConfig -Raw | ConvertFrom-Json
+        if ($eiCfg.PSObject.Properties['veraPdf']) { $veraPdfPath = $eiCfg.veraPdf }
+    }
+    if ($veraPdfPath -and (Test-Path $veraPdfPath)) {
+        Invoke-Native dotnet @('test', (Join-Path $root 'tests\SimpleReports.Pdf.Tests\SimpleReports.Pdf.Tests.csproj'), '--no-build', '--nologo', '-c', $Configuration, '--filter', 'Category=EInvoice')
+    } else {
+        if ($RequireEInvoice) { throw 'E-Invoice tests: veraPDF is not configured or not found and -RequireEInvoice is set (configure local\einvoice.json or SR_VERAPDF).' }
+        Write-Warning 'E-Invoice tests skipped: veraPDF is not configured (set SR_VERAPDF or local\einvoice.json; test plan section 11.2).'
     }
 
     # T-PERF-01..05 (WP17, test plan section 4.9): run only with -Full.

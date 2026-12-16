@@ -6,8 +6,8 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 
 | ID | Title | Status | Filed |
 |---|---|---|---|
-| B1 | Embed XML files into PDF documents for electronic invoices | analysed ([einvoice_spec.md](einvoice_spec.md)) | 2026-11-18 |
-| B2 | Generate and embed a valid ZUGFeRD file through the API | analysed ([einvoice_spec.md](einvoice_spec.md)) | 2026-11-18 |
+| B1 | Embed XML files into PDF documents for electronic invoices | **accepted** (spec Q44, AD47, WP28; [einvoice_spec.md](einvoice_spec.md), [einvoice_plan.md](einvoice_plan.md)) | 2026-11-18 |
+| B2 | Generate and embed a valid ZUGFeRD file through the API | **accepted** (spec Q44, AD48, WP29; [einvoice_spec.md](einvoice_spec.md), [einvoice_plan.md](einvoice_plan.md)) | 2026-11-18 |
 | B3 | Additional data providers (PostgreSQL, ODBC, in-memory data, CSV files) | **accepted** for in-memory and CSV (spec Q41, WP20); new for PostgreSQL and ODBC | 2026-11-18 |
 | B4 | Named lengths (layout variables) for coordinates in the report XML | new | 2026-11-24 |
 | B5 | Smaller deployments: replace dependencies with smaller alternatives or own code reduced to what is used | new | 2026-11-27 |
@@ -30,13 +30,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 - Affects `SimpleReports.Pdf` (attachment, PDF/A-3 mode) and the API (`RenderPdf` overload or options object that takes the XML file or stream).
 - Must stay deterministic (G5): XMP dates and document ID from the render request, as for the PDF itself (architecture §9.1).
 
-**Open questions**
-
-1. ~~Does PDFsharp 6 (Q19) support PDF/A-3 output and associated files well enough?~~ **Answered by check K1b (2026-11-18):** yes with PDFsharp 6.2.4 plus an incremental update for our own XMP; the result passes veraPDF PDF/A-3b with an embedded `factur-x.xml` ([report](checks/K1b_pdfa3.md), architecture AD23).
-1a. A **freely redistributable sRGB ICC profile** is needed for the output intent (the K1b test used the Windows profile, which may not be shipped).
-2. Only invoice XML, or arbitrary attachments (several files, any MIME type)?
-3. Is a PDF/A validator (e.g. veraPDF, as a dev/test-only tool) acceptable as a test dependency?
-4. Which phase? It is outside the MVP host-parity scope (spec §11) unless a host needs it.
+**Open questions (all resolved in [einvoice_spec.md](einvoice_spec.md) `EI-Q1`–`EI-Q14` & [einvoice_plan.md](einvoice_plan.md) `EI-P1`–`EI-P5`; accepted as WP28)**
 
 ## B2 – Generate and embed a valid ZUGFeRD file through the API
 
@@ -51,13 +45,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 - **"Valid"** has to be defined: XML schema valid **and** passing the EN 16931 business rules (Schematron) for the chosen profile. Only the profiles EN 16931 (COMFORT), EXTENDED and XRECHNUNG count as a full e-invoice under EN 16931; MINIMUM and BASIC WL do not.
 - The printed invoice and the XML must state the same amounts; a consistency check between both is advisable.
 
-**Open questions**
-
-1. Which ZUGFeRD version and profile(s)? (Recommendation to be made during analysis; EN 16931 is the usual minimum for B2B.)
-2. Where does the data come from: an invoice object built by the host, or fields mapped in the report XML?
-3. Build the CII writer in-house or use an existing library (licence must fit MIT, spec §9)?
-4. Which validator is used in tests (e.g. the official Schematron rules, Mustang or KoSIT validator as dev-only tools)?
-5. Is XRechnung (pure XML, no PDF) also wanted, since it shares the data model?
+**Open questions (all resolved in [einvoice_spec.md](einvoice_spec.md) `EI-Q1`–`EI-Q14` & [einvoice_plan.md](einvoice_plan.md) `EI-P1`–`EI-P5`; accepted as WP29)**
 
 ## B3 – Additional data providers (PostgreSQL, ODBC, in-memory data)
 

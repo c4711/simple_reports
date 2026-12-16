@@ -84,6 +84,12 @@ namespace SimpleReports.Diagnostics
         public const string ForeignFontResolver = "SR5020";
         public const string PrinterFontMismatch = "SR5030";
         public const string ReferencePdf = "SR5040";
+        public const string InvalidAttachmentName = "SR5050";
+        public const string EmptyAttachmentContent = "SR5051";
+        public const string InvalidAttachmentMimeType = "SR5052";
+        public const string InvalidFacturXXml = "SR5053";
+        public const string FacturXProfileMismatch = "SR5054";
+        public const string ConflictingPdfOptions = "SR5055";
 
         // ---------------------------------------------------------------- SR9xxx internal
         public const string Internal = "SR9000";
@@ -156,6 +162,12 @@ namespace SimpleReports.Diagnostics
             [ForeignFontResolver] = "Another component set PDFsharp's global font resolver.",
             [PrinterFontMismatch] = "The printer's font does not match the Page Model's font file.",
             [ReferencePdf] = "The reference PDF of sr diff cannot be read.",
+            [InvalidAttachmentName] = "An attachment file name is empty, contains path separators or control characters, or duplicates another attachment.",
+            [EmptyAttachmentContent] = "An attachment payload is null or empty.",
+            [InvalidAttachmentMimeType] = "An attachment MIME type is empty or not a valid type/subtype token.",
+            [InvalidFacturXXml] = "A Factur-X XML payload is not well-formed XML, contains a DTD, or does not have a CrossIndustryInvoice root element.",
+            [FacturXProfileMismatch] = "The Factur-X conformance level contradicts the XML guideline ID or is unrecognized when auto-detecting.",
+            [ConflictingPdfOptions] = "PDF export options are inconsistent (for example Factur-X metadata with Standard conformance, missing attachment, or invalid UTC offset).",
             [Internal] = "Unexpected error: a bug in SimpleReports.",
         };
     }

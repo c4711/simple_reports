@@ -15,31 +15,30 @@ using SimpleReports.PageModel;
 
 namespace SimpleReports.Pdf
 {
-    public sealed class PdfOptions
-    {
-        public PdfOptions(DateTime creationDate)
-        {
-            CreationDate = creationDate;
-        }
-
-        /// <summary>Written as the document's creation and modification date (no clock reads, G5).</summary>
-        public DateTime CreationDate { get; }
-
-        public string? Title { get; set; }
-    }
-
     /// <summary>
     /// Draws a Page Model with PDFsharp 6.2.4 (architecture §9.1). Every text line is one show-text
-    /// operation at its Page Model position; nothing is measured here. Output is deterministic (AD23).
+    /// operation at its Page Model position; nothing is measured here. Output is deterministic (AD23, AD47).
     /// </summary>
     public static class PdfRenderer
     {
+        /// <summary>Validates <paramref name="options"/> upfront and returns any <c>SR5050</c>–<c>SR5055</c> diagnostics.</summary>
+        public static Diagnostic[] ValidateOptions(PdfOptions options) =>
+            PdfOptionsValidator.Validate(options, out _);
+
         public static void Render(PageModelDocument model, Stream output, PdfOptions options)
         {
+            Diagnostic[] optionErrors = PdfOptionsValidator.Validate(options, out string? resolvedFacturXLevel);
+            if (optionErrors.Length > 0)
+                throw new ReportException(optionErrors);
+
             if (!string.Equals(model.Version.Split('.')[0], PageModelDocument.CurrentVersion.Split('.')[0], StringComparison.Ordinal))
                 throw new ReportException(new[] { new Diagnostic(DiagnosticCodes.UnknownPageModelVersion, DiagnosticSeverity.Error, "Unknown Page Model major version " + model.Version + ".", SourceLocation.None) });
             if (model.Pages.Count == 0)
                 throw new ReportException(new[] { new Diagnostic(DiagnosticCodes.NoPages, DiagnosticSeverity.Error, "The report has no pages: there are no records, and it suppresses printing then (suppressIfNoRecords). A PDF needs at least one page.", SourceLocation.None) });
+
+            bool isPdfA3 = options.Conformance == PdfConformance.PdfA3b;
+            PdfAttachment[] attachments = options.Attachments ?? Array.Empty<PdfAttachment>();
+            bool hasAttachments = attachments.Length > 0;
 
             var keys = new Dictionary<string, string>(StringComparer.Ordinal);
             var metrics = new Dictionary<string, FontMetrics>(StringComparer.Ordinal);
@@ -50,14 +49,21 @@ namespace SimpleReports.Pdf
             }
 
             var document = new PdfDocument();
-            string date = "D:" + options.CreationDate.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+            string date = isPdfA3
+                ? PdfA3Writer.FormatPdfDate(options.CreationDate, options.UtcOffset)
+                : "D:" + options.CreationDate.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
             document.Info.Elements.SetString("/CreationDate", date);
             document.Info.Elements.SetString("/ModDate", date);
             document.Info.Creator = "SimpleReports";
-            document.Info.Title = options.Title ?? model.Report;
+            string title = options.Title ?? model.Report;
+            document.Info.Title = title;
+            if (!string.IsNullOrEmpty(options.Author))
+                document.Info.Author = options.Author!;
 
-            byte[] modelHash = ModelHash(model);
-            string id = BitConverter.ToString(modelHash, 0, 16).Replace("-", "");
+            byte[] contentHash = (isPdfA3 || hasAttachments)
+                ? PdfA3Writer.ComputeContentHash(model, options, resolvedFacturXLevel)
+                : ModelHash(model);
+            string id = BitConverter.ToString(contentHash, 0, 16).Replace("-", "");
             document.Internals.FirstDocumentID = id;
             document.Internals.SecondDocumentID = id;
 
@@ -70,6 +76,8 @@ namespace SimpleReports.Pdf
                 PdfPage pdfPage = document.AddPage();
                 pdfPage.Width = XUnit.FromPoint(page.Width);
                 pdfPage.Height = XUnit.FromPoint(page.Height);
+                if (isPdfA3)
+                    PdfA3Writer.AddPageTransparencyGroup(document, pdfPage);
                 using (XGraphics g = XGraphics.FromPdfPage(pdfPage))
                 {
                     foreach (PageItem item in page.Items)
@@ -86,7 +94,7 @@ namespace SimpleReports.Pdf
                                 DrawRect(g, rect);
                                 break;
                             case ImageItem image:
-                                DrawImage(g, image, imagePaths, images);
+                                DrawImage(g, image, imagePaths, images, isPdfA3);
                                 break;
                         }
                     }
@@ -94,13 +102,23 @@ namespace SimpleReports.Pdf
             }
             foreach (XImage image in images.Values) image.Dispose();
 
+            if (isPdfA3)
+                PdfA3Writer.AddOutputIntent(document);
+            if (hasAttachments)
+                PdfA3Writer.AddAttachments(document, attachments, date);
+
             byte[] bytes;
             using (var buffer = new MemoryStream())
             {
                 document.Save(buffer, false);
                 bytes = buffer.ToArray();
             }
-            bytes = PdfPostProcessor.MakeDeterministic(bytes, modelHash);
+            bytes = PdfPostProcessor.MakeDeterministic(bytes, contentHash);
+            if (isPdfA3)
+            {
+                byte[] xmpBytes = PdfA3Writer.BuildXmp(options, title, document.Info.Producer, contentHash, resolvedFacturXLevel);
+                bytes = PdfA3Writer.AppendXmpUpdate(bytes, xmpBytes);
+            }
             output.Write(bytes, 0, bytes.Length);
         }
 
@@ -221,11 +239,12 @@ namespace SimpleReports.Pdf
             else g.DrawRectangle(brush!, rect.X, rect.Y, rect.W, rect.H);
         }
 
-        private static void DrawImage(XGraphics g, ImageItem item, Dictionary<string, string> paths, Dictionary<string, XImage> images)
+        private static void DrawImage(XGraphics g, ImageItem item, Dictionary<string, string> paths, Dictionary<string, XImage> images, bool isPdfA3)
         {
             if (!images.TryGetValue(item.Image, out XImage? image))
             {
                 image = XImage.FromFile(paths[item.Image]);
+                if (isPdfA3) image.Interpolate = false;
                 images.Add(item.Image, image);
             }
             XGraphicsState? state = null;
