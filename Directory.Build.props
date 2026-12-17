@@ -28,6 +28,11 @@
     <Authors>SimpleReports contributors</Authors>
     <Copyright>Copyright (c) 2026 SimpleReports contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/c4711/simple_reports</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/c4711/simple_reports.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageReleaseNotes>See https://github.com/c4711/simple_reports/releases</PackageReleaseNotes>
     <PackageTags>reporting;pdf;pdfa;zugferd;factur-x;xrechnung;einvoice;crystal-reports;printing</PackageTags>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
   </PropertyGroup>
