@@ -1,6 +1,10 @@
 # SimpleReports – Implementation Plan
 
-Status: **Draft v0.15** (2026-12-17) · Based on: [feature_description.md](feature_description.md) v1.21 (the "spec"), [architecture.md](architecture.md) v1.32, [test_plan.md](test_plan.md) v0.35 · History: [work_log.md](work_log.md)
+Status: **Draft v0.17** (2026-12-17) · Based on: [feature_description.md](feature_description.md) v1.21 (the "spec"), [architecture.md](architecture.md) v1.32, [test_plan.md](test_plan.md) v0.35 · History: [work_log.md](work_log.md)
+
+Changes in v0.17 (2026-12-17): **WP22 ✅ complete** ([checks/WP22_hardening.md](checks/WP22_hardening.md), [WP22_plan.md](WP22_plan.md)): extended `SimpleReports.Fuzz` to 6 targets (fixing 3 fuzz-found bugs), audited all 104 `DiagnosticCodes` (`WP22.1`), completed Fuzz Wave 1 (`WP22.2`, 30 CPU-min, 0 crashes), verified `T-PERF-01`…`05` + `PdfA3Writer` hot-path optimizations (`WP22.3`), completed Fuzz Wave 2 (`WP22.4`, 3 CPU-hours, 1.39B iterations, 0 crashes), and passed the full `-Full -Pack -RequireSql -RequireEInvoice` release-hardening gate (`WP22.5`). §5 and §7 updated; **WP23** (public release) is next.
+
+Changes in v0.16 (2026-12-17): **WP30 ✅ complete**: added public-facing `README.md` (with project description, small-business ERP modernization section, package overview, quick example, and doc map), `doc/quickstart.md`, `doc/api_reference.md`, `doc/report_authoring.md`, and project logo (`doc/assets/logo.png` 256×256, `doc/assets/icon.png` 128×128); wired `PackageIcon` and `PackageReadmeFile` into `Directory.Build.targets` and expanded `PackageTags` in `Directory.Build.props` for all 8 NuGet packages. §5 and §7 updated.
 
 Changes in v0.15 (2026-12-17): Added **WP30** (Documentation: project description, quick start guide, logo, API reference, and report creation reference) to Phase 2 (§5, §7) ahead of `WP23` (public release).
 
@@ -177,8 +181,8 @@ To reach M1 early, WP2–WP10 first implement only what the simplest host report
 | **WP28** ✅ Electronic invoices – B1 (PDF/A-3b & embedded XML) | **Done 2026-12-16** ([report](checks/WP28_pdfa3.md), [einvoice_plan.md](einvoice_plan.md) §3): PDF/A-3b container in `SimpleReports.Pdf` (CC0 `sRGB-v2-micro.icc`, `Interpolate = false` + page `/Group`, `/AF` attachments, deterministic XMP incremental update over PDFsharp 6.2.4, `PdfOptions.ForFacturX`), `Report` facade overloads, `PreviewOptions.PdfOptions` (`T-GDI-04`), CLI flags, `SR5050`–`SR5055`, `HostSmoke.VB` x86, and `build.ps1 -Pack -RequireEInvoice` (4/4 veraPDF `3b` PASS on `net48` & `net10.0`, `T-EI-01`…`03`, `T-EI-06` B1) | 2–3 |
 | ~~WP24~~ | Corpus batch (537 reports + `FileAuthor`): dropped (owner decision, 2026-12-14) | – |
 | ~~WP21~~ | Multi-column details: dropped, no corpus use (spec Q10, Q33) | – |
-| **WP22** Hardening | Iterative hardening ([WP22_plan.md](WP22_plan.md): `WP22.1` error-message audit, `WP22.2` Fuzz Wave 1, `WP22.3` performance/memory pass, `WP22.4` sharded 3 CPU-hour Fuzz Wave 2 across 6 targets × 0.5 h, `WP22.5` closeout) | 3–5 |
-| **WP30** Documentation | Public-facing documentation and branding ahead of `WP23`: project description (`README.md`), quick start guide, project logo (for README and NuGet packages), API reference (facade, data providers, WinForms print/preview, PDF/A-3b, and `SimpleReports.ZugFerd`), and report creation reference (authoring `*.report.xml` reports end-to-end, complementing the generated [reference.md](reference.md)) | 3–5 |
+| **WP22** ✅ Hardening | **Done 2026-12-17** ([report](checks/WP22_hardening.md), [WP22_plan.md](WP22_plan.md)): 6-target fuzzer + 3 fuzz-found bug fixes, 104-code diagnostic audit (`WP22.1`), Fuzz Wave 1 (`WP22.2`, 30 CPU-min), `T-PERF-01`…`05` + `PdfA3Writer` hot-path optimizations (`WP22.3`), Fuzz Wave 2 (`WP22.4`, 6 × 30 min = 3 CPU-hours, **1.39B iterations, 0 crashes**), full `-Full -Pack -RequireSql -RequireEInvoice` gate (`WP22.5`) | 3–5 |
+| **WP30** ✅ Documentation | **Done 2026-12-17**: public-facing [README.md](../README.md) (project description, small-business ERP modernization section, package matrix, quick example, doc links), [Quick Start Guide](quickstart.md), project logo ([logo.png](assets/logo.png), [icon.png](assets/icon.png)) wired as `PackageIcon` + `PackageReadmeFile` for all 8 NuGet packages in `Directory.Build.targets`, [API Reference](api_reference.md), and [Report Creation Reference](report_authoring.md) | 3–5 |
 | **WP23** Public release | Corpus-leak review of the full history, switch the repository to public, enable push/PR triggers on hosted runners (AD22 follow-up), publish to nuget.org | 2–3 |
 | **WP29** ✅ Electronic invoices – B2 (ZUGFeRD / Factur-X EN 16931 & XRechnung 3.0) | **Done 2026-12-16** ([report](checks/WP29_zugferd.md), [einvoice_plan.md](einvoice_plan.md) §4): optional zero-dependency `SimpleReports.ZugFerd` package (`netstandard2.0;net10.0`, VB.NET-friendly model, `SR6001`–`SR6071` pre-flight validator, deterministic CII D16B `XmlWriter` for `BASIC WL`/`BASIC`/`EN 16931`/`XRechnung 3.0`), `samples/Bakery` ZUGFeRD export (`EI-P4`), `HostSmoke.VB` x86 B2 smoke, pure-C# XSD + Mustang 2.27.0 Schematron & veraPDF `3b` hybrid tests (`T-EI-04`…`06`, 0 errors; `T-HOST-02` 8/8 packages pure managed `AnyCPU`) | 5.5–8 |
 
@@ -230,11 +234,9 @@ The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails. **La
 
 ## 7. Next steps
 
-Phase 0 (**M0**, 2026-11-21), Phase 1 (**M1**, **M2**, **M3**, 2026-12-14), **WP25** (2026-12-15, engine `0.3.5`), **WP28** (2026-12-16, B1 PDF/A-3b & embedded XML), and **WP29** (2026-12-16, B2 `SimpleReports.ZugFerd` & Bakery ZUGFeRD export) are done ([work_log.md](work_log.md)): all **46 / 46** live host reports passed automated parity and owner `M-04` sign-off (`local/wp15/signoff.md`). Next (Phase 2, §5):
+Phase 0 (**M0**, 2026-11-21), Phase 1 (**M1**, **M2**, **M3**, 2026-12-14), **WP25** (2026-12-15, engine `0.3.5`), **WP28** (2026-12-16, B1 PDF/A-3b & embedded XML), **WP29** (2026-12-16, B2 `SimpleReports.ZugFerd` & Bakery ZUGFeRD export), **WP30** (2026-12-17, public documentation & NuGet branding), and **WP22** (2026-12-17, hardening) are done ([work_log.md](work_log.md)): all **46 / 46** live host reports passed automated parity and owner `M-04` sign-off (`local/wp15/signoff.md`). Next (Phase 2, §5):
 
-1. **WP22** (hardening: iterative 5-subpackage plan in [WP22_plan.md](WP22_plan.md) — error-message audit, Fuzz Wave 1, performance/memory pass, sharded 3 CPU-hour Fuzz Wave 2, closeout).
-2. **WP30** (documentation: project description, quick start guide, logo, API reference, and report creation reference).
-3. **WP23** (public release: full-history corpus-leak review, switch repository to public, publish to nuget.org).
-4. **Owner:**
+1. **WP23** (public release: full-history corpus-leak review, switch repository to public, enable push/PR CI triggers, publish to nuget.org).
+2. **Owner:**
    - push `main` and make it the default branch (the remote has only `docs/architecture-v0.2`); keep a backup of `local/`;
    - **M-BK-01** on the sample application (use cases 1–7 in both themes, invoice on the office printer, plus ZUGFeRD-PDF export).
