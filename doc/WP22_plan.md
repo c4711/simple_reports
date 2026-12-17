@@ -1,6 +1,6 @@
 # SimpleReports – WP22 Hardening Plan (Iterative Subpackages)
 
-Status: **v1.4 (`WP22.1`–`WP22.4` Done)** (2026-12-17) · Parent plan: [implementation_plan.md](implementation_plan.md) §5 (**WP22**) · Test spec: [test_plan.md](test_plan.md) §4.9–§4.10 (`T-PERF-01`…`05`, `T-SEC-04`) · Report: [checks/WP22_hardening.md](checks/WP22_hardening.md)
+Status: **v1.5 (Complete — `WP22.1`–`WP22.5` Done)** (2026-12-17) · Parent plan: [implementation_plan.md](implementation_plan.md) §5 (**WP22**) · Test spec: [test_plan.md](test_plan.md) §4.9–§4.10 (`T-PERF-01`…`05`, `T-SEC-04`) · Report: [checks/WP22_hardening.md](checks/WP22_hardening.md)
 
 This plan splits **WP22 (Hardening: fuzzing, performance work, error-message review)** into **five small, iterative subpackages (`WP22.1`–`WP22.5`)** so that:
 1. Learnings from each subpackage directly improve the next (e.g. crash patterns from Wave 1 enrich fuzzer mutators before Wave 2, and performance optimizations in `WP22.3` are stress-tested by Wave 2 in `WP22.4`).
@@ -16,7 +16,7 @@ This plan splits **WP22 (Hardening: fuzzing, performance work, error-message rev
 | **WP22.2** ✅ | **Fuzz Wave 1** – short per-target soaks (5 min × 6 targets = 30 CPU-min) + mutator enrichment — **Done 2026-12-17** ([report](checks/WP22_hardening.md)) | ~0.5–1 day (5 min parallel) | Fixes early crashes & upgrades mutators for Wave 2 | 1 target (5–10 min) |
 | **WP22.3** ✅ | Performance & memory profiling (`T-PERF-01`…`05` + PDF/A-3b hot-path optimizations) — **Done 2026-12-17** ([report](checks/WP22_hardening.md)) | ~0.5–1 day | Optimized code gets stress-tested in Wave 2 | Single benchmark |
 | **WP22.4** ✅ | **Fuzz Wave 2** – sharded 3 CPU-hour soak (6 × 30 min, **1.39B iterations, 0 crashes**) — **Done 2026-12-17** ([report](checks/WP22_hardening.md)) | ~30 min parallel | Final crash-free verification of all hardened code | 1 target (30 min shard) |
-| **WP22.5** | Hardening gate (`build.ps1 -Full -Pack -RequireSql -RequireEInvoice`) & closeout | ~0.25 day | Unlocks **WP23** (public release) | Full gate (~15 min) |
+| **WP22.5** ✅ | Hardening gate (`build.ps1 -Full -Pack -RequireSql -RequireEInvoice`) & closeout — **Done 2026-12-17** ([report](checks/WP22_hardening.md)) | ~0.25 day | Unlocks **WP23** (public release) | Full gate (~15 min) |
 
 ```mermaid
 flowchart LR

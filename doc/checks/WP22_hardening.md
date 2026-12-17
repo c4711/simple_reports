@@ -1,6 +1,6 @@
 # Check WP22 – Hardening (Iterative Log)
 
-Status: **in progress (`WP22.1`–`WP22.4` done)** · Started: 2026-12-17 · Plan: [WP22_plan.md](../WP22_plan.md)
+Status: **passed (`WP22.1`–`WP22.5` Complete)** · Completed: 2026-12-17 · Plan: [WP22_plan.md](../WP22_plan.md)
 
 ---
 
@@ -85,3 +85,15 @@ Ran all **6 hardened fuzz shards in parallel** for **30 minutes each** (`SR_FUZZ
 | `FacturXFuzzerExtended` | `0x5245504F52542307` | 30m 00s | 83,105,406 | **PASS** (0 crashes) |
 | `ZugFerdFuzzerExtended` | `0x5245504F52542304` | 30m 00s | 560,940,431 | **PASS** (0 crashes) |
 | **Total** | | **3 CPU-hours** | **1,392,098,160** | **6 / 6 PASS (0 crashes)** |
+
+---
+
+## WP22.5 – Hardening Gate & Closeout (Done 2026-12-17)
+
+Verified all release-hardening gates (`.\build.ps1 -Full -Pack -RequireSql -RequireEInvoice`):
+- **All automated suites (`net48` & `net10.0`):** unit, conformance, golden (`tests/det/samples.sha256` unchanged), architecture (incl. new `DiagnosticCatalogueIsCompleteAndFreeOfInternalDocReferences`), reference, Bakery, `Category=Print`, x86 `HostSmoke.VB`, `Category=Sql` (343/343), `Category=EInvoice` (veraPDF 1.30.4 `3b` 4/4 + Mustangproject 2.27.0 10/10 + Bakery hybrid PDF 1/1), and 10-min `Category=Full` fuzz pass across all 6 targets — **all PASS**.
+- **Performance & memory (`T-PERF-01`…`05` against `tests/perf/baseline.json`):**
+  - `net48` x86: `T-PERF-02` 3,198 ms, `T-PERF-03` 627 ms, `T-PERF-04` 314.5 MB PeakWS (3,227 ms), `T-PERF-05` 357 ms / 198.8 MB PeakWS — **all PASS**.
+  - `net10.0` x64: `T-PERF-01` 417 ms median, `T-PERF-02` 3,096 ms, `T-PERF-03` 260 ms — **all PASS**.
+- **Packaging (`T-HOST-02`):** `tools/check-packages.ps1` confirmed all 8 `.nupkg` packages are pure managed `AnyCPU` with zero native binaries.
+- **WP22 is complete — unlocks WP23 (public release).**
