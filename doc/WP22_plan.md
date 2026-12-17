@@ -15,14 +15,14 @@ This plan splits **WP22 (Hardening: fuzzing, performance work, error-message rev
 | **WP22.1** ✅ | Diagnostic & error-message audit (`SR1xxx`–`SR6xxx`) — **Done 2026-12-17** ([report](checks/WP22_hardening.md)) | ~0.5–1 day | Tightens validation guards before fuzzing | Single diagnostic family |
 | **WP22.2** ✅ | **Fuzz Wave 1** – short per-target soaks (5 min × 6 targets = 30 CPU-min) + mutator enrichment — **Done 2026-12-17** ([report](checks/WP22_hardening.md)) | ~0.5–1 day (5 min parallel) | Fixes early crashes & upgrades mutators for Wave 2 | 1 target (5–10 min) |
 | **WP22.3** ✅ | Performance & memory profiling (`T-PERF-01`…`05` + PDF/A-3b hot-path optimizations) — **Done 2026-12-17** ([report](checks/WP22_hardening.md)) | ~0.5–1 day | Optimized code gets stress-tested in Wave 2 | Single benchmark |
-| **WP22.4** | **Fuzz Wave 2** – sharded 24 CPU-hour soak (6 targets × 4 CPU-hours, fresh `SR_FUZZ_SEED`) | ~4 h parallel (or overnight) | Final crash-free verification of all hardened code | 1 target (4 h shard) |
+| **WP22.4** | **Fuzz Wave 2** – sharded 3 CPU-hour soak (6 targets × 0.5 CPU-hours, fresh `SR_FUZZ_SEED`) | ~30 min parallel (or 3 h sequential) | Final crash-free verification of all hardened code | 1 target (30 min shard) |
 | **WP22.5** | Hardening gate (`build.ps1 -Full -Pack -RequireSql -RequireEInvoice`) & closeout | ~0.25 day | Unlocks **WP23** (public release) | Full gate (~15 min) |
 
 ```mermaid
 flowchart LR
     W1["WP22.1 Error-Message Audit"] --> W2["WP22.2 Fuzz Wave 1 (6 × 5–10 min)"]
     W2 -->|"fix crashes + enrich mutators"| W3["WP22.3 Perf & Memory Pass"]
-    W3 -->|"stress-test optimizations"| W4["WP22.4 Fuzz Wave 2 (6 × 4h shards)"]
+    W3 -->|"stress-test optimizations"| W4["WP22.4 Fuzz Wave 2 (6 × 30 min shards)"]
     W4 -->|"re-run only failing shard"| W5["WP22.5 Full Gate & Closeout"]
 ```
 
@@ -78,16 +78,16 @@ As of 2026-12-17, `SimpleReports.Fuzz` covers **6 targets** (1 s each in normal 
   - Update `tests/perf/baseline.json` (`SR_UPDATE_PERF_BASELINE=1`) only for verified, reproducible improvements.
 - **Exit:** All `T-PERF-01`…`05` pass with healthy headroom on both `net48` x86 and `net10.0` x64; `.\build.ps1` green.
 
-### WP22.4 – Fuzz Wave 2 (Sharded 24 CPU-Hour Soak)
-- **Goal:** Achieve 24 CPU-hours of crash-free fuzzing across all 6 hardened targets (4 CPU-hours per target) using a fresh seed (`SR_FUZZ_SEED=0x2202`), running **6 independent per-target shards** (either in parallel across 6 CPU cores in **~4 wall-clock hours**, or sequentially overnight).
-- **Command per shard (`SR_FUZZ_SECONDS=86400` → 14,400 s = 4 h for the filtered target):**
+### WP22.4 – Fuzz Wave 2 (Sharded 3 CPU-Hour Soak)
+- **Goal:** Achieve **3 CPU-hours** of crash-free fuzzing across all 6 hardened targets (**0.5 CPU-hours / 30 min per target**, owner decision 2026-12-17) using a fresh seed (`SR_FUZZ_SEED=0x2202`), running **6 independent per-target shards** (in parallel across 6 CPU cores in **~30 wall-clock minutes**, or sequentially in 3 hours).
+- **Command per shard (`SR_FUZZ_SECONDS=10800` → 1,800 s = 30 min for the filtered target):**
   ```powershell
-  $env:SR_FUZZ_SECONDS = "86400"  # 4 h per filtered target; 6 targets = 24 CPU-hours total
+  $env:SR_FUZZ_SECONDS = "10800"  # 30 min per filtered target; 6 targets = 3 CPU-hours total
   $env:SR_FUZZ_SEED    = "0x2202"
   dotnet test tests\SimpleReports.Fuzz -c Release --no-build --nologo --filter "FullyQualifiedName~<Target>Extended"
   ```
-- **Repeatability:** If one shard finds a crash after 2 hours, fix it, pin the regression test, and re-run **only that single 4-hour shard** (with a new seed, e.g. `0x2203`) — the other 5 shards do not need to be repeated unless shared code changed.
-- **Exit:** All 6 shards (24 CPU-hours total) complete with 0 crashes.
+- **Repeatability:** If one shard finds a crash, fix it, pin the regression test, and re-run **only that single 30-minute shard** (with a new seed, e.g. `0x2203`) — the other 5 shards do not need to be repeated unless shared code changed.
+- **Exit:** All 6 shards (3 CPU-hours total) complete with 0 crashes.
 
 ### WP22.5 – Hardening Gate & Closeout
 - Run `.\build.ps1 -Full -Pack -RequireSql -RequireEInvoice`.
