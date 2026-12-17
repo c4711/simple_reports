@@ -70,10 +70,15 @@ jobs:
         if: ${{ github.event_name == 'push' || inputs.publish_nuget }}
         shell: pwsh
         run: |
-          dotnet nuget push artifacts/packages/*.nupkg `
-            --api-key '${{ steps.nuget-login.outputs.NUGET_API_KEY }}' `
-            --source https://api.nuget.org/v3/index.json `
-            --skip-duplicate
+          $pkgs = @(Get-ChildItem -Path artifacts/packages -Filter *.nupkg)
+          if ($pkgs.Count -eq 0) { throw 'No .nupkg files found in artifacts/packages.' }
+          foreach ($pkg in $pkgs) {
+            dotnet nuget push $pkg.FullName `
+              --api-key '${{ steps.nuget-login.outputs.NUGET_API_KEY }}' `
+              --source https://api.nuget.org/v3/index.json `
+              --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Create GitHub Release
         if: ${{ github.event_name == 'push' }}
@@ -81,6 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release create '${{ github.ref_name }}' artifacts/packages/*.nupkg `
+          $pkgs = @(Get-ChildItem -Path artifacts/packages -Filter *.nupkg | ForEach-Object { $_.FullName })
+          gh release create '${{ github.ref_name }}' @pkgs `
             --title 'SimpleReports ${{ steps.version.outputs.value }}' `
             --generate-notes
