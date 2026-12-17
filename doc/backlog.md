@@ -2,7 +2,7 @@
 
 Items that are wanted but not yet part of the specification ([feature_description.md](feature_description.md)). An item moves into the spec once it is decided and scheduled into a phase. Until then it does not change the v1 scope.
 
-Status values: **new** (filed, not analysed) · **analysed** (open questions answered) · **accepted** (in the spec, with a phase) · **rejected**.
+Status values: **new** (filed, not analysed) · **analysed** (open questions answered) · **accepted** (in the spec, with a phase) · **done** (implemented and verified) · **rejected**.
 
 | ID | Title | Status | Filed |
 |---|---|---|---|
@@ -19,6 +19,8 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 
 ## B1 – Embed XML files into PDF documents for electronic invoices
 
+**Status:** **done** (2026-12-16, WP28; [WP28 check report](checks/WP28_pdfa3.md)).
+
 **Requirement:** The report engine shall enable the embedding of XML files into PDF documents for electronic invoices.
 
 **Concrete consumer (K12, 2026-11-19):** one host application already produces Factur-X invoices: it writes `factur-x.xml` and prints the invoice to a virtual PDF printer that embeds the file. B1 could replace that printer with `RenderPdf` plus the attachment.
@@ -30,9 +32,11 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 - Affects `SimpleReports.Pdf` (attachment, PDF/A-3 mode) and the API (`RenderPdf` overload or options object that takes the XML file or stream).
 - Must stay deterministic (G5): XMP dates and document ID from the render request, as for the PDF itself (architecture §9.1).
 
-**Open questions (all resolved in [einvoice_spec.md](einvoice_spec.md) `EI-Q1`–`EI-Q14` & [einvoice_plan.md](einvoice_plan.md) `EI-P1`–`EI-P5`; accepted as WP28)**
+**Open questions (all resolved in [einvoice_spec.md](einvoice_spec.md) `EI-Q1`–`EI-Q14` & [einvoice_plan.md](einvoice_plan.md) `EI-P1`–`EI-P5`; completed in WP28)**
 
 ## B2 – Generate and embed a valid ZUGFeRD file through the API
+
+**Status:** **done** (2026-12-16, WP29; [WP29 check report](checks/WP29_zugferd.md)).
 
 **Requirement:** There shall be a possibility, via the API, to automatically generate a valid ZUGFeRD file that is embedded.
 
@@ -45,7 +49,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 - **"Valid"** has to be defined: XML schema valid **and** passing the EN 16931 business rules (Schematron) for the chosen profile. Only the profiles EN 16931 (COMFORT), EXTENDED and XRECHNUNG count as a full e-invoice under EN 16931; MINIMUM and BASIC WL do not.
 - The printed invoice and the XML must state the same amounts; a consistency check between both is advisable.
 
-**Open questions (all resolved in [einvoice_spec.md](einvoice_spec.md) `EI-Q1`–`EI-Q14` & [einvoice_plan.md](einvoice_plan.md) `EI-P1`–`EI-P5`; accepted as WP29)**
+**Open questions (all resolved in [einvoice_spec.md](einvoice_spec.md) `EI-Q1`–`EI-Q14` & [einvoice_plan.md](einvoice_plan.md) `EI-P1`–`EI-P5`; completed in WP29)**
 
 ## B3 – Additional data providers (PostgreSQL, ODBC, in-memory data)
 
