@@ -116,6 +116,7 @@ namespace SimpleReports.Fuzz
             ulong seed = SeedFor(0x5245_504F_5254_0101UL);
             TimeSpan budget = TargetBudget();
             long iters = FormulaFuzzer.Run(budget, seed, out string? failure);
+            FuzzSupport.WriteRunSummary("formula", seed, budget, iters);
             _output.WriteLine($"FormulaFuzzer extended: {iters:N0} iterations in {budget.TotalSeconds:F1} s (seed=0x{seed:X16}).");
             Assert.True(failure == null, failure);
         }
@@ -126,6 +127,7 @@ namespace SimpleReports.Fuzz
             ulong seed = SeedFor(0x5245_504F_5254_0102UL);
             TimeSpan budget = TargetBudget();
             long iters = XmlFuzzer.Run(budget, seed, out string? failure);
+            FuzzSupport.WriteRunSummary("xml", seed, budget, iters);
             _output.WriteLine($"XmlFuzzer extended: {iters:N0} iterations in {budget.TotalSeconds:F1} s (seed=0x{seed:X16}).");
             Assert.True(failure == null, failure);
         }
@@ -136,6 +138,7 @@ namespace SimpleReports.Fuzz
             ulong seed = SeedFor(0x5245_504F_5254_0103UL);
             TimeSpan budget = TargetBudget();
             long iters = PageModelJsonFuzzer.Run(budget, seed, out string? failure);
+            FuzzSupport.WriteRunSummary("pagemodel_json", seed, budget, iters);
             _output.WriteLine($"PageModelJsonFuzzer extended: {iters:N0} iterations in {budget.TotalSeconds:F1} s (seed=0x{seed:X16}).");
             Assert.True(failure == null, failure);
         }
@@ -146,6 +149,7 @@ namespace SimpleReports.Fuzz
             ulong seed = SeedFor(0x5245_504F_5254_0104UL);
             TimeSpan budget = TargetBudget();
             long iters = ParameterTextFuzzer.Run(budget, seed, out string? failure);
+            FuzzSupport.WriteRunSummary("parameter_text", seed, budget, iters);
             _output.WriteLine($"ParameterTextFuzzer extended: {iters:N0} iterations in {budget.TotalSeconds:F1} s (seed=0x{seed:X16}).");
             Assert.True(failure == null, failure);
         }
@@ -156,6 +160,7 @@ namespace SimpleReports.Fuzz
             ulong seed = SeedFor(0x5245_504F_5254_0105UL);
             TimeSpan budget = TargetBudget();
             long iters = FacturXFuzzer.Run(budget, seed, out string? failure);
+            FuzzSupport.WriteRunSummary("facturx", seed, budget, iters);
             _output.WriteLine($"FacturXFuzzer extended: {iters:N0} iterations in {budget.TotalSeconds:F1} s (seed=0x{seed:X16}).");
             Assert.True(failure == null, failure);
         }
@@ -166,6 +171,7 @@ namespace SimpleReports.Fuzz
             ulong seed = SeedFor(0x5245_504F_5254_0106UL);
             TimeSpan budget = TargetBudget();
             long iters = ZugFerdFuzzer.Run(budget, seed, out string? failure);
+            FuzzSupport.WriteRunSummary("zugferd", seed, budget, iters);
             _output.WriteLine($"ZugFerdFuzzer extended: {iters:N0} iterations in {budget.TotalSeconds:F1} s (seed=0x{seed:X16}).");
             Assert.True(failure == null, failure);
         }

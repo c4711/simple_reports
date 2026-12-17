@@ -18,12 +18,14 @@ namespace SimpleReports.Fuzz
             "58", "59", "30", "DE89370400440532013000", "C62", "HUR", "VATEX-EU-O",
             "Text with <xml> & \"quotes\" 'apos' ]]> \n newline",
             "Control\x00char", "Bell\x07Tab\tCR\rLF\n", "\x1Funitsep", "Ümläute € ß",
+            "LoneHigh\uD800End", "LoneLow\uDC00End", "ValidPair\uD83D\uDE00Ok",
         };
 
         private static readonly decimal[] Decimals =
         {
-            0m, 1m, -1m, 0.005m, 0.01m, 19m, 7m, 100.125m, 999999.99m, -999999.99m,
+            0m, 1m, -1m, 0.00001m, 0.005m, 0.01m, 19m, 7m, 100.125m, 999999.99m, -999999.99m,
             1_000_000_000_000m, -1_000_000_000_000m,
+            decimal.MaxValue / 2m, decimal.MinValue / 2m,
             decimal.MaxValue, decimal.MinValue,
         };
 

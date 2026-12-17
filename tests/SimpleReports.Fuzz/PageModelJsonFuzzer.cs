@@ -19,6 +19,8 @@ namespace SimpleReports.Fuzz
             "{\"version\":\"1.2\",\"report\":\"Text\",\"fonts\":[{\"id\":\"f1\",\"family\":\"Liberation Sans\",\"bold\":false,\"italic\":false,\"file\":\"a.ttf\",\"index\":0,\"hash\":\"sha256:00\"}],\"images\":[{\"id\":\"i1\",\"file\":\"a.png\",\"hash\":\"sha256:11\",\"widthPx\":4,\"heightPx\":4}],\"pages\":[{\"number\":1,\"total\":1,\"widthPt\":595.28,\"heightPt\":841.89,\"landscape\":false,\"items\":[{\"kind\":\"text\",\"x\":10,\"y\":20,\"font\":\"f1\",\"size\":12,\"color\":\"#000000\",\"text\":\"Hello\",\"width\":50,\"underline\":false,\"strikeout\":false},{\"kind\":\"line\",\"x1\":0,\"y1\":0,\"x2\":100,\"y2\":100,\"width\":1,\"color\":\"#112233\",\"dash\":\"solid\"},{\"kind\":\"rect\",\"x\":1,\"y\":2,\"w\":30,\"h\":40,\"strokeWidth\":1,\"strokeColor\":\"#000000\",\"fillColor\":\"#ffffff\",\"radius\":2},{\"kind\":\"image\",\"x\":5,\"y\":5,\"w\":20,\"h\":20,\"image\":\"i1\",\"scale\":\"fit\"}]}]}",
             "{\"version\":\"2.0\",\"report\":\"Future\",\"fonts\":[],\"images\":[],\"pages\":[]}",
             "{\"version\":\"1.99\",\"report\":\"MinorFuture\",\"extra\":{\"nested\":[1,2,3]},\"fonts\":[],\"images\":[],\"pages\":[]}",
+            "\uFEFF{\"version\":\"1.2\",\"report\":\"Bom\",\"fonts\":[],\"images\":[],\"pages\":[]}",
+            "{\"version\":\"1.2\",\"version\":\"1.2\",\"report\":\"Dup\",\"fonts\":[],\"images\":[],\"pages\":[]}",
             "{}",
             "[]",
             "null",
