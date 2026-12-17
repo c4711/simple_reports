@@ -48,10 +48,10 @@ namespace SimpleReports.ZugFerd
             ValidatePaymentMeans(invoice, bag);
             ValidatePrecedingInvoice(invoice, bag);
 
-            if (expectedGrandTotal.HasValue)
+            try
             {
                 ZugFerdTotals totals = ZugFerdTotals.Calculate(invoice);
-                if (totals.GrandTotalAmount != expectedGrandTotal.Value)
+                if (expectedGrandTotal.HasValue && totals.GrandTotalAmount != expectedGrandTotal.Value)
                 {
                     bag.Error(
                         DiagnosticCodes.GrandTotalMismatch,
@@ -62,6 +62,13 @@ namespace SimpleReports.ZugFerd
                             expectedGrandTotal.Value),
                         SourceLocation.None);
                 }
+            }
+            catch (OverflowException)
+            {
+                bag.Error(
+                    DiagnosticCodes.GrandTotalMismatch,
+                    "Invoice monetary totals overflow decimal range.",
+                    SourceLocation.None);
             }
 
             return ToArray(bag);
@@ -310,18 +317,28 @@ namespace SimpleReports.ZugFerd
 
                 if (line.LineNetAmount.HasValue)
                 {
-                    decimal expected = ZugFerdTotals.CalculateLineNetAmount(line);
-                    decimal actual = ZugFerdTotals.RoundMoney(line.LineNetAmount.Value);
-                    if (actual != expected)
+                    try
+                    {
+                        decimal expected = ZugFerdTotals.CalculateLineNetAmount(line);
+                        decimal actual = ZugFerdTotals.RoundMoney(line.LineNetAmount.Value);
+                        if (actual != expected)
+                        {
+                            bag.Error(
+                                DiagnosticCodes.LineNetAmountMismatch,
+                                string.Format(
+                                    CultureInfo.InvariantCulture,
+                                    "{0}.LineNetAmount ({1:0.00}) does not match calculated net amount ({2:0.00}).",
+                                    prefix,
+                                    actual,
+                                    expected),
+                                SourceLocation.None);
+                        }
+                    }
+                    catch (OverflowException)
                     {
                         bag.Error(
                             DiagnosticCodes.LineNetAmountMismatch,
-                            string.Format(
-                                CultureInfo.InvariantCulture,
-                                "{0}.LineNetAmount ({1:0.00}) does not match calculated net amount ({2:0.00}).",
-                                prefix,
-                                actual,
-                                expected),
+                            prefix + " monetary calculation overflows decimal range.",
                             SourceLocation.None);
                     }
                 }

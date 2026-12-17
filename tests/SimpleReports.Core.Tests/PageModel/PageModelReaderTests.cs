@@ -190,5 +190,12 @@ namespace SimpleReports.Core.Tests.PageModels
                 File.Delete(path);
             }
         }
+
+        [Fact]
+        public void UnpairedUtf16SurrogateInJsonReturnsSR5011InsteadOfThrowingInvalidOperation()
+        {
+            var ex = Assert.Throws<ReportException>(() => PageModelJsonReader.Read("{\"version\":\"1.2\",\"report\":\"\\uD800\"}"));
+            Assert.Equal(DiagnosticCodes.InvalidPageModel, ex.Diagnostics[0].Code);
+        }
     }
 }

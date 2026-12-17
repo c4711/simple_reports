@@ -271,6 +271,10 @@ namespace SimpleReports.Data
                         : "";
                     throw new FormatException("Invalid JSON" + where + ": " + ex.Message);
                 }
+                catch (InvalidOperationException ex)
+                {
+                    throw new FormatException("Invalid JSON: " + ex.Message);
+                }
             }
 
             private static object? Convert(System.Text.Json.JsonElement element)

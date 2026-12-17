@@ -243,7 +243,7 @@ namespace SimpleReports.ZugFerd
 
             w.WriteStartElement("ram", "SpecifiedLineTradeDelivery", NsRam);
             w.WriteStartElement("ram", "BilledQuantity", NsRam);
-            w.WriteAttributeString("unitCode", line.UnitCode.Trim());
+            w.WriteAttributeString("unitCode", SanitizeXml(line.UnitCode.Trim()));
             w.WriteString(FormatQuantity(line.Quantity));
             w.WriteEndElement();
             w.WriteEndElement();
@@ -349,8 +349,8 @@ namespace SimpleReports.ZugFerd
             {
                 w.WriteStartElement("ram", "URIUniversalCommunication", NsRam);
                 w.WriteStartElement("ram", "URIID", NsRam);
-                w.WriteAttributeString("schemeID", elecScheme);
-                w.WriteString(elecAddr);
+                w.WriteAttributeString("schemeID", SanitizeXml(elecScheme));
+                w.WriteString(SanitizeXml(elecAddr));
                 w.WriteEndElement();
                 w.WriteEndElement();
             }
@@ -377,8 +377,8 @@ namespace SimpleReports.ZugFerd
         {
             w.WriteStartElement("ram", "SpecifiedTaxRegistration", NsRam);
             w.WriteStartElement("ram", "ID", NsRam);
-            w.WriteAttributeString("schemeID", schemeId);
-            w.WriteString(id);
+            w.WriteAttributeString("schemeID", SanitizeXml(schemeId));
+            w.WriteString(SanitizeXml(id));
             w.WriteEndElement();
             w.WriteEndElement();
         }
@@ -612,7 +612,37 @@ namespace SimpleReports.ZugFerd
 
         private static void WriteRamElement(XmlWriter w, string localName, string value)
         {
-            w.WriteElementString("ram", localName, NsRam, value);
+            w.WriteElementString("ram", localName, NsRam, SanitizeXml(value));
+        }
+
+        private static string SanitizeXml(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return value;
+            StringBuilder? sb = null;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (c >= 0xD800 && c <= 0xDBFF)
+                {
+                    if (i + 1 < value.Length && value[i + 1] >= 0xDC00 && value[i + 1] <= 0xDFFF)
+                    {
+                        if (sb != null) { sb.Append(c); sb.Append(value[i + 1]); }
+                        i++;
+                        continue;
+                    }
+                    if (sb == null) { sb = new StringBuilder(value.Length); sb.Append(value, 0, i); }
+                    continue;
+                }
+                if ((c >= 0xDC00 && c <= 0xDFFF)
+                    || (c < 0x20 && c != '\t' && c != '\n' && c != '\r')
+                    || c == 0xFFFE || c == 0xFFFF)
+                {
+                    if (sb == null) { sb = new StringBuilder(value.Length); sb.Append(value, 0, i); }
+                    continue;
+                }
+                if (sb != null) sb.Append(c);
+            }
+            return sb == null ? value : sb.ToString();
         }
 
         private static void WriteUdtDate102(XmlWriter w, DateTime date)

@@ -183,5 +183,23 @@ namespace SimpleReports.ZugFerd.Tests
             Assert.Null(tryPdf.PdfOptions);
             Assert.Contains(tryPdf.Diagnostics, d => d.Code == DiagnosticCodes.GrandTotalMismatch);
         }
+
+        [Fact]
+        public void ExtremeDecimalOverflowAndControlCharactersDoNotThrowUnhandledExceptions()
+        {
+            ZugFerdInvoice overflow = ZugFerdTestFixtures.StandardB2B();
+            overflow.Lines[0].Quantity = decimal.MaxValue;
+            overflow.Lines[0].NetUnitPrice = decimal.MaxValue;
+            ZugFerdXmlResult overflowRes = ZugFerdWriter.TryWriteXml(overflow);
+            Assert.False(overflowRes.Succeeded);
+            Assert.Contains(overflowRes.Diagnostics, d => d.Code == DiagnosticCodes.GrandTotalMismatch);
+
+            ZugFerdInvoice ctrl = ZugFerdTestFixtures.StandardB2B();
+            ctrl.Lines[0].ItemName = "Widget\u001FWith\u0000Control\u0007Chars";
+            ZugFerdXmlResult ctrlRes = ZugFerdWriter.TryWriteXml(ctrl);
+            Assert.True(ctrlRes.Succeeded);
+            string xml = System.Text.Encoding.UTF8.GetString(ctrlRes.XmlBytes);
+            Assert.Contains("WidgetWithControlChars", xml);
+        }
     }
 }
