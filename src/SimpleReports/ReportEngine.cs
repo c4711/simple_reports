@@ -631,7 +631,7 @@ namespace SimpleReports
             {
                 Diagnostics = Diagnostics.Concat(new[]
                 {
-                    new Diagnostic(DiagnosticCodes.Internal, DiagnosticSeverity.Error, "Unexpected error while writing the PDF (a bug in SimpleReports): " + ex, SourceLocation.None),
+                    new Diagnostic(DiagnosticCodes.Internal, DiagnosticSeverity.Error, "Unexpected error while writing the PDF (a bug in SimpleReports): " + ex.GetType().Name + ": " + ex.Message, SourceLocation.None),
                 }).ToArray();
                 throw new ReportException(Diagnostics);
             }

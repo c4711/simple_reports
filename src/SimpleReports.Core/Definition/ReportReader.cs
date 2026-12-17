@@ -467,7 +467,7 @@ namespace SimpleReports.Definition
                     FieldType type = Type(f, "type");
                     bool untranslated = Str(f, "status") == "untranslated";
                     if (untranslated)
-                        Error(f, DiagnosticCodes.UntranslatedFormula, "Formula '" + name + "' is marked untranslated; rewrite it in the supported subset (spec §4) and remove status.");
+                        Error(f, DiagnosticCodes.UntranslatedFormula, "Formula '" + name + "' is marked untranslated; rewrite it in the supported formula language and remove status=\"untranslated\".");
                     if (name == null) continue;
                     if (result.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
                         Error(f, DiagnosticCodes.DuplicateName, "Duplicate formula '" + name + "'.");

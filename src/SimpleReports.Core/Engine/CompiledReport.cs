@@ -743,7 +743,7 @@ namespace SimpleReports.Engine
             CompiledFormula argument = _compiler!.CompileTopLevel(node, summary.Of.Location, errors);
             if ((argument.Flags & (FormulaFlags.PrintTime | FormulaFlags.Summary)) != FormulaFlags.None)
                 errors.Add(new Diagnostic(DiagnosticCodes.SummaryOfPrintTimeFormula, DiagnosticSeverity.Error,
-                    "Summary '" + summary.Name + "' cannot summarize a value that is only known while the pages are laid out (page numbers, Previous/Next, running totals, summaries; AD20).",
+                    "Summary '" + summary.Name + "' cannot summarize a value that is only known while the pages are laid out (page numbers, Previous/Next, running totals, summaries).",
                     summary.Of.Location));
 
             int level = summary.Group == null ? -1 : IndexOfGroup(summary.Group);

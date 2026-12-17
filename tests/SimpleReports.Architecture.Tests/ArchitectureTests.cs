@@ -207,6 +207,34 @@ namespace SimpleReports.Architecture.Tests
         }
 
         [Fact]
+        public void DiagnosticCatalogueIsCompleteAndFreeOfInternalDocReferences()
+        {
+            // WP22.1: every DiagnosticCodes constant has a clean, standalone description ending with '.',
+            // and neither descriptions nor generated doc/reference.md leak internal project doc IDs.
+            var constants = typeof(SimpleReports.Diagnostics.DiagnosticCodes)
+                .GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+                .Select(f => (string)f.GetRawConstantValue()!)
+                .ToArray();
+
+            var descriptions = SimpleReports.Diagnostics.DiagnosticCodes.Descriptions;
+            var internalRef = new Regex(@"\b(AD\d+|RK\d+|WP\d+|EI-[QP]\d+|spec §|architecture §|test plan §)\b");
+
+            Assert.Equal(constants.Length, descriptions.Count);
+            foreach (string code in constants)
+            {
+                Assert.True(descriptions.TryGetValue(code, out string? desc), "Missing description for " + code);
+                Assert.False(string.IsNullOrWhiteSpace(desc), "Empty description for " + code);
+                Assert.True(desc!.EndsWith(".", StringComparison.Ordinal), code + " description should end with '.': " + desc);
+                Assert.False(internalRef.IsMatch(desc), code + " description references internal project doc: " + desc);
+            }
+
+            string referenceDoc = File.ReadAllText(Path.Combine(RepositoryRoot, "doc", "reference.md"));
+            Match m = internalRef.Match(referenceDoc);
+            Assert.False(m.Success, "doc/reference.md contains internal project doc reference: " + m.Value);
+        }
+
+        [Fact]
         public void CoreHasNoPackageDependencies()
         {
             // Architecture §1 and §2: Core depends on the BCL only.

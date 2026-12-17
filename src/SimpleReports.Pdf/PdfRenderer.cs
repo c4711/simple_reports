@@ -333,7 +333,7 @@ namespace SimpleReports.Pdf
                     throw new ReportException(new[]
                     {
                         new Diagnostic(DiagnosticCodes.ForeignFontResolver, DiagnosticSeverity.Error,
-                            "Another component has set PDFsharp's global font resolver (" + current.GetType().FullName + "); SimpleReports needs its own (AD15).",
+                            "Another component has set PDFsharp's global font resolver (" + current.GetType().FullName + "); SimpleReports needs its own.",
                             SourceLocation.None, "Remove the other PDFsharp font resolver from the host process; SimpleReports cannot share PDFsharp with it."),
                     });
                 GlobalFontSettings.FontResolver = new ContentFontResolver();

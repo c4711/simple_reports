@@ -49,7 +49,7 @@ namespace SimpleReports.Data.SqlServer
         public string QuoteIdentifier(string name)
         {
             if (string.IsNullOrEmpty(name) || name.Length > 128 || name.IndexOf('\0') >= 0)
-                throw SqlQueryBuilder.Error("SR3101", "Invalid SQL identifier '" + name + "': 1 to 128 characters.");
+                throw SqlQueryBuilder.Error(SimpleReports.Diagnostics.DiagnosticCodes.InvalidIdentifier, "Invalid SQL identifier '" + name + "': 1 to 128 characters.");
             return Quote(name);
         }
 
