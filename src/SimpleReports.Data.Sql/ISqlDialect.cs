@@ -47,7 +47,7 @@ namespace SimpleReports.Data.Sql
             if (name == null) throw new ArgumentNullException(nameof(name));
             if (name.Length > 256 || !Valid.IsMatch(name) || name.Contains("..") || name.EndsWith(".", StringComparison.Ordinal)
                 || name.Split('.').Length > 2)   // no database part: the connection's database applies (H3)
-                throw SqlQueryBuilder.Error("SR3101", "Invalid SQL table name '" + name + "': use letters, digits, _ $ # @ and blanks, optionally schema-qualified (dbo.orders).");
+                throw SqlQueryBuilder.Error(SimpleReports.Diagnostics.DiagnosticCodes.InvalidIdentifier, "Invalid SQL table name '" + name + "': use letters, digits, _ $ # @ and blanks, optionally schema-qualified (dbo.orders).");
         }
     }
 }

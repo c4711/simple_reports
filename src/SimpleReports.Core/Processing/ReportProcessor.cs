@@ -322,7 +322,7 @@ namespace SimpleReports.Processing
             }
             catch (Exception ex)
             {
-                diagnostics.Error("SR9000", "Unexpected error (a bug in SimpleReports): " + ex, SourceLocation.None);
+                diagnostics.Error(DiagnosticCodes.Internal, "Unexpected error (a bug in SimpleReports): " + ex.GetType().Name + ": " + ex.Message, SourceLocation.None);
                 return null;
             }
         }

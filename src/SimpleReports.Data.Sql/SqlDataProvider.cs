@@ -50,7 +50,7 @@ namespace SimpleReports.Data.Sql
                         {
                             cancellationToken.ThrowIfCancellationRequested();
                             if (rows.Count >= request.RowLimit)
-                                throw SqlQueryBuilder.Error("SR3010", "The report reads more than " + request.RowLimit.ToString(CultureInfo.InvariantCulture)
+                                throw SqlQueryBuilder.Error(SimpleReports.Diagnostics.DiagnosticCodes.RowLimit, "The report reads more than " + request.RowLimit.ToString(CultureInfo.InvariantCulture)
                                     + " rows (row limit). Narrow the record selection or raise the limit (ReportEngineOptions.RowLimit).");
                             var row = new Value[fields.Count];
                             for (int i = 0; i < fields.Count; i++)
@@ -67,7 +67,7 @@ namespace SimpleReports.Data.Sql
                                 }
                                 catch (Exception ex) when (ex is InvalidCastException || ex is OverflowException)
                                 {
-                                    throw SqlQueryBuilder.Error("SR3021", "Row " + (rows.Count + 1).ToString(CultureInfo.InvariantCulture) + ", column " + fields[i].Field.Name
+                                    throw SqlQueryBuilder.Error(SimpleReports.Diagnostics.DiagnosticCodes.DataConversion, "Row " + (rows.Count + 1).ToString(CultureInfo.InvariantCulture) + ", column " + fields[i].Field.Name
                                         + ": the value " + Convert.ToString(raw, CultureInfo.InvariantCulture) + " does not convert to " + Name(fields[i].Type) + ".");
                                 }
                             }
@@ -79,7 +79,7 @@ namespace SimpleReports.Data.Sql
             catch (DbException ex)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                throw SqlQueryBuilder.Error("SR3001", DescribeError(ex));
+                throw SqlQueryBuilder.Error(SimpleReports.Diagnostics.DiagnosticCodes.SqlError, DescribeError(ex));
             }
             return new FetchResult(new RowSet(fields, rows), query.AppliedFilters, query.PartitionFilterApplied);
         }
@@ -119,7 +119,7 @@ namespace SimpleReports.Data.Sql
             }
             if (errors.Count > 0)
                 throw new SimpleReports.Diagnostics.ReportException(errors.Select(e =>
-                    new SimpleReports.Diagnostics.Diagnostic("SR3023", SimpleReports.Diagnostics.DiagnosticSeverity.Error, e, SimpleReports.Diagnostics.SourceLocation.None)).ToArray());
+                    new SimpleReports.Diagnostics.Diagnostic(SimpleReports.Diagnostics.DiagnosticCodes.ColumnType, SimpleReports.Diagnostics.DiagnosticSeverity.Error, e, SimpleReports.Diagnostics.SourceLocation.None)).ToArray());
             return result;
         }
 

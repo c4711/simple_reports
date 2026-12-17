@@ -1105,7 +1105,7 @@ namespace SimpleReports.Expressions
             if (printTime != FormulaFlags.None)
             {
                 site.Error(DiagnosticCodes.SummaryOfPrintTimeFormula, display + " cannot summarize this value: it uses " + Describe(printTime)
-                    + ", which is only known while the pages are laid out (AD20).", args[0].Position);
+                    + ", which is only known while the pages are laid out.", args[0].Position);
                 return new Bound(NullEvaluator, null);
             }
 
