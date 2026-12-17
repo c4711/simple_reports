@@ -1,6 +1,6 @@
 # Check WP22 – Hardening (Iterative Log)
 
-Status: **in progress (`WP22.1`–`WP22.3` done)** · Started: 2026-12-17 · Plan: [WP22_plan.md](../WP22_plan.md)
+Status: **in progress (`WP22.1`–`WP22.4` done)** · Started: 2026-12-17 · Plan: [WP22_plan.md](../WP22_plan.md)
 
 ---
 
@@ -69,3 +69,19 @@ All 7 checks passed against the 20 % regression baseline with 2–7× headroom b
 
 ### Verification
 - Full `.\build.ps1` gate passed across `net48` and `net10.0` with zero changes to `tests/det/samples.sha256` and all `Category=EInvoice` veraPDF/Mustang tests green.
+
+---
+
+## WP22.4 – Fuzz Wave 2 (Done 2026-12-17)
+
+Ran all **6 hardened fuzz shards in parallel** for **30 minutes each** (`SR_FUZZ_SECONDS=10800`, `SR_FUZZ_SEED=0x2202`, 3 CPU-hours total in 30 min wall-clock; includes WP22.2 mutator enrichment and WP22.3 `PdfA3Writer` optimizations):
+
+| Target | Seed (`SR_FUZZ_SEED=0x2202`) | Duration | Iterations | Result |
+|---|---|---|---|---|
+| `FormulaFuzzerExtended` | `0x5245504F52542303` | 30m 00s | 259,575,969 | **PASS** (0 crashes) |
+| `XmlReaderFuzzerExtended` | `0x5245504F52542300` | 30m 00s | 17,093,674 | **PASS** (0 crashes) |
+| `PageModelJsonFuzzerExtended` | `0x5245504F52542301` | 30m 00s | 203,449,505 | **PASS** (0 crashes) |
+| `ParameterTextFuzzerExtended` | `0x5245504F52542306` | 30m 00s | 267,933,175 | **PASS** (0 crashes) |
+| `FacturXFuzzerExtended` | `0x5245504F52542307` | 30m 00s | 83,105,406 | **PASS** (0 crashes) |
+| `ZugFerdFuzzerExtended` | `0x5245504F52542304` | 30m 00s | 560,940,431 | **PASS** (0 crashes) |
+| **Total** | | **3 CPU-hours** | **1,392,098,160** | **6 / 6 PASS (0 crashes)** |
