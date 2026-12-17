@@ -1,6 +1,6 @@
 # Check WP22 – Hardening (Iterative Log)
 
-Status: **in progress (`WP22.1` & `WP22.2` done)** · Started: 2026-12-17 · Plan: [WP22_plan.md](../WP22_plan.md)
+Status: **in progress (`WP22.1`–`WP22.3` done)** · Started: 2026-12-17 · Plan: [WP22_plan.md](../WP22_plan.md)
 
 ---
 
@@ -44,3 +44,28 @@ Ran all **6 fuzz targets in parallel** for **5 minutes each** (`SR_FUZZ_SECONDS=
 
 ### Verification
 - Full `.\build.ps1` gate passed across `net48` and `net10.0` with all 6 enriched fuzz smoke targets green.
+
+---
+
+## WP22.3 – Performance & Memory Profiling Pass (Done 2026-12-17)
+
+Ran `SimpleReports.Benchmarks --check all --baseline tests/perf/baseline.json` on both `net48` x86 (`IntPtr.Size=4`) and `net10.0` x64 (`IntPtr.Size=8`):
+
+| Benchmark | Runtime | Measured | Spec Threshold | Baseline (`2026-12-06`) | Status |
+|---|---|---|---|---|---|
+| `T-PERF-01` (CLI cold start) | `net10.0` x64 | **446 ms** median | < 1,000 ms | 396 ms | **PASS** |
+| `T-PERF-02` (1,031 pages) | `net48` x86 | **3,208 ms** (Data 103, Layout 836, Pdf 2,268) | < 10,000 ms | 3,024 ms | **PASS** |
+| `T-PERF-02` (1,031 pages) | `net10.0` x64 | **3,399 ms** (Data 89, Layout 1,438, Pdf 1,871) | < 10,000 ms | 2,879 ms | **PASS** |
+| `T-PERF-03` (100k × 30 formulas) | `net48` x86 | **608 ms** | < 2,000 ms | 618 ms | **PASS** |
+| `T-PERF-03` (100k × 30 formulas) | `net10.0` x64 | **274 ms** | < 2,000 ms | 255 ms | **PASS** |
+| `T-PERF-04` (670 pp., 23k×30 + sub) | `net48` x86 | **PeakWS 313.9 MB** (Managed 34.4 MB, 3,287 ms) | < 400 MB | 313.8 MB | **PASS** |
+| `T-PERF-05` (500k SQL row limit) | `net48` x86 | **383 ms**, **PeakWS 198.7 MB** | < 5,000 ms / < 1,024 MB | 321 ms / 198.8 MB | **PASS** |
+
+All 7 checks passed against the 20 % regression baseline with 2–7× headroom below spec thresholds.
+
+### Hot-Path Optimizations Applied (`SimpleReports.Pdf/PdfA3Writer.cs`)
+1. `ComputeContentHash`: hash the `MemoryStream` directly (`ms.Position = 0; sha.ComputeHash(ms)`) instead of allocating a redundant `ms.ToArray()` copy of the serialized `PageModelDocument` JSON.
+2. `AppendXmpUpdate`: match `startxref` and `trailer` using `RegexOptions.RightToLeft` from the end of the PDF instead of scanning the entire multi-MB PDF string from byte 0.
+
+### Verification
+- Full `.\build.ps1` gate passed across `net48` and `net10.0` with zero changes to `tests/det/samples.sha256` and all `Category=EInvoice` veraPDF/Mustang tests green.
