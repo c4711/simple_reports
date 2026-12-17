@@ -71,5 +71,21 @@ namespace SimpleReports.Fuzz
             File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
             return path;
         }
+
+        public static void WriteRunSummary(string target, ulong seed, TimeSpan duration, long iterations)
+        {
+            try
+            {
+                string dir = Path.Combine(FindRepoRoot(), "TestResults", "fuzz");
+                Directory.CreateDirectory(dir);
+                string path = Path.Combine(dir, $"summary_{target}.txt");
+                string line = $"target={target} seed=0x{seed:X16} seconds={duration.TotalSeconds:F1} iterations={iterations}";
+                File.WriteAllText(path, line + Environment.NewLine, Encoding.UTF8);
+            }
+            catch (IOException)
+            {
+                // Best-effort summary for Wave 2 observability.
+            }
+        }
     }
 }

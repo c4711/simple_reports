@@ -1,6 +1,6 @@
 # Check WP22 – Hardening (Iterative Log)
 
-Status: **in progress (`WP22.1` done)** · Started: 2026-12-17 · Plan: [WP22_plan.md](../WP22_plan.md)
+Status: **in progress (`WP22.1` & `WP22.2` done)** · Started: 2026-12-17 · Plan: [WP22_plan.md](../WP22_plan.md)
 
 ---
 
@@ -20,3 +20,27 @@ Audited all **104** registered codes in `src/SimpleReports.Core/Diagnostics/Diag
 
 ### Verification
 - Full `.\build.ps1` gate passed across `net48` and `net10.0`.
+
+---
+
+## WP22.2 – Fuzz Wave 1 (Done 2026-12-17)
+
+Ran all **6 fuzz targets in parallel** for **5 minutes each** (`SR_FUZZ_SECONDS=1800`, `SR_FUZZ_SEED=0x2201`, 30 CPU-minutes total in 5 min wall-clock):
+
+| Target | Seed (`SR_FUZZ_SEED=0x2201`) | Duration | Result |
+|---|---|---|---|
+| `FormulaFuzzerExtended` | `0x5245504F52542300` | 5m 00s | **PASS** (0 crashes) |
+| `XmlReaderFuzzerExtended` | `0x5245504F52542303` | 5m 00s | **PASS** (0 crashes) |
+| `PageModelJsonFuzzerExtended` | `0x5245504F52542302` | 5m 00s | **PASS** (0 crashes) |
+| `ParameterTextFuzzerExtended` | `0x5245504F52542305` | 5m 00s | **PASS** (0 crashes) |
+| `FacturXFuzzerExtended` | `0x5245504F52542304` | 5m 00s | **PASS** (0 crashes) |
+| `ZugFerdFuzzerExtended` | `0x5245504F52542307` | 5m 00s | **PASS** (0 crashes) |
+
+*(Note: 3 unhandled exceptions — unpaired UTF-16 surrogates in `Json.Parse`, `decimal.MaxValue` overflow in `ZugFerdValidator`, and illegal XML 1.0 control characters in `ZugFerdWriter` — had already been caught and pinned during pre-Wave 1 smoke expansion in commit `65a1569`.)*
+
+### Mutator & Observability Enhancements for Wave 2 (`WP22.4`)
+- Added `FuzzSupport.WriteRunSummary` (`TestResults/fuzz/summary_<target>.txt`) so every Wave 2 shard records its exact seed, duration, and iteration count cleanly even under normal console verbosity.
+- Enriched seed corpora across the 4 newer fuzzers: UTF-8 BOM + duplicate JSON properties (`PageModelJsonFuzzer`), leap-year/non-ASCII-whitespace/scientific/currency strings (`ParameterTextFuzzer`), XML comments/PI/CDATA in Factur-X payloads (`FacturXFuzzer`), and lone/paired UTF-16 surrogates + `decimal.MaxValue / 2` + `0.00001m` (`ZugFerdFuzzer`).
+
+### Verification
+- Full `.\build.ps1` gate passed across `net48` and `net10.0` with all 6 enriched fuzz smoke targets green.
