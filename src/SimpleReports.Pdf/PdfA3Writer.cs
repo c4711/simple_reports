@@ -91,8 +91,9 @@ namespace SimpleReports.Pdf
                     WriteLengthPrefixedUtf8(ms, options.FacturX.Version);
                 }
 
+                ms.Position = 0;
                 using (SHA256 sha = SHA256.Create())
-                    return sha.ComputeHash(ms.ToArray());
+                    return sha.ComputeHash(ms);
             }
         }
 
@@ -332,15 +333,15 @@ namespace SimpleReports.Pdf
         {
             string s = Latin1.GetString(pdf);
 
-            MatchCollection startXrefMatches = Regex.Matches(s, @"startxref\s+(\d+)", RegexOptions.CultureInvariant);
-            if (startXrefMatches.Count == 0)
+            Match startXrefMatch = Regex.Match(s, @"startxref\s+(\d+)", RegexOptions.RightToLeft | RegexOptions.CultureInvariant);
+            if (!startXrefMatch.Success)
                 throw new InvalidOperationException("Could not locate startxref in PDFsharp output.");
-            int prevStartXref = int.Parse(startXrefMatches[startXrefMatches.Count - 1].Groups[1].Value, CultureInfo.InvariantCulture);
+            int prevStartXref = int.Parse(startXrefMatch.Groups[1].Value, CultureInfo.InvariantCulture);
 
-            MatchCollection trailerMatches = Regex.Matches(s, @"trailer\s*(<<.*?>>)\s*(?:%[^\n]*)?\s*startxref", RegexOptions.Singleline | RegexOptions.CultureInvariant);
-            if (trailerMatches.Count == 0)
+            Match trailerMatch = Regex.Match(s, @"trailer\s*(<<.*?>>)\s*(?:%[^\n]*)?\s*startxref", RegexOptions.Singleline | RegexOptions.RightToLeft | RegexOptions.CultureInvariant);
+            if (!trailerMatch.Success)
                 throw new InvalidOperationException("Could not locate trailer dictionary in PDFsharp output.");
-            string trailer = trailerMatches[trailerMatches.Count - 1].Groups[1].Value;
+            string trailer = trailerMatch.Groups[1].Value;
 
             int size = int.Parse(Regex.Match(trailer, @"/Size\s+(\d+)", RegexOptions.CultureInvariant).Groups[1].Value, CultureInfo.InvariantCulture);
             int root = int.Parse(Regex.Match(trailer, @"/Root\s+(\d+)\s+0\s+R", RegexOptions.CultureInvariant).Groups[1].Value, CultureInfo.InvariantCulture);
