@@ -239,9 +239,9 @@ The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails. **La
 Phase 0 (**M0**, 2026-11-21), Phase 1 (**M1**, **M2**, **M3**, 2026-12-14), **WP25** (2026-12-15, engine `0.3.5`), **WP28** (2026-12-16, B1 PDF/A-3b & embedded XML), **WP29** (2026-12-16, B2 `SimpleReports.ZugFerd` & Bakery ZUGFeRD export), **WP30** (2026-12-17, public documentation & NuGet branding), **WP22** (2026-12-17, hardening), and **WP23** repository preparation (2026-12-17, full-history corpus audit, CI push/PR triggers, release workflow & NuGet metadata) are done ([work_log.md](work_log.md)): all **46 / 46** live host reports passed automated parity and owner `M-04` sign-off (`local/wp15/signoff.md`). Remaining owner cutover actions:
 
 1. **WP23 public cutover** ([checklist](checks/WP23_corpus_audit.md#3-owner-cutover-checklist-external-actions)):
-   - push `main` and set it as the default branch on GitHub (`git push -u origin main`);
-   - switch `c4711/simple_reports` visibility to public;
-   - add `NUGET_API_KEY` secret and push the first release tag (e.g. `v1.0.0`) to publish all 8 packages to `nuget.org` (and create the GitHub Release).
+   - ~~push `main` and set it as the default branch on GitHub (`git push -u origin main`)~~ ✅ done (2026-12-17);
+   - ~~switch `c4711/simple_reports` visibility to public~~ ✅ done (2026-12-17);
+   - push the first release tag (e.g. `v1.0.0`) to publish all 8 packages to `nuget.org` via Trusted Publishing (`NuGet/login@v1`) and create the GitHub Release.
 2. **Local backup & manual Bakery check:**
    - keep a backup of `local/`;
    - **M-BK-01** on the sample application (use cases 1–7 in both themes, invoice on the office printer, plus ZUGFeRD-PDF export).

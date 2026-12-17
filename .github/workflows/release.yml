@@ -1,6 +1,7 @@
 # WP23: Tag-driven (vX.Y.Z) or manual release workflow.
 # Builds, tests, packs and scans (T-HOST-02) all 8 NuGet packages via build.ps1 -Pack,
-# creates a GitHub Release on tag pushes, and pushes to nuget.org when NUGET_API_KEY is set.
+# authenticates to nuget.org via Trusted Publishing (OIDC, NuGet/login@v1), pushes all
+# packages, and creates a GitHub Release on tag pushes.
 name: release
 
 on:
@@ -14,12 +15,13 @@ on:
         required: true
         type: string
       publish_nuget:
-        description: 'Push packages to nuget.org (requires NUGET_API_KEY secret)'
+        description: 'Push packages to nuget.org via Trusted Publishing (OIDC)'
         type: boolean
         default: false
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
@@ -57,17 +59,19 @@ jobs:
           name: packages-${{ steps.version.outputs.value }}
           path: artifacts/packages/*.nupkg
 
+      - name: NuGet Login (Trusted Publishing)
+        if: ${{ github.event_name == 'push' || inputs.publish_nuget }}
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: c4711
+
       - name: Push to nuget.org
         if: ${{ github.event_name == 'push' || inputs.publish_nuget }}
-        env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
         shell: pwsh
         run: |
-          if (-not $env:NUGET_API_KEY) {
-            throw 'NUGET_API_KEY repository secret is not configured.'
-          }
           dotnet nuget push artifacts/packages/*.nupkg `
-            --api-key $env:NUGET_API_KEY `
+            --api-key '${{ steps.nuget-login.outputs.NUGET_API_KEY }}' `
             --source https://api.nuget.org/v3/index.json `
             --skip-duplicate
 

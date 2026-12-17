@@ -26,7 +26,7 @@ The entire Git object graph reachable from `--all` was audited against the priva
 ## 2. CI & NuGet Release Preparation
 
 1. **Hosted CI triggers (AD22 follow-up):** Updated [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) to trigger automatically on `push` and `pull_request` to `main` (with PR concurrency cancellation) in addition to `workflow_dispatch`.
-2. **Release & NuGet workflow:** Added [`.github/workflows/release.yml`](../../.github/workflows/release.yml) triggered on `v*.*.*` tags (or manual dispatch) to build, test, pack, verify `T-HOST-02` (`build.ps1 -Pack -Version …`), publish all 8 `.nupkg` packages to `nuget.org` via `NUGET_API_KEY`, and create a GitHub Release with attached packages.
+2. **Release & NuGet workflow:** Added [`.github/workflows/release.yml`](../../.github/workflows/release.yml) triggered on `v*.*.*` tags (or manual dispatch) to build, test, pack, verify `T-HOST-02` (`build.ps1 -Pack -Version …`), authenticate via NuGet Trusted Publishing (OIDC, `NuGet/login@v1` for user `c4711`), publish all 8 `.nupkg` packages to `nuget.org`, and create a GitHub Release with attached packages.
 3. **NuGet package metadata:** Added `PackageProjectUrl`, `RepositoryUrl`, `RepositoryType`, `PublishRepositoryUrl`, and `PackageReleaseNotes` in [`Directory.Build.props`](../../Directory.Build.props) alongside `PackageIcon` (`icon.png`) and `PackageReadmeFile` (`README.md`) from WP30.
 
 ---
