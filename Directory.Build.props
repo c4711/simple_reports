@@ -28,7 +28,7 @@
     <Authors>SimpleReports contributors</Authors>
     <Copyright>Copyright (c) 2026 SimpleReports contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageTags>reporting;pdf;crystal-reports;printing</PackageTags>
+    <PackageTags>reporting;pdf;pdfa;zugferd;factur-x;xrechnung;einvoice;crystal-reports;printing</PackageTags>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
   </PropertyGroup>
 </Project>
