@@ -17,10 +17,10 @@ This guide takes you from zero to rendering your first report — via the comman
 In a desktop host application (C# or VB.NET), reference the facade package:
 
 ```xml
-<PackageReference Include="SimpleReports" Version="..." />
+<PackageReference Include="SimpleReports.Engine" Version="..." />
 ```
 
-`SimpleReports` brings in the core engine, deterministic PDF/PDF/A-3b renderer, SQL Server provider, and WinForms print/preview support.
+`SimpleReports.Engine` brings in the core engine, deterministic PDF/PDF/A-3b renderer, SQL Server provider, and WinForms print/preview support.
 
 Add optional packages as needed:
 

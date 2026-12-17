@@ -5,6 +5,7 @@
     <RootNamespace>SimpleReports</RootNamespace>
     <UseWindowsForms>true</UseWindowsForms>
     <IsPackable>true</IsPackable>
+    <PackageId>SimpleReports.Engine</PackageId>
     <Description>SimpleReports host API (ReportEngine, Report): load a report, set parameters, render PDF, print and preview.</Description>
   </PropertyGroup>
   <ItemGroup>

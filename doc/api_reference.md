@@ -14,7 +14,7 @@ Contents:
 
 ## 1. Host Facade (`SimpleReports`)
 
-Namespace: `SimpleReports` (package `SimpleReports`, targets `net48` and `net10.0-windows`).
+Namespace: `SimpleReports` (NuGet package `SimpleReports.Engine`, targets `net48` and `net10.0-windows`).
 
 ### `ReportEngine`
 
