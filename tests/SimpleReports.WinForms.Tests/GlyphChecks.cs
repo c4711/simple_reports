@@ -43,6 +43,10 @@ namespace SimpleReports.WinForms.Tests
                     var used = new bool[letters.Count];
                     foreach (TextItem text in page.Items.OfType<TextItem>())
                     {
+                        // When "Microsoft Print to PDF" does not offer a custom paper (e.g. German fanfold on en-US Windows,
+                        // falling back to Letter 792 pt), lines below the fallback sheet height are clipped by the driver.
+                        if (pdfPage.Height < page.Height - 1.5 && text.Baseline > pdfPage.Height) continue;
+                        if (pdfPage.Width < page.Width - 1.5 && text.X > pdfPage.Width) continue;
                         List<(char Char, double X)> expected = Expected(text, metrics[text.Font]);
                         if (expected.Count == 0) continue;
                         result.Lines++;

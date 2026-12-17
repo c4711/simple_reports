@@ -31,12 +31,34 @@ namespace SimpleReports.WinForms.Tests
             return folder;
         }
 
+        private const string SpoolerMutexName = @"Local\SimpleReports.PrintToPdf";
+
         /// <summary>Prints through the product's print path into a PDF file and returns its bytes.</summary>
         public static byte[] PrintToPdf(PageModelDocument model, string file)
         {
             Assert.True(PdfPrinterInstalled, "The printer '" + PdfPrinter + "' is not installed (Windows feature \"Microsoft Print to PDF\").");
-            PageModelPrinter.Print(model, PdfPrinter, 1, false, false, file);
-            byte[] bytes = WaitForFile(file);
+            byte[] bytes;
+            // Serialize across net48 and net10.0-windows test host processes so concurrent PrintToFile jobs do not stall the spooler.
+            using (var mutex = new Mutex(false, SpoolerMutexName))
+            {
+                try
+                {
+                    mutex.WaitOne();
+                }
+                catch (AbandonedMutexException)
+                {
+                    // Previous holder exited without releasing; we now own the mutex.
+                }
+                try
+                {
+                    PageModelPrinter.Print(model, PdfPrinter, 1, false, false, file);
+                    bytes = WaitForFile(file);
+                }
+                finally
+                {
+                    mutex.ReleaseMutex();
+                }
+            }
             // SR_PRINT_OUT keeps a copy of every printed file for a look at the printout.
             string? keep = Environment.GetEnvironmentVariable("SR_PRINT_OUT");
             if (!string.IsNullOrEmpty(keep))

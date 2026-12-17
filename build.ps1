@@ -141,7 +141,7 @@ if ($SkipTests) {
     $pdfPrinter = 'Microsoft Print to PDF'
     if ([System.Drawing.Printing.PrinterSettings]::InstalledPrinters -contains $pdfPrinter) {
         foreach ($project in @('tests\SimpleReports.WinForms.Tests\SimpleReports.WinForms.Tests.csproj', 'tests\SimpleReports.Tests\SimpleReports.Tests.csproj', 'tests\Bakery.Tests\Bakery.Tests.csproj')) {
-            Invoke-Native dotnet @('test', (Join-Path $root $project), '--no-build', '--nologo', '-c', $Configuration, '--filter', 'Category=Print')
+            Invoke-Native dotnet @('test', (Join-Path $root $project), '--no-build', '--nologo', '-m:1', '-c', $Configuration, '--filter', 'Category=Print')
         }
     } else {
         Write-Warning "Print tests skipped: the printer '$pdfPrinter' is not installed (Windows feature Printing-PrintToPDFServices-Features)."

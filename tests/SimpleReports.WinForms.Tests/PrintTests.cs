@@ -92,7 +92,10 @@ namespace SimpleReports.WinForms.Tests
                 foreach (SimpleReports.PageModel.Page page in model.Pages)
                 {
                     var pdfPage = document.GetPage(page.Number);
-                    int glyphs = page.Items.OfType<TextItem>().Sum(t => t.Text.Count(c => c != ' '));
+                    int glyphs = page.Items.OfType<TextItem>()
+                        .Where(t => !(pdfPage.Height < page.Height - 1.5 && t.Baseline > pdfPage.Height)
+                                 && !(pdfPage.Width < page.Width - 1.5 && t.X > pdfPage.Width))
+                        .Sum(t => t.Text.Count(c => c != ' '));
                     int letters = pdfPage.Letters.Count(l => l.Value.Trim().Length > 0);
                     Assert.True(letters >= glyphs * 9 / 10, "page " + page.Number + ": " + letters + " letters for " + glyphs + " glyphs");
                     int images = pdfPage.GetImages().Count();
