@@ -28,8 +28,19 @@ namespace SimpleReports.Benchmarks
                 return RunCheck(args.Skip(1).ToArray());
             }
 
+            if (args.Length >= 4 && string.Equals(args[0], "--pdf-child", StringComparison.OrdinalIgnoreCase))
+            {
+                return PdfComparison.RunChild(args[1], args[2], args[3]);
+            }
+
+            if (args.Length >= 1 && string.Equals(args[0], "--pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                return PdfComparison.Run(args.Skip(1).ToArray());
+            }
+
             Console.WriteLine("Usage:");
             Console.WriteLine("  SimpleReports.Benchmarks --check [all|wp17.1|T-PERF-01|T-PERF-02|T-PERF-03|T-PERF-04|T-PERF-05] [--baseline <path>] [--json <path>]");
+            Console.WriteLine("  SimpleReports.Benchmarks --pdf [all|PW-S01,PW-S02,...] [--candidate pdfsharp|product] [--limit 0.5] [--rounds 5] [--json <path>]");
             Console.WriteLine("  SimpleReports.Benchmarks --bench [BenchmarkDotNet args]");
             return 2;
         }

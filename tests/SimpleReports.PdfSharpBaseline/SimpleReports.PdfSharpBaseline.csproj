@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP31 (doc/WP31_plan.md): the PDFsharp renderer of 0.4.0, frozen as the yardstick of T-PERF-06 and T-PDF-06.
+       Test only, never shipped. Same targets as SimpleReports.Pdf, so that the same builds are compared. -->
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\src\SimpleReports.Pdf\Resources\sRGB-v2-micro.icc" LogicalName="SimpleReports.Pdf.Resources.sRGB-v2-micro.icc" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PDFsharp" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SimpleReports.Core\SimpleReports.Core.csproj" />
+    <ProjectReference Include="..\..\src\SimpleReports.Pdf\SimpleReports.Pdf.csproj" />
+  </ItemGroup>
+</Project>

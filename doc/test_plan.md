@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.35** (2026-12-16) · Based on: [feature_description.md](feature_description.md) v1.21 (the "spec") and [architecture.md](architecture.md) v1.32
+Status: **Draft v0.36** (2026-12-22) · Based on: [feature_description.md](feature_description.md) v1.22 (the "spec") and [architecture.md](architecture.md) v1.33
+
+Changes from v0.35 (2026-12-22, own PDF writer, spec Q45, AD49, [pdf_writer_spec.md](pdf_writer_spec.md), [WP31_plan.md](WP31_plan.md)): planned tests T-PDF-06…10 (§4.6), T-PERF-06…08 (§4.9) and new fuzz targets for T-SEC-04.
 
 Changes from v0.34 (2026-12-16, electronic invoices B1 & B2 accepted, spec Q44, AD47, AD48, [einvoice_spec.md](einvoice_spec.md), [einvoice_plan.md](einvoice_plan.md)): added §4.13 Electronic Invoices (`T-EI-01`…`T-EI-06`), `Category=EInvoice` optional dev-only validator suite (`build.ps1 -RequireEInvoice`, `local/einvoice.json`) in §3 and §11.2, and traceability for Q44/AD47/AD48 in §9.
 
@@ -239,6 +241,11 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-PDF-03 | **In part (WP8, `PrimitivePdfTests`):** rectangles with stroke, fill and radius, images (stretched and clipped), underline and strike-through reach the PDF, deterministically. Lines, boxes (radius, fill), images, colors, rotation drawn as specified (PdfPig path/graphics checks plus PNG golden for a few pages). |
 | T-PDF-05 | Post-save layer (AD23): subset tags, XMP UUIDs and trailer comment are replaced with deterministic values of the same length; the xref stays valid (PdfPig opens the file, offsets checked); the test fails if PDFsharp's output format changes. With own XMP: veraPDF PDF/A-3b passes (dev PC, when B1 is implemented). |
 | T-PDF-04 | Font resolver (AD15): two engines with different font folders render in parallel in one process with the correct fonts; a foreign PDFsharp resolver gives SR5020. |
+| T-PDF-06 | *(WP31, planned)* Visual equality of the own writer and PDFsharp: every golden Page Model, every sample and one page per PW-S scenario, rasterised with PDFium at 144 dpi; no pixel more than 16 of 255 off per channel. |
+| T-PDF-07 | *(WP31, planned)* Text equality: PdfPig reads the same text at the same positions from both files. |
+| T-PDF-08 | *(WP31, planned)* Structure: xref entries, stream lengths, exactly one xref section, no PDFsharp traces. Replaces T-PDF-05 after the switch. |
+| T-PDF-09 | *(WP31, planned)* Font subsets: composite glyphs, TTC faces, same-named fonts, missing glyphs, characters outside the BMP. |
+| T-PDF-10 | *(WP31, planned)* Image matrix of [pdf_writer_spec.md](pdf_writer_spec.md) §3.4; unsupported and damaged files give the diagnostic. |
 | T-GDI-01 | Printing through "Microsoft Print to PDF" (600 dpi GDI printer path): every glyph of every text line within 0.5 pt of the Page Model (K3 measured 0.17 pt), extracted with PdfPig; fonts from the Page Model's files (AD16, G2), also when they are not installed. |
 | T-GDI-05 | Text reaches the printer as **real text**: the printed PDF contains fonts and text operators and no images for text lines (K3 finding 1); file size stays in the range of the PDF renderer's output. |
 | T-GDI-06 | Font identity: a font with the same face name but a different file than the Page Model's (simulated by a renamed font) gives SR5030; a face that was registered twice is not duplicated. |
@@ -306,10 +313,15 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-PERF-03 | Formula evaluation: 100k rows × 30 formulas, on net48 x86 and net10.0 (K13 prototype: 0.32 s on net48 x86, 0.15 s on net8.0) | < 2 s |
 | T-PERF-04 | Peak memory, synthetic report shaped like the largest host report (23k rows × 30 columns, joins, subreport) in an **x86 net48** process | < 400 MB (estimate 100–250 MB, Q25) |
 | T-PERF-05 | Row limit hit at 500,000 rows fails in < 5 s without exceeding 1 GB in x86 | pass/fail |
+| T-PERF-06 | *(WP31)* Own PDF writer against PDFsharp, scenarios PW-S01…19 ([pdf_writer_spec.md](pdf_writer_spec.md) §5), both runtimes, side by side | ≤ 50 % of PDFsharp's time in each scenario |
+| T-PERF-07 | *(WP31, after the switch)* Own PDF writer against its stored baseline | ≤ 120 % |
+| T-PERF-08 | *(WP31)* Peak memory and file size per scenario | PW-P06, PW-P07 |
 
 Results are tracked over time; a regression > 20 % against the last release fails the `-Full` run.
 
 **As built (WP17):** `tests/SimpleReports.Benchmarks` (multi-targeted `net48` x86 with `<PlatformTarget>x86</PlatformTarget>` and `net10.0` x64; `IsPackable=false`) runs `--check all --baseline tests/perf/baseline.json` in `build.ps1 -Full` (invoking both compiled executables directly so `net48` always asserts `IntPtr.Size == 4`) and `--bench` via `BenchmarkDotNet` (`0.15.8`, MIT, test-only) for `[MemoryDiagnoser]` profiling. `T-PERF-04` and `T-PERF-05` execute in fresh isolated `net48` x86 child processes asserting OS `PeakWorkingSet64`; `T-PERF-05` uses a streaming fake `DbConnection`/`DbDataReader` into `SqlDataProvider` plus a `HashJoin` fan-out check; `T-PERF-01` spawns the compiled `sr.exe` directly. `tests/perf/baseline.json` enforces ≤ 1.20 × baseline (with a 50 ms / 10 MB noise floor), overridable via `SR_SKIP_PERF_BASELINE=1` or updated via `SR_UPDATE_PERF_BASELINE=1`. Results: [checks/WP17.1_perf.md](checks/WP17.1_perf.md), [checks/WP17.2_perf_fuzz.md](checks/WP17.2_perf_fuzz.md).
+
+**As built (WP31.1):** `SimpleReports.Benchmarks --pdf [ids|all] [--candidate name] [--limit 0.5]` compares two PDF renderers side by side (T-PERF-06, T-PERF-08) over PW-S01…19; `tests/SimpleReports.PdfSharpBaseline` holds the frozen PDFsharp renderer of 0.4.0. PDFsharp against itself gives 0.97–1.04. Not yet part of `build.ps1 -Full` (from WP31.8). Results: [checks/WP31.1_baseline.md](checks/WP31.1_baseline.md).
 
 ### 4.10 Security and robustness (T-SEC)
 

@@ -1,6 +1,8 @@
 # SimpleReports – Implementation Plan
 
-Status: **Draft v0.18** (2026-12-17) · Based on: [feature_description.md](feature_description.md) v1.21 (the "spec"), [architecture.md](architecture.md) v1.32, [test_plan.md](test_plan.md) v0.35 · History: [work_log.md](work_log.md)
+Status: **Draft v0.19** (2026-12-22) · Based on: [feature_description.md](feature_description.md) v1.22 (the "spec"), [architecture.md](architecture.md) v1.33, [test_plan.md](test_plan.md) v0.36 · History: [work_log.md](work_log.md)
+
+Changes in v0.19 (2026-12-22): **WP31** (own PDF writer, B8, spec Q45, AD49) accepted and started ([WP31_plan.md](WP31_plan.md)); release `v1.0.0` waits for it; risk RK28 added.
 
 Changes in v0.18 (2026-12-17): **WP23 ✅ prepared (repo ready for public cutover)** ([checks/WP23_corpus_audit.md](checks/WP23_corpus_audit.md)): full-history corpus-leak audit passed with **0 hits** across all 108 commits, 21 refs, 638 historical paths, and 661 deny-list terms (`RK12`); enabled push/PR triggers in `.github/workflows/ci.yml` (AD22 follow-up); added tag-driven `.github/workflows/release.yml` for GitHub Releases and `nuget.org` publishing; added `PackageProjectUrl`/`RepositoryUrl` metadata in `Directory.Build.props`. Owner cutover steps (push `main`, switch repo visibility to public, configure `NUGET_API_KEY` and push release tag) documented in §7 and the audit report.
 
@@ -187,8 +189,9 @@ To reach M1 early, WP2–WP10 first implement only what the simplest host report
 | **WP30** ✅ Documentation | **Done 2026-12-17**: public-facing [README.md](../README.md) (project description, small-business ERP modernization section, package matrix, quick example, doc links), [Quick Start Guide](quickstart.md), project logo ([logo.png](assets/logo.png), [icon.png](assets/icon.png)) wired as `PackageIcon` + `PackageReadmeFile` for all 8 NuGet packages in `Directory.Build.targets`, [API Reference](api_reference.md), and [Report Creation Reference](report_authoring.md) | 3–5 |
 | **WP23** ✅ Public release (repo ready; owner cutover) | **Prepared 2026-12-17** ([audit report](checks/WP23_corpus_audit.md)): full-history corpus-leak audit (**0 hits** across 108 commits, 21 refs, 638 paths, 661 deny-list terms, `RK12`), push/PR triggers enabled in `.github/workflows/ci.yml` (AD22), tag-driven `.github/workflows/release.yml` for GitHub Releases & `nuget.org`, `PackageProjectUrl`/`RepositoryUrl` metadata in `Directory.Build.props`; remaining owner cutover: push `main`, flip repo to public, set `NUGET_API_KEY` & tag release | 2–3 |
 | **WP29** ✅ Electronic invoices – B2 (ZUGFeRD / Factur-X EN 16931 & XRechnung 3.0) | **Done 2026-12-16** ([report](checks/WP29_zugferd.md), [einvoice_plan.md](einvoice_plan.md) §4): optional zero-dependency `SimpleReports.ZugFerd` package (`netstandard2.0;net10.0`, VB.NET-friendly model, `SR6001`–`SR6071` pre-flight validator, deterministic CII D16B `XmlWriter` for `BASIC WL`/`BASIC`/`EN 16931`/`XRechnung 3.0`), `samples/Bakery` ZUGFeRD export (`EI-P4`), `HostSmoke.VB` x86 B2 smoke, pure-C# XSD + Mustang 2.27.0 Schematron & veraPDF `3b` hybrid tests (`T-EI-04`…`06`, 0 errors; `T-HOST-02` 8/8 packages pure managed `AnyCPU`) | 5.5–8 |
+| **WP31** Own PDF writer (B8) | **In progress** ([WP31_plan.md](WP31_plan.md), [pdf_writer_spec.md](pdf_writer_spec.md)): ten steps WP31.1–WP31.10 with a checkpoint each; **WP31.1 ✅** 2026-12-22 (PDFsharp baseline, [report](checks/WP31.1_baseline.md)); PDFsharp stays the backend until the gate in WP31.9 | see the plan |
 
-Backlog items B1 (`WP28`), B2 (`WP29`), and the in-memory/CSV part of B3 (`WP20`) are accepted; remaining backlog items (PostgreSQL/ODBC in B3, B4, B5, B8) enter a phase only after a decision ([backlog.md](backlog.md)).
+Backlog items B1 (`WP28`), B2 (`WP29`), and the in-memory/CSV part of B3 (`WP20`) and B8 (`WP31`) are accepted; remaining backlog items (PostgreSQL/ODBC in B3, B4, B5) enter a phase only after a decision ([backlog.md](backlog.md)).
 
 ---
 
@@ -229,6 +232,7 @@ Severity combines likelihood and impact:
 | RK25 | Records with equal sort keys print in SQL Server's order for Crystal's query, which the engine cannot reproduce (spec Q38); **WP13:** 33 of 46 host reports warn on non-unique sort keys (12 read a table without a unique key); two of the five S3 reports have ties (R5 loses 11 % in level 2, 9 page headers show another record) | high | low | **Medium** | Converter warning on non-unique sort keys (WP13); **PQ2:** the owner edits the `.rpt` only where ties visibly alter headers, group breaks, running totals or page splits on real data (such as R5); for the rest, parity runs on unique-key synthetic data (WP18) or an `export-data` snapshot, `.report.xml` may gain a deterministic tie-breaker `<Sort>` afterwards (G5), and harmless adjacent-row swaps are accepted at sign-off | WP13 ✅, WP15, owner |
 | RK18 | SAP Crystal runtime on the dev PC becomes unavailable (update, reinstall, licence) | low | medium | **Low** | Installer and version (13.0.39) archived locally; CrystalBridge is dev-only | owner |
 | RK27 | External Java-based e-invoice validators (`veraPDF`, `Mustang` / `KoSIT`) drift across versions or are unavailable on contributor/dev machines | low | medium | **Low** | Pure-C# UN/CEFACT CII D16B XSD + unit/determinism tests run in default `build.ps1` without Java; external validators are isolated in optional `Category=EInvoice` (configured via git-ignored `local/einvoice.json`, enforced with `build.ps1 -RequireEInvoice`) with pinned local validator versions (**WP28/WP29:** veraPDF 1.30.4 + Mustangproject 2.27.0 + portable Temurin JRE 21 verified in `build.ps1 -Pack -RequireEInvoice`) | WP28 ✅, WP29 ✅, owner |
+| RK28 | The own PDF writer (WP31) misses the 50 % limit in a scenario and delays release 1.0 | medium | medium | **Medium** | Riskiest parts first (WP31.2, go or no-go); every step measured; the owner can accept an exception or release 1.0 with PDFsharp | WP31.2, WP31.9 |
 
 The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails. **Last review: 2026-12-01** (before WP26).
 
@@ -241,6 +245,7 @@ Phase 0 (**M0**, 2026-11-21), Phase 1 (**M1**, **M2**, **M3**, 2026-12-14), **WP
 1. **WP23 public cutover** ([checklist](checks/WP23_corpus_audit.md#3-owner-cutover-checklist-external-actions)):
    - ~~push `main` and set it as the default branch on GitHub (`git push -u origin main`)~~ ✅ done (2026-12-17);
    - ~~switch `c4711/simple_reports` visibility to public~~ ✅ done (2026-12-17);
+   - **hold `v1.0.0` until B8 (own PDF writer) is done** (owner decision 2026-12-22, [pdf_writer_spec.md](pdf_writer_spec.md) `PW-Q10`); `v0.4.0` was pushed on 2026-12-17;
    - push the first release tag (e.g. `v1.0.0`) to publish all 8 packages to `nuget.org` via Trusted Publishing (`NuGet/login@v1`) and create the GitHub Release.
 2. **Local backup & manual Bakery check:**
    - keep a backup of `local/`;

@@ -130,6 +130,10 @@ History of [implementation_plan.md](implementation_plan.md), which holds the cur
 
 **Prepared 2026-12-17** ([audit report](checks/WP23_corpus_audit.md)): completed full-history corpus-leak audit across all 108 commits, 21 refs, 638 unique historical paths, and all commit trees against `local/denylist.txt` (661 terms), forbidden extensions, and secret/path patterns — **0 leaks** (`RK12` lowered to Low). Enabled `push` and `pull_request` triggers on `main` (with PR concurrency cancellation) in `.github/workflows/ci.yml` (AD22 follow-up), added tag-driven `.github/workflows/release.yml` for automated `nuget.org` publishing and GitHub Releases, and added `PackageProjectUrl`/`RepositoryUrl`/`RepositoryType`/`PublishRepositoryUrl`/`PackageReleaseNotes` in `Directory.Build.props`. Verified with `.\build.ps1 -Pack`; owner cutover (push `main`, flip repository to public, configure `NUGET_API_KEY`, tag first public release) remains as the final external step.
 
+### WP31 Own PDF writer
+
+**WP31.1 done 2026-12-22** ([check](checks/WP31.1_baseline.md), [plan](WP31_plan.md)): PDFsharp renderer of 0.4.0 frozen in `tests/SimpleReports.PdfSharpBaseline` (byte-identical to the product in all 18 compared scenarios on both runtimes); 19 scenarios and a side-by-side comparison in `SimpleReports.Benchmarks --pdf`; synthetic PNG, BMP and JPEG files from `tests/Shared/ImageFiles.cs`; PDFsharp against itself 0.97–1.04; budgets in the spec replaced; PDFsharp's underline, dash and corner drawing recorded.
+
 ## Changes of the plan up to v0.2
 
 Pre-WP15 review (2026-12-01, §8): IMP-1…IMP-7 and PQ1…PQ6 decided and folded in: `CLAUDE.md` and `AGENTS.md` added (PQ5); new **WP26** for pre-migration layout, CLI, facade and CrystalBridge follow-ups (spec Q42, Q43, architecture AD45, AD46); **M1** and `sr render --coverage` decoupled from WP18; **WP25** report B's table now in the local test copy and in production (PQ6); `T-SEC-04` fuzzer added to WP17 (PQ4); §6 risk list reviewed (RK7, RK9, RK25, RK26); next steps (§7).
