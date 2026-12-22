@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.7 (WP31.0 to WP31.5 done; WP31.6 waits for `WP31-Q7`)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.6 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.8 (WP31.0 to WP31.6 done; WP31.7 in progress)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.6 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -108,12 +108,12 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Can be adjusted here:** the visual tolerance, with examples for the owner, if harmless differences exceed it.
 - **Result ([report](checks/WP31.5_graphics.md)):** ratios 0.06 to 0.41. Everything looks like PDFsharp's output except dashed lines of changing width. Decided: `WP31-Q5` (a) dash length of each line's own width, `WP31-Q6` (a) new pixel rule.
 
-### WP31.6 – Images
+### WP31.6 – Images ✅ (2026-12-22)
 
 - **Work, in this order:** JPEG and PNG pass-through; transparent PNG; BMP; palette and interlaced PNG; the diagnostic for unsupported files (PW-F37).
 - **Done when:** T-PDF-10 passes, T-PDF-06 passes for all goldens and samples, and PW-S01, S08 – S12 and S18 meet the limits.
 - **Can be adjusted here:** level 1 for BMP (already allowed by PW-F36); rare types without any known user, if they turn out expensive (owner decision, because it narrows `PW-Q8`).
-- **Result ([report](checks/WP31.6_images.md)):** ratios 0.01 to 0.38, all below the target. **Open:** `WP31-Q7` (images PDFsharp draws wrongly).
+- **Result ([report](checks/WP31.6_images.md)):** ratios 0.01 to 0.38, all below the target. Decided: `WP31-Q7` (a), images PDFsharp draws wrongly are drawn correctly.
 
 ### WP31.7 – PDF/A-3b
 
@@ -288,4 +288,4 @@ PDFsharp turns BMP files with the top row first upside down, scrambles interlace
 
 **Recommendation: (a).** Nobody can want the wrong picture, and other image types do not change. The writer already works this way.
 
-**Decision:**
+**Decision:** Decided 2026-12-22: **(a)** (as recommended; spec §3.4).

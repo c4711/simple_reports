@@ -115,6 +115,7 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 
 - Measured in WP31.1: progressive JPEG and 1-bit palette PNG work and must keep working; 2-bit palette and 2- and 4-bit greyscale PNG are rejected today and give the diagnostic.
 - An RGB PNG with a single transparent colour is drawn opaque today, and stays so.
+- BMP with the top row first, interlaced greyscale PNG and 16-colour PNG with transparency are drawn correctly, like the preview, where PDFsharp draws them wrongly (`WP31-Q7`).
 - A truncated JPEG is embedded without an error today. Only its header is checked, and that stays so.
 
 ### 3.5 Quality rules that stay in force
