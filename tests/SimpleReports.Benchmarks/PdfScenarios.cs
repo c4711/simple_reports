@@ -75,6 +75,9 @@ namespace SimpleReports.Benchmarks
         };
 
         private readonly string _folder = Path.Combine(Path.GetTempPath(), "sr-pdf-" + System.Diagnostics.Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture));
+
+        /// <summary>For the scenarios' files; deleted at the end.</summary>
+        public string Folder => _folder;
         private readonly Dictionary<string, FontMetrics> _metrics = new Dictionary<string, FontMetrics>();
         private readonly Dictionary<string, string> _hashes = new Dictionary<string, string>();
 

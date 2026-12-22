@@ -16,6 +16,7 @@ namespace SimpleReports.Pdf.Writer
 
         private readonly PdfBuffer _content;
         private readonly Func<string, PdfFont> _font;
+        private readonly Func<string, PdfImage> _image;
         private double _height;
         private bool _inText;
         private string _fontId = "", _fill = "", _stroke = "", _dash = "";
@@ -23,10 +24,12 @@ namespace SimpleReports.Pdf.Writer
         private long _x, _y;
 
         /// <param name="font">The font of a Page Model font ID; asked for fonts that are really drawn.</param>
-        public PageContent(PdfBuffer content, Func<string, PdfFont> font)
+        /// <param name="image">The image of a Page Model image ID.</param>
+        public PageContent(PdfBuffer content, Func<string, PdfFont> font, Func<string, PdfImage> image)
         {
             _content = content;
             _font = font;
+            _image = image;
         }
 
         public void Write(Page page)
@@ -46,7 +49,7 @@ namespace SimpleReports.Pdf.Writer
                     case TextItem text: Text(text); break;
                     case LineItem line: Line(line); break;
                     case RectItem rect: Box(rect); break;
-                    default: throw Gap(item.GetType().Name);
+                    case ImageItem image: Image(image); break;
                 }
             }
             EndText();
@@ -158,6 +161,18 @@ namespace SimpleReports.Pdf.Writer
 
         private void Rectangle(double x, double y, double w, double h) =>
             Point(x, y + h).Text(" ").Number(w).Text(" ").Number(h).Text(" re");
+
+        /// <summary>An image is one unit high and wide; the matrix gives it its size and place.</summary>
+        private void Image(ImageItem item)
+        {
+            PdfImage image = _image(item.Image);
+            if (item.W <= 0 || item.H <= 0) return;
+            EndText();
+            if (item.Clip != null) Clip(item.Clip);
+            else _content.Text("q ");
+            _content.Number(item.W).Text(" 0 0 ").Number(item.H).Text(" ");
+            Point(item.X, item.Y + item.H).Text(" cm /I").Integer(image.Id).Text(" Do Q\n");
+        }
 
         // ------------------------------------------------------------------ graphics state
 

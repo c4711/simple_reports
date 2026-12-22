@@ -1454,6 +1454,7 @@ Every message has a stable code. `--format json` gives code, severity, file, lin
 | SR5010 | The Page Model has an unknown major version. |
 | SR5011 | A Page Model JSON file is not valid: invalid JSON, a missing or unknown property, or a wrong value. |
 | SR5012 | A font or image file of a Page Model is not found (for Page Model JSON: in the given folders), or its content differs from the hash. |
+| SR5013 | An image file cannot be used in a PDF: it is damaged or of a type that is not supported. |
 | SR5020 | Another component set PDFsharp's global font resolver. |
 | SR5030 | The printer's font does not match the Page Model's font file. |
 | SR5040 | The reference PDF of sr diff cannot be read. |

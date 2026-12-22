@@ -63,6 +63,28 @@ namespace SimpleReports.PdfVisual.Tests
             Assert.True(problems.Count == 0, problems.Count + " differences\n" + string.Join("\n", problems.Take(20)));
         }
 
+        /// <summary>T-PDF-10: at one point per pixel, PDFium shows the pixels each file holds, also where PDFsharp was wrong.</summary>
+        [Fact]
+        public void ImagesShowTheirPixels()
+        {
+            SimpleReports.Tests.ImageCase[] cases = SimpleReports.Tests.ImageCases.Supported().Where(c => c.Rgba != null).ToArray();
+            int width = SimpleReports.Tests.ImageCases.Width, height = SimpleReports.Tests.ImageCases.Height;
+            PageModelDocument model = VisualDocuments.ImagePage(cases, _scenarios.Folder, 30, 1);
+            var stream = new MemoryStream();
+            Pdf.Writer.PageModelPdfWriter.Render(model, stream, new Pdf.PdfOptions(new DateTime(2026, 12, 22)));
+            using (SKBitmap page = PdfRaster.Page(stream.ToArray(), 0, 72))
+                for (int n = 0; n < cases.Length; n++)
+                    for (int i = 0; i < width * height; i++)
+                    {
+                        SKColor seen = page.GetPixel(n % 6 * 30 + i % width, n / 6 * 30 + i / width);
+                        byte[] rgba = cases[n].Rgba!;
+                        int alpha = rgba[i * 4 + 3];
+                        int Expected(int c) => (rgba[i * 4 + c] * alpha + 255 * (255 - alpha) + 127) / 255;
+                        int off = Math.Max(Math.Abs(seen.Red - Expected(0)), Math.Max(Math.Abs(seen.Green - Expected(1)), Math.Abs(seen.Blue - Expected(2))));
+                        Assert.True(off <= 1, cases[n].Name + ", pixel " + i % width + "/" + i / width + " is off by " + off);
+                    }
+        }
+
         // ------------------------------------------------------------------ the comparison itself
 
         private static readonly PageItem[] Drawn =

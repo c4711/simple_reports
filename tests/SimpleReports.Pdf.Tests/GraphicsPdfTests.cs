@@ -35,9 +35,8 @@ namespace SimpleReports.Pdf.Tests
                 new RectItem(250, 300, 100, 50, "#008000", 1, "dash", "#E0E0FF", 6, "rounded"),
                 new ImageItem(400, 100, 60, 30, "i1", "stretch", null, "image"),
             };
-            if (renderer == PdfChecks.Writer) items = items.Where(i => !(i is ImageItem)).ToArray();   // WP31.6
             var model = new PageModelDocument("graphics", new[] { new FontEntry("f1", "Liberation Sans", false, false, font, "sha256:x") },
-                new[] { new ImageEntry("i1", image, "sha256:y", 8, 4) },
+                new[] { new ImageEntry("i1", image, PdfChecks.HashOf(image), 8, 4) },
                 new[] { new SimpleReports.PageModel.Page(1, 1, 595.28, Height, false, items) });
             using (PdfPigDocument document = PdfPigDocument.Open(PdfChecks.Render(model, new DateTime(2026, 11, 25), renderer)))
             {
@@ -125,10 +124,12 @@ namespace SimpleReports.Pdf.Tests
             Near(50, Box(rounded).H, "rounded height");
         }
 
-        [Fact]
-        public void AStretchedImageFillsItsBox()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void AStretchedImageFillsItsBox(string renderer)
         {
-            Paths(out IReadOnlyList<IPdfImage> images);
+            Paths(out IReadOnlyList<IPdfImage> images, renderer);
             PdfRectangle bounds = Assert.Single(images).BoundingBox;
             Near(400, bounds.Left, "image x");
             Near(Height - 100, bounds.Top, "image top");

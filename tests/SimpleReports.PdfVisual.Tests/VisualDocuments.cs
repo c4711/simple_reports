@@ -16,24 +16,31 @@ namespace SimpleReports.PdfVisual.Tests
     /// </summary>
     internal static class VisualDocuments
     {
-        private const string Shapes = "shapes";
+        private const string Shapes = "shapes", ImageTypes = "image-types";
+
+        /// <summary>
+        /// PDFsharp refuses the first or draws the others wrongly: turned upside down, or with the transparency of other
+        /// pixels (WP31-Q7). <see cref="WriterAgainstPdfSharpTests.ImagesShowTheirPixels"/> checks them without PDFsharp.
+        /// </summary>
+        private static readonly HashSet<string> PdfSharpErrors = new HashSet<string>
+        {
+            "png-palette-1-alpha", "png-palette-4-alpha", "png-grey-interlaced", "bmp-4-top-down", "bmp-8-top-down", "bmp-24-top-down", "bmp-32-top-down",
+        };
 
         private static readonly string[] Scenarios = { "PW-S01", "PW-S02", "PW-S04", "PW-S06", "PW-S07", "PW-S09", "PW-S10", "PW-S11", "PW-S12", "PW-S17", "PW-S18" };
 
         /// <summary>
-        /// Documents the new writer cannot draw yet (images, WP31.6). The tests expect it to refuse them, so a closed gap
+        /// Documents the new writer cannot draw yet (PDF/A, WP31.7). The tests expect it to refuse them, so a closed gap
         /// must leave the list; empty by WP31.7.
         /// </summary>
-        private static readonly HashSet<string> Gaps = new HashSet<string>
-        {
-            "06_text_and_graphics", "lay12_images", "PW-S01", "PW-S09", "PW-S10", "PW-S11", "PW-S12", "PW-S17", "PW-S18",
-        };
+        private static readonly HashSet<string> Gaps = new HashSet<string>();
 
-        public static IEnumerable<string> Names => Samples.Names.Concat(Scenarios).Append(Shapes);
+        public static IEnumerable<string> Names => Samples.Names.Concat(Scenarios).Append(Shapes).Append(ImageTypes);
 
         public static PageModelDocument Model(string name, PdfScenarios scenarios)
         {
             if (name == Shapes) return ShapesPage();
+            if (name == ImageTypes) return ImagePage(ImageCases.Supported().Where(c => !PdfSharpErrors.Contains(c.Name)).ToList(), scenarios.Folder, 60, 1.3);
             if (Scenarios.Contains(name))
             {
                 PageModelDocument all = scenarios.All().Single(s => s.Id == name).Documents()[0];
@@ -57,6 +64,24 @@ namespace SimpleReports.PdfVisual.Tests
             var reference = new MemoryStream();
             PdfSharpBaseline.PdfRenderer.Render(model, reference, options);
             return (reference.ToArray(), ours.ToArray());
+        }
+
+        /// <summary>One image in each cell, some of them clipped, on a grey strip that shows through transparent pixels.</summary>
+        public static PageModelDocument ImagePage(IReadOnlyList<ImageCase> cases, string folder, double cell, double scale)
+        {
+            var images = new List<ImageEntry>();
+            var items = new List<PageItem>();
+            for (int i = 0; i < cases.Count; i++)
+            {
+                string path = Path.Combine(folder, cases[i].Name + "." + cases[i].Extension);
+                File.WriteAllBytes(path, cases[i].File);
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                    images.Add(new ImageEntry(cases[i].Name, path, "sha256:" + Convert.ToHexString(sha.ComputeHash(cases[i].File)).ToLowerInvariant(), ImageCases.Width, ImageCases.Height));
+                double x = i % 6 * cell, y = i / 6 * cell, w = ImageCases.Width * scale, h = ImageCases.Height * scale;
+                if (scale != 1) items.Add(new RectItem(x, y, w / 2, h, null, 0, "solid", "#C0C0C0", 0, null));
+                items.Add(new ImageItem(x, y, w, h, cases[i].Name, "stretch", scale != 1 && i % 4 == 3 ? new Rect(x + 3, y + 2, w - 9, h - 7) : null, null));
+            }
+            return new PageModelDocument(ImageTypes, new FontEntry[0], images, new[] { new Page(1, 1, 6 * cell, (cases.Count + 5) / 6 * cell, false, items) });
         }
 
         private static PageModelDocument ShapesPage()

@@ -34,10 +34,12 @@ namespace SimpleReports.Pdf.Writer
             return this;
         }
 
-        public PdfBuffer Bytes(byte[] data, int length)
+        public PdfBuffer Bytes(byte[] data, int length) => Bytes(data, 0, length);
+
+        public PdfBuffer Bytes(byte[] data, int offset, int length)
         {
             Reserve(length);
-            Buffer.BlockCopy(data, 0, _data, Length, length);
+            Buffer.BlockCopy(data, offset, _data, Length, length);
             Length += length;
             return this;
         }

@@ -16,6 +16,8 @@ namespace SimpleReports.Pdf.Writer
         {
             if (options.Conformance != PdfConformance.Standard || options.Attachments.Length > 0) throw PageContent.Gap("PDF/A and attachments");
 
+            Dictionary<string, PdfImage> images = PdfImage.Load(model.Images);
+
             var file = new PdfFileWriter(output);
             using (var hash = new ContentHash())
             {
@@ -45,9 +47,21 @@ namespace SimpleReports.Pdf.Writer
                     return font;
                 }
 
+                // An image nobody draws stays out of the file.
+                var imageOrder = new List<PdfImage>();
+                PdfImage Image(string id)
+                {
+                    PdfImage image = images[id];
+                    if (image.Id >= 0) return image;
+                    image.Id = imageOrder.Count;
+                    image.Object = file.NewObject();
+                    imageOrder.Add(image);
+                    return image;
+                }
+
                 var buffer = new PdfBuffer(1 << 16);
                 var size = new PdfBuffer(64);
-                var content = new PageContent(buffer, Font);
+                var content = new PageContent(buffer, Font, Image);
                 var pages = new List<int>(model.Pages.Count);
                 foreach (Page page in model.Pages)
                 {
@@ -65,10 +79,18 @@ namespace SimpleReports.Pdf.Writer
                     file.Stream(stream, "", buffer.Data, buffer.Length, PdfCompression.Small);
                 }
                 foreach (PdfFont font in fontOrder) font.Write(file, hash);
+                foreach (PdfImage image in imageOrder) image.Write(file, hash);
 
                 PdfBuffer b = file.Begin(resources).Text("<</Font<<");
                 foreach (PdfFont font in fontOrder) b.Text("/F").Integer(font.Id).Text(" ").Reference(font.Id);
-                b.Text(">>>>");
+                b.Text(">>");
+                if (imageOrder.Count > 0)
+                {
+                    b.Text("/XObject<<");
+                    foreach (PdfImage image in imageOrder) b.Text("/I").Integer(image.Id).Text(" ").Reference(image.Object);
+                    b.Text(">>");
+                }
+                b.Text(">>");
                 file.End();
 
                 b = file.Begin(tree).Text("<</Type/Pages/Count ").Integer(pages.Count).Text("/Kids[");
