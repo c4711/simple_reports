@@ -1,6 +1,8 @@
 # SimpleReports – Own PDF Writer Specification (B8)
 
-Status: **v1.3 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+Status: **v1.4 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+
+Changes in v1.4 (2026-12-22, WP31.4): a missing or changed font file gives SR5012 (PW-F25) ([check report](checks/WP31.4_fonts.md)).
 
 Changes in v1.3 (2026-12-22, WP31.3): the font data for the writer is a class `FontProgram` of its own (PW-F26); the document ID also covers the `ToUnicode` maps (PW-F05) ([check report](checks/WP31.3_thin_writer.md)).
 
@@ -83,7 +85,7 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 | PW-F22 | Faces of a font collection (TTC) work as today. |
 | PW-F23 | Two different fonts with the same name work in one document and one process **without** renaming (this replaces the workaround in AD15). |
 | PW-F24 | No process-wide font resolver. SR5020 (foreign PDFsharp resolver) can no longer occur; the code is retired and not reused. |
-| PW-F25 | **Font cache (`PW-Q5`):** one process-wide, read-only cache of parsed fonts replaces the AD15 registry. The key is the font's hash and face index from the Page Model, so a cached font needs no file access. On a miss, the file is read and its hash checked. |
+| PW-F25 | **Font cache (`PW-Q5`):** one process-wide, read-only cache of parsed fonts replaces the AD15 registry. The key is the font's hash and face index from the Page Model, so a cached font needs no file access. On a miss, the file is read and its hash checked; a missing or different file gives SR5012. |
 | PW-F26 | The writer needs glyph numbers and table data, which `SimpleReports.Core` keeps internal today. Core exposes them through a small read-only class `FontProgram` next to `FontMetrics` (as built: apart, so that printing and preview do not keep whole font files in memory); there is no second font parser in `SimpleReports.Pdf`. |
 
 ### 3.4 Images

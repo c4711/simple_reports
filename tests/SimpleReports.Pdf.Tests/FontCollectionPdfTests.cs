@@ -14,20 +14,18 @@ namespace SimpleReports.Pdf.Tests
     /// </summary>
     public sealed class FontCollectionPdfTests
     {
-        private static byte[] Draw(string path, int index, string family, bool bold)
+        private static byte[] Draw(string path, int index, string family, bool bold, string renderer)
         {
-            var fonts = new[] { new FontEntry("f1", family, bold, false, path, index, "sha256:test") };
+            var fonts = new[] { new FontEntry("f1", family, bold, false, path, index, PdfChecks.HashOf(path)) };
             var items = new PageItem[] { new TextItem(50, 100, "f1", 12, "#000000", "Face", 30, false, null, null) };
             var model = new PageModelDocument("face", fonts, new[] { new Page(1, 1, 595.28, 841.89, false, items) });
-            using (var stream = new MemoryStream())
-            {
-                PdfRenderer.Render(model, stream, new PdfOptions(new DateTime(2026, 11, 24)));
-                return stream.ToArray();
-            }
+            return PdfChecks.Render(model, new DateTime(2026, 11, 24), renderer);
         }
 
-        [Fact]
-        public void TwoFilesWithTheSameFaceNameRenderInOneProcess()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void TwoFilesWithTheSameFaceNameRenderInOneProcess(string renderer)
         {
             // Another version of a font (here: the same file with 4 bytes more) in a second font folder. PDFsharp keeps one
             // font per face name and failed on the second one before WP6; it is now drawn with the first file's glyphs.
@@ -38,8 +36,8 @@ namespace SimpleReports.Pdf.Tests
             File.WriteAllBytes(other, data);
             try
             {
-                Assert.NotEmpty(Draw(original, 0, "Liberation Serif", false));
-                Assert.NotEmpty(Draw(other, 0, "Liberation Serif", false));
+                Assert.NotEmpty(Draw(original, 0, "Liberation Serif", false, renderer));
+                Assert.NotEmpty(Draw(other, 0, "Liberation Serif", false, renderer));
             }
             finally
             {
@@ -47,8 +45,10 @@ namespace SimpleReports.Pdf.Tests
             }
         }
 
-        [Fact]
-        public void TheFaceOfACollectionIsEmbedded()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void TheFaceOfACollectionIsEmbedded(string renderer)
         {
             string ttc = Path.Combine(Path.GetTempPath(), "sr-pair-" + Guid.NewGuid().ToString("N") + ".ttc");
             File.WriteAllBytes(ttc, FontCollections.Build(Path.Combine(TestPaths.Fonts, "LiberationSans-Regular.ttf"), Path.Combine(TestPaths.Fonts, "LiberationSerif-Bold.ttf")));
@@ -56,8 +56,8 @@ namespace SimpleReports.Pdf.Tests
             {
                 var fonts = new[]
                 {
-                    new FontEntry("f1", "Liberation Sans", false, false, ttc, 0, "sha256:test"),
-                    new FontEntry("f2", "Liberation Serif", true, false, ttc, 1, "sha256:test"),
+                    new FontEntry("f1", "Liberation Sans", false, false, ttc, 0, PdfChecks.HashOf(ttc)),
+                    new FontEntry("f2", "Liberation Serif", true, false, ttc, 1, PdfChecks.HashOf(ttc)),
                 };
                 var items = new PageItem[]
                 {
@@ -65,12 +65,7 @@ namespace SimpleReports.Pdf.Tests
                     new TextItem(50, 130, "f2", 12, "#000000", "Serif face", 60, false, null, null),
                 };
                 var model = new PageModelDocument("ttc", fonts, new[] { new Page(1, 1, 595.28, 841.89, false, items) });
-                byte[] pdf;
-                using (var stream = new MemoryStream())
-                {
-                    PdfRenderer.Render(model, stream, new PdfOptions(new DateTime(2026, 11, 24)));
-                    pdf = stream.ToArray();
-                }
+                byte[] pdf = PdfChecks.Render(model, new DateTime(2026, 11, 24), renderer);
 
                 using (PdfPigDocument document = PdfPigDocument.Open(pdf))
                 {

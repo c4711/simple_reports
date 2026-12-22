@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.3 (WP31.0 to WP31.3 done)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.3 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.4 (WP31.0 to WP31.4 done)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.4 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -94,11 +94,12 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Can be adjusted here:** the basic design, while it is still small. If PW-S02 or PW-S03 is above 0.40, buffers, text encoding or the document ID are changed **before** more is built on them.
 - **Result ([report](checks/WP31.3_thin_writer.md)):** ratios 0.11 to 0.15 for the list and the ledger, files 14 to 20 % smaller. The basic design stays.
 
-### WP31.4 – Fonts complete
+### WP31.4 – Fonts complete ✅ (2026-12-22)
 
 - **Work:** composite glyphs, font collections, two fonts with the same name, characters outside the BMP, `ToUnicode`, font cache (PW-F25).
 - **Done when:** T-PDF-02, T-PDF-04 and T-PDF-09 pass, and PW-S04, PW-S05 and PW-S17 meet time and size limits.
 - **Can be adjusted here:** compression level for fonts; dropping the cache if it brings less than 10 % in short documents.
+- **Result ([report](checks/WP31.4_fonts.md)):** ratios 0.11 to 0.41; the cache saves over a third in PW-S04 and stays; compression levels unchanged.
 
 ### WP31.5 – Graphics and text details
 
@@ -163,10 +164,10 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 | Scenario | First measured in | 31.2 | 31.3 | 31.4 | 31.5 | 31.6 | 31.7 | 31.8 | 31.9 |
 |---|---|---|---|---|---|---|---|---|---|
 | PW-S01 Invoice | 31.6 | | | | | | | | |
-| PW-S02 List, 40 pages | 31.3 | | 0.13 / 0.15 | | | | | | |
+| PW-S02 List, 40 pages | 31.3 | | 0.13 / 0.15 | 0.12 / 0.15 | | | | | |
 | PW-S03 Ledger, 1,031 pages | 31.3 | | 0.11 / 0.14 | | | | | | |
-| PW-S04 Many fonts | 31.2 | 0.14 / 0.14 | 0.15 / 0.10 | | | | | | |
-| PW-S05 Many characters | 31.2 | 0.28 / **0.43** | 0.22 / **0.45** | | | | | | |
+| PW-S04 Many fonts | 31.2 | 0.14 / 0.14 | 0.15 / 0.10 | 0.12 / 0.11 | | | | | |
+| PW-S05 Many characters | 31.2 | 0.28 / **0.43** | 0.22 / **0.45** | 0.29 / **0.41** | | | | | |
 | PW-S06 Lines and boxes | 31.5 | | | | | | | | |
 | PW-S07 Kerned, clipped text | 31.5 | | | | | | | | |
 | PW-S08 200 invoices, one file | 31.6 | | | | | | | | |
@@ -178,7 +179,7 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 | PW-S14 10 MB attachment | 31.7 | | | | | | | | |
 | PW-S15 400 invoices, 1 and 8 threads | 31.8 | | | | | | | | |
 | PW-S16 First invoice in a process | 31.8 | | | | | | | | |
-| PW-S17 Font collection | 31.4 | | | | | | | | |
+| PW-S17 Font collection | 31.6 | | | | | | | | |
 | PW-S18 Rare PNG types | 31.6 | | | | | | | | |
 | PW-S19 Ledger as PDF/A-3b | 31.7 | | | | | | | | |
 
@@ -193,6 +194,7 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 | 2026-12-22 | WP31.2 | Predictor adopted (spec PW-F36). PW-S12 (BMP) measured already in the trial. PW-S05 on net10.0 (0.43) is tuned first in WP31.4 and is on the tuning list of WP31.8 |
 | 2026-12-22 | WP31.3 | Kerning and solid lines built already (needed by the ledger). Text positions are written relative to the line before, for file size |
 | 2026-12-22 | WP31.5 | Added: propose another form of the pixel rule of T-PDF-06, because PDFsharp's rounded character widths already break it |
+| 2026-12-22 | WP31.4 | PW-S17 is timed in WP31.6, because the invoice needs images and boxes. A font file that differs from the Page Model gives SR5012 |
 
 ---
 

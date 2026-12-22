@@ -56,7 +56,18 @@ namespace SimpleReports.Pdf.Writer
             Compress(data, length, compression);
             int size = (int)_compressed.Length;
             Begin(id).Text("<<").Text(entries).Text("/Filter/FlateDecode/Length ").Integer(size).Text(">>\nstream\n");
-            _buffer.Bytes(_compressed.GetBuffer(), size).Text("\nendstream");
+            if (size < FlushAt)
+            {
+                _buffer.Bytes(_compressed.GetBuffer(), size);
+            }
+            else
+            {
+                // Large streams go out directly, so the buffer need not grow for them.
+                Flush();
+                _output.Write(_compressed.GetBuffer(), 0, size);
+                _written += size;
+            }
+            _buffer.Text("\nendstream");
             End();
         }
 

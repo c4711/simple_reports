@@ -59,12 +59,12 @@ namespace SimpleReports.Pdf.Tests
             return path;
         }
 
-        private static (PageModelDocument Model, byte[] Pdf) Render(ReportProcessor processor, string report)
+        private static (PageModelDocument Model, byte[] Pdf) Render(ReportProcessor processor, string report, string renderer = PdfChecks.Product)
         {
             RenderResult result = processor.Render(processor.Load(report), new RenderRequest(CultureInfo.GetCultureInfo("de-DE"), Now),
                 new NoRows(), CancellationToken.None);
             Assert.True(result.PageModel != null, string.Join("\n", result.Diagnostics));
-            return (result.PageModel!, PdfChecks.Render(result.PageModel!, Now));
+            return (result.PageModel!, PdfChecks.Render(result.PageModel!, Now, renderer));
         }
 
         private sealed class NoRows : IDataProvider
@@ -90,16 +90,18 @@ namespace SimpleReports.Pdf.Tests
             }
         }
 
-        [Fact]
-        public void TwoEnginesWithDifferentFontFoldersRenderInParallelWithTheirOwnFonts()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void TwoEnginesWithDifferentFontFoldersRenderInParallelWithTheirOwnFonts(string renderer)
         {
             string report = Report();
             var sans = new ReportProcessor(new ProcessorOptions(new[] { Folder("sans", "LiberationSans-Regular.ttf") }));
             var serif = new ReportProcessor(new ProcessorOptions(new[] { Folder("serif", "LiberationSerif-Regular.ttf") }));
 
             // The two fonts lay the same text out differently, so a PDF drawn with the other engine's font would not fit.
-            (PageModelDocument sansModel, byte[] sansPdf) = Render(sans, report);
-            (PageModelDocument serifModel, byte[] serifPdf) = Render(serif, report);
+            (PageModelDocument sansModel, byte[] sansPdf) = Render(sans, report, renderer);
+            (PageModelDocument serifModel, byte[] serifPdf) = Render(serif, report, renderer);
             Assert.NotEqual(sansModel.Pages[0].Items.OfType<TextItem>().First().Width, serifModel.Pages[0].Items.OfType<TextItem>().First().Width);
             AssertEmbeddedFontMatches(sansModel, sansPdf);
             AssertEmbeddedFontMatches(serifModel, serifPdf);
@@ -109,7 +111,7 @@ namespace SimpleReports.Pdf.Tests
             {
                 ReportProcessor processor = i % 2 == 0 ? sans : serif;
                 byte[] expected = i % 2 == 0 ? sansPdf : serifPdf;
-                if (!Render(processor, report).Pdf.SequenceEqual(expected))
+                if (!Render(processor, report, renderer).Pdf.SequenceEqual(expected))
                     lock (failures) failures.Add("render " + i + " (" + (i % 2 == 0 ? "sans" : "serif") + ") differs");
             });
             Assert.True(failures.Count == 0, string.Join("\n", failures));

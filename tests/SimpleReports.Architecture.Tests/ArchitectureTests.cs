@@ -107,7 +107,8 @@ namespace SimpleReports.Architecture.Tests
             Regex.Replace(source, @"//[^\n]*|/\*.*?\*/", "", RegexOptions.Singleline);
 
         /// <summary>
-        /// Allowed process-wide state (architecture §12): PDFsharp's font resolver registry (AD15) and the font files
+        /// Allowed process-wide state (architecture §12): PDFsharp's font resolver registry (AD15), which the new writer's
+        /// cache of parsed fonts replaces with WP31.10 (AD49), and the font files
         /// loaded into the process for printing (AD16 G2).
         /// </summary>
         private static readonly HashSet<string> AllowedStatics = new HashSet<string>
@@ -116,6 +117,7 @@ namespace SimpleReports.Architecture.Tests
             "SimpleReports.Pdf.ContentFontResolver.Fonts",
             "SimpleReports.Pdf.ContentFontResolver.KeyByPath",
             "SimpleReports.Pdf.ContentFontResolver.KeyByFullName",
+            "SimpleReports.Pdf.Writer.FontCache.Fonts",
         };
 
         [Fact]
