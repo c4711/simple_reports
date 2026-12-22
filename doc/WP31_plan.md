@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.2 (WP31.0 to WP31.2 done, go decided)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.2 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.3 (WP31.0 to WP31.3 done)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.3 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -86,12 +86,13 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Result (2026-12-22, [report](checks/WP31.2_trial.md)):** ratios 0.14 to 0.43, file sizes within 10 %, veraPDF, PDFium and Adobe Reader accept the files. Decided: `WP31-Q3` (a), `WP31-Q4` (a) go.
 - **No-go:** above 50 %, or a viewer rejects the files. Options for the owner: an exception for that scenario, another compression or size limit, or stopping B8 and releasing 1.0 with PDFsharp.
 
-### WP31.3 – Thin writer from end to end
+### WP31.3 – Thin writer from end to end ✅ (2026-12-22)
 
 - **Work:** output buffer and number formatting; objects, xref, trailer; page content for plain text; the subset from the trial as product code; document ID while writing (PW-F05); the small addition to Core's `FontMetrics` (PW-F26).
 - **Tests from here on:** the T-PDF tests get the renderer as a parameter. What the new writer cannot do yet is on a list of expected gaps, which must be empty by WP31.7.
 - **Done when:** text positions (T-PDF-01) and structure (T-PDF-08) pass for text-only models, and output is byte-identical in repeated runs.
 - **Can be adjusted here:** the basic design, while it is still small. If PW-S02 or PW-S03 is above 0.40, buffers, text encoding or the document ID are changed **before** more is built on them.
+- **Result ([report](checks/WP31.3_thin_writer.md)):** ratios 0.11 to 0.15 for the list and the ledger, files 14 to 20 % smaller. The basic design stays.
 
 ### WP31.4 – Fonts complete
 
@@ -162,10 +163,10 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 | Scenario | First measured in | 31.2 | 31.3 | 31.4 | 31.5 | 31.6 | 31.7 | 31.8 | 31.9 |
 |---|---|---|---|---|---|---|---|---|---|
 | PW-S01 Invoice | 31.6 | | | | | | | | |
-| PW-S02 List, 40 pages | 31.3 | | | | | | | | |
-| PW-S03 Ledger, 1,031 pages | 31.3 | | | | | | | | |
-| PW-S04 Many fonts | 31.2 | 0.14 / 0.14 | | | | | | | |
-| PW-S05 Many characters | 31.2 | 0.28 / **0.43** | | | | | | | |
+| PW-S02 List, 40 pages | 31.3 | | 0.13 / 0.15 | | | | | | |
+| PW-S03 Ledger, 1,031 pages | 31.3 | | 0.11 / 0.14 | | | | | | |
+| PW-S04 Many fonts | 31.2 | 0.14 / 0.14 | 0.15 / 0.10 | | | | | | |
+| PW-S05 Many characters | 31.2 | 0.28 / **0.43** | 0.22 / **0.45** | | | | | | |
 | PW-S06 Lines and boxes | 31.5 | | | | | | | | |
 | PW-S07 Kerned, clipped text | 31.5 | | | | | | | | |
 | PW-S08 200 invoices, one file | 31.6 | | | | | | | | |
@@ -190,6 +191,8 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 | 2026-12-22 | WP31.1 | Budgets recalculated (spec §4.2); all 19 scenarios kept. Timing blocks lengthened to 0.4 s because two scenarios missed the 5 % self-check |
 | 2026-12-22 | WP31.2 | Added: compress converted images with the PNG "Up" predictor and compare it with PW-F36. It looks both faster and smaller |
 | 2026-12-22 | WP31.2 | Predictor adopted (spec PW-F36). PW-S12 (BMP) measured already in the trial. PW-S05 on net10.0 (0.43) is tuned first in WP31.4 and is on the tuning list of WP31.8 |
+| 2026-12-22 | WP31.3 | Kerning and solid lines built already (needed by the ledger). Text positions are written relative to the line before, for file size |
+| 2026-12-22 | WP31.5 | Added: propose another form of the pixel rule of T-PDF-06, because PDFsharp's rounded character widths already break it |
 
 ---
 

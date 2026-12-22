@@ -16,11 +16,39 @@ namespace SimpleReports.Pdf.Tests
     {
         public static readonly Encoding Latin1 = Encoding.GetEncoding(28591);
 
-        public static byte[] Render(PageModelDocument model, DateTime now)
+        /// <summary>The renderers the T-PDF tests run with: the product's (PDFsharp) and the new writer (WP31).</summary>
+        public const string Product = "product", Writer = "writer";
+
+        /// <summary>
+        /// Golden Page Models the new writer cannot draw yet, with the reason. The tests expect a
+        /// <see cref="NotSupportedException"/> for them, so a closed gap must leave the list; empty by WP31.7.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, string> ExpectedGaps = new Dictionary<string, string>
+        {
+            { "lay08_spans_and_subreport.pagemodel.json", "boxes" },
+            { "lay10_text_and_boxes.pagemodel.json", "boxes, underline, strike-through" },
+            { "lay11_paper_custom.pagemodel.json", "boxes" },
+            { "lay11_paper_fanfold.pagemodel.json", "dashed lines" },
+            { "lay11_paper_landscape.pagemodel.json", "clipped text" },
+            { "lay12_images.pagemodel.json", "images, boxes" },
+        };
+
+        /// <summary>True when the new writer has a gap for this golden file; checks that the gap is real.</summary>
+        public static bool IsGap(string renderer, string name, PageModelDocument model, DateTime now)
+        {
+            if (renderer != Writer || !ExpectedGaps.ContainsKey(name)) return false;
+            Xunit.Assert.Throws<NotSupportedException>(() => Render(model, now, renderer));
+            return true;
+        }
+
+        public static byte[] Render(PageModelDocument model, DateTime now, string renderer = Product) => Render(model, new PdfOptions(now), renderer);
+
+        public static byte[] Render(PageModelDocument model, PdfOptions options, string renderer)
         {
             using (var stream = new MemoryStream())
             {
-                PdfRenderer.Render(model, stream, new PdfOptions(now));
+                if (renderer == Writer) SimpleReports.Pdf.Writer.PageModelPdfWriter.Render(model, stream, options);
+                else PdfRenderer.Render(model, stream, options);
                 return stream.ToArray();
             }
         }
@@ -96,6 +124,19 @@ namespace SimpleReports.Pdf.Tests
             }
             if (count < 2) problems.Add("xref with " + count + " entries");
             return problems;
+        }
+
+        /// <summary>T-PDF-08: /Length of every stream object leads exactly to its "endstream"; returns the number of streams.</summary>
+        public static int CheckStreamLengths(byte[] pdf)
+        {
+            string raw = Latin1.GetString(pdf);
+            MatchCollection streams = Regex.Matches(raw, @"/Length (\d+)>>\nstream\n");
+            foreach (Match stream in streams)
+            {
+                int end = stream.Index + stream.Length + int.Parse(stream.Groups[1].Value, CultureInfo.InvariantCulture);
+                Xunit.Assert.Equal("\nendstream\nendobj\n", raw.Substring(end, 18));
+            }
+            return streams.Count;
         }
 
         /// <summary>Finds an unused run of letters spelling the line (whitespace ignored) that starts near (x, baseline).</summary>

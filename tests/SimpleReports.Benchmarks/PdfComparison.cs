@@ -42,6 +42,7 @@ namespace SimpleReports.Benchmarks
         /// <summary>
         /// The renderers by name. "product" cannot share a process with "pdfsharp" while the product itself uses PDFsharp:
         /// each brings its own process-wide font resolver (AD15).
+        /// "writer" is the own writer of WP31.
         /// </summary>
         private static PdfRender Renderer(string name)
         {
@@ -49,7 +50,8 @@ namespace SimpleReports.Benchmarks
             {
                 case "pdfsharp": return PdfSharpBaseline.PdfRenderer.Render;
                 case "product": return PdfRenderer.Render;
-                default: throw new ArgumentException("Unknown renderer '" + name + "' (pdfsharp, product).");
+                case "writer": return Pdf.Writer.PageModelPdfWriter.Render;
+                default: throw new ArgumentException("Unknown renderer '" + name + "' (pdfsharp, product, writer).");
             }
         }
 

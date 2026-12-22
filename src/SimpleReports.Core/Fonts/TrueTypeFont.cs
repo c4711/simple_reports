@@ -169,10 +169,13 @@ namespace SimpleReports.Fonts
         }
 
         /// <summary>Name ID 4, the full font name (e.g. "Liberation Sans Bold"), of a single font; Windows English first.</summary>
-        public static string ReadFullName(byte[] single)
+        public static string ReadFullName(byte[] single) => ReadName(single, 0, 4);
+
+        /// <summary>A record of the name table; <paramref name="face"/> is the offset of the font's table directory.</summary>
+        internal static string ReadName(byte[] single, int face, int id)
         {
             string? windows = null, other = null;
-            Dictionary<string, (int Offset, int Length)> tables = ReadTableDirectory(single, 0);
+            Dictionary<string, (int Offset, int Length)> tables = ReadTableDirectory(single, face);
             if (tables.TryGetValue("name", out var name))
             {
                 int n = name.Offset;
@@ -182,7 +185,7 @@ namespace SimpleReports.Fonts
                 {
                     int r = n + 6 + 12 * i;
                     int platform = U16(single, r), encoding = U16(single, r + 2), language = U16(single, r + 4), nameId = U16(single, r + 6);
-                    if (nameId != 4) continue;
+                    if (nameId != id) continue;
                     int length = U16(single, r + 8), offset = U16(single, r + 10);
                     if (platform == 3 && (encoding == 1 || encoding == 0) && language == 0x409)
                         windows = Encoding.BigEndianUnicode.GetString(single, strings + offset, length);
@@ -261,7 +264,7 @@ namespace SimpleReports.Fonts
             return result;
         }
 
-        private static void Put32(byte[] d, int p, uint v)
+        internal static void Put32(byte[] d, int p, uint v)
         {
             d[p] = (byte)(v >> 24);
             d[p + 1] = (byte)(v >> 16);
@@ -280,11 +283,18 @@ namespace SimpleReports.Fonts
             return AdvanceOfGlyph(_glyphs.TryGetValue(codePoint, out int g) ? g : 0);
         }
 
+        /// <summary>Glyph number of a code point, 0 (the missing-glyph box) when the font has none.</summary>
+        public int Glyph(int codePoint) =>
+            (uint)codePoint < DirectRange ? _directGlyph[codePoint] : (_glyphs.TryGetValue(codePoint, out int g) ? g : 0);
+
+        /// <summary>Kerning adjustment in font units between two glyphs.</summary>
+        public int KernGlyphs(int left, int right) => _kern.TryGetValue(((uint)left << 16) | (uint)right, out short value) ? value : 0;
+
         /// <summary>Whether the font maps the code point to a glyph; otherwise it prints the missing-glyph box.</summary>
         public bool HasGlyph(int codePoint) =>
             (uint)codePoint < DirectRange ? _direct[codePoint] >= 0 : _glyphs.ContainsKey(codePoint);
 
-        private int AdvanceOfGlyph(int glyph) => _advances[Math.Min(glyph, _advances.Length - 1)];
+        public int AdvanceOfGlyph(int glyph) => _advances[Math.Min(glyph, _advances.Length - 1)];
 
         /// <summary>Kerning adjustment in font units between two adjacent code points (0 when no kern pair applies).</summary>
         public int Kern(int leftCodePoint, int rightCodePoint)
@@ -346,7 +356,7 @@ namespace SimpleReports.Fonts
         // ------------------------------------------------------------------ tables
 
         /// <summary>Offset of a face's table directory: 0 for a single font, from the TTC header for a collection.</summary>
-        private static int FaceOffset(byte[] data, int faceIndex)
+        internal static int FaceOffset(byte[] data, int faceIndex)
         {
             if (U32(data, 0) != TtcTag)
             {
@@ -365,7 +375,7 @@ namespace SimpleReports.Fonts
                 throw new InvalidDataException("Not a TrueType font (CFF outlines are not supported).");
         }
 
-        private static Dictionary<string, (int Offset, int Length)> ReadTableDirectory(byte[] data, int face)
+        internal static Dictionary<string, (int Offset, int Length)> ReadTableDirectory(byte[] data, int face)
         {
             CheckVersion(U32(data, face));
             int count = U16(data, face + 4);
@@ -379,7 +389,7 @@ namespace SimpleReports.Fonts
             return tables;
         }
 
-        private static (int Offset, int Length) Table(Dictionary<string, (int Offset, int Length)> tables, string tag)
+        internal static (int Offset, int Length) Table(Dictionary<string, (int Offset, int Length)> tables, string tag)
         {
             if (!tables.TryGetValue(tag, out var t)) throw new InvalidDataException("The font has no '" + tag + "' table.");
             return t;
@@ -562,11 +572,11 @@ namespace SimpleReports.Fonts
             return buffer;
         }
 
-        private static int U16(byte[] d, int p) => (d[p] << 8) | d[p + 1];
+        internal static int U16(byte[] d, int p) => (d[p] << 8) | d[p + 1];
 
-        private static short S16(byte[] d, int p) => (short)((d[p] << 8) | d[p + 1]);
+        internal static short S16(byte[] d, int p) => (short)((d[p] << 8) | d[p + 1]);
 
-        private static uint U32(byte[] d, int p) => ((uint)d[p] << 24) | ((uint)d[p + 1] << 16) | ((uint)d[p + 2] << 8) | d[p + 3];
+        internal static uint U32(byte[] d, int p) => ((uint)d[p] << 24) | ((uint)d[p + 1] << 16) | ((uint)d[p + 2] << 8) | d[p + 3];
     }
 
     internal sealed class FontNames
