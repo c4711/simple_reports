@@ -55,17 +55,22 @@ namespace SimpleReports.ZugFerd.Tests
             AssertPassesMustang(path);
         }
 
-        [Fact]
-        public void HybridPdfPassesBothVeraPdf3bAndMustangValidation()
+        /// <param name="ownWriter">The own PDF writer (WP31) instead of the product's renderer.</param>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void HybridPdfPassesBothVeraPdf3bAndMustangValidation(bool ownWriter)
         {
             ZugFerdInvoice invoice = ZugFerdTestFixtures.MultiVatRates();
             PdfOptions options = ZugFerdWriter.ToPdfOptions(invoice, FixedNow, 304.70m);
 
-            string fontPath = Path.Combine(ZugFerdTestFixtures.RepositoryRoot, "fonts", "LiberationSans-Regular.ttf");
+            string fontPath = Path.Combine(ZugFerdTestFixtures.RepositoryRoot, "fonts", "LiberationSans-Regular.ttf"), fontHash;
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                fontHash = "sha256:" + BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(fontPath))).Replace("-", "").ToLowerInvariant();
             var model = new PageModelDocument(
                 PageModelDocument.CurrentVersion,
                 "HybridInvoice",
-                new[] { new FontEntry("f1", "Liberation Sans", false, false, fontPath, 0, "sha256:hash") },
+                new[] { new FontEntry("f1", "Liberation Sans", false, false, fontPath, 0, fontHash) },
                 Array.Empty<ImageEntry>(),
                 new[]
                 {
@@ -79,7 +84,8 @@ namespace SimpleReports.ZugFerd.Tests
             string pdfPath = Path.Combine(_tempDir, "hybrid_invoice.pdf");
             using (var fs = File.Create(pdfPath))
             {
-                PdfRenderer.Render(model, fs, options);
+                if (ownWriter) Pdf.Writer.PageModelPdfWriter.Render(model, fs, options);
+                else PdfRenderer.Render(model, fs, options);
             }
 
             AssertPassesVeraPdf3b(pdfPath);

@@ -31,13 +31,12 @@ namespace SimpleReports.PdfVisual.Tests
         public void PagesLookTheSame(string name)
         {
             PageModelDocument model = VisualDocuments.Model(name, _scenarios);
-            (byte[] Reference, byte[] Ours)? pdfs = VisualDocuments.Render(name, model);
-            if (pdfs == null) return;
+            (byte[] Reference, byte[] Ours) pdfs = VisualDocuments.Render(model);
             var problems = new List<string>();
             for (int page = 0; page < model.Pages.Count; page++)
             {
-                using (SKBitmap reference = PdfRaster.Page(pdfs.Value.Reference, page, PageComparison.Dpi))
-                using (SKBitmap ours = PdfRaster.Page(pdfs.Value.Ours, page, PageComparison.Dpi))
+                using (SKBitmap reference = PdfRaster.Page(pdfs.Reference, page, PageComparison.Dpi))
+                using (SKBitmap ours = PdfRaster.Page(pdfs.Ours, page, PageComparison.Dpi))
                 {
                     (int outside, int worst, string where) = PageComparison.Pixels(reference, ours);
                     _output.WriteLine("page " + (page + 1) + ": worst " + worst);
@@ -57,9 +56,8 @@ namespace SimpleReports.PdfVisual.Tests
         public void FilesSayTheSame(string name)
         {
             PageModelDocument model = VisualDocuments.Model(name, _scenarios);
-            (byte[] Reference, byte[] Ours)? pdfs = VisualDocuments.Render(name, model);
-            if (pdfs == null) return;
-            List<string> problems = PageComparison.Contents(pdfs.Value.Reference, pdfs.Value.Ours, 0.4);
+            (byte[] Reference, byte[] Ours) pdfs = VisualDocuments.Render(model);
+            List<string> problems = PageComparison.Contents(pdfs.Reference, pdfs.Ours, 0.4);
             Assert.True(problems.Count == 0, problems.Count + " differences\n" + string.Join("\n", problems.Take(20)));
         }
 

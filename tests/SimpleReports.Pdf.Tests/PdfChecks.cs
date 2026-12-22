@@ -19,22 +19,6 @@ namespace SimpleReports.Pdf.Tests
         /// <summary>The renderers the T-PDF tests run with: the product's (PDFsharp) and the new writer (WP31).</summary>
         public const string Product = "product", Writer = "writer";
 
-        /// <summary>
-        /// Golden Page Models the new writer cannot draw yet, with the reason. The tests expect a
-        /// <see cref="NotSupportedException"/> for them, so a closed gap must leave the list; empty by WP31.7.
-        /// </summary>
-        public static readonly IReadOnlyDictionary<string, string> ExpectedGaps = new Dictionary<string, string>
-        {
-        };
-
-        /// <summary>True when the new writer has a gap for this golden file; checks that the gap is real.</summary>
-        public static bool IsGap(string renderer, string name, PageModelDocument model, DateTime now)
-        {
-            if (renderer != Writer || !ExpectedGaps.ContainsKey(name)) return false;
-            Xunit.Assert.Throws<NotSupportedException>(() => Render(model, now, renderer));
-            return true;
-        }
-
         /// <summary>The hash of a file as the Page Model lists it; the new writer checks it for fonts.</summary>
         public static string HashOf(string path)
         {
@@ -48,10 +32,15 @@ namespace SimpleReports.Pdf.Tests
         {
             using (var stream = new MemoryStream())
             {
-                if (renderer == Writer) SimpleReports.Pdf.Writer.PageModelPdfWriter.Render(model, stream, options);
-                else PdfRenderer.Render(model, stream, options);
+                Render(model, options, renderer, stream);
                 return stream.ToArray();
             }
+        }
+
+        public static void Render(PageModelDocument model, PdfOptions options, string renderer, Stream output)
+        {
+            if (renderer == Writer) SimpleReports.Pdf.Writer.PageModelPdfWriter.Render(model, output, options);
+            else PdfRenderer.Render(model, output, options);
         }
 
         /// <summary>

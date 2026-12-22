@@ -221,8 +221,5 @@ namespace SimpleReports.Pdf.Writer
             int value = int.Parse(rgb.Substring(1, 6), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
             _content.Number((value >> 16) / 255.0).Text(" ").Number(((value >> 8) & 0xFF) / 255.0).Text(" ").Number((value & 0xFF) / 255.0);
         }
-
-        /// <summary>What later steps of WP31 add; the tests hold the list (ExpectedGaps).</summary>
-        internal static NotSupportedException Gap(string what) => new NotSupportedException("The new PDF writer cannot do this yet: " + what + ".");
     }
 }

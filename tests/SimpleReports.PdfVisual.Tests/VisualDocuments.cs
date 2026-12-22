@@ -29,12 +29,6 @@ namespace SimpleReports.PdfVisual.Tests
 
         private static readonly string[] Scenarios = { "PW-S01", "PW-S02", "PW-S04", "PW-S06", "PW-S07", "PW-S09", "PW-S10", "PW-S11", "PW-S12", "PW-S17", "PW-S18" };
 
-        /// <summary>
-        /// Documents the new writer cannot draw yet (PDF/A, WP31.7). The tests expect it to refuse them, so a closed gap
-        /// must leave the list; empty by WP31.7.
-        /// </summary>
-        private static readonly HashSet<string> Gaps = new HashSet<string>();
-
         public static IEnumerable<string> Names => Samples.Names.Concat(Scenarios).Append(Shapes).Append(ImageTypes);
 
         public static PageModelDocument Model(string name, PdfScenarios scenarios)
@@ -50,16 +44,11 @@ namespace SimpleReports.PdfVisual.Tests
             return PageModelJsonReader.Read(json, new[] { TestPaths.Fonts, Samples.GoldenFolder, Path.Combine(Samples.FeatureFolder, "images"), Samples.FeatureFolder });
         }
 
-        /// <summary>Both PDFs, or null when the document is on the list of gaps (and the writer does refuse it).</summary>
-        public static (byte[] Reference, byte[] Ours)? Render(string name, PageModelDocument model)
+        /// <summary>The PDFs of both renderers.</summary>
+        public static (byte[] Reference, byte[] Ours) Render(PageModelDocument model)
         {
             var options = new PdfOptions(Samples.Now);
             var ours = new MemoryStream();
-            if (Gaps.Contains(name))
-            {
-                Xunit.Assert.Throws<NotSupportedException>(() => Pdf.Writer.PageModelPdfWriter.Render(model, ours, options));
-                return null;
-            }
             Pdf.Writer.PageModelPdfWriter.Render(model, ours, options);
             var reference = new MemoryStream();
             PdfSharpBaseline.PdfRenderer.Render(model, reference, options);

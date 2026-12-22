@@ -72,6 +72,9 @@ namespace SimpleReports.Pdf.Writer
             End();
         }
 
+        /// <summary>A stream object of data as it is.</summary>
+        public void Stream(int id, PdfBuffer entries, byte[] data) => Stream(id, entries, new List<ArraySegment<byte>> { new ArraySegment<byte>(data) });
+
         /// <summary>Large data goes out directly, so the buffer need not grow for it.</summary>
         private void Write(byte[] data, int offset, int count)
         {

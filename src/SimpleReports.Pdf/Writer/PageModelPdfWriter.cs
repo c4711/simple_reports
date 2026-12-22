@@ -1,23 +1,33 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
+using SimpleReports.Diagnostics;
 using SimpleReports.PageModel;
 
 namespace SimpleReports.Pdf.Writer
 {
     /// <summary>
-    /// Writes a Page Model as PDF without PDFsharp (doc/pdf_writer_spec.md). In progress (WP31): <see cref="PdfRenderer"/>
+    /// Writes a Page Model as PDF or PDF/A-3b without PDFsharp (doc/pdf_writer_spec.md). In progress (WP31): <see cref="PdfRenderer"/>
     /// still uses PDFsharp, and only tests and benchmarks call this class.
     /// </summary>
     internal static class PageModelPdfWriter
     {
+        public const string Producer = "SimpleReports";
+
+        /// <summary>Everything that can be wrong is checked before the first byte is written.</summary>
         public static void Render(PageModelDocument model, Stream output, PdfOptions options)
         {
-            if (options.Conformance != PdfConformance.Standard || options.Attachments.Length > 0) throw PageContent.Gap("PDF/A and attachments");
+            Diagnostic[] errors = PdfOptionsValidator.Validate(options, out string? facturXLevel);
+            if (errors.Length > 0) throw new ReportException(errors);
+            if (!string.Equals(model.Version.Split('.')[0], PageModelDocument.CurrentVersion.Split('.')[0], StringComparison.Ordinal))
+                throw Error(DiagnosticCodes.UnknownPageModelVersion, "Unknown Page Model major version " + model.Version + ".");
+            if (model.Pages.Count == 0)
+                throw Error(DiagnosticCodes.NoPages, "The report has no pages: there are no records, and it suppresses printing then (suppressIfNoRecords). A PDF needs at least one page.");
+            foreach (FontEntry font in model.Fonts) FontCache.Get(font);
 
             Dictionary<string, PdfImage> images = PdfImage.Load(model.Images);
 
+            var extras = new DocumentExtras(options, facturXLevel);
             var file = new PdfFileWriter(output);
             using (var hash = new ContentHash())
             {
@@ -74,12 +84,14 @@ namespace SimpleReports.Pdf.Writer
                     int id = file.NewObject(), stream = file.NewObject();
                     pages.Add(id);
                     file.Begin(id).Text("<</Type/Page/Parent ").Reference(tree).Text("/MediaBox[0 0 ").Bytes(size.Data, size.Length)
-                        .Text("]/Resources ").Reference(resources).Text("/Contents ").Reference(stream).Text(">>");
+                        .Text("]/Resources ").Reference(resources).Text("/Contents ").Reference(stream)
+                        .Text(extras.IsPdfA ? "/Group<</Type/Group/S/Transparency/CS/DeviceRGB>>>>" : ">>");
                     file.End();
                     file.Stream(stream, "", buffer.Data, buffer.Length, PdfCompression.Small);
                 }
                 foreach (PdfFont font in fontOrder) font.Write(file, hash);
-                foreach (PdfImage image in imageOrder) image.Write(file, hash);
+                foreach (PdfImage image in imageOrder) image.Write(file, hash, !extras.IsPdfA);
+                extras.Write(file, hash);
 
                 PdfBuffer b = file.Begin(resources).Text("<</Font<<");
                 foreach (PdfFont font in fontOrder) b.Text("/F").Integer(font.Id).Text(" ").Reference(font.Id);
@@ -98,17 +110,21 @@ namespace SimpleReports.Pdf.Writer
                 b.Text("]>>");
                 file.End();
 
-                file.Begin(catalog).Text("<</Type/Catalog/Pages ").Reference(tree).Text(">>");
+                file.Begin(catalog).Text("<</Type/Catalog/Pages ").Reference(tree).Bytes(extras.Catalog.Data, extras.Catalog.Length).Text(">>");
                 file.End();
 
-                string date = "D:" + options.CreationDate.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
                 b = file.Begin(info).Text("<</Title").TextString(title);
                 if (!string.IsNullOrEmpty(options.Author)) b.Text("/Author").TextString(options.Author!);
-                b.Text("/Creator(SimpleReports)/Producer(SimpleReports)/CreationDate").TextString(date).Text("/ModDate").TextString(date).Text(">>");
+                b.Text("/Creator(SimpleReports)/Producer").TextString(Producer).Text("/CreationDate").TextString(extras.Date).Text("/ModDate").TextString(extras.Date).Text(">>");
                 file.End();
 
-                file.Finish(catalog, info, BitConverter.ToString(hash.Finish(), 0, 16).Replace("-", ""));
+                byte[] contentHash = hash.Finish();
+                extras.WriteMetadata(file, title, contentHash);
+                file.Finish(catalog, info, BitConverter.ToString(contentHash, 0, 16).Replace("-", ""));
             }
         }
+
+        private static ReportException Error(string code, string message) =>
+            new ReportException(new[] { new Diagnostic(code, DiagnosticSeverity.Error, message, SourceLocation.None) });
     }
 }

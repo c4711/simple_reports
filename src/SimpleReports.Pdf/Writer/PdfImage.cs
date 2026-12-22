@@ -114,7 +114,8 @@ namespace SimpleReports.Pdf.Writer
         public int Id { get; set; } = -1;
         public int Object { get; set; }
 
-        public void Write(PdfFileWriter file, ContentHash hash)
+        /// <param name="smooth">Viewers may smooth the enlarged image, as in the files PDFsharp wrote; PDF/A forbids it.</param>
+        public void Write(PdfFileWriter file, ContentHash hash, bool smooth)
         {
             // The hash of the file stands for its bytes, which Load has compared with it.
             hash.Add(_hash);
@@ -125,8 +126,7 @@ namespace SimpleReports.Pdf.Writer
                 foreach (byte value in _palette) entries.StringByte(value);
                 entries.Text(")]");
             }
-            // Viewers smooth enlarged images, as in the files PDFsharp wrote.
-            entries.Text("/Interpolate true");
+            if (smooth) entries.Text("/Interpolate true");
             if (_mask != null)
             {
                 int mask = file.NewObject();
