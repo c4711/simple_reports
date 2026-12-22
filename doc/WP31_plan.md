@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.4 (WP31.0 to WP31.4 done)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.4 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.6 (WP31.0 to WP31.5 done; WP31.6 in progress)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.5 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -101,11 +101,12 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Can be adjusted here:** compression level for fonts; dropping the cache if it brings less than 10 % in short documents.
 - **Result ([report](checks/WP31.4_fonts.md)):** ratios 0.11 to 0.41; the cache saves over a third in PW-S04 and stays; compression levels unchanged.
 
-### WP31.5 – Graphics and text details
+### WP31.5 – Graphics and text details ✅ (2026-12-22)
 
 - **Work:** lines, boxes, dash patterns, corners, clipping, kerning in one text operation, underline and strike-through.
 - **Done when:** T-PDF-03 and the visual comparison (T-PDF-06) pass for all golden Page Models without images.
 - **Can be adjusted here:** the visual tolerance, with examples for the owner, if harmless differences exceed it.
+- **Result ([report](checks/WP31.5_graphics.md)):** ratios 0.06 to 0.41. Everything looks like PDFsharp's output except dashed lines of changing width. Decided: `WP31-Q5` (a) dash length of each line's own width, `WP31-Q6` (a) new pixel rule.
 
 ### WP31.6 – Images
 
@@ -164,12 +165,12 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 | Scenario | First measured in | 31.2 | 31.3 | 31.4 | 31.5 | 31.6 | 31.7 | 31.8 | 31.9 |
 |---|---|---|---|---|---|---|---|---|---|
 | PW-S01 Invoice | 31.6 | | | | | | | | |
-| PW-S02 List, 40 pages | 31.3 | | 0.13 / 0.15 | 0.12 / 0.15 | | | | | |
+| PW-S02 List, 40 pages | 31.3 | | 0.13 / 0.15 | 0.12 / 0.15 | 0.12 / 0.15 | | | | |
 | PW-S03 Ledger, 1,031 pages | 31.3 | | 0.11 / 0.14 | | | | | | |
-| PW-S04 Many fonts | 31.2 | 0.14 / 0.14 | 0.15 / 0.10 | 0.12 / 0.11 | | | | | |
-| PW-S05 Many characters | 31.2 | 0.28 / **0.43** | 0.22 / **0.45** | 0.29 / **0.41** | | | | | |
-| PW-S06 Lines and boxes | 31.5 | | | | | | | | |
-| PW-S07 Kerned, clipped text | 31.5 | | | | | | | | |
+| PW-S04 Many fonts | 31.2 | 0.14 / 0.14 | 0.15 / 0.10 | 0.12 / 0.11 | 0.11 / 0.11 | | | | |
+| PW-S05 Many characters | 31.2 | 0.28 / **0.43** | 0.22 / **0.45** | 0.29 / **0.41** | 0.28 / **0.41** | | | | |
+| PW-S06 Lines and boxes | 31.5 | | | | **0.41** / 0.29 | | | | |
+| PW-S07 Kerned, clipped text | 31.5 | | | | 0.08 / 0.06 | | | | |
 | PW-S08 200 invoices, one file | 31.6 | | | | | | | | |
 | PW-S09 PNG photo | 31.6 | | | | | | | | |
 | PW-S10 Transparent PNG | 31.2 | 0.35 / 0.27 | | | | | | | |
@@ -195,6 +196,7 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 | 2026-12-22 | WP31.3 | Kerning and solid lines built already (needed by the ledger). Text positions are written relative to the line before, for file size |
 | 2026-12-22 | WP31.5 | Added: propose another form of the pixel rule of T-PDF-06, because PDFsharp's rounded character widths already break it |
 | 2026-12-22 | WP31.4 | PW-S17 is timed in WP31.6, because the invoice needs images and boxes. A font file that differs from the Page Model gives SR5012 |
+| 2026-12-22 | WP31.5 | PW-S06 on net48 (0.41) added to the tuning list of WP31.8. New test project `SimpleReports.PdfVisual.Tests` for T-PDF-06 and T-PDF-07 |
 
 ---
 
@@ -244,3 +246,30 @@ The page shows a box for such a character. PDFsharp makes the box wider than the
 **Recommendation: (a)**, provided Adobe Reader opens the two test files without a message. All four measured scenarios are below the limit ([report](checks/WP31.2_trial.md)).
 
 **Decision:** Decided 2026-12-22: **(a) Go**. The owner opened both test files in Adobe Reader without a problem.
+
+---
+
+### WP31-Q5 – How long are the dashes when dashed lines of different widths follow each other?
+
+A dash is 3 line widths long. PDFsharp keeps the dash length of the line before when only the width changes, so a thick dashed line can look like a row of stripes.
+
+- **(a)** Each line gets the dash length of its own width. Such lines look different from today's PDF, and like the preview.
+- **(b)** Copy PDFsharp's behaviour, so nothing changes.
+
+**Recommendation: (a).** Today's output is a PDFsharp error. Only documents with dashed or dotted lines of different widths change; none of the converted host reports has any.
+
+**Decision:** Decided 2026-12-22: **(a)** (as recommended; spec PW-F13).
+
+---
+
+### WP31-Q6 – When do two pages count as "looking the same" (T-PDF-06)?
+
+The spec says: at 144 dpi, no pixel differs by more than 16 of 255. 13 of the 20 compared documents fail this without a visible difference: PDFsharp rounds character widths and the new writer does not, so single characters fall on another fraction of a pixel.
+
+- **(a)** Compare at 300 dpi and allow a character to fall on the neighbouring pixel (0.24 pt): each pixel must fit the 3 x 3 pixels around it in the other image, within 64 of 255. In addition, compare the contents of the files: the same letters, colours, lines, boxes and clips, with lines and boxes exact to 0.002 pt (T-PDF-07).
+- **(b)** Keep the rule and round character widths like PDFsharp. The rule might then pass, but the text would sit less exactly than layout measured it.
+- **(c)** Keep the rule but allow a share of the pixels to differ. Simple, but a missing thin line could go unnoticed.
+
+**Recommendation: (a).** All documents pass it today (worst value 48). Tests prove that it finds a missing line, a line moved by 0.7 pt, one shortened by 1 pt, a missing outline and a missing dash pattern.
+
+**Decision:** Decided 2026-12-22: **(a)** (as recommended; spec §8, T-PDF-06 and T-PDF-07).

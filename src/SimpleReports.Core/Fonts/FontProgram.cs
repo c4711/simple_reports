@@ -36,7 +36,14 @@ namespace SimpleReports.Fonts
             YMax = TrueTypeFont.S16(data, head + 42);
             int os2 = Offset("OS/2");
             CapHeight = TrueTypeFont.U16(data, os2) >= 2 ? TrueTypeFont.S16(data, os2 + 88) : _font.HheaAscender;
-            ItalicAngle = _tables.TryGetValue("post", out var post) ? (int)TrueTypeFont.U32(data, post.Offset + 4) / 65536.0 : 0;
+            StrikeoutThickness = TrueTypeFont.S16(data, os2 + 26);
+            StrikeoutPosition = TrueTypeFont.S16(data, os2 + 28);
+            if (_tables.TryGetValue("post", out var post))
+            {
+                ItalicAngle = (int)TrueTypeFont.U32(data, post.Offset + 4) / 65536.0;
+                UnderlinePosition = TrueTypeFont.S16(data, post.Offset + 8);
+                UnderlineThickness = TrueTypeFont.S16(data, post.Offset + 10);
+            }
             string name = TrueTypeFont.ReadName(data, face, 6);
             PostScriptName = name.Length > 0 ? name : TrueTypeFont.ReadName(data, face, 4);
         }
@@ -65,6 +72,14 @@ namespace SimpleReports.Fonts
 
         /// <summary>In degrees, negative for a font that leans to the right.</summary>
         public double ItalicAngle { get; }
+
+        /// <summary>Upper edge of the underline above the baseline in font units (usually negative).</summary>
+        public int UnderlinePosition { get; }
+        public int UnderlineThickness { get; }
+
+        /// <summary>Upper edge of the strike-through line above the baseline in font units.</summary>
+        public int StrikeoutPosition { get; }
+        public int StrikeoutThickness { get; }
         public bool HasKerning => _font.HasKerning;
 
         /// <summary>The glyph of a code point; 0, the box for a missing character, when the font has none.</summary>

@@ -1,6 +1,8 @@
 # SimpleReports – Own PDF Writer Specification (B8)
 
-Status: **v1.4 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+Status: **v1.5 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+
+Changes in v1.5 (2026-12-22, WP31.5): dash length of each line's own width (PW-F13, `WP31-Q5`); new pixel rule and content comparison (T-PDF-06, T-PDF-07, `WP31-Q6`) ([check report](checks/WP31.5_graphics.md)).
 
 Changes in v1.4 (2026-12-22, WP31.4): a missing or changed font file gives SR5012 (PW-F25) ([check report](checks/WP31.4_fonts.md)).
 
@@ -72,7 +74,7 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 | PW-F10 | Text: one text line of the Page Model at its exact position, with kerning applied inside one show-text operation. Every glyph lies within 0.1 pt of the Page Model (T-PDF-01), also after a character missing in the font, where PDFsharp shifts the text (`WP31-Q3`). |
 | PW-F11 | Text stays searchable and copyable (`ToUnicode`), including characters outside the Basic Multilingual Plane. A character missing in the font is copied as U+FFFD. |
 | PW-F12 | Underline and strike-through keep the position and thickness PDFsharp gives them today. |
-| PW-F13 | Lines and boxes: solid, dash and dot patterns, fill, stroke and corner radius as PDFsharp draws them today. Patterns and curves are measured from its output, not guessed. |
+| PW-F13 | Lines and boxes: solid, dash and dot patterns, fill, stroke and corner radius as PDFsharp draws them today. Patterns and curves are measured from its output, not guessed. One exception (`WP31-Q5`): a dash pattern always follows the line's own width, where PDFsharp keeps the pattern of the line before when only the width changes. |
 | PW-F14 | Clipping of text and images as today. |
 | PW-F15 | Graphics state (font, colour, line width) is written only when it changes, to keep content streams small. |
 
@@ -304,8 +306,8 @@ These IDs are listed in [test_plan.md](test_plan.md) as planned.
 | T-PERF-06 | Side-by-side gate: all scenarios, both runtimes, ratio ≤ 0.50 (§5.2). Runs in every `build.ps1 -Full` from step 4 until PDFsharp is removed, afterwards on demand while the frozen copy exists. |
 | T-PERF-07 | After the switch: the new writer against its own stored baseline in `build.ps1 -Full`. |
 | T-PERF-08 | Peak memory and file size per scenario (PW-P06, PW-P07). |
-| T-PDF-06 | Visual equality: every golden Page Model, every sample and one page per scenario, rendered with both writers and rasterised with PDFium. At 144 dpi, no pixel may differ by more than 16 of 255 per colour channel (the tolerance of the existing PNG goldens). |
-| T-PDF-07 | Text equality: PdfPig reads the same text at the same positions from both files. |
+| T-PDF-06 | Visual equality: every golden Page Model, every sample and one page per scenario, rendered with both writers and rasterised with PDFium: at 300 dpi, every pixel must fit the 3 x 3 pixels around it in the other image, within 64 of 255 per colour channel, in both directions (`WP31-Q6`). |
+| T-PDF-07 | Content equality: PdfPig reads the same letters, lines, boxes and clips with the same colours from both files. Letters lie within 0.4 pt (PDFsharp rounds character widths), lines and boxes within 0.002 pt. |
 | T-PDF-08 | Structure: every xref entry points at its object, stream lengths are right, there is exactly one xref section, and no PDFsharp traces remain. |
 | T-PDF-09 | Font subsets: composite glyphs, TTC faces, same-named fonts, missing glyphs, characters outside the BMP. |
 | T-PDF-10 | Image matrix: all variants of the table in §3.4; damaged and unsupported files give the diagnostic. |

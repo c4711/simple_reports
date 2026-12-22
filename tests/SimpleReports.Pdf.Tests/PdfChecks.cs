@@ -25,12 +25,7 @@ namespace SimpleReports.Pdf.Tests
         /// </summary>
         public static readonly IReadOnlyDictionary<string, string> ExpectedGaps = new Dictionary<string, string>
         {
-            { "lay08_spans_and_subreport.pagemodel.json", "boxes" },
-            { "lay10_text_and_boxes.pagemodel.json", "boxes, underline, strike-through" },
-            { "lay11_paper_custom.pagemodel.json", "boxes" },
-            { "lay11_paper_fanfold.pagemodel.json", "dashed lines" },
-            { "lay11_paper_landscape.pagemodel.json", "clipped text" },
-            { "lay12_images.pagemodel.json", "images, boxes" },
+            { "lay12_images.pagemodel.json", "images" },
         };
 
         /// <summary>True when the new writer has a gap for this golden file; checks that the gap is real.</summary>

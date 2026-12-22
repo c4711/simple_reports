@@ -92,6 +92,18 @@ namespace SimpleReports.Pdf.Tests
         }
 
         [Fact]
+        public void ADashIsAsLongAsItsOwnLineIsWide()
+        {
+            // WP31-Q5: PDFsharp keeps the pattern of the line before when only the width changes.
+            PageItem Dash(double y, double width, string style) => new LineItem(40, y, 200, y, width, "#000000", style, null);
+            using (PdfPigDocument pdf = PdfPigDocument.Open(Render(Model(595.28, Dash(10, 1, "dash"), Dash(20, 2, "dash"), Dash(30, 2, "dot"), Dash(40, 0.5, "dot"), Dash(50, 0.5, "solid"), Dash(60, 0, "dash")))))
+            {
+                string[] patterns = pdf.GetPage(1).Paths.Select(p => string.Join(" ", p.LineDashPattern!.Value.Array.Select(d => ((decimal)d).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)))).ToArray();
+                Assert.Equal(new[] { "3 1", "6 2", "2", "0.5", "", "" }, patterns);
+            }
+        }
+
+        [Fact]
         public void TheFileIsWellFormedAndEmbedsUsedFontsOnly()
         {
             byte[] pdf = Render(Model(595.28, Text("one"), Text("two", font: "f2")));
@@ -126,7 +138,7 @@ namespace SimpleReports.Pdf.Tests
             // PW-F05, PW-F06. The pinned value also proves that net48 and net10.0 agree.
             PageModelDocument model = Model(595.28, Text("Total 12,50 \u20AC"));
             string id = Id(Render(model));
-            Assert.Equal("627BC3D392B8F065232F3A1AB00A70A1", id);
+            Assert.Equal("CB15A3160395700BBB7C2834181292A1", id);
             Assert.Equal(id, Id(Render(model, new PdfOptions(Now.AddDays(1)))));
 
             var others = new[]
@@ -150,10 +162,30 @@ namespace SimpleReports.Pdf.Tests
         [InlineData(1000, "1000")]
         [InlineData(-841.89, "-841.89")]
         [InlineData(99.9996, "100")]
+        [InlineData(7.01, "7.01")]
+        [InlineData(2147483.647, "2147483.647")]
+        [InlineData(2147483.648, "2147483.648")]
+        [InlineData(-10000000000.5, "-10000000000.5")]
         public void NumbersHaveThreeDecimalsAtMost(double value, string expected)
         {
             PdfBuffer buffer = new PdfBuffer(1).Number(value);
             Assert.Equal(expected, PdfChecks.Latin1.GetString(buffer.Data, 0, buffer.Length));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(9)]
+        [InlineData(10)]
+        [InlineData(999999999)]
+        [InlineData(1000000000)]
+        [InlineData(2147483647)]
+        [InlineData(2147483648)]
+        [InlineData(5000000007)]
+        [InlineData(-123456789012)]
+        public void WholeNumbersOfAnySize(long value)
+        {
+            PdfBuffer buffer = new PdfBuffer(1).Integer(value);
+            Assert.Equal(value.ToString(System.Globalization.CultureInfo.InvariantCulture), PdfChecks.Latin1.GetString(buffer.Data, 0, buffer.Length));
         }
 
         [Fact]
