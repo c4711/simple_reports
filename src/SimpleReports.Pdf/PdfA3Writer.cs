@@ -21,6 +21,9 @@ namespace SimpleReports.Pdf
         private static readonly Encoding Latin1 = Encoding.GetEncoding(28591);
         private static readonly byte[] SrgbIccBytes = LoadEmbeddedIccProfile();
 
+        /// <summary>The bundled sRGB profile (CC0); not to be changed.</summary>
+        internal static byte[] SrgbProfile => SrgbIccBytes;
+
         private static byte[] LoadEmbeddedIccProfile()
         {
             Assembly asm = typeof(PdfA3Writer).Assembly;
@@ -199,7 +202,7 @@ namespace SimpleReports.Pdf
             catalog.Elements["/Names"] = namesDict;
         }
 
-        private static string RelationshipName(PdfAttachmentRelationship relationship)
+        internal static string RelationshipName(PdfAttachmentRelationship relationship)
         {
             switch (relationship)
             {

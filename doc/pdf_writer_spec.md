@@ -1,6 +1,8 @@
 # SimpleReports – Own PDF Writer Specification (B8)
 
-Status: **v1.6 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+Status: **v1.7 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+
+Changes in v1.7 (2026-12-22, WP31.7): as-built notes on attachments, time offset and checks (PW-F03, PW-F05, PW-F44) ([check report](checks/WP31.7_pdfa.md)).
 
 Changes in v1.6 (2026-12-22, WP31.6): SR5013 (PW-F37), SR5012 for a changed image file (PW-F35), compression of interlaced and palette images (PW-F36), document ID uses the image file's hash (PW-F05) ([check report](checks/WP31.6_images.md)).
 
@@ -64,9 +66,9 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 |---|---|
 | PW-F01 | Write a valid PDF 1.7 file: header, objects, one classic xref table, trailer with a deterministic `/ID`. |
 | PW-F02 | `/Info` keeps today's values (title, author, creator, dates). `/Producer` becomes `SimpleReports`. |
-| PW-F03 | PDF/A-3b mode writes the sRGB output intent, page transparency group, embedded files with `/AF`, XMP metadata and Factur-X extension schema natively, with the same content as AD47. |
+| PW-F03 | PDF/A-3b mode writes the sRGB output intent, page transparency group, embedded files with `/AF`, XMP metadata and Factur-X extension schema natively, with the same content as AD47. As built: attachments are stored uncompressed, as today; their names are sorted by their bytes in the file. |
 | PW-F04 | The writer never modifies bytes it has already written. The xref is built from recorded offsets. |
-| PW-F05 | **Document ID (`PW-Q3`):** SHA-256 over the uncompressed content while writing: page sizes, page content, font subsets with their `ToUnicode` maps, images (the SHA-256 of each file, checked against its bytes), title, author, attachments with their properties, conformance and Factur-X metadata. Each part has a length prefix. Creation date and the ID itself are left out, as today. The XMP packet contains the ID, so it is written last. |
+| PW-F05 | **Document ID (`PW-Q3`):** SHA-256 over the uncompressed content while writing: page sizes, page content, font subsets with their `ToUnicode` maps, images (the SHA-256 of each file, checked against its bytes), title, author, attachments with their properties, conformance, time offset and Factur-X metadata. Each part has a length prefix. Creation date and the ID itself are left out, as today. The XMP packet contains the ID, so it is written last. |
 | PW-F06 | Changing an attachment, the title or a page size changes the ID. The ID is equal on net48 and net10.0. |
 
 ### 3.2 Drawing
@@ -126,7 +128,7 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 | PW-F41 | Pure managed code, `netstandard2.0` and `net10.0`, no `System.Drawing`, no banned APIs. |
 | PW-F42 | Numbers are formatted with integer arithmetic, never `double.ToString` (AD29). |
 | PW-F43 | Parallel renders do not influence each other. |
-| PW-F44 | If rendering fails, no partial file is left behind, as today. |
+| PW-F44 | If rendering fails, no partial file is left behind, as today. As built: options, Page Model version, fonts and images are checked before the first byte is written. |
 
 ---
 

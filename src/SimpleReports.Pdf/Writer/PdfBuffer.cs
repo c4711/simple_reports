@@ -174,12 +174,17 @@ namespace SimpleReports.Pdf.Writer
             }
         }
 
+        /// <summary>Whether <see cref="TextString"/> writes the text as it is.</summary>
+        public static bool IsAscii(string value)
+        {
+            foreach (char c in value) if (c < ' ' || c > '~') return false;
+            return true;
+        }
+
         /// <summary>A text string: literal when it is printable ASCII, otherwise UTF-16 in hexadecimal digits.</summary>
         public PdfBuffer TextString(string value)
         {
-            bool ascii = true;
-            foreach (char c in value) ascii &= c >= ' ' && c <= '~';
-            if (ascii)
+            if (IsAscii(value))
             {
                 Byte((byte)'(');
                 foreach (char c in value) StringByte(c);

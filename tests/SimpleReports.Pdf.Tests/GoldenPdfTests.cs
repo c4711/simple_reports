@@ -32,7 +32,6 @@ namespace SimpleReports.Pdf.Tests
         {
             // T-PDF-01.
             PageModelDocument model = Read(name);
-            if (PdfChecks.IsGap(renderer, name, model, Now)) return;
             (int checkedLines, List<string> failures) = PdfChecks.TextPositions(model, PdfChecks.Render(model, Now, renderer));
             Assert.True(checkedLines == model.Pages.Sum(p => p.Items.OfType<TextItem>().Count(t => t.Text.Trim().Length > 0)) && checkedLines > 0);
             Assert.True(failures.Count == 0, string.Join("\n", failures.Take(20)));
@@ -44,7 +43,6 @@ namespace SimpleReports.Pdf.Tests
         {
             // T-PDF-02: every font is a subset (tag SRxxxx+) of a file from /fonts, and only those (no Microsoft fonts).
             PageModelDocument model = Read(name);
-            if (PdfChecks.IsGap(renderer, name, model, Now)) return;
             byte[] pdf = PdfChecks.Render(model, Now, renderer);
             string raw = PdfChecks.Latin1.GetString(pdf);
 
@@ -71,7 +69,6 @@ namespace SimpleReports.Pdf.Tests
         {
             // T-PDF-05: the post-save layer's replacements keep every offset.
             PageModelDocument model = Read(name);
-            if (PdfChecks.IsGap(renderer, name, model, Now)) return;
             byte[] pdf = PdfChecks.Render(model, Now, renderer);
             List<string> problems = PdfChecks.XrefProblems(pdf);
             Assert.True(problems.Count == 0, string.Join("\n", problems));
@@ -85,7 +82,6 @@ namespace SimpleReports.Pdf.Tests
         public void ReadAndRenderedTwiceGivesTheSameBytes(string name, string renderer)
         {
             // T-DET-01 for the reader path: a Page Model read from JSON gives the same PDF each time.
-            if (PdfChecks.IsGap(renderer, name, Read(name), Now)) return;
             Assert.Equal(PdfChecks.Render(Read(name), Now, renderer), PdfChecks.Render(Read(name), Now, renderer));
         }
     }

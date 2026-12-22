@@ -52,30 +52,25 @@ namespace SimpleReports.Pdf.Tests
             return new PageModelDocument(
                 PageModelDocument.CurrentVersion,
                 "Invoice",
-                new[] { new FontEntry("f1", "Liberation Sans", false, false, fontPath, 0, "sha256:hash") },
+                new[] { new FontEntry("f1", "Liberation Sans", false, false, fontPath, 0, PdfChecks.HashOf(fontPath)) },
                 Array.Empty<ImageEntry>(),
                 pages);
         }
 
-        internal static byte[] Render(PageModelDocument model, PdfOptions options)
-        {
-            using (var ms = new MemoryStream())
-            {
-                PdfRenderer.Render(model, ms, options);
-                return ms.ToArray();
-            }
-        }
+        internal static byte[] Render(PageModelDocument model, PdfOptions options, string renderer) => PdfChecks.Render(model, options, renderer);
 
-        [Fact]
-        public void PdfA3bWithFacturXIsByteIdenticalAcrossRunsAndContainsExpectedMetadata()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void PdfA3bWithFacturXIsByteIdenticalAcrossRunsAndContainsExpectedMetadata(string renderer)
         {
             PageModelDocument model = MinimalModel();
             PdfOptions options = PdfOptions.ForFacturX(FixedNow, SampleFacturXXml());
             options.Author = "SimpleReports Test & Co.";
             options.UtcOffset = TimeSpan.FromHours(1);
 
-            byte[] run1 = Render(model, options);
-            byte[] run2 = Render(model, options);
+            byte[] run1 = Render(model, options, renderer);
+            byte[] run2 = Render(model, options, renderer);
 
             Assert.Equal(run1, run2);
 
@@ -96,15 +91,17 @@ namespace SimpleReports.Pdf.Tests
             Assert.Contains("factur-x.xml", raw);
         }
 
-        [Fact]
-        public void ChangingAttachmentBytesChangesDocumentIdAndXmpUuids()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void ChangingAttachmentBytesChangesDocumentIdAndXmpUuids(string renderer)
         {
             PageModelDocument model = MinimalModel();
             byte[] xml1 = SampleFacturXXml();
             byte[] xml2 = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(xml1).Replace("INV-2026-001", "INV-2026-002"));
 
-            string raw1 = PdfChecks.Latin1.GetString(Render(model, PdfOptions.ForFacturX(FixedNow, xml1)));
-            string raw2 = PdfChecks.Latin1.GetString(Render(model, PdfOptions.ForFacturX(FixedNow, xml2)));
+            string raw1 = PdfChecks.Latin1.GetString(Render(model, PdfOptions.ForFacturX(FixedNow, xml1), renderer));
+            string raw2 = PdfChecks.Latin1.GetString(Render(model, PdfOptions.ForFacturX(FixedNow, xml2), renderer));
 
             string docId1 = ExtractTag(raw1, "xmpMM:DocumentID");
             string docId2 = ExtractTag(raw2, "xmpMM:DocumentID");
@@ -130,8 +127,10 @@ namespace SimpleReports.Pdf.Tests
             Assert.Empty(PdfRenderer.ValidateOptions(options));
         }
 
-        [Fact]
-        public void InvalidAttachmentNamesReportSR5050AndWriteZeroBytes()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void InvalidAttachmentNamesReportSR5050AndWriteZeroBytes(string renderer)
         {
             foreach (string badName in new[] { "", " ", "sub/file.xml", @"sub\file.xml", "bad\0name.xml", "bad\nname.xml" })
             {
@@ -140,7 +139,7 @@ namespace SimpleReports.Pdf.Tests
                     Conformance = PdfConformance.PdfA3b,
                     Attachments = new[] { new PdfAttachment(badName, new byte[] { 1, 2 }, "text/plain", PdfAttachmentRelationship.Supplement, "desc") },
                 };
-                AssertRenderFailsWithCode(options, DiagnosticCodes.InvalidAttachmentName);
+                AssertRenderFailsWithCode(options, DiagnosticCodes.InvalidAttachmentName, renderer);
             }
 
             var dup = new PdfOptions(FixedNow)
@@ -152,22 +151,26 @@ namespace SimpleReports.Pdf.Tests
                     new PdfAttachment("NOTES.TXT", new byte[] { 2 }, "text/plain", PdfAttachmentRelationship.Supplement, "b"),
                 },
             };
-            AssertRenderFailsWithCode(dup, DiagnosticCodes.InvalidAttachmentName);
+            AssertRenderFailsWithCode(dup, DiagnosticCodes.InvalidAttachmentName, renderer);
         }
 
-        [Fact]
-        public void EmptyAttachmentContentReportsSR5051()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void EmptyAttachmentContentReportsSR5051(string renderer)
         {
             var options = new PdfOptions(FixedNow)
             {
                 Conformance = PdfConformance.PdfA3b,
                 Attachments = new[] { new PdfAttachment("empty.xml", Array.Empty<byte>(), "text/xml", PdfAttachmentRelationship.Data, "empty") },
             };
-            AssertRenderFailsWithCode(options, DiagnosticCodes.EmptyAttachmentContent);
+            AssertRenderFailsWithCode(options, DiagnosticCodes.EmptyAttachmentContent, renderer);
         }
 
-        [Fact]
-        public void InvalidMimeTypeReportsSR5052()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void InvalidMimeTypeReportsSR5052(string renderer)
         {
             foreach (string badMime in new[] { "", "text", "text/", "/xml", "text/xml/extra", "text/x ml", "text/(xml)" })
             {
@@ -176,36 +179,42 @@ namespace SimpleReports.Pdf.Tests
                     Conformance = PdfConformance.PdfA3b,
                     Attachments = new[] { new PdfAttachment("a.txt", new byte[] { 65 }, badMime, PdfAttachmentRelationship.Supplement, "a") },
                 };
-                AssertRenderFailsWithCode(options, DiagnosticCodes.InvalidAttachmentMimeType);
+                AssertRenderFailsWithCode(options, DiagnosticCodes.InvalidAttachmentMimeType, renderer);
             }
         }
 
-        [Fact]
-        public void MalformedOrDtdOrWrongRootFacturXXmlReportsSR5053()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void MalformedOrDtdOrWrongRootFacturXXmlReportsSR5053(string renderer)
         {
             byte[] malformed = Encoding.UTF8.GetBytes("<not-closed>");
             byte[] dtd = Encoding.UTF8.GetBytes("<?xml version=\"1.0\"?><!DOCTYPE foo [<!ENTITY x \"1\">]><foo/>");
             byte[] wrongRoot = Encoding.UTF8.GetBytes("<?xml version=\"1.0\"?><Invoice/>");
 
-            AssertRenderFailsWithCode(PdfOptions.ForFacturX(FixedNow, malformed), DiagnosticCodes.InvalidFacturXXml);
-            AssertRenderFailsWithCode(PdfOptions.ForFacturX(FixedNow, dtd), DiagnosticCodes.InvalidFacturXXml);
-            AssertRenderFailsWithCode(PdfOptions.ForFacturX(FixedNow, wrongRoot), DiagnosticCodes.InvalidFacturXXml);
+            AssertRenderFailsWithCode(PdfOptions.ForFacturX(FixedNow, malformed), DiagnosticCodes.InvalidFacturXXml, renderer);
+            AssertRenderFailsWithCode(PdfOptions.ForFacturX(FixedNow, dtd), DiagnosticCodes.InvalidFacturXXml, renderer);
+            AssertRenderFailsWithCode(PdfOptions.ForFacturX(FixedNow, wrongRoot), DiagnosticCodes.InvalidFacturXXml, renderer);
         }
 
-        [Fact]
-        public void FacturXProfileMismatchOrUnknownUrnReportsSR5054()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void FacturXProfileMismatchOrUnknownUrnReportsSR5054(string renderer)
         {
-            AssertRenderFailsWithCode(PdfOptions.ForFacturX(FixedNow, SampleFacturXXml("urn:cen.eu:en16931:2017"), "BASIC"), DiagnosticCodes.FacturXProfileMismatch);
-            AssertRenderFailsWithCode(PdfOptions.ForFacturX(FixedNow, SampleFacturXXml("urn:example:unknown:profile")), DiagnosticCodes.FacturXProfileMismatch);
+            AssertRenderFailsWithCode(PdfOptions.ForFacturX(FixedNow, SampleFacturXXml("urn:cen.eu:en16931:2017"), "BASIC"), DiagnosticCodes.FacturXProfileMismatch, renderer);
+            AssertRenderFailsWithCode(PdfOptions.ForFacturX(FixedNow, SampleFacturXXml("urn:example:unknown:profile")), DiagnosticCodes.FacturXProfileMismatch, renderer);
         }
 
-        [Fact]
-        public void ConflictingPdfOptionsReportSR5055()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void ConflictingPdfOptionsReportSR5055(string renderer)
         {
             // FacturX with Standard conformance
             PdfOptions standardWithFx = PdfOptions.ForFacturX(FixedNow, SampleFacturXXml());
             standardWithFx.Conformance = PdfConformance.Standard;
-            AssertRenderFailsWithCode(standardWithFx, DiagnosticCodes.ConflictingPdfOptions);
+            AssertRenderFailsWithCode(standardWithFx, DiagnosticCodes.ConflictingPdfOptions, renderer);
 
             // FacturX.FileName missing from Attachments
             var missingAtt = new PdfOptions(FixedNow)
@@ -213,7 +222,7 @@ namespace SimpleReports.Pdf.Tests
                 Conformance = PdfConformance.PdfA3b,
                 FacturX = new FacturXMetadata("factur-x.xml", "EN 16931", "1.0"),
             };
-            AssertRenderFailsWithCode(missingAtt, DiagnosticCodes.ConflictingPdfOptions);
+            AssertRenderFailsWithCode(missingAtt, DiagnosticCodes.ConflictingPdfOptions, renderer);
 
             // UtcOffset out of range
             var badOffset = new PdfOptions(FixedNow)
@@ -221,15 +230,15 @@ namespace SimpleReports.Pdf.Tests
                 Conformance = PdfConformance.PdfA3b,
                 UtcOffset = TimeSpan.FromHours(15),
             };
-            AssertRenderFailsWithCode(badOffset, DiagnosticCodes.ConflictingPdfOptions);
+            AssertRenderFailsWithCode(badOffset, DiagnosticCodes.ConflictingPdfOptions, renderer);
         }
 
-        private static void AssertRenderFailsWithCode(PdfOptions options, string expectedCode)
+        private static void AssertRenderFailsWithCode(PdfOptions options, string expectedCode, string renderer)
         {
             PageModelDocument model = MinimalModel();
             using (var ms = new MemoryStream())
             {
-                var ex = Assert.Throws<ReportException>(() => PdfRenderer.Render(model, ms, options));
+                var ex = Assert.Throws<ReportException>(() => PdfChecks.Render(model, options, renderer, ms));
                 Assert.Contains(ex.Diagnostics, d => d.Code == expectedCode);
                 Assert.Equal(0, ms.Length);
             }

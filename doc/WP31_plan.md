@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.8 (WP31.0 to WP31.6 done; WP31.7 in progress)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.6 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.9 (WP31.0 to WP31.7 done; next: WP31.8)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.7 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -115,11 +115,11 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Can be adjusted here:** level 1 for BMP (already allowed by PW-F36); rare types without any known user, if they turn out expensive (owner decision, because it narrows `PW-Q8`).
 - **Result ([report](checks/WP31.6_images.md)):** ratios 0.01 to 0.38, all below the target. Decided: `WP31-Q7` (a), images PDFsharp draws wrongly are drawn correctly.
 
-### WP31.7 – PDF/A-3b
+### WP31.7 – PDF/A-3b ✅ (2026-12-22)
 
 - **Work:** output intent, transparency group, attachments, XMP and Factur-X metadata, all written directly.
 - **Done when:** all veraPDF and Mustang cases (T-EI-01, T-EI-02, T-EI-05) pass with the new writer, the list of expected gaps is empty, and PW-S13, S14 and S19 meet the limits.
-- **Result:** the new writer can do everything PDFsharp does today.
+- **Result ([report](checks/WP31.7_pdfa.md)):** ratios 0.04 to 0.18; veraPDF and Mustang pass. The new writer can do everything PDFsharp does today.
 
 ### WP31.8 – Hardening and tuning
 
@@ -165,7 +165,7 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 
 | Scenario | First measured in | 31.2 | 31.3 | 31.4 | 31.5 | 31.6 | 31.7 | 31.8 | 31.9 |
 |---|---|---|---|---|---|---|---|---|---|
-| PW-S01 Invoice | 31.6 | | | | | 0.17 / 0.18 | | | |
+| PW-S01 Invoice | 31.6 | | | | | 0.17 / 0.18 | 0.17 / 0.18 | | |
 | PW-S02 List, 40 pages | 31.3 | | 0.13 / 0.15 | 0.12 / 0.15 | 0.12 / 0.15 | | | | |
 | PW-S03 Ledger, 1,031 pages | 31.3 | | 0.11 / 0.14 | | | | | | |
 | PW-S04 Many fonts | 31.2 | 0.14 / 0.14 | 0.15 / 0.10 | 0.12 / 0.11 | 0.11 / 0.11 | | | | |
@@ -177,13 +177,13 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 | PW-S10 Transparent PNG | 31.2 | 0.35 / 0.27 | | | | 0.33 / 0.21 | | | |
 | PW-S11 JPEG photo | 31.6 | | | | | 0.06 / 0.12 | | | |
 | PW-S12 BMP | 31.2 | 0.39 / 0.30 | | | | 0.38 / 0.31 | | | |
-| PW-S13 E-invoice | 31.7 | | | | | | | | |
-| PW-S14 10 MB attachment | 31.7 | | | | | | | | |
+| PW-S13 E-invoice | 31.7 | | | | | | 0.16 / 0.18 | | |
+| PW-S14 10 MB attachment | 31.7 | | | | | | 0.04 / 0.11 | | |
 | PW-S15 400 invoices, 1 and 8 threads | 31.8 | | | | | | | | |
 | PW-S16 First invoice in a process | 31.8 | | | | | | | | |
 | PW-S17 Font collection | 31.6 | | | | | 0.15 / 0.15 | | | |
 | PW-S18 Rare PNG types | 31.6 | | | | | 0.31 / 0.30 | | | |
-| PW-S19 Ledger as PDF/A-3b | 31.7 | | | | | | | | |
+| PW-S19 Ledger as PDF/A-3b | 31.7 | | | | | | 0.11 / 0.13 | | |
 
 ---
 

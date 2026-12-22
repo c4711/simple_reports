@@ -144,6 +144,8 @@ History of [implementation_plan.md](implementation_plan.md), which holds the cur
 
 **WP31.6 done 2026-12-22** ([check](checks/WP31.6_images.md)): PNG, BMP and JPEG images in the own writer; plain PNG and JPEG data goes into the file unchanged; SR5013 for damaged and unsupported images. Eight scenarios take 1–38 % of PDFsharp's time. Found: PDFsharp draws three image types wrongly; the new writer draws them correctly (`WP31-Q7`).
 
+**WP31.7 done 2026-12-22** ([check](checks/WP31.7_pdfa.md)): PDF/A-3b, attachments and Factur-X metadata in the own writer, written in one pass. 4–18 % of PDFsharp's time; veraPDF and Mustang pass with both renderers. The new writer covers everything PDFsharp does for the product; no expected gaps are left.
+
 ## Changes of the plan up to v0.2
 
 Pre-WP15 review (2026-12-01, §8): IMP-1…IMP-7 and PQ1…PQ6 decided and folded in: `CLAUDE.md` and `AGENTS.md` added (PQ5); new **WP26** for pre-migration layout, CLI, facade and CrystalBridge follow-ups (spec Q42, Q43, architecture AD45, AD46); **M1** and `sr render --coverage` decoupled from WP18; **WP25** report B's table now in the local test copy and in production (PQ6); `T-SEC-04` fuzzer added to WP17 (PQ4); §6 risk list reviewed (RK7, RK9, RK25, RK26); next steps (§7).
