@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.1 (WP31.0 and WP31.1 done)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.0 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.2 (WP31.0 and WP31.1 done; WP31.2 waits for the go/no-go)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.2 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -83,6 +83,7 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Done when:** the files pass veraPDF and open in PDFium and Adobe Reader (**owner opens two files**), and the times are known.
 - **Go:** the measured parts of PW-S04, PW-S05 and PW-S10 stay below **40 %** of PDFsharp's time and within the size limits. This leaves room for the rest.
 - **Between 40 and 50 %:** go, but the tightest scenario is tuned first in WP31.4 or WP31.6.
+- **Result (2026-12-22, [report](checks/WP31.2_trial.md)):** ratios 0.14 to 0.43, file sizes within 10 %, veraPDF and PDFium accept the files. **Open:** Adobe Reader (owner) and the decisions `WP31-Q3` and `WP31-Q4`.
 - **No-go:** above 50 %, or a viewer rejects the files. Options for the owner: an exception for that scenario, another compression or size limit, or stopping B8 and releasing 1.0 with PDFsharp.
 
 ### WP31.3 – Thin writer from end to end
@@ -163,15 +164,15 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 | PW-S01 Invoice | 31.6 | | | | | | | | |
 | PW-S02 List, 40 pages | 31.3 | | | | | | | | |
 | PW-S03 Ledger, 1,031 pages | 31.3 | | | | | | | | |
-| PW-S04 Many fonts | 31.2 | | | | | | | | |
-| PW-S05 Many characters | 31.2 | | | | | | | | |
+| PW-S04 Many fonts | 31.2 | 0.14 / 0.14 | | | | | | | |
+| PW-S05 Many characters | 31.2 | 0.28 / **0.43** | | | | | | | |
 | PW-S06 Lines and boxes | 31.5 | | | | | | | | |
 | PW-S07 Kerned, clipped text | 31.5 | | | | | | | | |
 | PW-S08 200 invoices, one file | 31.6 | | | | | | | | |
 | PW-S09 PNG photo | 31.6 | | | | | | | | |
-| PW-S10 Transparent PNG | 31.2 | | | | | | | | |
+| PW-S10 Transparent PNG | 31.2 | 0.35 / 0.27 | | | | | | | |
 | PW-S11 JPEG photo | 31.6 | | | | | | | | |
-| PW-S12 BMP | 31.6 | | | | | | | | |
+| PW-S12 BMP | 31.2 | 0.39 / 0.30 | | | | | | | |
 | PW-S13 E-invoice | 31.7 | | | | | | | | |
 | PW-S14 10 MB attachment | 31.7 | | | | | | | | |
 | PW-S15 400 invoices, 1 and 8 threads | 31.8 | | | | | | | | |
@@ -188,6 +189,7 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 |---|---|---|
 | 2026-12-22 | WP31.1 | Budgets recalculated (spec §4.2); all 19 scenarios kept. Timing blocks lengthened to 0.4 s because two scenarios missed the 5 % self-check |
 | 2026-12-22 | WP31.2 | Added: compress converted images with the PNG "Up" predictor and compare it with PW-F36. It looks both faster and smaller |
+| 2026-12-22 | WP31.2 | Predictor adopted (spec PW-F36). PW-S12 (BMP) measured already in the trial. PW-S05 on net10.0 (0.43) is tuned first in WP31.4 and is on the tuning list of WP31.8 |
 
 ---
 
@@ -213,3 +215,27 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 **Recommendation: (b).** You decide where the direction can really change, and you can still step in after any report.
 
 **Decision:** Decided 2026-12-22: **(b)** (as recommended).
+
+---
+
+### WP31-Q3 – Where does text go after a character that the font does not have?
+
+The page shows a box for such a character. PDFsharp makes the box wider than the layout planned, so the rest of the line is shifted to the right in today's PDFs (at 9 pt type by 2.25 pt per box). The preview and the layout are not affected.
+
+- **(a)** Follow the layout. The text after a box is where the preview shows it; PDFs with such characters look slightly different from today.
+- **(b)** Copy PDFsharp's shift, so nothing changes.
+
+**Recommendation: (a).** Today's position is a PDFsharp error, and it also breaks a PDF/A rule. Reports without missing characters do not change.
+
+**Decision:**
+
+---
+
+### WP31-Q4 – Go or no-go for the own writer?
+
+- **(a)** Go: continue with WP31.3 (thin writer).
+- **(b)** No-go: stop B8 and release 1.0 with PDFsharp.
+
+**Recommendation: (a)**, provided Adobe Reader opens the two test files without a message. All four measured scenarios are below the limit ([report](checks/WP31.2_trial.md)).
+
+**Decision:**

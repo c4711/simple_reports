@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WP31.2: throw-away trial of the own PDF writer (font subsets, transparent PNG, BMP) against the frozen PDFsharp renderer. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget Condition="'$(TargetFramework)' == 'net48'">x86</PlatformTarget>
+    <NoWarn>$(NoWarn);CS8604;CS8602;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Data" Condition="'$(TargetFramework)' == 'net48'" />
+    <PackageReference Include="System.Text.Json" Version="8.0.5" Condition="'$(TargetFramework)' == 'net48'" />
+    <PackageReference Include="PDFtoImage" Version="5.4.0" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageReference Include="PdfPig" Version="0.1.16" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <ProjectReference Include="..\..\src\SimpleReports.Core\SimpleReports.Core.csproj" />
+    <ProjectReference Include="..\..\src\SimpleReports.Pdf\SimpleReports.Pdf.csproj" />
+    <ProjectReference Include="..\..\src\SimpleReports.Data.InMemory\SimpleReports.Data.InMemory.csproj" />
+    <ProjectReference Include="..\..\tests\SimpleReports.PdfSharpBaseline\SimpleReports.PdfSharpBaseline.csproj" />
+    <EmbeddedResource Include="..\..\src\SimpleReports.Pdf\Resources\sRGB-v2-micro.icc" LogicalName="srgb.icc" />
+    <Compile Include="..\..\tests\SimpleReports.Benchmarks\PdfScenarios.cs;..\..\tests\SimpleReports.Benchmarks\PdfComparison.cs;..\..\tests\SimpleReports.Benchmarks\SyntheticReports.cs;..\..\tests\Shared\ImageFiles.cs;..\..\tests\Shared\FontCollections.cs" LinkBase="Linked" />
+  </ItemGroup>
+</Project>
