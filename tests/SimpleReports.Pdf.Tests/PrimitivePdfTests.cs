@@ -27,24 +27,19 @@ namespace SimpleReports.Pdf.Tests
                 new TextItem(20, 90, "f1", 12, "#000000", "underlined", 60, true, false, null, "u"),
                 new TextItem(20, 110, "f1", 12, "#000000", "struck", 40, false, true, null, "s"),
             };
-            return new PageModelDocument("primitives", new[] { new FontEntry("f1", "Liberation Sans", false, false, font, "sha256:x") },
-                new[] { new ImageEntry("i1", image, "sha256:y", 8, 4) },
+            return new PageModelDocument("primitives", new[] { new FontEntry("f1", "Liberation Sans", false, false, font, PdfChecks.HashOf(font)) },
+                new[] { new ImageEntry("i1", image, PdfChecks.HashOf(image), 8, 4) },
                 new[] { new Page(1, 1, 595.28, 841.89, false, items) });
         }
 
-        private static byte[] Pdf()
-        {
-            using (var stream = new MemoryStream())
-            {
-                PdfRenderer.Render(Model(), stream, new PdfOptions(Now));
-                return stream.ToArray();
-            }
-        }
+        private static byte[] Pdf(string renderer) => PdfChecks.Render(Model(), Now, renderer);
 
-        [Fact]
-        public void RectanglesImagesAndTextDecorationsRender()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void RectanglesImagesAndTextDecorationsRender(string renderer)
         {
-            byte[] pdf = Pdf();
+            byte[] pdf = Pdf(renderer);
             using (PdfPigDocument document = PdfPigDocument.Open(pdf))
             {
                 UglyToad.PdfPig.Content.Page page = document.GetPage(1);
@@ -55,10 +50,12 @@ namespace SimpleReports.Pdf.Tests
             }
         }
 
-        [Fact]
-        public void TheOutputIsByteIdenticalAcrossRuns()
+        [Theory]
+        [InlineData(PdfChecks.Product)]
+        [InlineData(PdfChecks.Writer)]
+        public void TheOutputIsByteIdenticalAcrossRuns(string renderer)
         {
-            Assert.Equal(Pdf(), Pdf());
+            Assert.Equal(Pdf(renderer), Pdf(renderer));
         }
     }
 }

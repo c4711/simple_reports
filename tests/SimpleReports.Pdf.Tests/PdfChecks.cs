@@ -25,7 +25,6 @@ namespace SimpleReports.Pdf.Tests
         /// </summary>
         public static readonly IReadOnlyDictionary<string, string> ExpectedGaps = new Dictionary<string, string>
         {
-            { "lay12_images.pagemodel.json", "images" },
         };
 
         /// <summary>True when the new writer has a gap for this golden file; checks that the gap is real.</summary>

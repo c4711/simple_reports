@@ -142,6 +142,8 @@ History of [implementation_plan.md](implementation_plan.md), which holds the cur
 
 **WP31.5 done 2026-12-22** ([check](checks/WP31.5_graphics.md)): lines, boxes, dash patterns, clipping, underline and strike-through in the own writer; `SimpleReports.PdfVisual.Tests` compares it with the frozen PDFsharp renderer. Found: PDFsharp keeps a wrong dash length when only the line width changes. Decided: each dashed line gets the dash length of its own width (`WP31-Q5`); pages are compared at 300 dpi with a neighbouring-pixel rule, and by content (`WP31-Q6`).
 
+**WP31.6 built 2026-12-22** ([check](checks/WP31.6_images.md)): PNG, BMP and JPEG images in the own writer; plain PNG and JPEG data goes into the file unchanged; SR5013 for damaged and unsupported images. Eight scenarios take 1–38 % of PDFsharp's time. Found: PDFsharp draws three image types wrongly. Open: `WP31-Q7`.
+
 ## Changes of the plan up to v0.2
 
 Pre-WP15 review (2026-12-01, §8): IMP-1…IMP-7 and PQ1…PQ6 decided and folded in: `CLAUDE.md` and `AGENTS.md` added (PQ5); new **WP26** for pre-migration layout, CLI, facade and CrystalBridge follow-ups (spec Q42, Q43, architecture AD45, AD46); **M1** and `sr render --coverage` decoupled from WP18; **WP25** report B's table now in the local test copy and in production (PQ6); `T-SEC-04` fuzzer added to WP17 (PQ4); §6 risk list reviewed (RK7, RK9, RK25, RK26); next steps (§7).

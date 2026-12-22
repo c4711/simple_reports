@@ -1,6 +1,8 @@
 # SimpleReports – Own PDF Writer Specification (B8)
 
-Status: **v1.5 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+Status: **v1.6 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+
+Changes in v1.6 (2026-12-22, WP31.6): SR5013 (PW-F37), SR5012 for a changed image file (PW-F35), compression of interlaced and palette images (PW-F36), document ID uses the image file's hash (PW-F05) ([check report](checks/WP31.6_images.md)).
 
 Changes in v1.5 (2026-12-22, WP31.5): dash length of each line's own width (PW-F13, `WP31-Q5`); new pixel rule and content comparison (T-PDF-06, T-PDF-07, `WP31-Q6`) ([check report](checks/WP31.5_graphics.md)).
 
@@ -64,7 +66,7 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 | PW-F02 | `/Info` keeps today's values (title, author, creator, dates). `/Producer` becomes `SimpleReports`. |
 | PW-F03 | PDF/A-3b mode writes the sRGB output intent, page transparency group, embedded files with `/AF`, XMP metadata and Factur-X extension schema natively, with the same content as AD47. |
 | PW-F04 | The writer never modifies bytes it has already written. The xref is built from recorded offsets. |
-| PW-F05 | **Document ID (`PW-Q3`):** SHA-256 over the uncompressed content while writing: page sizes, page content, font subsets with their `ToUnicode` maps, image data, title, author, attachments with their properties, conformance and Factur-X metadata. Each part has a length prefix. Creation date and the ID itself are left out, as today. The XMP packet contains the ID, so it is written last. |
+| PW-F05 | **Document ID (`PW-Q3`):** SHA-256 over the uncompressed content while writing: page sizes, page content, font subsets with their `ToUnicode` maps, images (the SHA-256 of each file, checked against its bytes), title, author, attachments with their properties, conformance and Factur-X metadata. Each part has a length prefix. Creation date and the ID itself are left out, as today. The XMP packet contains the ID, so it is written last. |
 | PW-F06 | Changing an attachment, the title or a page size changes the ID. The ID is equal on net48 and net10.0. |
 
 ### 3.2 Drawing
@@ -99,15 +101,15 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 | PW-F32 | PNG with transparency: colour and alpha are split, and alpha becomes a soft mask. |
 | PW-F33 | BMP is converted to RGB and compressed. |
 | PW-F34 | Each image file is embedded once per document, however often it is drawn. |
-| PW-F35 | The supported variants are those in the table below (`PW-Q8`). All images are checked before the first byte is written. |
-| PW-F36 | **Compression (`PW-Q4`):** page content uses `Optimal`. Fonts and converted images use `Fastest` on net48 and zlib level 2 on net10.0, where levels can be chosen. Converted images are stored with the PNG "Up" predictor, which makes them smaller and faster (measured in WP31.2). If PW-S12 misses its time limit, level 1 is allowed for BMP; its size still meets PW-P07. |
-| PW-F37 | An unsupported or damaged image gives a new diagnostic (`SR5013` proposed) that names the file and the reason. Today it is reported as SimpleReports' internal error ("a bug in SimpleReports"). |
+| PW-F35 | The supported variants are those in the table below (`PW-Q8`). All images are checked before the first byte is written, and all unusable ones are reported together. A missing file, or one that differs from the Page Model's hash, gives SR5012. |
+| PW-F36 | **Compression (`PW-Q4`):** page content uses `Optimal`. Fonts and converted images use `Fastest` on net48 and zlib level 2 on net10.0, where levels can be chosen. Converted images are stored with the PNG "Up" predictor, which makes them smaller and faster (measured in WP31.2). If PW-S12 misses its time limit, level 1 is allowed for BMP; its size still meets PW-P07. As built (WP31.6): interlaced images use `Optimal`, because PW-S18 has time to spare and was too large; colour numbers of a palette are stored without the predictor, which does not help them. |
+| PW-F37 | An unsupported or damaged image gives the diagnostic SR5013, which names the file and the reason. Today it is reported as SimpleReports' internal error ("a bug in SimpleReports"). |
 
 **Image types PDFsharp 6.2.4 accepts** (measured 2026-12-22, same result on both runtimes):
 
 | Format | Must work | Not supported today, gives the diagnostic |
 |---|---|---|
-| PNG | 8-bit RGB, RGBA, greyscale, greyscale with alpha; palette 4 and 8 bit; palette with transparency; interlaced RGB and RGBA | 1-bit greyscale; all 16-bit types; damaged or truncated files |
+| PNG | 8-bit RGB, RGBA, greyscale, greyscale with alpha; palette 4 and 8 bit; palette with transparency; interlaced | 1-bit greyscale; all 16-bit types; damaged or truncated files |
 | BMP | 1, 4, 8, 24 and 32 bit; bottom-up and top-down | 16 bit; run-length compressed |
 | JPEG | RGB and greyscale | CMYK |
 

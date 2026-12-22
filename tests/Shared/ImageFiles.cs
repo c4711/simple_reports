@@ -164,6 +164,21 @@ namespace SimpleReports.Tests
             file.Write(tail, 0, 4);
         }
 
+        /// <summary>Makes the chunk checksums of a changed PNG right again, as far as its chunks can be followed.</summary>
+        public static void RepairChecksums(byte[] png)
+        {
+            for (long at = 8; at + 12 <= png.Length;)
+            {
+                int p = (int)at;
+                long length = (uint)(png[p] << 24 | png[p + 1] << 16 | png[p + 2] << 8 | png[p + 3]);
+                if (at + 12 + length > png.Length) return;
+                uint crc = 0xFFFFFFFF;
+                for (int i = p + 4; i < p + 8 + (int)length; i++) crc = Crc(crc, png[i]);
+                Put32(png, p + 8 + (int)length, ~crc);
+                at += 12 + length;
+            }
+        }
+
         private static uint Crc(uint crc, byte value)
         {
             crc ^= value;
@@ -209,6 +224,44 @@ namespace SimpleReports.Tests
             return file;
         }
 
+        /// <summary>
+        /// A BMP of any depth. <paramref name="rows"/> holds the packed pixels as the format stores them (24 and 32 bit: BGR),
+        /// top row first, each row padded to whole bytes; <paramref name="palette"/> is RGB. For compressed pixels, pass the
+        /// finished data as <paramref name="compressed"/>.
+        /// </summary>
+        public static byte[] Bmp(int width, int height, int bits, byte[] rows, byte[]? palette = null, bool topDown = false, int compression = 0, byte[]? compressed = null)
+        {
+            int packed = (width * bits + 7) / 8, stride = (packed + 3) & ~3, colors = (palette?.Length ?? 0) / 3;
+            int masks = compression == 3 ? 12 : 0, start = 54 + masks + colors * 4, size = compressed?.Length ?? stride * height;
+            var file = new byte[start + size];
+            file[0] = (byte)'B';
+            file[1] = (byte)'M';
+            PutLittle(file, 2, file.Length);
+            PutLittle(file, 10, start);
+            PutLittle(file, 14, 40);
+            PutLittle(file, 18, width);
+            PutLittle(file, 22, topDown ? -height : height);
+            file[26] = 1;
+            file[28] = (byte)bits;
+            PutLittle(file, 30, compression);
+            PutLittle(file, 34, size);
+            PutLittle(file, 38, 3780);
+            PutLittle(file, 42, 3780);
+            PutLittle(file, 46, colors);
+            if (masks > 0)
+            {
+                PutLittle(file, 54, bits == 16 ? 0xF800 : 0xFF0000);
+                PutLittle(file, 58, bits == 16 ? 0x07E0 : 0x00FF00);
+                PutLittle(file, 62, bits == 16 ? 0x001F : 0x0000FF);
+            }
+            for (int i = 0; i < colors; i++)
+                for (int c = 0; c < 3; c++) file[54 + masks + i * 4 + c] = palette![i * 3 + 2 - c];
+            if (compressed != null) Buffer.BlockCopy(compressed, 0, file, start, size);
+            else
+                for (int y = 0; y < height; y++) Buffer.BlockCopy(rows, (topDown ? y : height - 1 - y) * packed, file, start + y * stride, packed);
+            return file;
+        }
+
         private static void PutLittle(byte[] d, int p, int v)
         {
             d[p] = (byte)v;
@@ -220,19 +273,20 @@ namespace SimpleReports.Tests
         /// <summary>
         /// A JPEG (4:4:4, one quantisation step for all coefficients, the standard luminance Huffman tables);
         /// baseline, or progressive with one DC scan and one AC scan per component.
+        /// <paramref name="components"/>: 3 colour, 1 grey, 4 a file that says CMYK (its picture has no meaning).
         /// </summary>
-        public static byte[] Jpeg(int width, int height, byte[] rgb, bool progressive = false)
+        public static byte[] Jpeg(int width, int height, byte[] rgb, bool progressive = false, int components = 3)
         {
             const int Q = 12;
             int bw = (width + 7) / 8, bh = (height + 7) / 8;
-            var blocks = new short[3][];
-            for (int c = 0; c < 3; c++) blocks[c] = new short[bw * bh * 64];
+            var blocks = new short[components][];
+            for (int c = 0; c < components; c++) blocks[c] = new short[bw * bh * 64];
             var cos = new double[64];
             for (int u = 0; u < 8; u++)
                 for (int x = 0; x < 8; x++) cos[u * 8 + x] = Math.Cos((2 * x + 1) * u * Math.PI / 16) * (u == 0 ? Math.Sqrt(0.125) : 0.5);
             var s = new double[64];
             var t = new double[64];
-            for (int c = 0; c < 3; c++)
+            for (int c = 0; c < components; c++)
             {
                 for (int by = 0; by < bh; by++)
                 {
@@ -242,7 +296,7 @@ namespace SimpleReports.Tests
                         {
                             int p = (Math.Min(height - 1, by * 8 + i / 8) * width + Math.Min(width - 1, bx * 8 + i % 8)) * 3;
                             double r = rgb[p], g = rgb[p + 1], b = rgb[p + 2];
-                            s[i] = c == 0 ? 0.299 * r + 0.587 * g + 0.114 * b - 128 : c == 1 ? -0.168736 * r - 0.331264 * g + 0.5 * b : 0.5 * r - 0.418688 * g - 0.081312 * b;
+                            s[i] = c == 0 || c == 3 ? 0.299 * r + 0.587 * g + 0.114 * b - 128 : c == 1 ? -0.168736 * r - 0.331264 * g + 0.5 * b : 0.5 * r - 0.418688 * g - 0.081312 * b;
                         }
                         for (int y = 0; y < 8; y++)
                             for (int u = 0; u < 8; u++)
@@ -267,16 +321,19 @@ namespace SimpleReports.Tests
             Bytes(o, 0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 'J', 'F', 'I', 'F', 0, 1, 1, 1, 0, 96, 0, 96, 0, 0);
             Bytes(o, 0xFF, 0xDB, 0, 67, 0);
             for (int i = 0; i < 64; i++) o.WriteByte(Q);
-            Bytes(o, 0xFF, progressive ? 0xC2 : 0xC0, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255, 3, 1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0);
+            Bytes(o, 0xFF, progressive ? 0xC2 : 0xC0, 0, 8 + 3 * components, 8, height >> 8, height & 255, width >> 8, width & 255, components);
+            for (int c = 1; c <= components; c++) Bytes(o, c, 0x11, 0);
             Table(o, 0x00, DcCounts, DcValues);
             Table(o, 0x10, AcCounts, AcValues);
             int[][] dc = Codes(DcCounts, DcValues), ac = Codes(AcCounts, AcValues);
             var bits = new BitWriter(o);
-            var last = new int[3];
-            Bytes(o, 0xFF, 0xDA, 0, 12, 3, 1, 0, 2, 0, 3, 0, 0, progressive ? 0 : 63, 0);
+            var last = new int[components];
+            Bytes(o, 0xFF, 0xDA, 0, 6 + 2 * components, components);
+            for (int c = 1; c <= components; c++) Bytes(o, c, 0);
+            Bytes(o, 0, progressive ? 0 : 63, 0);
             for (int n = 0; n < bw * bh; n++)
             {
-                for (int c = 0; c < 3; c++)
+                for (int c = 0; c < components; c++)
                 {
                     int value = blocks[c][n * 64], diff = value - last[c];
                     last[c] = value;
@@ -287,7 +344,7 @@ namespace SimpleReports.Tests
                 }
             }
             bits.Flush();
-            for (int c = 0; progressive && c < 3; c++)
+            for (int c = 0; progressive && c < components; c++)
             {
                 Bytes(o, 0xFF, 0xDA, 0, 8, 1, c + 1, 0, 1, 63, 0);
                 for (int n = 0; n < bw * bh; n++) Ac(bits, blocks[c], n * 64, ac);

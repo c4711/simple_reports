@@ -81,6 +81,7 @@ namespace SimpleReports.Diagnostics
         public const string UnknownPageModelVersion = "SR5010";
         public const string InvalidPageModel = "SR5011";
         public const string PageModelFile = "SR5012";
+        public const string ImageNotUsable = "SR5013";
         public const string ForeignFontResolver = "SR5020";
         public const string PrinterFontMismatch = "SR5030";
         public const string ReferencePdf = "SR5040";
@@ -193,6 +194,7 @@ namespace SimpleReports.Diagnostics
             [UnknownPageModelVersion] = "The Page Model has an unknown major version.",
             [InvalidPageModel] = "A Page Model JSON file is not valid: invalid JSON, a missing or unknown property, or a wrong value.",
             [PageModelFile] = "A font or image file of a Page Model is not found (for Page Model JSON: in the given folders), or its content differs from the hash.",
+            [ImageNotUsable] = "An image file cannot be used in a PDF: it is damaged or of a type that is not supported.",
             [ForeignFontResolver] = "Another component set PDFsharp's global font resolver.",
             [PrinterFontMismatch] = "The printer's font does not match the Page Model's font file.",
             [ReferencePdf] = "The reference PDF of sr diff cannot be read.",

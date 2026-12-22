@@ -60,7 +60,7 @@ namespace SimpleReports.PdfVisual.Tests
         }
 
         /// <summary>
-        /// T-PDF-07: the same letters, lines, boxes and clips in the same order, with the same colours, line widths and dash
+        /// T-PDF-07: the same letters, lines, boxes, clips and images in the same order, with the same colours, line widths and dash
         /// patterns. Letters may lie up to <paramref name="letterTolerance"/> pt apart: PDFsharp rounds character widths, and
         /// the difference adds up along a line.
         /// </summary>
@@ -77,6 +77,7 @@ namespace SimpleReports.PdfVisual.Tests
                     Letters(p.Letters, q.Letters, letterTolerance, "page " + n + ", letter ", problems);
                     Compare(Shapes(p.Paths.Where(s => !s.IsClipping)), Shapes(q.Paths.Where(s => !s.IsClipping)), letterTolerance, "page " + n + ", shape ", problems);
                     Compare(Shapes(p.Paths.Where(s => s.IsClipping)), Shapes(q.Paths.Where(s => s.IsClipping)), 0.002, "page " + n + ", clip ", problems);
+                    Images(p.GetImages().ToList(), q.GetImages().ToList(), "page " + n + ", image ", problems);
                 }
             }
             return problems;
@@ -90,6 +91,18 @@ namespace SimpleReports.PdfVisual.Tests
                 PdfPoint s = a[i].StartBaseLine, t = b[i].StartBaseLine;
                 if (a[i].Value != b[i].Value || Math.Abs(s.X - t.X) > tolerance || Math.Abs(s.Y - t.Y) > 0.002 || Math.Abs(a[i].PointSize - b[i].PointSize) > 0.002 || Rgb(a[i].Color) != Rgb(b[i].Color))
                     problems.Add(place + i + ": '" + a[i].Value + "' " + s + " " + a[i].PointSize + " " + Rgb(a[i].Color) + " and '" + b[i].Value + "' " + t + " " + b[i].PointSize + " " + Rgb(b[i].Color));
+            }
+        }
+
+        private static void Images(List<IPdfImage> a, List<IPdfImage> b, string place, List<string> problems)
+        {
+            if (a.Count != b.Count) problems.Add(place + "count: " + a.Count + " and " + b.Count);
+            for (int i = 0; i < Math.Min(a.Count, b.Count); i++)
+            {
+                PdfRectangle s = a[i].BoundingBox, t = b[i].BoundingBox;
+                if (a[i].WidthInSamples != b[i].WidthInSamples || a[i].HeightInSamples != b[i].HeightInSamples || a[i].Interpolate != b[i].Interpolate
+                    || Math.Abs(s.Left - t.Left) > 0.002 || Math.Abs(s.Right - t.Right) > 0.002 || Math.Abs(s.Bottom - t.Bottom) > 0.002 || Math.Abs(s.Top - t.Top) > 0.002)
+                    problems.Add(place + i + ": " + s + " " + a[i].WidthInSamples + "x" + a[i].HeightInSamples + " and " + t + " " + b[i].WidthInSamples + "x" + b[i].HeightInSamples);
             }
         }
 

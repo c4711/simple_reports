@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.6 (WP31.0 to WP31.5 done; WP31.6 in progress)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.5 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.7 (WP31.0 to WP31.5 done; WP31.6 waits for `WP31-Q7`)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.6 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -113,6 +113,7 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Work, in this order:** JPEG and PNG pass-through; transparent PNG; BMP; palette and interlaced PNG; the diagnostic for unsupported files (PW-F37).
 - **Done when:** T-PDF-10 passes, T-PDF-06 passes for all goldens and samples, and PW-S01, S08 – S12 and S18 meet the limits.
 - **Can be adjusted here:** level 1 for BMP (already allowed by PW-F36); rare types without any known user, if they turn out expensive (owner decision, because it narrows `PW-Q8`).
+- **Result ([report](checks/WP31.6_images.md)):** ratios 0.01 to 0.38, all below the target. **Open:** `WP31-Q7` (images PDFsharp draws wrongly).
 
 ### WP31.7 – PDF/A-3b
 
@@ -164,24 +165,24 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 
 | Scenario | First measured in | 31.2 | 31.3 | 31.4 | 31.5 | 31.6 | 31.7 | 31.8 | 31.9 |
 |---|---|---|---|---|---|---|---|---|---|
-| PW-S01 Invoice | 31.6 | | | | | | | | |
+| PW-S01 Invoice | 31.6 | | | | | 0.17 / 0.18 | | | |
 | PW-S02 List, 40 pages | 31.3 | | 0.13 / 0.15 | 0.12 / 0.15 | 0.12 / 0.15 | | | | |
 | PW-S03 Ledger, 1,031 pages | 31.3 | | 0.11 / 0.14 | | | | | | |
 | PW-S04 Many fonts | 31.2 | 0.14 / 0.14 | 0.15 / 0.10 | 0.12 / 0.11 | 0.11 / 0.11 | | | | |
 | PW-S05 Many characters | 31.2 | 0.28 / **0.43** | 0.22 / **0.45** | 0.29 / **0.41** | 0.28 / **0.41** | | | | |
-| PW-S06 Lines and boxes | 31.5 | | | | **0.41** / 0.29 | | | | |
+| PW-S06 Lines and boxes | 31.5 | | | | **0.41** / 0.29 | **0.42** / 0.32 | | | |
 | PW-S07 Kerned, clipped text | 31.5 | | | | 0.08 / 0.06 | | | | |
-| PW-S08 200 invoices, one file | 31.6 | | | | | | | | |
-| PW-S09 PNG photo | 31.6 | | | | | | | | |
-| PW-S10 Transparent PNG | 31.2 | 0.35 / 0.27 | | | | | | | |
-| PW-S11 JPEG photo | 31.6 | | | | | | | | |
-| PW-S12 BMP | 31.2 | 0.39 / 0.30 | | | | | | | |
+| PW-S08 200 invoices, one file | 31.6 | | | | | 0.12 / 0.17 | | | |
+| PW-S09 PNG photo | 31.6 | | | | | 0.01 / 0.01 | | | |
+| PW-S10 Transparent PNG | 31.2 | 0.35 / 0.27 | | | | 0.33 / 0.21 | | | |
+| PW-S11 JPEG photo | 31.6 | | | | | 0.06 / 0.12 | | | |
+| PW-S12 BMP | 31.2 | 0.39 / 0.30 | | | | 0.38 / 0.31 | | | |
 | PW-S13 E-invoice | 31.7 | | | | | | | | |
 | PW-S14 10 MB attachment | 31.7 | | | | | | | | |
 | PW-S15 400 invoices, 1 and 8 threads | 31.8 | | | | | | | | |
 | PW-S16 First invoice in a process | 31.8 | | | | | | | | |
-| PW-S17 Font collection | 31.6 | | | | | | | | |
-| PW-S18 Rare PNG types | 31.6 | | | | | | | | |
+| PW-S17 Font collection | 31.6 | | | | | 0.15 / 0.15 | | | |
+| PW-S18 Rare PNG types | 31.6 | | | | | 0.31 / 0.30 | | | |
 | PW-S19 Ledger as PDF/A-3b | 31.7 | | | | | | | | |
 
 ---
@@ -197,6 +198,7 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 | 2026-12-22 | WP31.5 | Added: propose another form of the pixel rule of T-PDF-06, because PDFsharp's rounded character widths already break it |
 | 2026-12-22 | WP31.4 | PW-S17 is timed in WP31.6, because the invoice needs images and boxes. A font file that differs from the Page Model gives SR5012 |
 | 2026-12-22 | WP31.5 | PW-S06 on net48 (0.41) added to the tuning list of WP31.8. New test project `SimpleReports.PdfVisual.Tests` for T-PDF-06 and T-PDF-07 |
+| 2026-12-22 | WP31.6 | Interlaced PNG images are compressed with `Optimal`, because PW-S18 missed the size limit on net48 by 1 % |
 
 ---
 
@@ -273,3 +275,17 @@ The spec says: at 144 dpi, no pixel differs by more than 16 of 255. 13 of the 20
 **Recommendation: (a).** All documents pass it today (worst value 48). Tests prove that it finds a missing line, a line moved by 0.7 pt, one shortened by 1 pt, a missing outline and a missing dash pattern.
 
 **Decision:** Decided 2026-12-22: **(a)** (as recommended; spec §8, T-PDF-06 and T-PDF-07).
+
+---
+
+### WP31-Q7 – How are images drawn that PDFsharp draws wrongly?
+
+PDFsharp turns BMP files with the top row first upside down, scrambles interlaced greyscale PNGs, and makes the wrong pixels of 16-colour PNGs transparent. The preview shows all three correctly.
+
+- **(a)** Draw them correctly, like the preview.
+- **(b)** Copy PDFsharp's errors, so nothing changes.
+- **(c)** Refuse them with SR5013.
+
+**Recommendation: (a).** Nobody can want the wrong picture, and other image types do not change. The writer already works this way.
+
+**Decision:**

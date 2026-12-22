@@ -53,22 +53,36 @@ namespace SimpleReports.Pdf.Writer
         public void Stream(int id, string entries, byte[] data, int length, PdfCompression compression)
         {
             _compressed.SetLength(0);
-            Compress(data, length, compression);
+            Compress(_compressed, data, length, compression);
             int size = (int)_compressed.Length;
             Begin(id).Text("<<").Text(entries).Text("/Filter/FlateDecode/Length ").Integer(size).Text(">>\nstream\n");
-            if (size < FlushAt)
-            {
-                _buffer.Bytes(_compressed.GetBuffer(), size);
-            }
-            else
-            {
-                // Large streams go out directly, so the buffer need not grow for them.
-                Flush();
-                _output.Write(_compressed.GetBuffer(), 0, size);
-                _written += size;
-            }
+            Write(_compressed.GetBuffer(), 0, size);
             _buffer.Text("\nendstream");
             End();
+        }
+
+        /// <summary>A stream object of finished data, whose filter is among the <paramref name="entries"/>.</summary>
+        public void Stream(int id, PdfBuffer entries, List<ArraySegment<byte>> parts)
+        {
+            long length = 0;
+            foreach (ArraySegment<byte> part in parts) length += part.Count;
+            Begin(id).Text("<<").Bytes(entries.Data, entries.Length).Text("/Length ").Integer(length).Text(">>\nstream\n");
+            foreach (ArraySegment<byte> part in parts) Write(part.Array!, part.Offset, part.Count);
+            _buffer.Text("\nendstream");
+            End();
+        }
+
+        /// <summary>Large data goes out directly, so the buffer need not grow for it.</summary>
+        private void Write(byte[] data, int offset, int count)
+        {
+            if (count < FlushAt)
+            {
+                _buffer.Bytes(data, offset, count);
+                return;
+            }
+            Flush();
+            _output.Write(data, offset, count);
+            _written += count;
         }
 
         public void Finish(int catalog, int info, string documentId)
@@ -100,17 +114,17 @@ namespace SimpleReports.Pdf.Writer
         }
 
         /// <summary>zlib format, levels of PW-F36.</summary>
-        private void Compress(byte[] data, int length, PdfCompression compression)
+        public static void Compress(MemoryStream output, byte[] data, int length, PdfCompression compression)
         {
 #if NET
             using (ZLibStream zlib = compression == PdfCompression.Small
-                ? new ZLibStream(_compressed, CompressionLevel.Optimal, leaveOpen: true)
-                : new ZLibStream(_compressed, new ZLibCompressionOptions { CompressionLevel = 2 }, leaveOpen: true))
+                ? new ZLibStream(output, CompressionLevel.Optimal, leaveOpen: true)
+                : new ZLibStream(output, new ZLibCompressionOptions { CompressionLevel = 2 }, leaveOpen: true))
                 zlib.Write(data, 0, length);
 #else
-            _compressed.WriteByte(0x78);
-            _compressed.WriteByte(compression == PdfCompression.Small ? (byte)0x9C : (byte)0x01);
-            using (var deflate = new DeflateStream(_compressed, compression == PdfCompression.Small ? CompressionLevel.Optimal : CompressionLevel.Fastest, leaveOpen: true))
+            output.WriteByte(0x78);
+            output.WriteByte(compression == PdfCompression.Small ? (byte)0x9C : (byte)0x01);
+            using (var deflate = new DeflateStream(output, compression == PdfCompression.Small ? CompressionLevel.Optimal : CompressionLevel.Fastest, leaveOpen: true))
                 deflate.Write(data, 0, length);
             uint a = 1, b = 0;   // Adler-32
             for (int i = 0; i < length;)
@@ -123,10 +137,10 @@ namespace SimpleReports.Pdf.Writer
                 a %= 65521;
                 b %= 65521;
             }
-            _compressed.WriteByte((byte)(b >> 8));
-            _compressed.WriteByte((byte)b);
-            _compressed.WriteByte((byte)(a >> 8));
-            _compressed.WriteByte((byte)a);
+            output.WriteByte((byte)(b >> 8));
+            output.WriteByte((byte)b);
+            output.WriteByte((byte)(a >> 8));
+            output.WriteByte((byte)a);
 #endif
         }
     }
