@@ -20,5 +20,10 @@
     <ProjectReference Include="..\..\src\SimpleReports.Pdf\SimpleReports.Pdf.csproj" />
     <ProjectReference Include="..\..\src\SimpleReports.Data.InMemory\SimpleReports.Data.InMemory.csproj" />
     <ProjectReference Include="..\..\src\SimpleReports.Data.Sql\SimpleReports.Data.Sql.csproj" />
+    <ProjectReference Include="..\SimpleReports.PdfSharpBaseline\SimpleReports.PdfSharpBaseline.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\FontCollections.cs" Link="Shared\FontCollections.cs" />
+    <Compile Include="..\Shared\ImageFiles.cs" Link="Shared\ImageFiles.cs" />
   </ItemGroup>
 </Project>

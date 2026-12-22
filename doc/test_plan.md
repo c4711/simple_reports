@@ -321,6 +321,8 @@ Results are tracked over time; a regression > 20 % against the last release fail
 
 **As built (WP17):** `tests/SimpleReports.Benchmarks` (multi-targeted `net48` x86 with `<PlatformTarget>x86</PlatformTarget>` and `net10.0` x64; `IsPackable=false`) runs `--check all --baseline tests/perf/baseline.json` in `build.ps1 -Full` (invoking both compiled executables directly so `net48` always asserts `IntPtr.Size == 4`) and `--bench` via `BenchmarkDotNet` (`0.15.8`, MIT, test-only) for `[MemoryDiagnoser]` profiling. `T-PERF-04` and `T-PERF-05` execute in fresh isolated `net48` x86 child processes asserting OS `PeakWorkingSet64`; `T-PERF-05` uses a streaming fake `DbConnection`/`DbDataReader` into `SqlDataProvider` plus a `HashJoin` fan-out check; `T-PERF-01` spawns the compiled `sr.exe` directly. `tests/perf/baseline.json` enforces ≤ 1.20 × baseline (with a 50 ms / 10 MB noise floor), overridable via `SR_SKIP_PERF_BASELINE=1` or updated via `SR_UPDATE_PERF_BASELINE=1`. Results: [checks/WP17.1_perf.md](checks/WP17.1_perf.md), [checks/WP17.2_perf_fuzz.md](checks/WP17.2_perf_fuzz.md).
 
+**As built (WP31.1):** `SimpleReports.Benchmarks --pdf [ids|all] [--candidate name] [--limit 0.5]` compares two PDF renderers side by side (T-PERF-06, T-PERF-08) over PW-S01…19; `tests/SimpleReports.PdfSharpBaseline` holds the frozen PDFsharp renderer of 0.4.0. PDFsharp against itself gives 0.97–1.04. Not yet part of `build.ps1 -Full` (from WP31.8). Results: [checks/WP31.1_baseline.md](checks/WP31.1_baseline.md).
+
 ### 4.10 Security and robustness (T-SEC)
 
 | ID | Test |

@@ -1,6 +1,8 @@
 # SimpleReports – Own PDF Writer Specification (B8)
 
-Status: **v1.0 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+Status: **v1.1 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+
+Changes in v1.1 (2026-12-22, WP31.1): official baseline in §4.2 ([check report](checks/WP31.1_baseline.md)); image list and measuring rules completed.
 
 Changes in v1.0 (2026-12-22): all ten questions decided (§9) and folded into the requirements. A review against the code and further measurements closed the gaps listed in §11: compression levels, supported image types, document ID, font cache key, gate procedure and visual tolerance.
 
@@ -101,7 +103,7 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 | BMP | 1, 4, 8, 24 and 32 bit; bottom-up and top-down | 16 bit; run-length compressed |
 | JPEG | RGB and greyscale | CMYK |
 
-- Not yet tested, added in step 1: progressive JPEG, 1- and 2-bit palette PNG.
+- Measured in WP31.1: progressive JPEG and 1-bit palette PNG work and must keep working; 2-bit palette and 2- and 4-bit greyscale PNG are rejected today and give the diagnostic.
 - An RGB PNG with a single transparent colour is drawn opaque today, and stays so.
 - A truncated JPEG is embedded without an error today. Only its header is checked, and that stays so.
 
@@ -119,7 +121,9 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 
 ## 4. Performance baseline
 
-### 4.1 How it was measured
+### 4.1 First probe
+
+The figures in §1 and §4.3 come from this probe, not from the official baseline. Where they differ, §4.2 counts: with a proper warm-up, for example, PW-S02 on net10.0 is 29.6 ms instead of 45.1 ms, and the images of the official scenarios have other sizes.
 
 - Date 2026-12-22, dev PC, Release builds of the product assemblies from 2026-12-19 (benchmark output folder).
 - Measured call: `PdfRenderer.Render` as shipped, which includes PDFsharp, the document hash and the post-save layer.
@@ -129,28 +133,30 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 
 ### 4.2 PDFsharp today, and the resulting budget
 
-Times in ms. The budget is 50 % of the PDFsharp time.
+Official baseline of WP31.1 ([check report](checks/WP31.1_baseline.md)), in ms. The budget is 50 % of the PDFsharp time. It is a guide: absolute times vary between runs, so the gate uses the ratio measured in one run.
 
 | ID | Scenario | net48 x86 today | Budget | net10.0 x64 today | Budget |
 |---|---|---:|---:|---:|---:|
-| PW-S01 | Invoice, 1 page, logo | 3.9 | **1.9** | 1.9 | **0.9** |
-| PW-S02 | List, about 40 pages | 81.7 | **40.9** | 45.1 | **22.5** |
-| PW-S03 | Ledger, 1,031 pages | 2,515 | **1,258** | 794 | **397** |
-| PW-S04 | 8 font files on 4 pages | 39.2 | **19.6** | 13.0 | **6.5** |
-| PW-S05 | Very many different characters, 2 fonts | 47.1 | **23.5** | 15.0 | **7.5** |
-| PW-S06 | 60,000 lines and boxes on 100 pages | 743 | **371** | 232 | **116** |
-| PW-S07 | 30,000 kerned, clipped, partly underlined texts | 1,583 | **792** | 454 | **227** |
-| PW-S08 | 200 invoices in one PDF, same logo | 244 | **122** | 82.3 | **41.2** |
-| PW-S09 | PNG photo, 3 megapixels | 240 | **120** | 109 | **54.6** |
-| PW-S10 | PNG with transparency, 0.6 megapixels | 70.9 | **35.4** | 38.7 | **19.3** |
-| PW-S11 | JPEG photo, 3 megapixels | 16.9 | **8.4** | 3.7 | **1.8** |
-| PW-S12 | BMP, 3 megapixels | 147 | **73.4** | 68.8 | **34.4** |
-| PW-S13 | PDF/A-3b invoice with embedded XML | 4.1 | **2.1** | 1.9 | **1.0** |
-| PW-S14 | PDF/A-3b invoice with 10 MB attachment | 274 | **137** | 53.9 | **27.0** |
-| PW-S15a | 400 invoices, one after another | 1,735 | **868** | 818 | **409** |
-| PW-S15b | 400 invoices on 8 threads | 669 | **335** | 259 | **130** |
-| PW-S16 | First invoice in a new process (render call only) | 136 | **68** | 111 | **56** |
-| PW-S19 | Ledger, 1,031 pages, as PDF/A-3b | 2,350 | **1,175** | 894 | **447** |
+| PW-S01 | Invoice, 1 page | 3.82 | **1.91** | 1.77 | **0.89** |
+| PW-S02 | List, about 40 pages | 84.6 | **42.3** | 29.5 | **14.8** |
+| PW-S03 | Ledger, 1,031 pages | 2,133 | **1,067** | 804 | **402** |
+| PW-S04 | 8 font files, 4 pages | 46.8 | **23.4** | 15.6 | **7.82** |
+| PW-S05 | Very many characters | 57.0 | **28.5** | 15.2 | **7.59** |
+| PW-S06 | Lines and boxes, 100 pages | 602 | **301** | 207 | **104** |
+| PW-S07 | Kerned, clipped text, 100 pages | 982 | **491** | 411 | **205** |
+| PW-S08 | 200 invoices in one PDF | 230 | **115** | 77.6 | **38.8** |
+| PW-S09 | PNG photo, 3 MP | 249 | **125** | 145 | **72.3** |
+| PW-S10 | Transparent PNG, 0.6 MP | 64.6 | **32.3** | 41.1 | **20.6** |
+| PW-S11 | JPEG photo, 3 MP | 11.9 | **5.97** | 3.17 | **1.58** |
+| PW-S12 | BMP, 3 MP | 124 | **62.1** | 60.7 | **30.3** |
+| PW-S13 | E-invoice (PDF/A-3b) | 4.59 | **2.30** | 2.08 | **1.04** |
+| PW-S14 | PDF/A-3b, 10 MB attachment | 244 | **122** | 51.2 | **25.6** |
+| PW-S15a | 400 invoices, 1 thread | 1,703 | **852** | 871 | **436** |
+| PW-S15b | 400 invoices, 8 threads | 666 | **333** | 310 | **155** |
+| PW-S16 | First invoice in a process | 115 | **57.3** | 87.1 | **43.6** |
+| PW-S17 | Invoice, font collection | 4.41 | **2.21** | 2.30 | **1.15** |
+| PW-S18 | Palette, grey, interlaced PNG | 525 | **263** | 313 | **157** |
+| PW-S19 | Ledger as PDF/A-3b | 2,192 | **1,096** | 798 | **399** |
 
 ### 4.3 Where the budget would go
 
@@ -232,10 +238,11 @@ All data is synthetic, uses the Liberation fonts and is generated by code. Every
 2. Warm up until the median is stable. On net10.0, one-page scenarios need several hundred renders: with only 10, the probe reported 3.4 ms instead of 1.9 ms.
 3. Alternate the renderers in blocks (PDFsharp, new, PDFsharp, new …), so that clock speed and temperature affect both.
 4. Five rounds. Each round gives the ratio of the two medians; the median of the five ratios must be ≤ 0.50. The harness prints all five.
-5. Cold start: at least 10 new processes per renderer, alternating.
-6. Page Models carry the real font and image hashes, because the font cache uses them.
-7. The gate is part of every `build.ps1 -Full` from step 4 until PDFsharp is removed (`PW-Q2`). It does not run on the GitHub runners.
-8. The report lists time, ratio, allocated memory and file size per scenario and runtime.
+5. Blocks last about 0.4 s, in the order A B B A. The method is valid when PDFsharp against itself gives 0.95 to 1.05 in every scenario.
+6. Cold start: at least 10 new processes per renderer, alternating.
+7. Page Models carry the real font and image hashes, because the font cache uses them.
+8. The gate is part of every `build.ps1 -Full` from step 4 until PDFsharp is removed (`PW-Q2`). It does not run on the GitHub runners.
+9. The report lists time, ratio, allocated memory and file size per scenario and runtime.
 
 ---
 

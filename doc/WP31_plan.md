@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.0 (Decided; WP31.0 done)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.0 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.1 (WP31.0 and WP31.1 done)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.0 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -62,7 +62,7 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Work:** row in `implementation_plan.md` §4.1; `Q…` entry in `feature_description.md` (supersedes Q19); `AD…` entry in `architecture.md`; the test IDs of spec §8 in `test_plan.md`; branch `wp31.1`.
 - **Done when:** the corpus check passes.
 
-### WP31.1 – Baseline
+### WP31.1 – Baseline ✅ (2026-12-22, [report](checks/WP31.1_baseline.md))
 
 - **Work:**
   - Copy today's renderer, its post-save layer and font registry into the test-only project `tests/SimpleReports.PdfSharpBaseline`, unchanged except for the namespace.
@@ -78,7 +78,7 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Work:**
   - Subset a TrueType font with unchanged glyph numbers; embed it in a minimal PDF.
   - Split a transparent PNG into colour and alpha.
-  - Compress with the levels of PW-F36.
+  - Compress with the levels of PW-F36, with and without the PNG "Up" predictor.
   - Test what veraPDF says today about characters missing in a font.
 - **Done when:** the files pass veraPDF and open in PDFium and Adobe Reader (**owner opens two files**), and the times are known.
 - **Go:** the measured parts of PW-S04, PW-S05 and PW-S10 stay below **40 %** of PDFsharp's time and within the size limits. This leaves room for the rest.
@@ -186,7 +186,8 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 
 | Date | Step | Change and reason |
 |---|---|---|
-| – | – | – |
+| 2026-12-22 | WP31.1 | Budgets recalculated (spec §4.2); all 19 scenarios kept. Timing blocks lengthened to 0.4 s because two scenarios missed the 5 % self-check |
+| 2026-12-22 | WP31.2 | Added: compress converted images with the PNG "Up" predictor and compare it with PW-F36. It looks both faster and smaller |
 
 ---
 
