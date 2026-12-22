@@ -1,6 +1,8 @@
 # SimpleReports – Own PDF Writer Specification (B8)
 
-Status: **v1.2 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+Status: **v1.3 (Decided)** (2026-12-22) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+
+Changes in v1.3 (2026-12-22, WP31.3): the font data for the writer is a class `FontProgram` of its own (PW-F26); the document ID also covers the `ToUnicode` maps (PW-F05) ([check report](checks/WP31.3_thin_writer.md)).
 
 Changes in v1.2 (2026-12-22, WP31.2): converted images use the PNG "Up" predictor (PW-F36); copied text of missing characters (PW-F11); result of the trial ([check report](checks/WP31.2_trial.md)).
 
@@ -58,7 +60,7 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 | PW-F02 | `/Info` keeps today's values (title, author, creator, dates). `/Producer` becomes `SimpleReports`. |
 | PW-F03 | PDF/A-3b mode writes the sRGB output intent, page transparency group, embedded files with `/AF`, XMP metadata and Factur-X extension schema natively, with the same content as AD47. |
 | PW-F04 | The writer never modifies bytes it has already written. The xref is built from recorded offsets. |
-| PW-F05 | **Document ID (`PW-Q3`):** SHA-256 over the uncompressed content while writing: page sizes, page content, font subsets, image data, title, author, attachments with their properties, conformance and Factur-X metadata. Each part has a length prefix. Creation date and the ID itself are left out, as today. The XMP packet contains the ID, so it is written last. |
+| PW-F05 | **Document ID (`PW-Q3`):** SHA-256 over the uncompressed content while writing: page sizes, page content, font subsets with their `ToUnicode` maps, image data, title, author, attachments with their properties, conformance and Factur-X metadata. Each part has a length prefix. Creation date and the ID itself are left out, as today. The XMP packet contains the ID, so it is written last. |
 | PW-F06 | Changing an attachment, the title or a page size changes the ID. The ID is equal on net48 and net10.0. |
 
 ### 3.2 Drawing
@@ -82,7 +84,7 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 | PW-F23 | Two different fonts with the same name work in one document and one process **without** renaming (this replaces the workaround in AD15). |
 | PW-F24 | No process-wide font resolver. SR5020 (foreign PDFsharp resolver) can no longer occur; the code is retired and not reused. |
 | PW-F25 | **Font cache (`PW-Q5`):** one process-wide, read-only cache of parsed fonts replaces the AD15 registry. The key is the font's hash and face index from the Page Model, so a cached font needs no file access. On a miss, the file is read and its hash checked. |
-| PW-F26 | The writer needs glyph numbers and table data, which `SimpleReports.Core` keeps internal today. Core exposes them through a small read-only addition to `FontMetrics`; there is no second font parser in `SimpleReports.Pdf`. |
+| PW-F26 | The writer needs glyph numbers and table data, which `SimpleReports.Core` keeps internal today. Core exposes them through a small read-only class `FontProgram` next to `FontMetrics` (as built: apart, so that printing and preview do not keep whole font files in memory); there is no second font parser in `SimpleReports.Pdf`. |
 
 ### 3.4 Images
 

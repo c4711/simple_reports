@@ -16,6 +16,7 @@ namespace SimpleReports.Benchmarks
             if (args[0] == "--pdf") return PdfComparison.Run(args.Skip(1).ToArray());
             string folder = Path.GetFullPath(args[0]);
             Directory.CreateDirectory(folder);
+            if (args.Length > 1) return Compare(folder, args[1]);
             Folder = folder;
             using (var scenarios = new PdfScenarios())
             {
@@ -45,6 +46,22 @@ namespace SimpleReports.Benchmarks
                     return stream.ToArray();
                 }
             }
+        }
+
+        /// <summary>"folder PW-S02": the product's new writer (WP31.3 and later) against PDFsharp, page by page.</summary>
+        private static int Compare(string folder, string id)
+        {
+            Folder = folder;
+            using (var scenarios = new PdfScenarios())
+            {
+                PageModelDocument model = scenarios.All().Single(s => s.Id == id).Documents()[0];
+                var sharp = new MemoryStream();
+                var writer = new MemoryStream();
+                PdfSharpBaseline.PdfRenderer.Render(model, sharp, new PdfOptions(SyntheticReports.FixedNow));
+                Pdf.Writer.PageModelPdfWriter.Render(model, writer, new PdfOptions(SyntheticReports.FixedNow));
+                Check(id, sharp.ToArray(), writer.ToArray());
+            }
+            return 0;
         }
 
         /// <summary>Composite glyphs, brackets and backslash, glyph numbers with special bytes, kerning, every font; the transparent image over text.</summary>
@@ -100,5 +117,15 @@ namespace SimpleReports.Benchmarks
             }
         }
 #endif
+    }
+}
+
+namespace SimpleReports.Benchmarks.Pdf.Writer
+{
+    /// <summary>Calls the product's internal class of this name, which the linked harness uses directly.</summary>
+    internal static class PageModelPdfWriter
+    {
+        public static void Render(PageModelDocument model, Stream output, PdfOptions options) =>
+            typeof(PdfOptions).Assembly.GetType("SimpleReports.Pdf.Writer.PageModelPdfWriter", true)!.GetMethod("Render")!.Invoke(null, new object[] { model, output, options });
     }
 }

@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using SimpleReports.Fonts;
+using SimpleReports.PageModel;
+
+namespace SimpleReports.Pdf.Writer
+{
+    /// <summary>
+    /// Writes a Page Model as PDF without PDFsharp (doc/pdf_writer_spec.md). In progress (WP31): <see cref="PdfRenderer"/>
+    /// still uses PDFsharp, and only tests and benchmarks call this class.
+    /// </summary>
+    internal static class PageModelPdfWriter
+    {
+        public static void Render(PageModelDocument model, Stream output, PdfOptions options)
+        {
+            if (options.Conformance != PdfConformance.Standard || options.Attachments.Length > 0) throw PageContent.Gap("PDF/A and attachments");
+
+            var file = new PdfFileWriter(output);
+            using (var hash = new ContentHash())
+            {
+                int catalog = file.NewObject(), info = file.NewObject(), tree = file.NewObject(), resources = file.NewObject();
+                string title = options.Title ?? model.Report;
+                hash.Add(title);
+                hash.Add(options.Author ?? "");
+
+                var entries = new Dictionary<string, FontEntry>(StringComparer.Ordinal);
+                foreach (FontEntry entry in model.Fonts) entries[entry.Id] = entry;
+                var fonts = new Dictionary<string, PdfFont>(StringComparer.Ordinal);
+                var fontOrder = new List<PdfFont>();
+                PdfFont Font(string id)
+                {
+                    if (fonts.TryGetValue(id, out PdfFont? font)) return font;
+                    FontEntry entry = entries[id];
+                    font = new PdfFont(FontProgram.Load(entry.Path, entry.Index), fontOrder.Count, file.NewObject());
+                    fonts.Add(id, font);
+                    fontOrder.Add(font);
+                    return font;
+                }
+
+                var buffer = new PdfBuffer(1 << 16);
+                var size = new PdfBuffer(64);
+                var content = new PageContent(buffer, Font);
+                var pages = new List<int>(model.Pages.Count);
+                foreach (Page page in model.Pages)
+                {
+                    content.Write(page);
+                    size.Clear();
+                    size.Number(page.Width).Text(" ").Number(page.Height);
+                    hash.Add(size.Data, size.Length);
+                    hash.Add(buffer.Data, buffer.Length);
+
+                    int id = file.NewObject(), stream = file.NewObject();
+                    pages.Add(id);
+                    file.Begin(id).Text("<</Type/Page/Parent ").Reference(tree).Text("/MediaBox[0 0 ").Bytes(size.Data, size.Length)
+                        .Text("]/Resources ").Reference(resources).Text("/Contents ").Reference(stream).Text(">>");
+                    file.End();
+                    file.Stream(stream, "", buffer.Data, buffer.Length, PdfCompression.Small);
+                }
+                foreach (PdfFont font in fontOrder) font.Write(file, hash);
+
+                PdfBuffer b = file.Begin(resources).Text("<</Font<<");
+                foreach (PdfFont font in fontOrder) b.Text("/F").Integer(font.Id).Text(" ").Reference(font.Id);
+                b.Text(">>>>");
+                file.End();
+
+                b = file.Begin(tree).Text("<</Type/Pages/Count ").Integer(pages.Count).Text("/Kids[");
+                foreach (int id in pages) b.Reference(id).Text("\n");
+                b.Text("]>>");
+                file.End();
+
+                file.Begin(catalog).Text("<</Type/Catalog/Pages ").Reference(tree).Text(">>");
+                file.End();
+
+                string date = "D:" + options.CreationDate.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+                b = file.Begin(info).Text("<</Title").TextString(title);
+                if (!string.IsNullOrEmpty(options.Author)) b.Text("/Author").TextString(options.Author!);
+                b.Text("/Creator(SimpleReports)/Producer(SimpleReports)/CreationDate").TextString(date).Text("/ModDate").TextString(date).Text(">>");
+                file.End();
+
+                file.Finish(catalog, info, BitConverter.ToString(hash.Finish(), 0, 16).Replace("-", ""));
+            }
+        }
+    }
+}
