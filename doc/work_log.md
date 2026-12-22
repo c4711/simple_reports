@@ -134,7 +134,7 @@ History of [implementation_plan.md](implementation_plan.md), which holds the cur
 
 **WP31.1 done 2026-12-22** ([check](checks/WP31.1_baseline.md), [plan](WP31_plan.md)): PDFsharp renderer of 0.4.0 frozen in `tests/SimpleReports.PdfSharpBaseline` (byte-identical to the product in all 18 compared scenarios on both runtimes); 19 scenarios and a side-by-side comparison in `SimpleReports.Benchmarks --pdf`; synthetic PNG, BMP and JPEG files from `tests/Shared/ImageFiles.cs`; PDFsharp against itself 0.97–1.04; budgets in the spec replaced; PDFsharp's underline, dash and corner drawing recorded.
 
-**WP31.2 trial measured 2026-12-22** ([check](checks/WP31.2_trial.md)): throw-away writer in `spikes/WP31_trial` for text and images. PW-S04, S05, S10 and S12 take 14–43 % of PDFsharp's time with file sizes within 10 %; veraPDF and PDFium accept the files. The PNG "Up" predictor is adopted. PDF/A files with characters missing in a font already fail veraPDF today. Open: Adobe Reader and the go/no-go.
+**WP31.2 done 2026-12-22, go** ([check](checks/WP31.2_trial.md)): throw-away writer in `spikes/WP31_trial` for text and images. PW-S04, S05, S10 and S12 take 14–43 % of PDFsharp's time with file sizes within 10 %; veraPDF and PDFium accept the files. The PNG "Up" predictor is adopted. PDF/A files with characters missing in a font already fail veraPDF today. The owner checked two files in Adobe Reader.
 
 ## Changes of the plan up to v0.2
 

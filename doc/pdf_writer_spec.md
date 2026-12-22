@@ -65,7 +65,7 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 
 | ID | Requirement |
 |---|---|
-| PW-F10 | Text: one text line of the Page Model at its exact position, with kerning applied inside one show-text operation. Every glyph lies within 0.1 pt of the Page Model (T-PDF-01). |
+| PW-F10 | Text: one text line of the Page Model at its exact position, with kerning applied inside one show-text operation. Every glyph lies within 0.1 pt of the Page Model (T-PDF-01), also after a character missing in the font, where PDFsharp shifts the text (`WP31-Q3`). |
 | PW-F11 | Text stays searchable and copyable (`ToUnicode`), including characters outside the Basic Multilingual Plane. A character missing in the font is copied as U+FFFD. |
 | PW-F12 | Underline and strike-through keep the position and thickness PDFsharp gives them today. |
 | PW-F13 | Lines and boxes: solid, dash and dot patterns, fill, stroke and corner radius as PDFsharp draws them today. Patterns and curves are measured from its output, not guessed. |
@@ -77,7 +77,7 @@ This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf`
 | ID | Requirement |
 |---|---|
 | PW-F20 | Fonts are embedded as `Type0`/`CIDFontType2` with `Identity-H`, and subset to the used glyphs including the parts of composite glyphs. |
-| PW-F21 | The subset holds `glyf`, `loca`, `head`, `hhea`, `hmtx`, `maxp` and, when present, `cvt`, `fpgm` and `prep`. Glyph numbers are kept, so no mapping table is needed. The trial of WP31.2 confirmed this with veraPDF and PDFium; Adobe Reader is checked by the owner. |
+| PW-F21 | The subset holds `glyf`, `loca`, `head`, `hhea`, `hmtx`, `maxp` and, when present, `cvt`, `fpgm` and `prep`. Glyph numbers are kept, so no mapping table is needed. The trial of WP31.2 confirmed this with veraPDF, PDFium and Adobe Reader. |
 | PW-F22 | Faces of a font collection (TTC) work as today. |
 | PW-F23 | Two different fonts with the same name work in one document and one process **without** renaming (this replaces the workaround in AD15). |
 | PW-F24 | No process-wide font resolver. SR5020 (foreign PDFsharp resolver) can no longer occur; the code is retired and not reused. |

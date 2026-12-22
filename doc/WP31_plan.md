@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.2 (WP31.0 and WP31.1 done; WP31.2 waits for the go/no-go)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.2 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.2 (WP31.0 to WP31.2 done, go decided)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.2 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -73,7 +73,7 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Done when:** the baseline table is in `doc/checks/WP31.1_baseline.md`, both runtimes; `build.ps1` is green.
 - **Can be adjusted here:** limits in spec §4.2 (recalculated); scenarios that are too noisy or measure the same thing; number of rounds.
 
-### WP31.2 – Trial of the unknowns (throw-away code in `spikes/`)
+### WP31.2 – Trial of the unknowns (throw-away code in `spikes/`) ✅ (2026-12-22, go)
 
 - **Work:**
   - Subset a TrueType font with unchanged glyph numbers; embed it in a minimal PDF.
@@ -83,7 +83,7 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Done when:** the files pass veraPDF and open in PDFium and Adobe Reader (**owner opens two files**), and the times are known.
 - **Go:** the measured parts of PW-S04, PW-S05 and PW-S10 stay below **40 %** of PDFsharp's time and within the size limits. This leaves room for the rest.
 - **Between 40 and 50 %:** go, but the tightest scenario is tuned first in WP31.4 or WP31.6.
-- **Result (2026-12-22, [report](checks/WP31.2_trial.md)):** ratios 0.14 to 0.43, file sizes within 10 %, veraPDF and PDFium accept the files. **Open:** Adobe Reader (owner) and the decisions `WP31-Q3` and `WP31-Q4`.
+- **Result (2026-12-22, [report](checks/WP31.2_trial.md)):** ratios 0.14 to 0.43, file sizes within 10 %, veraPDF, PDFium and Adobe Reader accept the files. Decided: `WP31-Q3` (a), `WP31-Q4` (a) go.
 - **No-go:** above 50 %, or a viewer rejects the files. Options for the owner: an exception for that scenario, another compression or size limit, or stopping B8 and releasing 1.0 with PDFsharp.
 
 ### WP31.3 – Thin writer from end to end
@@ -227,7 +227,7 @@ The page shows a box for such a character. PDFsharp makes the box wider than the
 
 **Recommendation: (a).** Today's position is a PDFsharp error, and it also breaks a PDF/A rule. Reports without missing characters do not change.
 
-**Decision:**
+**Decision:** Decided 2026-12-22: **(a)** (as recommended; spec PW-F10).
 
 ---
 
@@ -238,4 +238,4 @@ The page shows a box for such a character. PDFsharp makes the box wider than the
 
 **Recommendation: (a)**, provided Adobe Reader opens the two test files without a message. All four measured scenarios are below the limit ([report](checks/WP31.2_trial.md)).
 
-**Decision:**
+**Decision:** Decided 2026-12-22: **(a) Go**. The owner opened both test files in Adobe Reader without a problem.
