@@ -41,6 +41,13 @@ namespace SimpleReports.Pdf.Tests
             return true;
         }
 
+        /// <summary>The hash of a file as the Page Model lists it; the new writer checks it for fonts.</summary>
+        public static string HashOf(string path)
+        {
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                return "sha256:" + BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(path))).Replace("-", "").ToLowerInvariant();
+        }
+
         public static byte[] Render(PageModelDocument model, DateTime now, string renderer = Product) => Render(model, new PdfOptions(now), renderer);
 
         public static byte[] Render(PageModelDocument model, PdfOptions options, string renderer)

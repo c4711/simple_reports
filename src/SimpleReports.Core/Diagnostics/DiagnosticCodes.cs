@@ -192,7 +192,7 @@ namespace SimpleReports.Diagnostics
             [NoPages] = "The report has no pages to write: it suppresses printing when there are no records (suppressIfNoRecords), and there are none.",
             [UnknownPageModelVersion] = "The Page Model has an unknown major version.",
             [InvalidPageModel] = "A Page Model JSON file is not valid: invalid JSON, a missing or unknown property, or a wrong value.",
-            [PageModelFile] = "A font or image file of a Page Model JSON file is not found in the given folders, or its content differs from the hash.",
+            [PageModelFile] = "A font or image file of a Page Model is not found (for Page Model JSON: in the given folders), or its content differs from the hash.",
             [ForeignFontResolver] = "Another component set PDFsharp's global font resolver.",
             [PrinterFontMismatch] = "The printer's font does not match the Page Model's font file.",
             [ReferencePdf] = "The reference PDF of sr diff cannot be read.",

@@ -18,7 +18,7 @@ namespace SimpleReports.Core.Tests.Fonts
         [InlineData("LiberationSerif-BoldItalic", "LiberationSerif-BoldItalic")]
         public void WidthsAndKerningAreTheOnesOfTheLayout(string name, string postScriptName)
         {
-            FontProgram program = FontProgram.Load(File_(name), 0);
+            FontProgram program = FontProgram.Load(File.ReadAllBytes(File_(name)), 0);
             FontMetrics metrics = FontMetrics.Load(File_(name), 0);
             Assert.Equal(postScriptName, program.PostScriptName);
             Assert.Equal(program.HasKerning, metrics.HasKerning);
@@ -39,7 +39,7 @@ namespace SimpleReports.Core.Tests.Fonts
         public void ASubsetHoldsTheUsedGlyphsUnchanged(string? text, bool longOffsets)
         {
             byte[] original = File.ReadAllBytes(File_("LiberationSans-Regular"));
-            FontProgram program = FontProgram.Load(File_("LiberationSans-Regular"), 0);
+            FontProgram program = FontProgram.Load(File.ReadAllBytes(File_("LiberationSans-Regular")), 0);
             var used = new bool[program.GlyphCount];
             for (int g = 0; g < used.Length; g++) used[g] = text == null;
             foreach (char c in text ?? "") used[program.Glyph(c)] = true;
@@ -71,7 +71,7 @@ namespace SimpleReports.Core.Tests.Fonts
 
         [Fact]
         public void ASubsetNeedsAnEntryPerGlyph() =>
-            Assert.Throws<ArgumentException>(() => FontProgram.Load(File_("LiberationSans-Regular"), 0).Subset(new bool[3]));
+            Assert.Throws<ArgumentException>(() => FontProgram.Load(File.ReadAllBytes(File_("LiberationSans-Regular")), 0).Subset(new bool[3]));
 
         private static byte[] Outline(byte[] font, int glyph)
         {

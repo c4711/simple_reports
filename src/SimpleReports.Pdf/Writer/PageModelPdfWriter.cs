@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using SimpleReports.Fonts;
 using SimpleReports.PageModel;
 
 namespace SimpleReports.Pdf.Writer
@@ -28,14 +27,21 @@ namespace SimpleReports.Pdf.Writer
                 var entries = new Dictionary<string, FontEntry>(StringComparer.Ordinal);
                 foreach (FontEntry entry in model.Fonts) entries[entry.Id] = entry;
                 var fonts = new Dictionary<string, PdfFont>(StringComparer.Ordinal);
+                var byContent = new Dictionary<string, PdfFont>(StringComparer.Ordinal);
                 var fontOrder = new List<PdfFont>();
                 PdfFont Font(string id)
                 {
                     if (fonts.TryGetValue(id, out PdfFont? font)) return font;
+                    // Two IDs may name the same font; it is embedded once.
                     FontEntry entry = entries[id];
-                    font = new PdfFont(FontProgram.Load(entry.Path, entry.Index), fontOrder.Count, file.NewObject());
+                    string key = FontCache.Key(entry);
+                    if (!byContent.TryGetValue(key, out font))
+                    {
+                        font = new PdfFont(FontCache.Get(entry), fontOrder.Count, file.NewObject());
+                        byContent.Add(key, font);
+                        fontOrder.Add(font);
+                    }
                     fonts.Add(id, font);
-                    fontOrder.Add(font);
                     return font;
                 }
 

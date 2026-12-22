@@ -138,6 +138,8 @@ History of [implementation_plan.md](implementation_plan.md), which holds the cur
 
 **WP31.3 done 2026-12-22** ([check](checks/WP31.3_thin_writer.md)): own writer as internal code in `SimpleReports.Pdf/Writer` for text, kerning and solid lines, `FontProgram` in Core, `--candidate writer` in the benchmarks. List and ledger take 11–15 % of PDFsharp's time with files 14–20 % smaller. PDFsharp stays the product's renderer.
 
+**WP31.4 done 2026-12-22** ([check](checks/WP31.4_fonts.md)): font cache by content hash, font collections, same-named fonts and characters outside the basic range in the own writer; SR5012 for a changed font file. PW-S05 on net10.0 tuned from 0.45 to 0.41 of PDFsharp's time.
+
 ## Changes of the plan up to v0.2
 
 Pre-WP15 review (2026-12-01, §8): IMP-1…IMP-7 and PQ1…PQ6 decided and folded in: `CLAUDE.md` and `AGENTS.md` added (PQ5); new **WP26** for pre-migration layout, CLI, facade and CrystalBridge follow-ups (spec Q42, Q43, architecture AD45, AD46); **M1** and `sr render --coverage` decoupled from WP18; **WP25** report B's table now in the local test copy and in production (PQ6); `T-SEC-04` fuzzer added to WP17 (PQ4); §6 risk list reviewed (RK7, RK9, RK25, RK26); next steps (§7).

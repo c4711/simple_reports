@@ -41,11 +41,14 @@ namespace SimpleReports.Fonts
             PostScriptName = name.Length > 0 ? name : TrueTypeFont.ReadName(data, face, 4);
         }
 
-        /// <summary>Reads face <paramref name="index"/> of a font file (0 for a TTF; the face of a TTC).</summary>
-        public static FontProgram Load(string path, int index)
+        /// <summary>
+        /// Reads face <paramref name="index"/> of a font file's bytes (0 for a TTF; the face of a TTC). The bytes are kept,
+        /// not copied, and must not change afterwards.
+        /// </summary>
+        public static FontProgram Load(byte[] data, int index)
         {
-            if (path == null) throw new ArgumentNullException(nameof(path));
-            return new FontProgram(File.ReadAllBytes(path), index);
+            if (data == null) throw new ArgumentNullException(nameof(data));
+            return new FontProgram(data, index);
         }
 
         /// <summary>The PostScript name (name ID 6), e.g. "LiberationSans-Bold".</summary>
@@ -125,6 +128,7 @@ namespace SimpleReports.Fonts
             Put16(result, 10, 16 * (tables - power));
 
             int entry = 12, head = 0;
+            uint sum = 0;
             for (int i = 0; i < SubsetTables.Length; i++)
             {
                 if (lengths[i] < 0) continue;
@@ -170,13 +174,15 @@ namespace SimpleReports.Fonts
                         break;
                 }
                 for (int c = 0; c < 4; c++) result[entry + c] = (byte)tag[c];
-                TrueTypeFont.Put32(result, entry + 4, Checksum(result, at, Padded(lengths[i])));
+                uint checksum = Checksum(result, at, Padded(lengths[i]));
+                sum += checksum;
+                TrueTypeFont.Put32(result, entry + 4, checksum);
                 TrueTypeFont.Put32(result, entry + 8, (uint)at);
                 TrueTypeFont.Put32(result, entry + 12, (uint)lengths[i]);
                 entry += 16;
                 at += Padded(lengths[i]);
             }
-            TrueTypeFont.Put32(result, head + 8, 0xB1B0AFBA - Checksum(result, 0, result.Length));
+            TrueTypeFont.Put32(result, head + 8, 0xB1B0AFBA - (sum + Checksum(result, 0, 12 + 16 * tables)));
             return result;
         }
 
@@ -225,7 +231,12 @@ namespace SimpleReports.Fonts
         private static uint Checksum(byte[] data, int start, int length)
         {
             uint sum = 0;
+#if NET
+            foreach (uint word in System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(data.AsSpan(start, length)))
+                sum += System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(word);
+#else
             for (int p = start, end = start + length; p < end; p += 4) sum += TrueTypeFont.U32(data, p);
+#endif
             return sum;
         }
     }

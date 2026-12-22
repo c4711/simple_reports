@@ -18,7 +18,7 @@ namespace SimpleReports.Pdf.Tests
     {
         private static readonly DateTime Now = new DateTime(2026, 12, 22, 10, 0, 0);
 
-        private static FontEntry Font(string id, string file) => new FontEntry(id, "Liberation Sans", false, false, Path.Combine(TestPaths.Fonts, file + ".ttf"), "sha256:x");
+        private static FontEntry Font(string id, string file) => new FontEntry(id, "Liberation Sans", false, false, Path.Combine(TestPaths.Fonts, file + ".ttf"), PdfChecks.HashOf(Path.Combine(TestPaths.Fonts, file + ".ttf")));
 
         private static PageModelDocument Model(double width, params PageItem[] items) =>
             new PageModelDocument("writer", new[] { Font("f1", "LiberationSans-Regular"), Font("f2", "LiberationSerif-Bold"), Font("unused", "LiberationSans-Italic") },
