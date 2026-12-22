@@ -13,7 +13,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 | B5 | Smaller deployments: replace dependencies with smaller alternatives or own code reduced to what is used | new | 2026-11-27 |
 | B6 | Customizable or replaceable WinForms preview dialog layout | **done** (2026-12-15) | 2026-12-13 |
 | B7 | Sharp text rendering in preview "Auto" zoom mode | **done** (2026-12-15) | 2026-12-13 |
-| B8 | Replace PDFsharp 6.2.4 with an own minimal PDF/A-3b writer | analysed | 2026-12-15 |
+| B8 | Replace PDFsharp 6.2.4 with an own minimal PDF/A-3b writer | **accepted** (2026-12-22, spec Q45, WP31, before release 1.0; [pdf_writer_spec.md](pdf_writer_spec.md), [WP31_plan.md](WP31_plan.md)) | 2026-12-15 |
 
 ---
 
@@ -318,6 +318,8 @@ When running a host report in Host A, the legacy SimpleReports preview appeared 
 3. Should the host integration guide also document adding a Per-Monitor-V2 DPI manifest for hosts running on High-DPI displays?
 
 ## B8 – Replace PDFsharp 6.2.4 with an own minimal PDF/A-3b writer
+
+**Specification:** [pdf_writer_spec.md](pdf_writer_spec.md) (v1.0, decided 2026-12-22), with the requirements, the measured PDFsharp baseline, the performance scenarios and the removal gate: PDFsharp is removed only when the new writer needs at most half its time in every scenario. The two open questions below are decided there: before release 1.0 (`PW-Q10`), and no byte identity across runtimes (`PW-Q6`).
 
 **Requirement:** Replace `PDFsharp 6.2.4` in `SimpleReports.Pdf` with a zero-dependency, pure-managed PDF writer reduced to the exact primitives SimpleReports draws (`TextItem`, `LineItem`, `RectItem`, `ImageItem`, clipping, underline/strikethrough, and native PDF/A-3b with embedded files and XMP).
 

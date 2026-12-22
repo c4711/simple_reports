@@ -1,0 +1,214 @@
+# SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
+
+Status: **v1.0 (Decided; WP31.0 done)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.0 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+
+This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
+
+---
+
+## 1. How the plan stays adjustable
+
+1. **The new writer grows next to PDFsharp.** It is internal code that no host can reach. Version 0.4.x can be fixed and released at any time meanwhile.
+2. **Every step is measured with the same harness.** WP31.1 builds it first, so each later step shows real ratios against PDFsharp.
+3. **The riskiest parts come first.** Font subsetting and transparent PNGs are tried before the writer is built.
+4. **Each checkpoint updates the scorecard (§5)** and answers three questions: What did we learn? Does a later step change? Does the owner have to decide something?
+5. **A step can be repeated or dropped alone.** Text, fonts, graphics, images and PDF/A are separate parts with their own scenarios and tests.
+
+---
+
+## 2. Overview
+
+"PW-S…" are the performance scenarios of the spec (§5.1).
+
+| Step | Content | Scenarios measured for the first time | Checkpoint decides | Size |
+|---|---|---|---|---|
+| **WP31.0** | Set-up: plan row, decision entries, test IDs, branch | – | – | S |
+| **WP31.1** | Frozen PDFsharp copy, 19 scenarios, harness | all, PDFsharp only | Final limits; scenario list | M |
+| **WP31.2** | Trial: font subsetting, transparent PNG | PW-S04, S05, S10 (trial code) | **Go or no-go for the writer** | M |
+| **WP31.3** | Thin writer: file structure, plain text, basic subset, document ID | PW-S02, S03 | Is the basic design fast enough? | M |
+| **WP31.4** | Fonts complete | PW-S04, S05, S17 | Font cache; compression of fonts | L |
+| **WP31.5** | Lines, boxes, clipping, kerning, underline | PW-S06, S07 | Visual tolerance | M |
+| **WP31.6** | Images | PW-S01, S08 – S12, S18 | Compression and size of images | L |
+| **WP31.7** | PDF/A-3b, attachments, Factur-X | PW-S13, S14, S19 | – | M |
+| **WP31.8** | Hardening: tuning, fuzzing, memory, threads, cold start | PW-S15, S16; all again | Ready for the gate? | M |
+| **WP31.9** | Switch on a branch; full gate; host reports | all, twice | **Owner approval** | M |
+| **WP31.10** | Remove PDFsharp, merge, close | – | Release 1.0 unblocked | S |
+
+```mermaid
+flowchart LR
+    S0["31.0 Set-up"] --> S1["31.1 Baseline"]
+    S1 --> S2["31.2 Trial"]
+    S2 -->|go| S3["31.3 Thin writer"]
+    S2 -->|no-go| X["Stop: keep PDFsharp"]
+    S3 --> S4["31.4 Fonts"]
+    S4 --> S5["31.5 Graphics"]
+    S4 --> S6["31.6 Images"]
+    S5 --> S7["31.7 PDF/A-3b"]
+    S6 --> S7
+    S7 --> S8["31.8 Hardening"]
+    S8 --> S9["31.9 Switch + gate"]
+    S9 -->|limit missed| S8
+    S9 -->|passed| S10["31.10 Remove PDFsharp"]
+```
+
+WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
+
+---
+
+## 3. The steps
+
+### WP31.0 – Set-up ✅ (2026-12-22)
+
+- **Work:** row in `implementation_plan.md` §4.1; `Q…` entry in `feature_description.md` (supersedes Q19); `AD…` entry in `architecture.md`; the test IDs of spec §8 in `test_plan.md`; branch `wp31.1`.
+- **Done when:** the corpus check passes.
+
+### WP31.1 – Baseline
+
+- **Work:**
+  - Copy today's renderer, its post-save layer and font registry into the test-only project `tests/SimpleReports.PdfSharpBaseline`, unchanged except for the namespace.
+  - Build PW-S01 to PW-S19 in `tests/SimpleReports.Benchmarks`, with real font and image hashes in the Page Models.
+  - Build the comparison mode: alternating blocks, five rounds, cold start in new processes, JSON and table output, single scenarios selectable.
+  - Record how PDFsharp draws underlines, dashes and rounded corners, and which of the untested image types it accepts.
+- **Check of the harness itself:** compare PDFsharp with PDFsharp. The ratio must be 1.00 ± 0.05 in every scenario. Otherwise the measuring method is improved first.
+- **Done when:** the baseline table is in `doc/checks/WP31.1_baseline.md`, both runtimes; `build.ps1` is green.
+- **Can be adjusted here:** limits in spec §4.2 (recalculated); scenarios that are too noisy or measure the same thing; number of rounds.
+
+### WP31.2 – Trial of the unknowns (throw-away code in `spikes/`)
+
+- **Work:**
+  - Subset a TrueType font with unchanged glyph numbers; embed it in a minimal PDF.
+  - Split a transparent PNG into colour and alpha.
+  - Compress with the levels of PW-F36.
+  - Test what veraPDF says today about characters missing in a font.
+- **Done when:** the files pass veraPDF and open in PDFium and Adobe Reader (**owner opens two files**), and the times are known.
+- **Go:** the measured parts of PW-S04, PW-S05 and PW-S10 stay below **40 %** of PDFsharp's time and within the size limits. This leaves room for the rest.
+- **Between 40 and 50 %:** go, but the tightest scenario is tuned first in WP31.4 or WP31.6.
+- **No-go:** above 50 %, or a viewer rejects the files. Options for the owner: an exception for that scenario, another compression or size limit, or stopping B8 and releasing 1.0 with PDFsharp.
+
+### WP31.3 – Thin writer from end to end
+
+- **Work:** output buffer and number formatting; objects, xref, trailer; page content for plain text; the subset from the trial as product code; document ID while writing (PW-F05); the small addition to Core's `FontMetrics` (PW-F26).
+- **Tests from here on:** the T-PDF tests get the renderer as a parameter. What the new writer cannot do yet is on a list of expected gaps, which must be empty by WP31.7.
+- **Done when:** text positions (T-PDF-01) and structure (T-PDF-08) pass for text-only models, and output is byte-identical in repeated runs.
+- **Can be adjusted here:** the basic design, while it is still small. If PW-S02 or PW-S03 is above 0.40, buffers, text encoding or the document ID are changed **before** more is built on them.
+
+### WP31.4 – Fonts complete
+
+- **Work:** composite glyphs, font collections, two fonts with the same name, characters outside the BMP, `ToUnicode`, font cache (PW-F25).
+- **Done when:** T-PDF-02, T-PDF-04 and T-PDF-09 pass, and PW-S04, PW-S05 and PW-S17 meet time and size limits.
+- **Can be adjusted here:** compression level for fonts; dropping the cache if it brings less than 10 % in short documents.
+
+### WP31.5 – Graphics and text details
+
+- **Work:** lines, boxes, dash patterns, corners, clipping, kerning in one text operation, underline and strike-through.
+- **Done when:** T-PDF-03 and the visual comparison (T-PDF-06) pass for all golden Page Models without images.
+- **Can be adjusted here:** the visual tolerance, with examples for the owner, if harmless differences exceed it.
+
+### WP31.6 – Images
+
+- **Work, in this order:** JPEG and PNG pass-through; transparent PNG; BMP; palette and interlaced PNG; the diagnostic for unsupported files (PW-F37).
+- **Done when:** T-PDF-10 passes, T-PDF-06 passes for all goldens and samples, and PW-S01, S08 – S12 and S18 meet the limits.
+- **Can be adjusted here:** level 1 for BMP (already allowed by PW-F36); rare types without any known user, if they turn out expensive (owner decision, because it narrows `PW-Q8`).
+
+### WP31.7 – PDF/A-3b
+
+- **Work:** output intent, transparency group, attachments, XMP and Factur-X metadata, all written directly.
+- **Done when:** all veraPDF and Mustang cases (T-EI-01, T-EI-02, T-EI-05) pass with the new writer, the list of expected gaps is empty, and PW-S13, S14 and S19 meet the limits.
+- **Result:** the new writer can do everything PDFsharp does today.
+
+### WP31.8 – Hardening and tuning
+
+- **Work:** profile the three scenarios with the worst ratio; fuzz targets for PNG, BMP, JPEG and fonts; parallel renders; peak memory; cold start.
+- **From here on** the comparison is a fixed part of `build.ps1 -Full` (`PW-Q2`).
+- **Done when:** all scenarios are at 0.50 or below, 0.40 being the target; memory and size limits pass; fuzzing finds no crash.
+- **Can be adjusted here:** order and depth of tuning. This step may run in several rounds.
+
+### WP31.9 – Switch and gate (branch only)
+
+- **Work:** `PdfRenderer` uses the new writer; new golden hashes are proposed; the complete gate of spec §6 runs, with two full comparison runs; the 46 signed-off host reports are compared privately.
+- **Owner:** reviews the visual comparison and any host report that differs, opens three files in Adobe Reader, prints one, and approves the golden hashes.
+- **If something fails:** the branch is not merged. The affected step is repeated on its own, then the gate runs again.
+
+### WP31.10 – Remove and close
+
+- **Work:** package references, notices, package description, SR5020 and rules in `CLAUDE.md`; performance baseline of the new writer; documents and work log; merge.
+- **Done when:** `build.ps1 -Full -Pack -RequireSql -RequireEInvoice` is green without PDFsharp in any shipped package.
+- **Then:** the hold on `v1.0.0` is lifted.
+
+---
+
+## 4. Rules for changing course
+
+| Situation at a checkpoint | What happens |
+|---|---|
+| Ratio ≤ 0.40 | Continue |
+| Ratio above 0.40, up to 0.50 | Continue; the scenario goes on the tuning list of WP31.8 |
+| Ratio > 0.50 | Tune once within the step. If it is still above, **stop and ask the owner**, with numbers and options |
+| File larger than allowed | Try the next compression level. If time and size cannot both be met, ask the owner |
+| Visible difference from PDFsharp | Fix it. If PDFsharp is wrong, show both and ask the owner |
+| A later step needs less or more than planned | Change the plan and note it in §6 |
+
+**Changed without asking:** the order of steps, internal design, extra tests, tuning, more scenarios.
+
+**Only with the owner's decision:** limits, dropped scenarios, supported image types, size limits, the public API, and anything that contradicts `PW-Q1` to `PW-Q10`.
+
+---
+
+## 5. Scorecard
+
+Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 / net10.0. Limit 0.50, target 0.40.
+
+| Scenario | First measured in | 31.2 | 31.3 | 31.4 | 31.5 | 31.6 | 31.7 | 31.8 | 31.9 |
+|---|---|---|---|---|---|---|---|---|---|
+| PW-S01 Invoice | 31.6 | | | | | | | | |
+| PW-S02 List, 40 pages | 31.3 | | | | | | | | |
+| PW-S03 Ledger, 1,031 pages | 31.3 | | | | | | | | |
+| PW-S04 Many fonts | 31.2 | | | | | | | | |
+| PW-S05 Many characters | 31.2 | | | | | | | | |
+| PW-S06 Lines and boxes | 31.5 | | | | | | | | |
+| PW-S07 Kerned, clipped text | 31.5 | | | | | | | | |
+| PW-S08 200 invoices, one file | 31.6 | | | | | | | | |
+| PW-S09 PNG photo | 31.6 | | | | | | | | |
+| PW-S10 Transparent PNG | 31.2 | | | | | | | | |
+| PW-S11 JPEG photo | 31.6 | | | | | | | | |
+| PW-S12 BMP | 31.6 | | | | | | | | |
+| PW-S13 E-invoice | 31.7 | | | | | | | | |
+| PW-S14 10 MB attachment | 31.7 | | | | | | | | |
+| PW-S15 400 invoices, 1 and 8 threads | 31.8 | | | | | | | | |
+| PW-S16 First invoice in a process | 31.8 | | | | | | | | |
+| PW-S17 Font collection | 31.4 | | | | | | | | |
+| PW-S18 Rare PNG types | 31.6 | | | | | | | | |
+| PW-S19 Ledger as PDF/A-3b | 31.7 | | | | | | | | |
+
+---
+
+## 6. Changes to this plan
+
+| Date | Step | Change and reason |
+|---|---|---|
+| – | – | – |
+
+---
+
+## 7. Decisions
+
+### WP31-Q1 – Where does the unfinished writer live?
+
+- **(a)** Each step has its own short branch and is merged into `main` when `build.ps1` is green. The new writer is in the package but unused until WP31.9.
+- **(b)** One long branch until the gate has passed. `main` stays free of unfinished code, but fixes for 0.4.x have to be merged across.
+
+**Recommendation: (a).** Small merges are easier to review and undo. The switch itself (WP31.9) still happens on a branch, as the spec requires.
+
+**Decision:** Decided 2026-12-22: **(a)** (as recommended).
+
+---
+
+### WP31-Q2 – At which checkpoints should work stop and wait for you?
+
+- **(a)** At every checkpoint (ten stops).
+- **(b)** After WP31.2 (go or no-go) and in WP31.9 (approval), and whenever a rule in §4 says "ask". At the others you get a short report and work continues.
+- **(c)** Only in WP31.9.
+
+**Recommendation: (b).** You decide where the direction can really change, and you can still step in after any report.
+
+**Decision:** Decided 2026-12-22: **(b)** (as recommended).
