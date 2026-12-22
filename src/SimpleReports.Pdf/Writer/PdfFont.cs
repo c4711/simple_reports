@@ -27,11 +27,15 @@ namespace SimpleReports.Pdf.Writer
         }
 
         public int Id { get; }
+        public FontProgram Program => _program;
 
-        /// <summary>One show-text operation for the whole line, with kerning between the glyphs (PW-F10).</summary>
-        public void Show(PdfBuffer content, string text)
+        /// <summary>
+        /// One show-text operation for the whole line, with kerning between the glyphs (PW-F10). Returns the width of the
+        /// line in font units.
+        /// </summary>
+        public int Show(PdfBuffer content, string text)
         {
-            int start = content.Length, previous = -1;
+            int start = content.Length, previous = -1, width = 0;
             bool kerned = false, kerning = _program.HasKerning;
             content.Byte((byte)'(');
             for (int i = 0; i < text.Length; i++)
@@ -51,23 +55,26 @@ namespace SimpleReports.Pdf.Writer
                     if (kern != 0)
                     {
                         kerned = true;
+                        width += kern;
                         content.Byte((byte)')').Number(-kern * _perMille).Byte((byte)'(');
                     }
                 }
                 content.StringByte(glyph >> 8);
                 content.StringByte(glyph & 0xFF);
+                width += _program.Advance(glyph);
                 previous = glyph;
             }
             if (!kerned)
             {
                 content.Text(")Tj\n");
-                return;
+                return width;
             }
             // An array of strings and distances: put the bracket before the first string.
             content.Byte(0);
             Buffer.BlockCopy(content.Data, start, content.Data, start + 1, content.Length - 1 - start);
             content.Data[start] = (byte)'[';
             content.Text(")]TJ\n");
+            return width;
         }
 
         /// <summary>Writes the font's objects, after the last page.</summary>

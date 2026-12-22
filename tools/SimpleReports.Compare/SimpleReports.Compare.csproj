@@ -17,5 +17,6 @@
     <InternalsVisibleTo Include="sr" />
     <InternalsVisibleTo Include="SimpleReports.Cli.Tests" />
     <InternalsVisibleTo Include="SimpleReports.Compare.Tests" />
+    <InternalsVisibleTo Include="SimpleReports.PdfVisual.Tests" />
   </ItemGroup>
 </Project>

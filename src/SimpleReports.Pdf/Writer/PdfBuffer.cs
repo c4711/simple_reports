@@ -6,7 +6,7 @@ namespace SimpleReports.Pdf.Writer
     internal sealed class PdfBuffer
     {
         /// <summary>Numbers have three decimals: 0.001 pt is far below what a printer or a viewer shows.</summary>
-        private const long Scale = 1000;
+        private const uint Scale = 1000;
 
         private byte[] _data;
 
@@ -61,15 +61,37 @@ namespace SimpleReports.Pdf.Writer
                 _data[Length++] = (byte)'-';
                 value = -value;
             }
+            if (value <= int.MaxValue)
+            {
+                Digits((uint)value);
+                return this;
+            }
+            Integer(value / 1000000000);
+            Reserve(9);
+            uint rest = (uint)(value % 1000000000);
+            for (int p = Length + 8; p >= Length; p--)
+            {
+                _data[p] = (byte)('0' + rest % 10);
+                rest /= 10;
+            }
+            Length += 9;
+            return this;
+        }
+
+        /// <summary>In 32 bits: the hosts are x86 processes, where a 64-bit division is a slow function call.</summary>
+        private void Digits(uint value)
+        {
             int digits = 1;
-            for (long rest = value; rest >= 10; rest /= 10) digits++;
+            for (uint limit = 10; value >= limit; limit *= 10)
+                if (++digits == 10) break;
+            byte[] d = _data;
             for (int p = Length + digits - 1; p >= Length; p--)
             {
-                _data[p] = (byte)('0' + value % 10);
-                value /= 10;
+                uint tenth = value / 10;
+                d[p] = (byte)('0' + (value - tenth * 10));
+                value = tenth;
             }
             Length += digits;
-            return this;
         }
 
         /// <summary>A value in thousandths, as <see cref="Thousandths(long)"/> writes it.</summary>
@@ -82,23 +104,37 @@ namespace SimpleReports.Pdf.Writer
         /// <summary>A number with at most three decimals and no trailing zeros. The same on every runtime (AD29).</summary>
         public PdfBuffer Number(double value) => Thousandths(ToThousandths(value));
 
-        public PdfBuffer Thousandths(long v)
+        public PdfBuffer Thousandths(long value)
         {
-            if (v < 0)
+            Reserve(24);
+            byte[] d = _data;
+            if (value < 0)
             {
-                Byte((byte)'-');
-                v = -v;
+                d[Length++] = (byte)'-';
+                value = -value;
             }
-            Integer(v / Scale);
-            int fraction = (int)(v % Scale);
+            uint fraction;
+            if (value <= int.MaxValue)
+            {
+                uint v = (uint)value, whole = v / Scale;
+                fraction = v - whole * Scale;
+                Digits(whole);
+            }
+            else
+            {
+                fraction = (uint)(value % Scale);
+                Integer(value / Scale);
+                Reserve(4);
+                d = _data;
+            }
             if (fraction == 0) return this;
-            Reserve(5);
-            _data[Length++] = (byte)'.';
-            for (int unit = (int)Scale / 10; fraction != 0; unit /= 10)
-            {
-                _data[Length++] = (byte)('0' + fraction / unit);
-                fraction %= unit;
-            }
+            d[Length++] = (byte)'.';
+            uint tenths = fraction / 100, hundredths = fraction / 10;
+            d[Length++] = (byte)('0' + tenths);
+            if (fraction == tenths * 100) return this;
+            d[Length++] = (byte)('0' + (hundredths - tenths * 10));
+            if (fraction == hundredths * 10) return this;
+            d[Length++] = (byte)('0' + (fraction - hundredths * 10));
             return this;
         }
 
