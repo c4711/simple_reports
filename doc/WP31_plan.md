@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.5 (WP31.0 to WP31.4 done; WP31.5 waits for `WP31-Q5` and `WP31-Q6`)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.4 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.6 (WP31.0 to WP31.5 done; WP31.6 in progress)** (2026-12-22) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.5 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -101,12 +101,12 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Can be adjusted here:** compression level for fonts; dropping the cache if it brings less than 10 % in short documents.
 - **Result ([report](checks/WP31.4_fonts.md)):** ratios 0.11 to 0.41; the cache saves over a third in PW-S04 and stays; compression levels unchanged.
 
-### WP31.5 – Graphics and text details
+### WP31.5 – Graphics and text details ✅ (2026-12-22)
 
 - **Work:** lines, boxes, dash patterns, corners, clipping, kerning in one text operation, underline and strike-through.
 - **Done when:** T-PDF-03 and the visual comparison (T-PDF-06) pass for all golden Page Models without images.
 - **Can be adjusted here:** the visual tolerance, with examples for the owner, if harmless differences exceed it.
-- **Result ([report](checks/WP31.5_graphics.md)):** ratios 0.06 to 0.41. Everything looks like PDFsharp's output except dashed lines of changing width. **Open:** `WP31-Q5` (dash length) and `WP31-Q6` (pixel rule).
+- **Result ([report](checks/WP31.5_graphics.md)):** ratios 0.06 to 0.41. Everything looks like PDFsharp's output except dashed lines of changing width. Decided: `WP31-Q5` (a) dash length of each line's own width, `WP31-Q6` (a) new pixel rule.
 
 ### WP31.6 – Images
 
@@ -258,7 +258,7 @@ A dash is 3 line widths long. PDFsharp keeps the dash length of the line before 
 
 **Recommendation: (a).** Today's output is a PDFsharp error. Only documents with dashed or dotted lines of different widths change; none of the converted host reports has any.
 
-**Decision:**
+**Decision:** Decided 2026-12-22: **(a)** (as recommended; spec PW-F13).
 
 ---
 
@@ -272,4 +272,4 @@ The spec says: at 144 dpi, no pixel differs by more than 16 of 255. 13 of the 20
 
 **Recommendation: (a).** All documents pass it today (worst value 48). Tests prove that it finds a missing line, a line moved by 0.7 pt, one shortened by 1 pt, a missing outline and a missing dash pattern.
 
-**Decision:**
+**Decision:** Decided 2026-12-22: **(a)** (as recommended; spec §8, T-PDF-06 and T-PDF-07).

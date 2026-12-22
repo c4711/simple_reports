@@ -140,7 +140,7 @@ History of [implementation_plan.md](implementation_plan.md), which holds the cur
 
 **WP31.4 done 2026-12-22** ([check](checks/WP31.4_fonts.md)): font cache by content hash, font collections, same-named fonts and characters outside the basic range in the own writer; SR5012 for a changed font file. PW-S05 on net10.0 tuned from 0.45 to 0.41 of PDFsharp's time.
 
-**WP31.5 built 2026-12-22** ([check](checks/WP31.5_graphics.md)): lines, boxes, dash patterns, clipping, underline and strike-through in the own writer; `SimpleReports.PdfVisual.Tests` compares it with the frozen PDFsharp renderer. Found: PDFsharp keeps a wrong dash length when only the line width changes. Open: `WP31-Q5`, `WP31-Q6`.
+**WP31.5 done 2026-12-22** ([check](checks/WP31.5_graphics.md)): lines, boxes, dash patterns, clipping, underline and strike-through in the own writer; `SimpleReports.PdfVisual.Tests` compares it with the frozen PDFsharp renderer. Found: PDFsharp keeps a wrong dash length when only the line width changes. Decided: each dashed line gets the dash length of its own width (`WP31-Q5`); pages are compared at 300 dpi with a neighbouring-pixel rule, and by content (`WP31-Q6`).
 
 ## Changes of the plan up to v0.2
 
