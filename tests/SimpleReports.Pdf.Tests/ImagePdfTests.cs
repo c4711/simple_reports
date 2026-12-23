@@ -199,7 +199,7 @@ namespace SimpleReports.Pdf.Tests
 
         private byte[] Render(ImageCase image) => Render(Model(Entry(image)));
 
-        private static byte[] Render(PageModelDocument model) => PdfChecks.Render(model, Options, PdfChecks.Writer);
+        private static byte[] Render(PageModelDocument model) => PdfChecks.Render(model, Options);
 
         /// <summary>An image object of a PDF, unpacked by the test's own code.</summary>
         private sealed class PdfPixels

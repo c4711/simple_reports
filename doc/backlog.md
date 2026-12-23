@@ -13,7 +13,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 | B5 | Smaller deployments: replace dependencies with smaller alternatives or own code reduced to what is used | new | 2026-11-27 |
 | B6 | Customizable or replaceable WinForms preview dialog layout | **done** (2026-12-15) | 2026-12-13 |
 | B7 | Sharp text rendering in preview "Auto" zoom mode | **done** (2026-12-15) | 2026-12-13 |
-| B8 | Replace PDFsharp 6.2.4 with an own minimal PDF/A-3b writer | **accepted** (2026-12-22, spec Q45, WP31, before release 1.0; [pdf_writer_spec.md](pdf_writer_spec.md), [WP31_plan.md](WP31_plan.md)) | 2026-12-15 |
+| B8 | Replace PDFsharp 6.2.4 with an own minimal PDF/A-3b writer | **done** (2026-12-23, spec Q45, AD49, WP31; [pdf_writer_spec.md](pdf_writer_spec.md), [WP31_plan.md](WP31_plan.md)) | 2026-12-15 |
 | B9 | Snap lines and box borders to a common grid, so that they meet and do not stick out | new | 2026-12-23 |
 
 ---
@@ -162,7 +162,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 | Part | Size | Used for |
 |---|---|---|
 | `sr.exe` and the SimpleReports assemblies | 1.0 MB | everything |
-| PDFsharp (with System.Security.Cryptography.Pkcs) | 1.8 MB | PDF output (AD23) |
+| PDFsharp (with System.Security.Cryptography.Pkcs) | 1.8 MB | PDF output; **gone since WP31** (B8) |
 | Microsoft.Data.SqlClient with Azure.Identity, Microsoft.Identity.Client, IdentityModel, ConfigurationManager … | 4.9 MB managed, 0.5 MB native per platform | `--server`/`--database` with Windows authentication only |
 | PDFtoImage + SkiaSharp (managed) | 0.6 MB | `--png`, `--overlay` |
 | SkiaSharp native (`libSkiaSharp`) | 12 MB per platform | rasterizing and drawing the overlay |
@@ -184,7 +184,7 @@ The CLI project already drops SkiaSharp's native symbols (85 MB per Windows plat
    - (c) Keep PDFium, drop SkiaSharp: render with PDFium into a plain pixel buffer and draw the overlay and encode the PNG with own code (−12 MB per platform).
 2. **SQL Server client (5 MB):** only Windows authentication against SQL Server is used. Options: load `Data.SqlServer` only when `--server` is given (no size gain, but no load time); an `sr` build on net48 with the in-box `System.Data.SqlClient`; trimming (`PublishTrimmed`) to drop the Azure and identity code paths, if SqlClient tolerates it.
 3. **Platforms:** publish per runtime identifier (`-r win-x64`, 28 MB) instead of a portable folder; decide which platforms the dev tools support at all (the hosts and the dev PC are Windows).
-4. **PDFsharp (1.8 MB):** used for writing PDF only; its barcode, charting, snippet and quality assemblies are not used. Check whether they can be left out of the deployment, or replace PDFsharp with an own minimal PDF/A-3b writer for the Page Model's primitives — tracked and evaluated in detail as **[B8](#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer)** (~3–4.5 days). AD23 pins PDFsharp 6.2.4 for its licence, so B8 also removes that constraint.
+4. **Done (B8, WP31).** **PDFsharp (1.8 MB):** used for writing PDF only; its barcode, charting, snippet and quality assemblies are not used. Check whether they can be left out of the deployment, or replace PDFsharp with an own minimal PDF/A-3b writer for the Page Model's primitives — tracked and evaluated in detail as **[B8](#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer)** (~3–4.5 days). AD23 pins PDFsharp 6.2.4 for its licence, so B8 also removes that constraint.
 5. **Self-contained and single-file** publishing for the tools, with trimming, compared with framework-dependent output.
 
 **Notes**
@@ -320,7 +320,9 @@ When running a host report in Host A, the legacy SimpleReports preview appeared 
 
 ## B8 – Replace PDFsharp 6.2.4 with an own minimal PDF/A-3b writer
 
-**Specification:** [pdf_writer_spec.md](pdf_writer_spec.md) (v1.0, decided 2026-12-22), with the requirements, the measured PDFsharp baseline, the performance scenarios and the removal gate: PDFsharp is removed only when the new writer needs at most half its time in every scenario. The two open questions below are decided there: before release 1.0 (`PW-Q10`), and no byte identity across runtimes (`PW-Q6`).
+**Done 2026-12-23** ([WP31_plan.md](WP31_plan.md)): 1–40 % of PDFsharp's time in the 19 scenarios, no third-party package left in `SimpleReports.Pdf`.
+
+**Specification:** [pdf_writer_spec.md](pdf_writer_spec.md) (decided 2026-12-22), with the requirements, the measured PDFsharp baseline, the performance scenarios and the removal gate: PDFsharp is removed only when the new writer needs at most half its time in every scenario. The two open questions below are decided there: before release 1.0 (`PW-Q10`), and no byte identity across runtimes (`PW-Q6`).
 
 **Requirement:** Replace `PDFsharp 6.2.4` in `SimpleReports.Pdf` with a zero-dependency, pure-managed PDF writer reduced to the exact primitives SimpleReports draws (`TextItem`, `LineItem`, `RectItem`, `ImageItem`, clipping, underline/strikethrough, and native PDF/A-3b with embedded files and XMP).
 

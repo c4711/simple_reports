@@ -62,11 +62,11 @@ namespace SimpleReports.Pdf.Tests
         [Fact]
         public void TwoFontsWithTheSameNameWorkInOneDocument()
         {
-            // PW-F23: PDFsharp needs another name for the second one.
+            // PW-F23.
             string sans = Save("a.ttf", FontRenamer.Rename(Liberation("LiberationSans-Regular"), "Liberation Sans", "Probe Sans"));
             string serif = Save("b.ttf", FontRenamer.Rename(Liberation("LiberationSerif-Regular"), "Liberation Serif", "Probe Sans"));
             PageModelDocument model = Model("Wolkenkratzer mmm iii", Entry("f1", sans), Entry("f2", serif));
-            byte[] pdf = PdfChecks.Render(model, Now, PdfChecks.Writer);
+            byte[] pdf = PdfChecks.Render(model, Now);
             AssertWidths(model, pdf, 0);
             AssertWidths(model, pdf, 1);
             Assert.Equal(new[] { "SRAAAA", "SRAAAB" }, PdfChecks.BaseFonts(pdf).Select(b => b.Substring(0, 6)));
@@ -77,7 +77,7 @@ namespace SimpleReports.Pdf.Tests
         {
             string ttc = Save("pair.ttc", FontCollections.Build(Path.Combine(TestPaths.Fonts, "LiberationSans-Regular.ttf"), Path.Combine(TestPaths.Fonts, "LiberationSerif-Bold.ttf")));
             PageModelDocument model = Model("V\u00E4ter AVATAR \u1EA4", Entry("f1", ttc), Entry("f2", ttc, 1), Entry("f3", ttc));
-            byte[] pdf = PdfChecks.Render(model, Now, PdfChecks.Writer);
+            byte[] pdf = PdfChecks.Render(model, Now);
             for (int line = 0; line < 3; line++) AssertWidths(model, pdf, line);
             Assert.Equal(new[] { "SRAAAA+LiberationSans", "SRAAAB+LiberationSerif-Bold" }, PdfChecks.BaseFonts(pdf));   // f3 is f1's font
         }
@@ -90,7 +90,7 @@ namespace SimpleReports.Pdf.Tests
             FontProgram program = FontProgram.Load(font, 0);
             string path = Save("emoji.ttf", WithCmap(font, ('a', program.Glyph('a')), (0x1D400, program.Glyph('W')), (0x1F600, program.Glyph('i'))));
             PageModelDocument model = Model("a\uD835\uDC00\uD83D\uDE00a", Entry("f1", path));
-            AssertWidths(model, PdfChecks.Render(model, Now, PdfChecks.Writer), 0);
+            AssertWidths(model, PdfChecks.Render(model, Now), 0);
         }
 
         [Fact]
@@ -140,7 +140,7 @@ namespace SimpleReports.Pdf.Tests
             string text = string.Concat(Enumerable.Range(0x21, 0x2000).Where(c => c != 0xA0 && c != 0xAD && program.Glyph(c) != 0 && seen.Add(program.Glyph(c))).Select(c => (char)c));
             Assert.True(seen.Max() > 0x300 && text.Length > 700, text.Length + " characters");
             string path = Save("all.ttf", Liberation("LiberationSans-Regular"));
-            using (PdfPigDocument pdf = PdfPigDocument.Open(PdfChecks.Render(Model(text, Entry("f1", path)), Now, PdfChecks.Writer)))
+            using (PdfPigDocument pdf = PdfPigDocument.Open(PdfChecks.Render(Model(text, Entry("f1", path)), Now)))
                 Assert.Equal(text, string.Concat(pdf.GetPage(1).Letters.Select(l => l.Value)));
         }
 
@@ -157,14 +157,14 @@ namespace SimpleReports.Pdf.Tests
                 System.Threading.Thread[] threads = Enumerable.Range(0, 8).Select(t => new System.Threading.Thread(() =>
                 {
                     start.SignalAndWait();
-                    for (int i = t; i < results.Length; i += 8) results[i] = PdfChecks.Render(models[(i / 8 + t) % 4], Now, PdfChecks.Writer);
+                    for (int i = t; i < results.Length; i += 8) results[i] = PdfChecks.Render(models[(i / 8 + t) % 4], Now);
                 })).ToArray();
                 foreach (System.Threading.Thread thread in threads) thread.Start();
                 foreach (System.Threading.Thread thread in threads) thread.Join();
             }
             for (int m = 0; m < 4; m++)
             {
-                byte[] alone = PdfChecks.Render(models[m], Now, PdfChecks.Writer);
+                byte[] alone = PdfChecks.Render(models[m], Now);
                 for (int i = 0; i < results.Length; i++)
                     if ((i / 8 + i % 8) % 4 == m) Assert.True(alone.SequenceEqual(results[i]), "render " + i);
             }
@@ -175,14 +175,14 @@ namespace SimpleReports.Pdf.Tests
         {
             string path = Save("cached.ttf", Liberation("LiberationSans-Regular").Concat(new byte[] { 5, 6, 7, 8 }).ToArray());
             PageModelDocument model = Model("Text", Entry("f1", path));
-            byte[] first = PdfChecks.Render(model, Now, PdfChecks.Writer);
+            byte[] first = PdfChecks.Render(model, Now);
             File.Delete(path);
-            Assert.Equal(first, PdfChecks.Render(model, Now, PdfChecks.Writer));
+            Assert.Equal(first, PdfChecks.Render(model, Now));
         }
 
         private static void AssertSR5012(FontEntry entry)
         {
-            var e = Assert.Throws<ReportException>(() => PdfChecks.Render(Model("Text", entry), Now, PdfChecks.Writer));
+            var e = Assert.Throws<ReportException>(() => PdfChecks.Render(Model("Text", entry), Now));
             Diagnostic d = Assert.Single(e.Diagnostics);
             Assert.Equal("SR5012", d.Code);
             Assert.Contains(entry.Path, d.Message);

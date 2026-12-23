@@ -17,7 +17,7 @@ namespace SimpleReports.Pdf.Tests
     {
         private static readonly DateTime Now = new DateTime(2026, 12, 22, 10, 0, 0);
 
-        private static byte[] Render(PageModelDocument model, PdfOptions options) => PdfChecks.Render(model, options, PdfChecks.Writer);
+        private static byte[] Render(PageModelDocument model, PdfOptions options) => PdfChecks.Render(model, options);
 
         private static string Raw(PdfOptions options, int pages = 1) => PdfChecks.Latin1.GetString(Render(PdfA3Tests.MinimalModel(pages), options));
 
@@ -129,13 +129,12 @@ namespace SimpleReports.Pdf.Tests
                 { "SR5012", new PageModelDocument("font", new[] { new FontEntry("f1", "x", false, false, good.Fonts[0].Path, "sha256:other") }, good.Pages) },
             };
             foreach (KeyValuePair<string, PageModelDocument> pair in bad)
-                foreach (string renderer in pair.Key == "SR5012" ? new[] { PdfChecks.Writer } : new[] { PdfChecks.Writer, PdfChecks.Product })
-                    using (var output = new MemoryStream())
-                    {
-                        var e = Assert.Throws<Diagnostics.ReportException>(() => PdfChecks.Render(pair.Value, new PdfOptions(Now), renderer, output));
-                        Assert.Equal(pair.Key, Assert.Single(e.Diagnostics).Code);
-                        Assert.Equal(0, output.Length);
-                    }
+                using (var output = new MemoryStream())
+                {
+                    var e = Assert.Throws<Diagnostics.ReportException>(() => PdfRenderer.Render(pair.Value, output, new PdfOptions(Now)));
+                    Assert.Equal(pair.Key, Assert.Single(e.Diagnostics).Code);
+                    Assert.Equal(0, output.Length);
+                }
         }
     }
 }

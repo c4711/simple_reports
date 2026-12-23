@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.40** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.24 (the "spec") and [architecture.md](architecture.md) v1.35
+Status: **Draft v0.41** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.25 (the "spec") and [architecture.md](architecture.md) v1.36
+
+Changes from v0.40 (2026-12-23, WP31.10, [checks/WP31.10_removal.md](checks/WP31.10_removal.md)): PDFsharp is gone from the product: T-PDF-05 retired (T-PDF-08 replaces it), T-PDF-04 without SR5020 (§4.6); T-HOST-02 also checks the packages' dependencies (§4.7); T-PERF-07 runs in `build.ps1 -Full`, T-PERF-06 and T-PERF-08 on demand (§4.9).
 
 Changes from v0.39 (2026-12-23): new T-DEF-08 (the hand-written authoring guide against the XSD).
 
@@ -210,7 +212,7 @@ Text measurement (T-FONT):
 - **T-FONT-05** (`FontTests`): line height and ascent equal GDI's at 600 dpi for the 28 font and size combinations measured in K2 (`tests/fonts/gdi_metrics_600dpi.tsv`); skipped without the Microsoft fonts.
 - **T-FONT-06 (WP14)** (`FontTests.LinesStartWhereCrystalStartsThem`): 222 single lines of Arial, Arial Bold, Times New Roman and Microsoft Sans Serif, 7–14 pt, left-aligned, centred and right-aligned, against `tests/fonts/k2_line_starts.tsv` (written by `make_k2_starts.py` from K2's measurements): all within 0.5 pt, 216 within 0.35 pt; skipped without the Microsoft fonts.
 - **T-FONT-04 (WP10):** the GDI renderer never breaks lines; T-GDI-01 finds every golden Page Model line, with its text, in the printed PDF, and T-GDI-07 finds each line's ink in the preview where the printer draws it; T-PDF-01 does the same for our PDF.
-- A PDF test renders two files with the same face name in one process (AD15; PDFsharp failed on it before WP6).
+- A PDF test renders two files with the same face name in one process (AD49).
 
 ### 4.5 SQL Server (T-SQL)
 
@@ -250,13 +252,13 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-PDF-01 | Every golden Page Model renders to PDF; PdfPig extracts every text line with position within 0.1 pt of the Page Model. |
 | T-PDF-02 | Fonts are embedded and subset; no Microsoft fonts in test output (tests use `/fonts` with Liberation only). |
 | T-PDF-03 | **In part (WP8, `PrimitivePdfTests`):** rectangles with stroke, fill and radius, images (stretched and clipped), underline and strike-through reach the PDF, deterministically. Lines, boxes (radius, fill), images, colors, rotation drawn as specified (PdfPig path/graphics checks plus PNG golden for a few pages). |
-| T-PDF-05 | Post-save layer (AD23): subset tags, XMP UUIDs and trailer comment are replaced with deterministic values of the same length; the xref stays valid (PdfPig opens the file, offsets checked); the test fails if PDFsharp's output format changes. With own XMP: veraPDF PDF/A-3b passes (dev PC, when B1 is implemented). |
-| T-PDF-04 | Font resolver (AD15): two engines with different font folders render in parallel in one process with the correct fonts; a foreign PDFsharp resolver gives SR5020. |
-| T-PDF-06 | *(WP31, planned)* Visual equality of the own writer and PDFsharp: every golden Page Model, every sample and one page per PW-S scenario, rasterised with PDFium; at 300 dpi, every pixel must fit the 3 x 3 pixels around it in the other image, within 64 of 255 per colour channel, in both directions (`WP31-Q6`). |
-| T-PDF-07 | *(WP31, planned)* Content equality: PdfPig reads the same letters (within 0.4 pt), lines, boxes and clips (within 0.002 pt) and colours from both files. |
-| T-PDF-08 | *(WP31, planned)* Structure: xref entries, stream lengths, exactly one xref section, no PDFsharp traces. Replaces T-PDF-05 after the switch. |
-| T-PDF-09 | *(WP31, planned)* Font subsets: composite glyphs, TTC faces, same-named fonts, missing glyphs, characters outside the BMP. |
-| T-PDF-10 | *(WP31, planned)* Image matrix of [pdf_writer_spec.md](pdf_writer_spec.md) §3.4; unsupported and damaged files give the diagnostic. |
+| T-PDF-05 | **Retired (WP31.10), replaced by T-PDF-08.** Post-save layer (AD23): subset tags, XMP UUIDs and trailer comment are replaced with deterministic values of the same length; the xref stays valid (PdfPig opens the file, offsets checked); the test fails if PDFsharp's output format changes. With own XMP: veraPDF PDF/A-3b passes (dev PC, when B1 is implemented). |
+| T-PDF-04 | Font cache (AD49): two engines with different font folders render in parallel in one process with the correct fonts. |
+| T-PDF-06 | Visual equality of the own writer and PDFsharp: every golden Page Model, every sample and one page per PW-S scenario, rasterised with PDFium; at 300 dpi, every pixel must fit the 3 x 3 pixels around it in the other image, within 64 of 255 per colour channel, in both directions (`WP31-Q6`). |
+| T-PDF-07 | Content equality: PdfPig reads the same letters (within 0.4 pt), lines, boxes and clips (within 0.002 pt) and colours from both files. |
+| T-PDF-08 | Structure: xref entries, stream lengths, exactly one xref section, no PDFsharp traces. Replaces T-PDF-05. |
+| T-PDF-09 | Font subsets: composite glyphs, TTC faces, same-named fonts, missing glyphs, characters outside the BMP. |
+| T-PDF-10 | Image matrix of [pdf_writer_spec.md](pdf_writer_spec.md) §3.4; unsupported and damaged files give the diagnostic. |
 | T-GDI-01 | Printing through "Microsoft Print to PDF" (600 dpi GDI printer path): every glyph of every text line within 0.5 pt of the Page Model (K3 measured 0.17 pt), extracted with PdfPig; fonts from the Page Model's files (AD16, G2), also when they are not installed. |
 | T-GDI-05 | Text reaches the printer as **real text**: the printed PDF contains fonts and text operators and no images for text lines (K3 finding 1); file size stays in the range of the PDF renderer's output. |
 | T-GDI-06 | Font identity: a font with the same face name but a different file than the Page Model's (simulated by a renamed font) gives SR5030; a face that was registered twice is not duplicated. |
@@ -269,9 +271,9 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 - T-PDF-01 (`GoldenPdfTests`): every golden Page Model of `tests/layout/golden/` is read back with `PageModelJsonReader` and drawn; PdfPig finds every non-blank text line within 0.1 pt of its x and baseline, the page count and page sizes match. The spike report keeps its own case (`SpikePdfTests`).
 - T-PDF-02: every embedded font is a `SRxxxx+` subset of a Liberation file, one `FontFile2` per font used, each font program smaller than half of the smallest source file.
 - T-PDF-03 (`GraphicsPdfTests`): PdfPig reads back each line's position, length, width, color and dash pattern (solid, dash, dot), each rectangle's box, stroke, fill and dash, a rounded box as curves, and a stretched image's box. Rotation is not a Page Model feature (SR1901); the PNG goldens (WP14, `SimpleReports.Compare.Tests`, net10.0): page 1 of `lay08`, `lay10` and `lay12` rasterized by PDFium at 72 dpi equals `tests/layout/golden/<name>-1.png` (no pixel more than 16 of 255 off).
-- T-PDF-04 (`FontResolverPdfTests`): two `ReportProcessor`s whose folders hold two different fonts under one family name ("Probe Sans", made from Liberation Sans and Serif with `tests/Shared/FontRenamer.cs`) render 40 times in parallel; each PDF's glyph advances add up to its own Page Model's line widths, and every render equals the first. A foreign PDFsharp resolver gives SR5020 (a test that runs alone, because it changes PDFsharp's global settings).
-- T-PDF-05: on every golden file, every in-use xref entry points at its object and startxref at the table; no random subset tags and no runtime comment remain.
-- **Own writer (WP31.3):** T-PDF-01, -02, -05 and T-DET-01 of `GoldenPdfTests` run with both renderers. `PdfWriterTests` checks each letter's position (0.02 pt), structure (T-PDF-08) and the document ID; `FontProgramTests` (Core) checks the font subsets. **WP31.4:** T-PDF-04 and the font collection tests run with both renderers; `PdfWriterFontTests` is T-PDF-09. **WP31.5:** `GraphicsPdfTests` (T-PDF-03) runs lines and boxes with both renderers; `tests/SimpleReports.PdfVisual.Tests` (net10.0) holds T-PDF-06, with the rule decided in `WP31-Q6`, and T-PDF-07. **WP31.6:** `ImagePdfTests` is T-PDF-10 with the files of `tests/Shared/ImageCases.cs`; `ImagesShowTheirPixels` checks the same files in PDFium. **WP31.7:** T-EI-01, -02, -03 and -05 run with both renderers; `PdfWriterPdfATests` checks attachments, metadata and the document ID; `EverythingTheOwnWriterDrawsPassesVeraPdf3b` sends all fonts and image types through veraPDF. No expected gaps are left.
+- T-PDF-04 (`FontResolverPdfTests`): two `ReportProcessor`s whose folders hold two different fonts under one family name ("Probe Sans", made from Liberation Sans and Serif with `tests/Shared/FontRenamer.cs`) render 40 times in parallel; each PDF's glyph advances add up to its own Page Model's line widths, and every render equals the first. 
+- T-PDF-08 (before WP31: T-PDF-05): on every golden file, every in-use xref entry points at its object and startxref at the table; no random subset tags and no runtime comment remain.
+- **Own writer (WP31).** "Both renderers" below held until WP31.10; since then the public renderer is the own writer, and each test runs once. **WP31.3:** T-PDF-01, -02, -05 and T-DET-01 of `GoldenPdfTests` run with both renderers. `PdfWriterTests` checks each letter's position (0.02 pt), structure (T-PDF-08) and the document ID; `FontProgramTests` (Core) checks the font subsets. **WP31.4:** T-PDF-04 and the font collection tests run with both renderers; `PdfWriterFontTests` is T-PDF-09. **WP31.5:** `GraphicsPdfTests` (T-PDF-03) runs lines and boxes with both renderers; `tests/SimpleReports.PdfVisual.Tests` (net10.0) holds T-PDF-06, with the rule decided in `WP31-Q6`, and T-PDF-07. **WP31.6:** `ImagePdfTests` is T-PDF-10 with the files of `tests/Shared/ImageCases.cs`; `ImagesShowTheirPixels` checks the same files in PDFium. **WP31.7:** T-EI-01, -02, -03 and -05 run with both renderers; `PdfWriterPdfATests` checks attachments, metadata and the document ID; `EverythingTheOwnWriterDrawsPassesVeraPdf3b` sends all fonts and image types through veraPDF. No expected gaps are left.
 - The Page Model reader (`SimpleReports.Core.Tests/PageModel`): every golden file reads back to the same text on both runtimes (System.Text.Json on net10.0, the own reader on net48), its files resolve by name and hash; SR5010, SR5011 with the place, SR5012 for a missing and for a changed file; a later minor version skips unknown fields and primitives.
 
 **As built (WP10):** `tests/SimpleReports.WinForms.Tests` on net48 and net10.0-windows, with the Liberation fonts, which are not installed in Windows. The tests marked Category `Print` print through "Microsoft Print to PDF" (`PrintToFile`) and run in their own `build.ps1` step, skipped with a warning where that printer is missing.
@@ -296,7 +298,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-API-06 | AD45 (WP26.1): `Parameters`, `HasTable`; `SetParameterFromText` for every row of the table in architecture §10, in de-DE and en-US, with the PC's regional settings changed, with the culture set after the text; SR1105 without an exception in `TryRenderPdf`; empty text leaves the default. Also from VB (HostSmoke). |
 | T-API-07 | AD46 (WP26.3): a report without pages: `Print`, `Print()`, `ShowPreview`, `RenderPdf` (SR5003), `TryRenderPdf` with path and stream; an older file at the path is gone afterwards, SR5002 when it is locked; without the option one page as before. |
 | T-HOST-01 | **x86 smoke**: the VB.NET net48 x86 test app loads the facade, reads SQL Server Express through `ReportConnection`, renders PDF, uses `WithDatabase`, `RecordSelection`, `ReplaceTable`, `SetParameter(index)`, `RowCount`. |
-| T-HOST-02 | AnyCPU check: no native binaries in any shipped package (package content scan). |
+| T-HOST-02 | AnyCPU check: no native binaries in any shipped package (package content scan), and no dependencies other than our own packages and the listed third-party ones (since WP31.10). |
 | ~~T-HOST-04~~ | Capture mode: dropped (spec Q40). Replaced by T-SYN-01…03 (§5.1). |
 | T-HOST-03 | Host helper module (one per host, tested in the host repo): `<name>.report.xml` present → SimpleReports, absent → Crystal; `"-"` → empty selection; `"*+,x,old,new"` → `ReplaceTable`. |
 
@@ -307,7 +309,7 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | ID | Test |
 |---|---|
 | T-DET-01 | Render every sample twice in one process and in two processes: byte-identical PDF and Page Model JSON. |
-| T-DET-02 | Identical output for all samples rendered with the net48 and the net10.0 builds, compared **after decompressing all PDF streams** (PDFsharp's Deflate output differs between the builds, architecture AD24); the Page Model JSON must be byte-identical; the net8+ test processes use NLS culture data (AD18). |
+| T-DET-02 | Identical output for all samples rendered with the net48 and the net10.0 builds, compared **after decompressing all PDF streams** (.NET's Deflate output differs between the runtimes, architecture AD24); the Page Model JSON must be byte-identical; the net8+ test processes use NLS culture data (AD18). |
 | T-DET-03 | Output does not depend on the machine's current culture or clock when `Culture` and `Now` are set (run under `de-DE`, `en-US`, `tr-TR`, different time zones). |
 | T-DET-04 | Banned-API analyzer: no `DateTime.Now`, `CultureInfo.CurrentCulture`, `Guid.NewGuid`, `Random`, unordered `Dictionary` iteration, `double.ToString`/`float.ToString` (AD29) and `char.GetUnicodeCategory`/`char.IsLetter`/`IsPunctuation`/`IsSymbol`/`IsSeparator` (AD30) in output paths. |
 | T-DET-05 | Culture regression (from K9): the formatting, parsing, casing, comparison and search calls Core uses, run over K9's synthetic values in `de-DE` and `en-US` on net48 x86 and net8.0 (NLS); results must be identical. |
@@ -325,15 +327,17 @@ T-SQL-01..07 are written against the shared `Data.Sql` layer and run once per di
 | T-PERF-03 | Formula evaluation: 100k rows × 30 formulas, on net48 x86 and net10.0 (K13 prototype: 0.32 s on net48 x86, 0.15 s on net8.0) | < 2 s |
 | T-PERF-04 | Peak memory, synthetic report shaped like the largest host report (23k rows × 30 columns, joins, subreport) in an **x86 net48** process | < 400 MB (estimate 100–250 MB, Q25) |
 | T-PERF-05 | Row limit hit at 500,000 rows fails in < 5 s without exceeding 1 GB in x86 | pass/fail |
-| T-PERF-06 | *(WP31)* Own PDF writer against PDFsharp, scenarios PW-S01…19 ([pdf_writer_spec.md](pdf_writer_spec.md) §5), both runtimes, side by side | ≤ 50 % of PDFsharp's time in each scenario |
-| T-PERF-07 | *(WP31, after the switch)* Own PDF writer against its stored baseline | ≤ 120 % |
-| T-PERF-08 | *(WP31)* Peak memory and file size per scenario | PW-P06, PW-P07 |
+| T-PERF-06 | *(WP31, on demand while the frozen PDFsharp copy exists)* Own PDF writer against PDFsharp, scenarios PW-S01…19 ([pdf_writer_spec.md](pdf_writer_spec.md) §5), both runtimes, side by side | ≤ 50 % of PDFsharp's time in each scenario |
+| T-PERF-07 | Own PDF writer against its stored baseline, scenarios PW-S01…19, both runtimes | ≤ 120 % |
+| T-PERF-08 | *(WP31, on demand, with T-PERF-06)* Peak memory and file size per scenario | PW-P06, PW-P07 |
 
 Results are tracked over time; a regression > 20 % against the last release fails the `-Full` run.
 
 **As built (WP17):** `tests/SimpleReports.Benchmarks` (multi-targeted `net48` x86 with `<PlatformTarget>x86</PlatformTarget>` and `net10.0` x64; `IsPackable=false`) runs `--check all --baseline tests/perf/baseline.json` in `build.ps1 -Full` (invoking both compiled executables directly so `net48` always asserts `IntPtr.Size == 4`) and `--bench` via `BenchmarkDotNet` (`0.15.8`, MIT, test-only) for `[MemoryDiagnoser]` profiling. `T-PERF-04` and `T-PERF-05` execute in fresh isolated `net48` x86 child processes asserting OS `PeakWorkingSet64`; `T-PERF-05` uses a streaming fake `DbConnection`/`DbDataReader` into `SqlDataProvider` plus a `HashJoin` fan-out check; `T-PERF-01` spawns the compiled `sr.exe` directly. `tests/perf/baseline.json` enforces ≤ 1.20 × baseline (with a 50 ms / 10 MB noise floor), overridable via `SR_SKIP_PERF_BASELINE=1` or updated via `SR_UPDATE_PERF_BASELINE=1`. Results: [checks/WP17.1_perf.md](checks/WP17.1_perf.md), [checks/WP17.2_perf_fuzz.md](checks/WP17.2_perf_fuzz.md).
 
-**As built (WP31.1):** `SimpleReports.Benchmarks --pdf [ids|all] [--candidate name] [--limit 0.5]` compares two PDF renderers side by side (T-PERF-06, T-PERF-08) over PW-S01…19; `tests/SimpleReports.PdfSharpBaseline` holds the frozen PDFsharp renderer of 0.4.0. PDFsharp against itself gives 0.97–1.04. Results: [checks/WP31.1_baseline.md](checks/WP31.1_baseline.md). **Since WP31.8** `build.ps1 -Full` runs it on both runtimes with `--candidate writer --limit 0.5`, which also checks file size and peak memory ([checks/WP31.8_hardening.md](checks/WP31.8_hardening.md)).
+**As built (WP31.1):** `SimpleReports.Benchmarks --pdf [ids|all] [--candidate name] [--limit 0.5]` compares two PDF renderers side by side (T-PERF-06, T-PERF-08) over PW-S01…19; `tests/SimpleReports.PdfSharpBaseline` holds the frozen PDFsharp renderer of 0.4.0. PDFsharp against itself gives 0.97–1.04. Results: [checks/WP31.1_baseline.md](checks/WP31.1_baseline.md). From WP31.8 to WP31.9 it was part of `build.ps1 -Full`.
+
+**As built (WP31.10):** `SimpleReports.Benchmarks --pdf-check all --baseline tests/perf/baseline.json` is T-PERF-07 and runs in `build.ps1 -Full` on both runtimes. A scenario that is more than 20 % slower than its stored time (and by more than 0.1 ms, or 10 ms for the cold start) is measured up to three times and fails only when it is too slow each time. PW-S03 and PW-S14 also check peak memory. `SR_UPDATE_PERF_BASELINE=1` stores new times. T-PERF-06 and T-PERF-08 run on demand, for example after a change of the writer: `SimpleReports.Benchmarks.exe --pdf all --candidate product --limit 0.5`, on both runtimes.
 
 ### 4.10 Security and robustness (T-SEC)
 
@@ -537,7 +541,7 @@ If the two-run comparison turns out to be unreliable for some reports, a "print 
 | G6 (converter and diff) | T-CB-*, §5 |
 | G7, Q16, H9 (net48, x86) | T-HOST-01/02, net48 test runs |
 | Q14 (parity thresholds) | §5, §7 |
-| Q19 (PDFsharp) | T-PDF-*, T-DET-01/02 |
+| Q19 (superseded), Q45 (own PDF writer) | T-PDF-*, T-DET-01/02 |
 | Q20 (print, preview) | T-GDI-*, M-01..03 |
 | Q22 (field naming) | T-DEF-06, T-FX |
 | Q23 (structured data, no raw SQL) | T-SQL-01/02/05 |

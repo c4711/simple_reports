@@ -38,7 +38,7 @@ All shipped libraries are pure managed `AnyCPU` assemblies under the MIT license
 |---|---|---|
 | `SimpleReports.Engine` | `net48`, `net10.0-windows` | Host facade (`ReportEngine`, `Report`) — load reports, bind parameters/data, render PDF/PDF/A-3b, print, and preview. VB.NET-friendly API. |
 | `SimpleReports.Core` | `netstandard2.0`, `net10.0` | Engine core: XML report definition, formula evaluator, grouping/sorting/summaries, layout engine, and Page Model. Zero third-party dependencies. |
-| `SimpleReports.Pdf` | `netstandard2.0`, `net10.0` | Deterministic PDF and PDF/A-3b renderer with `/AF` attachments and Factur-X XMP metadata (uses MIT-licensed PDFsharp 6.2.4). |
+| `SimpleReports.Pdf` | `netstandard2.0`, `net10.0` | Deterministic PDF and PDF/A-3b renderer with `/AF` attachments and Factur-X XMP metadata. Zero third-party dependencies. |
 | `SimpleReports.WinForms` | `net48`, `net10.0-windows` | Silent and dialog-based Windows printing plus a modern embeddable/modal Fluent print preview control (`ReportPreviewControl`, `PreviewOptions`). |
 | `SimpleReports.Data.Sql` | `netstandard2.0`, `net10.0` | Shared SQL layer (`System.Data.Common`): join planner, parameterized `SELECT` builder, and filter pushdown analysis. |
 | `SimpleReports.Data.SqlServer` | `net48`, `net10.0` | SQL Server data provider (`ReportConnection`) with Windows authentication and connection string support. |

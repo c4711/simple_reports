@@ -1,28 +1,152 @@
 {
-  "Updated": "2026-12-06",
+  "Updated": "2026-12-23",
   "Entries": {
     "T-PERF-02@net48-x86": {
-      "ElapsedMs": 3024.0999999999999
+      "ElapsedMs": 1168.8
     },
     "T-PERF-03@net48-x86": {
-      "ElapsedMs": 618.10000000000002
+      "ElapsedMs": 619.5
     },
     "T-PERF-04@net48-x86": {
-      "ElapsedMs": 3020.5999999999999,
-      "PeakWorkingSetMb": 313.80000000000001
+      "ElapsedMs": 1141.6,
+      "PeakWorkingSetMb": 95.7
     },
     "T-PERF-05@net48-x86": {
-      "ElapsedMs": 320.80000000000001,
-      "PeakWorkingSetMb": 198.80000000000001
+      "ElapsedMs": 337.1,
+      "PeakWorkingSetMb": 198.9
     },
     "T-PERF-01@net10-x64": {
-      "ElapsedMs": 395.69999999999999
+      "ElapsedMs": 288.4
     },
     "T-PERF-02@net10-x64": {
-      "ElapsedMs": 2878.6999999999998
+      "ElapsedMs": 1976.2
     },
     "T-PERF-03@net10-x64": {
-      "ElapsedMs": 254.80000000000001
+      "ElapsedMs": 265.8
+    },
+    "PW-S01@net48-x86": {
+      "ElapsedMs": 0.68
+    },
+    "PW-S02@net48-x86": {
+      "ElapsedMs": 9.23
+    },
+    "PW-S03@net48-x86": {
+      "ElapsedMs": 234.09,
+      "PeakWorkingSetMb": 130.6
+    },
+    "PW-S04@net48-x86": {
+      "ElapsedMs": 3.43
+    },
+    "PW-S05@net48-x86": {
+      "ElapsedMs": 10.87
+    },
+    "PW-S06@net48-x86": {
+      "ElapsedMs": 234.42
+    },
+    "PW-S07@net48-x86": {
+      "ElapsedMs": 71.72
+    },
+    "PW-S08@net48-x86": {
+      "ElapsedMs": 26.95
+    },
+    "PW-S09@net48-x86": {
+      "ElapsedMs": 1.58
+    },
+    "PW-S10@net48-x86": {
+      "ElapsedMs": 21.63
+    },
+    "PW-S11@net48-x86": {
+      "ElapsedMs": 0.69
+    },
+    "PW-S12@net48-x86": {
+      "ElapsedMs": 49.27
+    },
+    "PW-S13@net48-x86": {
+      "ElapsedMs": 0.74
+    },
+    "PW-S14@net48-x86": {
+      "ElapsedMs": 10.59,
+      "PeakWorkingSetMb": 62.6
+    },
+    "PW-S15a@net48-x86": {
+      "ElapsedMs": 284.98
+    },
+    "PW-S15b@net48-x86": {
+      "ElapsedMs": 91.29
+    },
+    "PW-S17@net48-x86": {
+      "ElapsedMs": 0.66
+    },
+    "PW-S18@net48-x86": {
+      "ElapsedMs": 162.79
+    },
+    "PW-S19@net48-x86": {
+      "ElapsedMs": 227.39
+    },
+    "PW-S16@net48-x86": {
+      "ElapsedMs": 21.02
+    },
+    "PW-S01@net10-x64": {
+      "ElapsedMs": 0.32
+    },
+    "PW-S02@net10-x64": {
+      "ElapsedMs": 4.45
+    },
+    "PW-S03@net10-x64": {
+      "ElapsedMs": 111.51,
+      "PeakWorkingSetMb": 188.1
+    },
+    "PW-S04@net10-x64": {
+      "ElapsedMs": 1.67
+    },
+    "PW-S05@net10-x64": {
+      "ElapsedMs": 5.82
+    },
+    "PW-S06@net10-x64": {
+      "ElapsedMs": 64.11
+    },
+    "PW-S07@net10-x64": {
+      "ElapsedMs": 29.62
+    },
+    "PW-S08@net10-x64": {
+      "ElapsedMs": 13.65
+    },
+    "PW-S09@net10-x64": {
+      "ElapsedMs": 0.82
+    },
+    "PW-S10@net10-x64": {
+      "ElapsedMs": 8.82
+    },
+    "PW-S11@net10-x64": {
+      "ElapsedMs": 0.34
+    },
+    "PW-S12@net10-x64": {
+      "ElapsedMs": 19.22
+    },
+    "PW-S13@net10-x64": {
+      "ElapsedMs": 0.37
+    },
+    "PW-S14@net10-x64": {
+      "ElapsedMs": 5.25,
+      "PeakWorkingSetMb": 70.1
+    },
+    "PW-S15a@net10-x64": {
+      "ElapsedMs": 146.85
+    },
+    "PW-S15b@net10-x64": {
+      "ElapsedMs": 46.66
+    },
+    "PW-S17@net10-x64": {
+      "ElapsedMs": 0.33
+    },
+    "PW-S18@net10-x64": {
+      "ElapsedMs": 95.33
+    },
+    "PW-S19@net10-x64": {
+      "ElapsedMs": 112.28
+    },
+    "PW-S16@net10-x64": {
+      "ElapsedMs": 17.78
     }
   }
 }

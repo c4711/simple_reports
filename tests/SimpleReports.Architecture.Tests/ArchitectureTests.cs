@@ -31,7 +31,7 @@ namespace SimpleReports.Architecture.Tests
         public static IEnumerable<object[]> AssemblyRules() => new[]
         {
             new object[] { "SimpleReports.Core", new string[0] },
-            new object[] { "SimpleReports.Pdf", new[] { "SimpleReports.Core", "PdfSharp*" } },
+            new object[] { "SimpleReports.Pdf", new[] { "SimpleReports.Core" } },
             new object[] { "SimpleReports.Data.Sql", new[] { "SimpleReports.Core" } },
             new object[] { "SimpleReports.Data.SqlServer", new[] { "SimpleReports.Core", "SimpleReports.Data.Sql", "Microsoft.Data.SqlClient" } },
             new object[] { "SimpleReports.Data.InMemory", new[] { "SimpleReports.Core" } },   // AD44
@@ -50,10 +50,7 @@ namespace SimpleReports.Architecture.Tests
             {
                 string name = reference.Name!;
                 if (IsPlatform(name)) continue;
-                bool ok = allowed.Any(a => a.EndsWith("*", StringComparison.Ordinal)
-                    ? name.StartsWith(a.TrimEnd('*'), StringComparison.Ordinal)
-                    : name == a);
-                if (!ok) violations.Add(name);
+                if (!allowed.Contains(name)) violations.Add(name);
             }
             Assert.True(violations.Count == 0, assembly + " must not reference: " + string.Join(", ", violations));
         }
@@ -107,9 +104,8 @@ namespace SimpleReports.Architecture.Tests
             Regex.Replace(source, @"//[^\n]*|/\*.*?\*/", "", RegexOptions.Singleline);
 
         /// <summary>
-        /// Allowed process-wide state (architecture §12): PDFsharp's font resolver registry (AD15), which the new writer's
-        /// cache of parsed fonts replaces with WP31.10 (AD49), and the font files
-        /// loaded into the process for printing (AD16 G2).
+        /// Allowed process-wide state (architecture §12): the PDF writer's cache of parsed fonts (AD49) and
+        /// the font files loaded into the process for printing (AD16 G2).
         /// </summary>
         private static readonly HashSet<string> AllowedStatics = new HashSet<string>
         {

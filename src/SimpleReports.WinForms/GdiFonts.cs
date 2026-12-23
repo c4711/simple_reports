@@ -11,7 +11,7 @@ namespace SimpleReports.WinForms
 {
     /// <summary>
     /// AD16 G2: the Page Model's font files, loaded process-privately (<c>AddFontResourceEx</c>, <c>FR_PRIVATE</c>) so
-    /// the printer driver can embed them without an installation. Content-addressed like PDFsharp's resolver (AD15):
+    /// the printer driver can embed them without an installation. Content-addressed like the PDF writer's font cache (AD49):
     /// each file is added once per process, keyed by its hash, and never removed. This is the second documented
     /// exception to "no static mutable state" (architecture §12).
     /// </summary>

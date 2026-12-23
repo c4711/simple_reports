@@ -38,9 +38,15 @@ namespace SimpleReports.Benchmarks
                 return PdfComparison.Run(args.Skip(1).ToArray());
             }
 
+            if (args.Length >= 1 && string.Equals(args[0], "--pdf-check", StringComparison.OrdinalIgnoreCase))
+            {
+                return PdfBaselineCheck.Run(args.Skip(1).ToArray());
+            }
+
             Console.WriteLine("Usage:");
             Console.WriteLine("  SimpleReports.Benchmarks --check [all|wp17.1|T-PERF-01|T-PERF-02|T-PERF-03|T-PERF-04|T-PERF-05] [--baseline <path>] [--json <path>]");
-            Console.WriteLine("  SimpleReports.Benchmarks --pdf [all|PW-S01,PW-S02,...] [--candidate pdfsharp|product] [--limit 0.5] [--rounds 5] [--json <path>]");
+            Console.WriteLine("  SimpleReports.Benchmarks --pdf [all|PW-S01,PW-S02,...] [--candidate product|pdfsharp] [--limit 0.5] [--rounds 5] [--json <path>]");
+            Console.WriteLine("  SimpleReports.Benchmarks --pdf-check [all|PW-S01,PW-S02,...] --baseline <path>");
             Console.WriteLine("  SimpleReports.Benchmarks --bench [BenchmarkDotNet args]");
             return 2;
         }
@@ -135,25 +141,17 @@ namespace SimpleReports.Benchmarks
 
             if (!string.IsNullOrEmpty(baselinePath))
             {
-                bool update = string.Equals(Environment.GetEnvironmentVariable("SR_UPDATE_PERF_BASELINE"), "1", StringComparison.Ordinal);
-                bool skip = string.Equals(Environment.GetEnvironmentVariable("SR_SKIP_PERF_BASELINE"), "1", StringComparison.Ordinal);
-
-                if (update)
+                if (BaselineComparer.UpdateRequested)
                 {
                     BaselineFile file = BaselineComparer.Load(baselinePath!);
                     foreach (WorkloadResult r in results)
                     {
-                        string key = BaselineComparer.EntryKey(r.Id, r.RuntimeTag);
-                        file.Entries[key] = new BaselineEntry
-                        {
-                            ElapsedMs = r.ElapsedMs,
-                            PeakWorkingSetMb = r.Id is "T-PERF-04" or "T-PERF-05" ? r.PeakWorkingSetMb : (double?)null
-                        };
+                        BaselineComparer.Store(file, r, withMemory: r.Id is "T-PERF-04" or "T-PERF-05");
                     }
                     BaselineComparer.Save(baselinePath!, file);
                     Console.WriteLine("Updated performance baseline: " + baselinePath);
                 }
-                else if (!skip && File.Exists(baselinePath))
+                else if (!BaselineComparer.SkipRequested && File.Exists(baselinePath))
                 {
                     BaselineFile file = BaselineComparer.Load(baselinePath!);
                     List<string> regressions = BaselineComparer.CheckRegressions(file, results);

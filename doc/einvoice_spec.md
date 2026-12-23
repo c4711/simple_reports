@@ -2,6 +2,8 @@
 
 Status: **v1.0 (Decided)** (2026-12-15) · Backlog items: [B1](backlog.md#b1--embed-xml-files-into-pdf-documents-for-electronic-invoices) and [B2](backlog.md#b2--generate-and-embed-a-valid-zugferd-file-through-the-api) · Based on: [feature_description.md](feature_description.md) v1.20, [architecture.md](architecture.md) v1.31, [K1b check report](checks/K1b_pdfa3.md)
 
+**Since WP31 (2026-12-23):** an own PDF writer writes the PDF/A-3b files, with the same content (architecture AD49). What this document says about PDFsharp and its post-save update is history.
+
 Changes in v1.0 (2026-12-15): Folded in all remaining owner decisions (`EI-Q9`…`EI-Q14`, all as recommended): B1 types extend `SimpleReports.Pdf.PdfOptions` (`EI-Q9`), preview `Save as PDF…` supports `PdfOptions` (`EI-Q10`), RGBA PNG transparency handled via PDF/A-3b `/Group` probe (`EI-Q11`), deterministic UTC `Z` / optional `UtcOffset` timestamps and `ForFacturX` profile auto-detection/cross-check (`EI-Q12`), `Diagnostic[]` + `SR5050`–`SR5059` / `SR6xxx` error contract (`EI-Q13`), and full 0 %-VAT exemption reasons, `BG-3` preceding invoice, line allowances/charges, and `AD46` 0-page behavior (`EI-Q14`). All 14 open questions (`EI-Q1`…`EI-Q14`) are decided; ready for `architecture.md` updates and implementation planning.
 
 This document specifies **B1** (PDF/A-3b output with embedded XML / associated files) and **B2** (programmatic generation and embedding of valid ZUGFeRD / Factur-X EN 16931 and XRechnung 3.0 electronic invoices). **Delivery order (`EI-Q8`):** B1 is implemented first; B2 follows in a separate work package.

@@ -21,7 +21,7 @@ namespace SimpleReports.Pdf.Tests
     {
         private const double Height = 841.89;
 
-        private static List<PdfPath> Paths(out IReadOnlyList<IPdfImage> images, string renderer = PdfChecks.Product)
+        private static List<PdfPath> Paths(out IReadOnlyList<IPdfImage> images)
         {
             string font = Path.Combine(TestPaths.Fonts, "LiberationSans-Regular.ttf");
             string image = Path.Combine(TestPaths.Root, "tests", "layout", "golden", "logo.png");
@@ -38,7 +38,7 @@ namespace SimpleReports.Pdf.Tests
             var model = new PageModelDocument("graphics", new[] { new FontEntry("f1", "Liberation Sans", false, false, font, PdfChecks.HashOf(font)) },
                 new[] { new ImageEntry("i1", image, PdfChecks.HashOf(image), 8, 4) },
                 new[] { new SimpleReports.PageModel.Page(1, 1, 595.28, Height, false, items) });
-            using (PdfPigDocument document = PdfPigDocument.Open(PdfChecks.Render(model, new DateTime(2026, 11, 25), renderer)))
+            using (PdfPigDocument document = PdfPigDocument.Open(PdfChecks.Render(model, new DateTime(2026, 11, 25))))
             {
                 UglyToad.PdfPig.Content.Page page = document.GetPage(1);
                 images = page.GetImages().ToList();
@@ -66,12 +66,10 @@ namespace SimpleReports.Pdf.Tests
         private static PdfPath At(List<PdfPath> paths, double x, double y) =>
             paths.Single(p => Math.Abs(Box(p).X - x) < 1 && Math.Abs(Box(p).Y - y) < 1);
 
-        [Theory]
-        [InlineData(PdfChecks.Product)]
-        [InlineData(PdfChecks.Writer)]
-        public void LinesHaveTheirPositionWidthColorAndDash(string renderer)
+        [Fact]
+        public void LinesHaveTheirPositionWidthColorAndDash()
         {
-            List<PdfPath> paths = Paths(out _, renderer);
+            List<PdfPath> paths = Paths(out _);
 
             PdfPath solid = At(paths, 20, 100);
             Assert.True(solid.IsStroked && !solid.IsFilled);
@@ -94,12 +92,10 @@ namespace SimpleReports.Pdf.Tests
             Assert.NotEqual(dash.LineDashPattern!.Value.Array, dot.LineDashPattern!.Value.Array);
         }
 
-        [Theory]
-        [InlineData(PdfChecks.Product)]
-        [InlineData(PdfChecks.Writer)]
-        public void RectanglesHaveTheirBoxStrokeAndFill(string renderer)
+        [Fact]
+        public void RectanglesHaveTheirBoxStrokeAndFill()
         {
-            List<PdfPath> paths = Paths(out _, renderer);
+            List<PdfPath> paths = Paths(out _);
 
             PdfPath fill = At(paths, 250, 100);
             Assert.True(fill.IsFilled && !fill.IsStroked);
@@ -124,12 +120,10 @@ namespace SimpleReports.Pdf.Tests
             Near(50, Box(rounded).H, "rounded height");
         }
 
-        [Theory]
-        [InlineData(PdfChecks.Product)]
-        [InlineData(PdfChecks.Writer)]
-        public void AStretchedImageFillsItsBox(string renderer)
+        [Fact]
+        public void AStretchedImageFillsItsBox()
         {
-            Paths(out IReadOnlyList<IPdfImage> images, renderer);
+            Paths(out IReadOnlyList<IPdfImage> images);
             PdfRectangle bounds = Assert.Single(images).BoundingBox;
             Near(400, bounds.Left, "image x");
             Near(Height - 100, bounds.Top, "image top");
