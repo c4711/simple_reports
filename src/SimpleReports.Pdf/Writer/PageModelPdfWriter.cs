@@ -7,8 +7,7 @@ using SimpleReports.PageModel;
 namespace SimpleReports.Pdf.Writer
 {
     /// <summary>
-    /// Writes a Page Model as PDF or PDF/A-3b without PDFsharp (doc/pdf_writer_spec.md). In progress (WP31): <see cref="PdfRenderer"/>
-    /// still uses PDFsharp, and only tests and benchmarks call this class.
+    /// Writes a Page Model as PDF or PDF/A-3b (doc/pdf_writer_spec.md); <see cref="PdfRenderer"/> is its public face.
     /// </summary>
     internal static class PageModelPdfWriter
     {

@@ -49,7 +49,7 @@ namespace SimpleReports.PdfVisual.Tests
         {
             var options = new PdfOptions(Samples.Now);
             var ours = new MemoryStream();
-            Pdf.Writer.PageModelPdfWriter.Render(model, ours, options);
+            PdfRenderer.Render(model, ours, options);
             var reference = new MemoryStream();
             PdfSharpBaseline.PdfRenderer.Render(model, reference, options);
             return (reference.ToArray(), ours.ToArray());

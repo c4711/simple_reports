@@ -245,8 +245,6 @@ namespace SimpleReports.Facade.Tests
         private static string Strip(string text)
         {
             text = Regex.Replace(text, @"xref(\r\n|\n|\r).*?(?=trailer)", "xref ?\n", RegexOptions.Singleline);
-            // The post-save layer pads its fixed trailer comment to the length of PDFsharp's, which names the runtime (AD23).
-            text = Regex.Replace(text, @"% SimpleReports +", "% SimpleReports");
             return Regex.Replace(text, @"startxref\s+\d+", "startxref ?");
         }
 

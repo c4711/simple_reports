@@ -114,9 +114,6 @@ namespace SimpleReports.Architecture.Tests
         private static readonly HashSet<string> AllowedStatics = new HashSet<string>
         {
             "SimpleReports.WinForms.GdiFonts.Registered",
-            "SimpleReports.Pdf.ContentFontResolver.Fonts",
-            "SimpleReports.Pdf.ContentFontResolver.KeyByPath",
-            "SimpleReports.Pdf.ContentFontResolver.KeyByFullName",
             "SimpleReports.Pdf.Writer.FontCache.Fonts",
         };
 
