@@ -14,6 +14,7 @@ Status values: **new** (filed, not analysed) · **analysed** (open questions ans
 | B6 | Customizable or replaceable WinForms preview dialog layout | **done** (2026-12-15) | 2026-12-13 |
 | B7 | Sharp text rendering in preview "Auto" zoom mode | **done** (2026-12-15) | 2026-12-13 |
 | B8 | Replace PDFsharp 6.2.4 with an own minimal PDF/A-3b writer | **accepted** (2026-12-22, spec Q45, WP31, before release 1.0; [pdf_writer_spec.md](pdf_writer_spec.md), [WP31_plan.md](WP31_plan.md)) | 2026-12-15 |
+| B9 | Snap lines and box borders to a common grid, so that they meet and do not stick out | new | 2026-12-23 |
 
 ---
 
@@ -344,3 +345,27 @@ When running a host report in Host A, the legacy SimpleReports preview appeared 
 
 1. Which phase? Candidate for post-v1 / B5 deployment-size work, or earlier if a PDFsharp 6.2.4 limitation blocks a real PDF/A-3b case (e.g. image transparency or color spaces).
 2. Should deterministic Flate compression (managed Zlib or stored/fixed-Huffman level) be included so `net48` and `net10.0` produce byte-identical PDFs without stream decompression (AD24)?
+
+## B9 – Snap lines and box borders to a common grid
+
+**Status:** **new** (filed 2026-12-23 by the owner, during the approval of WP32).
+
+**Requirement:** When a frame or table is drawn from single lines (or from lines and boxes), its lines shall meet exactly. A "snap to grid" or similar rule shall prevent lines that are slightly out of line with each other, and lines that run past a line meant as the border of the rectangle.
+
+**Observations (WP32)**
+
+- Reports taken over from Crystal place lines by hand. Ends that should meet are often some tenths of a point apart. Spanning lines (`toSection`) add their own end offset, so vertical lines and the closing horizontal line rarely end at the same place.
+- Crystal has the same small offsets in its printout. The rule is therefore an improvement over Crystal, not parity.
+- Crystal draws the border of a box inside the box; we draw it centred on the box's edge. The two differ by half the line width.
+
+**Notes**
+
+- The rule must not move text or page breaks, and it must give the same result on every run and runtime (goal G5).
+- `sr diff` accepts lines up to 3 pt apart, so a small snap distance keeps the host reports passing.
+
+**Open questions**
+
+1. Where does it apply: in the layout (the Page Model, so PDF, print and preview are the same), or only when the report is converted from Crystal?
+2. What do lines snap to: a fixed grid, or other lines and box edges within a small distance (for example 1 pt)?
+3. Is it on for all reports, or an option per report?
+4. Do line ends that stick out get cut at the crossing line, or only when they are within the snap distance?

@@ -475,6 +475,9 @@ namespace SimpleReports.Expressions
             return v;
         }
 
+        /// <summary>A report without records prints its bands once with nulls (WP32); Crystal calls that place both first and last.</summary>
+        private static bool NoRecords(EvalContext c) => c.RowIndex < 0 && c.Rows.Count == 0;
+
         private static Bound BuildSpecial(SpecialField field)
         {
             switch (field)
@@ -491,9 +494,9 @@ namespace SimpleReports.Expressions
                 case SpecialField.RecordNumber:
                     return new Bound(c => Value.FromNumber(c.RecordNumber), FieldType.Number, FormulaFlags.Record);
                 case SpecialField.OnFirstRecord:
-                    return new Bound(c => Value.FromBoolean(c.RowIndex == 0), FieldType.Boolean, FormulaFlags.Record);
+                    return new Bound(c => Value.FromBoolean(c.RowIndex == 0 || NoRecords(c)), FieldType.Boolean, FormulaFlags.Record);
                 case SpecialField.OnLastRecord:
-                    return new Bound(c => Value.FromBoolean(c.RowIndex >= 0 && c.RowIndex == c.Rows.Count - 1), FieldType.Boolean, FormulaFlags.Record);
+                    return new Bound(c => Value.FromBoolean(c.RowIndex >= 0 && c.RowIndex == c.Rows.Count - 1 || NoRecords(c)), FieldType.Boolean, FormulaFlags.Record);
                 case SpecialField.PageNofM:
                     // S3: the German Crystal runtime prints "Seite N von M". Crystal takes the words from its own language
                     // resources; here they follow the report culture (German or English).

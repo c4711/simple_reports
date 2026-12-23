@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.38** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.23 (the "spec") and [architecture.md](architecture.md) v1.34
+Status: **Draft v0.39** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.24 (the "spec") and [architecture.md](architecture.md) v1.35
+
+Changes from v0.38 (2026-12-23, WP32, [checks/WP32_span_ends.md](checks/WP32_span_ends.md)): new T-LAY-24 (blank sections, reports without records).
 
 Changes from v0.37 (2026-12-23, WP32, [checks/WP32_span_ends.md](checks/WP32_span_ends.md)): new T-LAY-23 (ends of spanning lines and boxes); T-CB-04 and the parity comparison (§5) cover lines and boxes.
 
@@ -177,6 +179,7 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 | T-LAY-21 | Multi-page `keepTogether` subreport pagination (WP27, finding WP18-1): 12 Crystal cases (`tests/layout/crystal/wp27_crystal.tsv`, `Wp27CaseTests`) covering mid-page, below-text, top-of-page (with/without `ReportHeader`), fitting-on-Page-2, and 3+-page continuation, line by line within 0.5 pt. |
 | T-LAY-22 | Subreport border spacing and stroke rendering (WP27.1, follow-up `WP27-1`): 57 Crystal cases (`tests/layout/crystal/wp27_1_crystal.tsv`, `Wp271CaseTests`) across borderless (`none`), single-side (`top`, `bottom`, `left`), `solid`, `dash`, `dot`, and `double` subreport borders, checking both text baselines within 0.5 pt and drawn border strokes within 0.6 pt. |
 | T-LAY-23 | Ends of spanning lines and boxes (WP32): 18 Crystal cases (`tests/layout/crystal/wp32_crystal.tsv`, `SpanEndCaseTests`) whose end section prints, is blank or is suppressed, in normal flow, at the bottom of the page, across page breaks and in the page footer; text, lines and boxes within 0.5 pt (box edges 1 pt). |
+| T-LAY-24 | Blank sections and reports without records (WP32): 15 Crystal cases (`bl_*`, `em_*` in `tests/layout/crystal/wp32_crystal.tsv`, `BlankAndEmptyCaseTests`): 21 kinds of section content with "suppress blank section", in normal flow and at the bottom of the page; main reports and subreports without records, with 0 to 2 groups, page breaks, null options and record functions; texts within 0.5 pt, lines and boxes within 1 pt. |
 | ~~T-LAY-14~~ | Dropped: `justify` is not supported (spec Q33, one corpus report). |
 
 **As built (WP8)** in `SimpleReports.Core.Tests/Layout`:

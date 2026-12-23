@@ -1,6 +1,6 @@
 # WP32 – Where spanning lines and boxes end
 
-Status: **fix built; owner's approval of five host reports open** · Date: 2026-12-23 · Plan: [implementation_plan.md](../implementation_plan.md) §4.1, WP32
+Status: **done; the five host reports are approved (2026-12-23)** · Date: 2026-12-23 · Plan: [implementation_plan.md](../implementation_plan.md) §4.1, WP32
 
 ## Question
 
@@ -56,4 +56,45 @@ All five were laid out again with the fix, against Crystal's printouts of the fi
 
 **Recommendation: (a).** The check fails for these runs until they are fixed or accepted, and a failing check that is known to be harmless soon gets ignored.
 
-**Decision:**
+**Decision:** (a), on `main` (owner, 2026-12-23). The owner approved the five reports in the same step. Results below.
+
+## Fix of the three differences
+
+15 further synthetic cases (`bl_*` and `em_*`, same setup) gave two rules. Neither is what we had.
+
+**Which sections "suppress blank section" hides**
+
+| Content of the section | Crystal |
+|---|---|
+| No elements at all; only lines or boxes; only a suppressed line | **kept** (we dropped it when it had no elements) |
+| Fields that are null, `""` or only spaces; suppressed fields and texts | hidden |
+| The same plus a line or box | **hidden** (we kept it) |
+| A text object that is not suppressed, also when it is empty or has only spaces | **kept** (we hid it) |
+| A subreport that is not suppressed, also when it prints nothing | **kept** (we hid it) |
+
+A spanning line that starts in a hidden section is still drawn. It starts at the section's place, without its offset. The rules also hold for sections that print at the bottom of the page. Images were not measured: one that is not suppressed counts as content, as before. This explains difference 1.
+
+**What a report or subreport without records prints**
+
+- Each section prints **once**: report header, group headers, details, group footers, report footer. We printed only the report header and footer. "Suppress blank section" and "new page after" hold as usual.
+- All fields are null, **also with "convert null to default"**. `RecordNumber` is 1. `OnFirstRecord`, `OnLastRecord`, `PreviousIsNull` and `NextIsNull` are true. Summaries are null, as before.
+- A subreport with records of its own prints them, also in the details of a main report without records.
+- "Suppress printing if no records" is not affected: such a report still has no pages.
+
+This explains differences 2 and 3.
+
+`BlankAndEmptyCaseTests` (T-LAY-24) pins all 15 cases: texts within 0.5 pt, lines and boxes within 1 pt.
+
+## All 46 host reports again
+
+All 138 runs were laid out again with the fixed engine and compared with Crystal's printouts of the first sign-off, on the same data.
+
+| | Before | After |
+|---|---:|---:|
+| Runs that pass | 122 | **135** |
+| Runs whose lines and boxes pass | 126 | **138** |
+
+- The three runs left are the ones accepted in WP15.2: a number 0.26 pt too wide for its field (two runs), and records with equal sort keys (one run).
+- No run got worse. In four of the five reports, more text lines now sit within the tolerance (for example 735 instead of 724 of 743).
+- "Before" is the saved layout of the first sign-off, so a few gains come from other changes since then.
+- The empty runs found a mistake in the first version of this fix: with "convert null to default", empty reports printed zeros. A Crystal case now pins this.

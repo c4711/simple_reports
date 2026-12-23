@@ -79,7 +79,7 @@ namespace SimpleReports.Core.Tests.Data
             run = Execute(report, Empty);
             Assert.Empty(run.Rows);
             Assert.All(run.Data.GroupStart, level => Assert.Empty(level));
-            Assert.DoesNotContain(run.Bands(), b => b.Section.Kind == SectionKind.Details || b.Section.Kind == SectionKind.GroupHeader);
+            Assert.Equal(-1, Assert.Single(run.Bands(), b => b.Section.Kind == SectionKind.Details).Row);   // once, without a record (WP32)
         }
 
         [Fact]

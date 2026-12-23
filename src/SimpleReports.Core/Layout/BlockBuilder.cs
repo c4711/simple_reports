@@ -166,6 +166,7 @@ namespace SimpleReports.Layout
                 switch (element)
                 {
                     case TextElement text:
+                        block.HasContent = true;   // also without a visible character (bl_details, bl_details2)
                         bottom = Math.Max(bottom, Text(block, text, Style(text, records, context), text.Text, source));
                         break;
 
@@ -177,7 +178,6 @@ namespace SimpleReports.Layout
                         {
                             string color = Color(line.Options.Conditionals.Get("color"), line.Color, records, context) ?? line.Color;
                             int seq = _ctx.NextSeq();
-                            block.HasStrokes = true;
                             if (line.ToSection != null)
                             {
                                 block.Spans.Add(new SpanStart(line, line.ToSection, records, seq, source, line.X1, line.Y1, line.X2, line.Y2));
@@ -193,7 +193,6 @@ namespace SimpleReports.Layout
                     case BoxElement box:
                         {
                             int seq = _ctx.NextSeq();
-                            block.HasStrokes = true;
                             if (box.ToSection != null)
                             {
                                 block.Spans.Add(new SpanStart(box, box.ToSection, records, seq, source, box.X, box.Y, box.X + box.W, box.H));
@@ -525,6 +524,7 @@ namespace SimpleReports.Layout
             }
             if (instance.IsBlank && element.SuppressBlank) return 0;
 
+            block.HasContent = true;   // a subreport that prints nothing visible counts as content, too (bl_details2)
             var rows = new List<Row>();
             int seq = _ctx.NextSeq();
             double y = 0;
@@ -553,8 +553,6 @@ namespace SimpleReports.Layout
                 if (section.Section.Kind == SectionKind.GroupFooter)
                     foreach (int level in open.Keys.Where(l => l > section.Level).ToList()) open.Remove(level);
                 if (inner == null || rows.Count == 0 || rows[rows.Count - 1].Inner != inner) continue;
-                block.HasContent |= inner.HasContent;
-                block.HasStrokes |= inner.HasStrokes;
                 foreach (var d in inner.Duplicates) block.Duplicates[d.Key] = d.Value;
             }
             SubreportSpacing spacing = SubreportSpacing.Of(element.Border);
@@ -662,7 +660,7 @@ namespace SimpleReports.Layout
             if (value.IsNull || (value.Kind == ValueKind.String && text.Length == 0)) return design;
             if (value.Kind == ValueKind.String && ColorPattern.IsMatch(text)) return text.ToUpperInvariant();
             records.Report.Error(DiagnosticCodes.FormulaRuntime, "The color formula gave '" + text + "', which is not a color written #RRGGBB, e.g. '#FF0000'"
-                + (context.RecordNumber > 0 ? " (record " + context.RecordNumber.ToString(CultureInfo.InvariantCulture) + ")" : "") + ".", formula.Location);
+                + (context.RowIndex >= 0 ? " (record " + context.RecordNumber.ToString(CultureInfo.InvariantCulture) + ")" : "") + ".", formula.Location);
             _ctx.Failed = true;
             return design;
         }

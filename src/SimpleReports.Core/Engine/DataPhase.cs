@@ -44,7 +44,7 @@ namespace SimpleReports.Engine
         /// <summary>Summaries[id][row]: the value of summary <c>id</c> for the group instance (or report) the row belongs to.</summary>
         public Value[][] Summaries { get; }
 
-        /// <summary>The values of a row printed without a record: nulls, or the defaults with "convert null to default".</summary>
+        /// <summary>The values of a row printed without a record: nulls, or the defaults with "convert null to default" (used only when the row set has records).</summary>
         public Value[] NullRow { get; }
     }
 

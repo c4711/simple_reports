@@ -56,8 +56,8 @@ namespace SimpleReports.Core.Tests.Engine
             Assert.Equal(new[] { "{p.qty} < 9" }, sub.Filters.Select(f => f.ToString()));
             Assert.Equal("pos", Assert.Single(run.SubreportFetches).Subreport);
 
-            Assert.Equal(new[] { "x", "y", "z", "u", "v", "w" }, Values(bands, "art"));
-            Assert.Equal(new[] { "1", "1", "1", "3", "4", "4" }, Values(bands, "param"));
+            Assert.Equal(new[] { "x", "y", "z", "null", "u", "v", "w", "null" }, Values(bands, "art"));   // an instance without rows prints once (WP32)
+            Assert.Equal(new[] { "1", "1", "1", "2", "3", "4", "4", "5" }, Values(bands, "param"));
         }
 
         [Fact]
@@ -65,12 +65,13 @@ namespace SimpleReports.Core.Tests.Engine
         {
             ReportRun run = Run(MainWith(Subreport(Fields, RunningTotal)), new Provider(Orders, Positions), out List<SectionInstance> bands);
 
-            // Instances: order 1 (x y z), order 3 (u), order 4 (v w); orders 2 and 5 have no rows.
-            Assert.Equal(new[] { "null", "x", "y", "null", "null", "v" }, Values(bands, "prev"));
-            Assert.Equal(new[] { "y", "z", "null", "null", "w", "null" }, Values(bands, "next"));
-            Assert.Equal(new[] { "1", "2", "3", "1", "1", "2" }, Values(bands, "rec"));
-            Assert.Equal(new[] { "Wahr", "Falsch", "Falsch", "Wahr", "Wahr", "Falsch" }, Values(bands, "first"));
-            Assert.Equal(new[] { "1", "3", "6", "4", "5", "11" }, Values(bands, "rt"));   // T-DATA-05: restart per instance
+            // Instances: order 1 (x y z), order 3 (u), order 4 (v w); orders 2 and 5 have no rows
+            // and print their details once, as record 1 with nulls (WP32).
+            Assert.Equal(new[] { "null", "x", "y", "null", "null", "null", "v", "null" }, Values(bands, "prev"));
+            Assert.Equal(new[] { "y", "z", "null", "null", "null", "w", "null", "null" }, Values(bands, "next"));
+            Assert.Equal(new[] { "1", "2", "3", "1", "1", "1", "2", "1" }, Values(bands, "rec"));
+            Assert.Equal(new[] { "Wahr", "Falsch", "Falsch", "Wahr", "Wahr", "Wahr", "Falsch", "Wahr" }, Values(bands, "first"));
+            Assert.Equal(new[] { "1", "3", "6", "null", "4", "5", "11", "null" }, Values(bands, "rt"));   // T-DATA-05: restart per instance
 
             // Each parent record has its own instance; the parent's own Previous/Next are not affected.
             Assert.Equal(new[] { 3, 0, 1, 2, 0 }, bands.Select(b => b.Subreports.Single().Records.Rows.Count));
@@ -85,8 +86,8 @@ namespace SimpleReports.Core.Tests.Engine
 
             Assert.Equal(6, provider.Requests.Count);
             Assert.Equal(new[] { "1", "2", "3", "4", "5" }, provider.Requests.Skip(1).Select(Tuples));
-            Assert.Equal(new[] { "x", "y", "z", "u", "v", "w" }, Values(bands, "art"));
-            Assert.Equal(new[] { "1", "3", "6", "4", "5", "11" }, Values(bands, "rt"));
+            Assert.Equal(new[] { "x", "y", "z", "null", "u", "v", "w", "null" }, Values(bands, "art"));   // an instance without rows prints once (WP32)
+            Assert.Equal(new[] { "1", "3", "6", "null", "4", "5", "11", "null" }, Values(bands, "rt"));
         }
 
         [Fact]
@@ -99,7 +100,7 @@ namespace SimpleReports.Core.Tests.Engine
             Assert.Same(bands[0].Subreports[0], bands[1].Subreports[0]);
             Assert.Equal("1", Tuples(provider.Requests[1]));          // null link values are not sent
             Assert.Empty(bands[2].Subreports[0].Records.Rows);         // and match no row
-            Assert.Equal(new[] { "x", "y", "z", "x", "y", "z" }, Values(bands, "art"));
+            Assert.Equal(new[] { "x", "y", "z", "x", "y", "z", "null" }, Values(bands, "art"));
         }
 
         [Fact]

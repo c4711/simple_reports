@@ -60,7 +60,7 @@ Only `<Sections>` is required; all other top-level elements are optional and app
 
 Controls report-level semantics (all optional):
 
-- `suppressIfNoRecords="true"` — Suppresses all output (0 pages) when no rows match the record selection.
+- `suppressIfNoRecords="true"` — Suppresses all output (0 pages) when no rows match the record selection. Without it, a report without rows prints each section once, details included, with null fields (as Crystal does); use `suppressBlank="true"` or a `suppress` condition with `IsNull(…)` to hide them.
 - `convertNullFieldToDefault="true"` — Treats database `NULL` values as type defaults (`0`, `""`, `false`) in formulas.
 - `convertOtherNullToDefault="true"` — Treats null values from formulas/parameters as defaults.
 - `caseInsensitiveSql="true"` — Controls string comparison case sensitivity in formulas.
@@ -224,7 +224,7 @@ Inside `<Sections>`, place bands in logical print order. You can declare **multi
 1. `<ReportHeader>` — Once at the start of the report.
 2. `<PageHeader>` — Top of every page (often conditionally suppressed on page 1 if `<ReportHeader>` carries the main title).
 3. `<GroupHeader group="Name">` — At the start of each group (outermost first). Supports `repeatOnEachPage="true"`.
-4. `<Details>` — Once per matching data record.
+4. `<Details>` — Once per matching data record; once with null fields when there are no records.
 5. `<GroupFooter group="Name">` — At the end of each group (innermost first). Supports `printAtBottomOfPage="true"`.
 6. `<PageFooter>` — Anchored to the bottom of every page.
 7. `<ReportFooter>` — Once after the last detail/group footer.
@@ -235,7 +235,7 @@ Inside `<Sections>`, place bands in logical print order. You can declare **multi
 - `keepTogether="true"`: Avoids splitting a section (or an entire `<Group>`) across a page break when it fits on a fresh page.
 - `newPageBefore="true"` / `newPageAfter="true"`: Explicit page breaks (e.g., one invoice per page).
 - `resetPageNumberAfter="true"`: Resets `PageNumber` to 1 after the section (useful for batch-printed multi-invoice runs).
-- `suppressBlankSection="true"`: Collapses the section completely when all its elements are empty or suppressed.
+- `suppressBlank="true"`: Collapses the section completely when none of its fields, texts, images and subreports prints. Lines and boxes do not count, so a section with only these stays. A `<Text>` or `<Subreport>` that is not suppressed always counts as content, also when it shows nothing.
 - `underlayFollowing="true"`: Prints a section behind subsequent sections (useful for watermarks or full-page letterheads).
 
 ---

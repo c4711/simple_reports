@@ -240,7 +240,7 @@ In: `<Report>`.
 | `caseInsensitiveStrings` | [Bool](#type-bool) |  | String comparison in formulas and the record selection ignores case (Crystal: "Database Server is Case-Insensitive"). Default false. |
 | `convertNullToDefault` | [Bool](#type-bool) |  | Database nulls become the type's default value: "", 0 or false (Crystal: "Convert Database NULL Values to Default"). Default false. |
 | `convertOtherNullsToDefault` | [Bool](#type-bool) |  | Null formula results become the type's default value (Crystal: "Convert Other NULL Values to Default"). Default false. |
-| `suppressIfNoRecords` | [Bool](#type-bool) |  | When the main report has no records after the record selection, the report has no pages at all: printing prints nothing, the preview shows a notice, TryRenderPdf succeeds with 0 pages and writes no file, RenderPdf raises SR5003; an older file at the PDF's path is deleted in both cases. Also when a subreport would have records. The main report's own option; a subreport ignores it (Crystal: "Suppress Printing If No Records"). Default false: the report prints its headers and footers. |
+| `suppressIfNoRecords` | [Bool](#type-bool) |  | When the main report has no records after the record selection, the report has no pages at all: printing prints nothing, the preview shows a notice, TryRenderPdf succeeds with 0 pages and writes no file, RenderPdf raises SR5003; an older file at the PDF's path is deleted in both cases. Also when a subreport would have records. The main report's own option; a subreport ignores it (Crystal: "Suppress Printing If No Records"). Default false: the report prints each of its sections once, with null fields. |
 
 <a id="parameters"></a>
 #### `<Parameters>`
@@ -489,7 +489,7 @@ In: `<Sections>`. Contains: [`<Conditional>`](#conditional-in-sections), [`<Text
 | `name` | [Name](#type-name) |  | The section name, unique in its (sub)report. Needed when a line or box spans to this section (toSection). Default: the kind and a counter. |
 | `height` | [Length](#type-length) | yes | The design height. The section grows with growing elements. |
 | `suppress` | [Bool](#type-bool) |  | Never printed (Crystal: Suppress; hidden drill-down sections are converted to suppress). Default false. |
-| `suppressBlank` | [Bool](#type-bool) |  | Not printed when all its elements are empty or suppressed. Default false. |
+| `suppressBlank` | [Bool](#type-bool) |  | Not printed when the section has fields, texts, images or subreports and none of them prints (Crystal: "Suppress Blank Section"). Lines and boxes do not count: a section with only these, or without elements, is printed. A text or subreport that is not suppressed counts as printed, also when it shows nothing. Default false. |
 | `keepTogether` | [Bool](#type-bool) |  | A section whose design height does not fit on the rest of the page starts on the next page. Default false. |
 | `areaKeepTogether` | [Bool](#type-bool) |  | Keeps all subsections of one instance of this section kind together on one page, e.g. Details a/b/c of a record. Set on any subsection of the area; applies to the whole area. Default false. |
 | `newPageBefore` | [Bool](#type-bool) |  | Starts a new page before the section. Default false. |
@@ -704,7 +704,7 @@ In: every section. Contains: [`<Conditional>`](#conditional-in-subreport), [`<Su
 | `h` | [Length](#type-length) | yes | Height (the design height for growing elements). |
 | `suppress` | [Bool](#type-bool) |  | Never printed. Default false. |
 | `keepTogether` | [Bool](#type-bool) |  | Crystal's "Keep Object Together": if the element would be split across pages and fits on an empty page, its section moves to the next page. Default true, as in Crystal. |
-| `suppressBlank` | [Bool](#type-bool) |  | An instance without rows is not printed and takes no space (Crystal: "Suppress Blank Subreport"). Default false: an instance without rows prints its report header and footer. |
+| `suppressBlank` | [Bool](#type-bool) |  | An instance without rows is not printed and takes no space (Crystal: "Suppress Blank Subreport"). Default false: an instance without rows prints each of its sections once, with null fields. |
 | `border` | [Border](#type-border) |  | Border lines around each printed fragment of the subreport: one value for all four sides, or four values in the order top right bottom left. Default none. A top or bottom border reserves 2pt (4pt for double) on that side. |
 | `borderColor` | [Color](#type-color) |  | Color of the border lines. Default #000000. |
 | `fetch` | `shared` \| `perInstance` |  | shared (default): one query reads the rows of all instances; perInstance: one query per instance, for very large tables. |
@@ -745,7 +745,7 @@ In: `<Sections>`. Contains: [`<Conditional>`](#conditional-in-sections), [`<Text
 | `name` | [Name](#type-name) |  | The section name, unique in its (sub)report. Needed when a line or box spans to this section (toSection). Default: the kind and a counter. |
 | `height` | [Length](#type-length) | yes | The design height. The section grows with growing elements. |
 | `suppress` | [Bool](#type-bool) |  | Never printed (Crystal: Suppress; hidden drill-down sections are converted to suppress). Default false. |
-| `suppressBlank` | [Bool](#type-bool) |  | Not printed when all its elements are empty or suppressed. Default false. |
+| `suppressBlank` | [Bool](#type-bool) |  | Not printed when the section has fields, texts, images or subreports and none of them prints (Crystal: "Suppress Blank Section"). Lines and boxes do not count: a section with only these, or without elements, is printed. A text or subreport that is not suppressed counts as printed, also when it shows nothing. Default false. |
 | `keepTogether` | [Bool](#type-bool) |  | A section whose design height does not fit on the rest of the page starts on the next page. Default false. |
 | `areaKeepTogether` | [Bool](#type-bool) |  | Keeps all subsections of one instance of this section kind together on one page, e.g. Details a/b/c of a record. Set on any subsection of the area; applies to the whole area. Default false. |
 | `newPageBefore` | [Bool](#type-bool) |  | Starts a new page before the section. Default false. |
@@ -769,7 +769,7 @@ In: `<Sections>`. Contains: [`<Conditional>`](#conditional-in-sections), [`<Text
 | `name` | [Name](#type-name) |  | The section name, unique in its (sub)report. Needed when a line or box spans to this section (toSection). Default: the kind and a counter. |
 | `height` | [Length](#type-length) | yes | The design height. The section grows with growing elements. |
 | `suppress` | [Bool](#type-bool) |  | Never printed (Crystal: Suppress; hidden drill-down sections are converted to suppress). Default false. |
-| `suppressBlank` | [Bool](#type-bool) |  | Not printed when all its elements are empty or suppressed. Default false. |
+| `suppressBlank` | [Bool](#type-bool) |  | Not printed when the section has fields, texts, images or subreports and none of them prints (Crystal: "Suppress Blank Section"). Lines and boxes do not count: a section with only these, or without elements, is printed. A text or subreport that is not suppressed counts as printed, also when it shows nothing. Default false. |
 | `keepTogether` | [Bool](#type-bool) |  | A section whose design height does not fit on the rest of the page starts on the next page. Default false. |
 | `areaKeepTogether` | [Bool](#type-bool) |  | Keeps all subsections of one instance of this section kind together on one page, e.g. Details a/b/c of a record. Set on any subsection of the area; applies to the whole area. Default false. |
 | `newPageBefore` | [Bool](#type-bool) |  | Starts a new page before the section. Default false. |
@@ -979,9 +979,9 @@ Tightest binding first.
 | `PageNumber → number` | The page number; reset by resetPageNumberAfter. |
 | `TotalPageCount → number` | The number of pages (filled in after layout). |
 | `PageNofM → string` | "Seite N von M" in German, "Page N of M" otherwise. |
-| `RecordNumber → number` | The record's position in print order, from 1. |
-| `OnFirstRecord → boolean` | True on the first record. |
-| `OnLastRecord → boolean` | True on the last record. |
+| `RecordNumber → number` | The record's position in print order, from 1; also 1 in a report without records. |
+| `OnFirstRecord → boolean` | True on the first record, and in a report without records. |
+| `OnLastRecord → boolean` | True on the last record, and in a report without records. |
 | `PrintDate → date` | The date of the render (RenderRequest.Now). |
 | `PrintTime → time` | The time of the render (RenderRequest.Now). |
 | `CurrentDate → date` | The date of the render (RenderRequest.Now). |

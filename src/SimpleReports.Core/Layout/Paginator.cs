@@ -122,7 +122,9 @@ namespace SimpleReports.Layout
                 Block block = _builder.Build(instance);
                 if (_builder.Flag(instance, SectionFlag.SuppressBlank) && block.IsBlank)
                 {
+                    if (block.Spans.Count > 0 && _pageHeaderPending && !reportHeader) PlacePageHeader(instance.Row);
                     EndSpans(section, instance.Records, _cursor, printed: false);
+                    StartSpans(block, _cursor, printed: false);
                     continue;
                 }
 
@@ -244,7 +246,8 @@ namespace SimpleReports.Layout
         /// </summary>
         private int PlaceAtBottom(int first)
         {
-            var run = new List<(SectionInstance Instance, Block? Block)>();   // no block: not printed, but spans can end there
+            // No block: not printed, but spans can end there, and those of a blank section start there.
+            var run = new List<(SectionInstance Instance, Block? Block, Block? Blank)>();
             int index = first;
             for (; index < _instances.Count; index++)
             {
@@ -252,15 +255,19 @@ namespace SimpleReports.Layout
                 if (!_builder.Flag(instance, SectionFlag.PrintAtBottomOfPage)) break;
                 if (index > first) TrackGroups(instance, index);
                 Block? block = _builder.Flag(instance, SectionFlag.Suppress) ? null : _builder.Build(instance);
-                if (block != null && block.IsBlank && _builder.Flag(instance, SectionFlag.SuppressBlank)) block = null;
-                run.Add((instance, block));
+                bool blank = block != null && block.IsBlank && _builder.Flag(instance, SectionFlag.SuppressBlank);
+                run.Add((instance, blank ? null : block, blank ? block : null));
             }
 
             int printed = run.FindIndex(r => r.Block != null);
             if (printed < 0)
             {
                 // Nothing prints: the next content follows directly, without a page break (sp_area_empty).
-                foreach (var r in run) EndSpans(r.Instance.Section, r.Instance.Records, _cursor, printed: false);
+                foreach (var r in run)
+                {
+                    EndSpans(r.Instance.Section, r.Instance.Records, _cursor, printed: false);
+                    if (r.Blank != null) StartSpans(r.Blank, _cursor, printed: false);
+                }
                 return index - 1;
             }
 
@@ -274,6 +281,7 @@ namespace SimpleReports.Layout
                 {
                     // Before the first printed section, the place is still the end of the content above.
                     EndSpans(r.Instance.Section, r.Instance.Records, i < printed ? _cursor : y, printed: false);
+                    if (r.Blank != null) StartSpans(r.Blank, y, printed: false);
                     continue;
                 }
                 Place(r.Block, y);
@@ -475,8 +483,16 @@ namespace SimpleReports.Layout
                 page.Items.Add(Item(prim, dx, dy));
             }
             foreach (var kv in block.Duplicates) _ctx.LastValue[kv.Key] = kv.Value;
-            if (spans)
-                foreach (SpanStart span in block.Spans) _spans.Add(new OpenSpan(span, page, top + span.Y));
+            if (spans) StartSpans(block, top);
+        }
+
+        /// <summary>
+        /// Starts the spans of a section at <paramref name="top"/>. Those of a blank section that takes no space start, too,
+        /// directly at its place, without their offset (bl_details2).
+        /// </summary>
+        private void StartSpans(Block block, double top, bool printed = true)
+        {
+            foreach (SpanStart span in block.Spans) _spans.Add(new OpenSpan(span, _page!, printed ? top + span.Y : top));
         }
 
         private void Collect(Block block, double left, double top, double width, List<(Prim, double, double)> output)

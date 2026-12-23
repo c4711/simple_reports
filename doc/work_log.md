@@ -150,7 +150,9 @@ History of [implementation_plan.md](implementation_plan.md), which holds the cur
 
 ### WP32 Ends of spanning lines and boxes
 
-**Fix built 2026-12-23** ([report](checks/WP32_span_ends.md)); the owner's approval of the five affected host reports is open. The review of WP31.9 showed lines drawn too long in a host report, before and after the switch of the PDF writer alike. 23 Crystal cases (`sp_*`) settle where a spanning line ends when its end section does not print; T-LAY-23 pins 18 of them. "Print at bottom of page" sections that print nothing no longer end the page. `sr diff` compares lines and boxes as a verdict of its own; it found three smaller differences (`WP32-Q1`).
+**Done 2026-12-23** ([report](checks/WP32_span_ends.md)); the owner approved the five affected host reports. The review of WP31.9 showed lines drawn too long in a host report, before and after the switch of the PDF writer alike. 23 Crystal cases (`sp_*`) settle where a spanning line ends when its end section does not print; T-LAY-23 pins 18 of them. "Print at bottom of page" sections that print nothing no longer end the page. `sr diff` compares lines and boxes as a verdict of its own; it found three smaller differences (`WP32-Q1`).
+
+**The three differences (`WP32-Q1`, decided: fix):** Crystal hides a blank section only when it has fields, texts, images or subreports that show nothing, and it prints every section of a report or subreport without records once. Both rules were measured (`bl_*`, `em_*`) and are pinned by T-LAY-24. All 138 runs of the 46 host reports were laid out and compared again: lines and boxes pass in all of them, text in all but the three runs accepted in WP15.2. The run parameters of the parity runs had not been recorded in WP15; they were found again and are now kept in `local/`. The owner also filed B9 (snap lines to a grid).
 
 ## Changes of the plan up to v0.2
 
