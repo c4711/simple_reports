@@ -48,13 +48,14 @@ namespace SimpleReports.Core.Tests.Engine
         }
 
         [Fact]
-        public void AnEmptyReportPrintsItsHeaderAndFooterWithoutARecord()
+        public void AnEmptyReportPrintsEachSectionOnceWithoutARecord()
         {
             string xml = Report(@"<Groups><Group name=""C"" on=""{o.cust}""/></Groups>", @"
     <ReportHeader name=""RH"" height=""12""/><GroupHeader name=""HC"" group=""C"" height=""12""/><Details name=""D"" height=""12""/>
     <GroupFooter name=""FC"" group=""C"" height=""12""/><ReportFooter name=""RF"" height=""12"">" + Field("n", "Count({o.id})") + @"</ReportFooter>");
             Run(xml, new SimpleReports.Data.InMemoryDataProvider(SimpleReports.Data.RowSource.FromCsv("o.id,o.cust,o.amount\n")), out List<SectionInstance> bands);
-            Assert.Equal("RH RF", Kinds(bands));
+            Assert.Equal("RH HC D FC RF", Kinds(bands));   // as Crystal (WP32, em_main_*)
+            Assert.All(bands, b => Assert.Equal(-1, b.Row));
         }
 
         [Fact]

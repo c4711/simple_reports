@@ -1,6 +1,10 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.33** (2026-12-22) · Based on: [feature_description.md](feature_description.md) v1.22
+Status: **Draft v1.35** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.24
+
+Changes from v1.34 (2026-12-23, WP32, [checks/WP32_span_ends.md](checks/WP32_span_ends.md)): what "suppress blank section" counts as blank (§8.3); a row set without records prints every section once, with nulls (§8.1); spans that start in a hidden blank section (§8.5).
+
+Changes from v1.33 (2026-12-23, WP32, [checks/WP32_span_ends.md](checks/WP32_span_ends.md)): a spanning line or box whose end section does not print ends directly below the last printed section (§8.5); "print at bottom of page" sections that print nothing do not end the page; `sr diff` compares lines and boxes (AD35).
 
 Changes from v1.32 (2026-12-22, own PDF writer B8, spec Q45, [pdf_writer_spec.md](pdf_writer_spec.md)):
 - **AD49 (WP31, planned):** own PDF writer inside `SimpleReports.Pdf`; it will replace AD15 (font resolver) and AD23 (pinned PDFsharp and post-save layer). Both stay in force until the switch in WP31.9.
@@ -576,7 +580,7 @@ For each record it maintains the `EvalContext`:
 Conditional section properties (`suppress`, `newPageBefore/After`, `resetPageNumberAfter`, …) that do not depend on page numbers are evaluated here. Those that do are marked *deferred* and evaluated by the paginator.
 
 **As built (WP7)** in `Engine/BandProcessor`, `Engine/ReportRun` and `Engine/CompiledReport`:
-- **Row sets.** `Records` is the evaluated state of one row set: the data phase's rows, group starts and summaries, the running totals, and the instance parameters. A main report has one; every subreport instance has its own. An `EvalContext` is always made from one `Records`, so `Previous`/`Next`, `PreviousIsNull`/`NextIsNull`, `OnFirstRecord`/`OnLastRecord`, `RecordNumber` and running totals never see another instance's rows (spec §3.7). A section printed without a record (the report header and footer of an empty report) reads the null row.
+- **Row sets.** `Records` is the evaluated state of one row set: the data phase's rows, group starts and summaries, the running totals, and the instance parameters. A main report has one; every subreport instance has its own. An `EvalContext` is always made from one `Records`, so `Previous`/`Next`, `PreviousIsNull`/`NextIsNull`, `OnFirstRecord`/`OnLastRecord`, `RecordNumber` and running totals never see another instance's rows (spec §3.7). **Without records every section prints once with row -1** (WP32, cases `em_*`): report header, group headers, details, group footers, report footer, in main reports and subreports. All fields are then null, also with "convert null to default"; `RecordNumber` is 1, `OnFirstRecord` and `OnLastRecord` are true.
 - **Stream.** Report header; then per record the group headers of every level that starts there (outer first) and the details subsections; at the end of a group instance its footers (inner first); report footer last. Subsections of one kind come in file order. The first header subsection of a group instance records the index of its last footer (keep group together, AD31). Each instance carries its `Records` and row: group headers the group's first row, footers its last row, the report header the first and the report footer the last row.
 - **A subreport's own page header and footer** are in its stream once, after its report header and at the very end (K4 finding 5); a main report's are added by the paginator on every page.
 - **Running totals** are computed for each row set in one forward pass in print order: per record the reset condition first, then the evaluate condition; the value on a row includes that row. A group header therefore shows the value after its first record and a footer the value after its last one, as in the S3 reports.
@@ -641,7 +645,7 @@ Consumes section instances and produces pages.
 Further rules:
 
 - A **page cursor** tracks the remaining body height between page header and page footer. Page header and footer heights are evaluated per page (they can grow and have conditional suppression).
-- **Section placement**: measure the section (elements with `canGrow` grow, `suppressBlank` removes empty sections), then place it or break the page.
+- **Section placement**: measure the section (elements with `canGrow` grow, `suppressBlank` removes blank sections), then place it or break the page. **Blank (WP32, cases `bl_*`):** the section has fields, texts, images or subreports, and none of them counts as content. A field counts when it shows something; a text, an image or a subreport counts whenever it is not suppressed. Lines and boxes never count, so a section with nothing else, or with no elements, is not blank.
 - **KeepTogether**: section and element level as in AD19 rule 6. **No orphan control (S3):** Crystal does not move a group header to the next page when its first details line does not fit after it; a group header can be the last thing on a page. The paginator does the same.
 - **AD31 – Area keepTogether, group keepTogether, print at bottom of page (spec Q30, K7).** Each rule is pinned by a Crystal case (WP8):
   - **Area `keepTogether`:** the subsections of one instance (e.g. Details a/b/c of a record) are measured as one unit on their design heights; when they do not fit the rest of the page, they start on a new page together (**w06**). Without it the subsections split between pages.
@@ -666,7 +670,7 @@ If any **layout-affecting** formula (section/element suppression, page breaks, `
 
 Elements with `toSection` are recorded with their start position during pagination. When the target section is placed, the element is emitted with the final coordinates; if a page break lies in between, it is drawn to the bottom of the body on the first page and from the top of the body on the following pages, as in Crystal.
 
-**As built (WP8):** a span starts when its section is placed and ends at the next instance of the target section on the same row set, printed or suppressed (at the place it would have printed). A box is **closed on every page** it covers (**w11**, Crystal's "close at page break"); a line is one segment per page. Spans from the page header end at the page footer of the same page. The segments are drawn under the body's content. A spanning line or box inside a subreport is SR1901 (not in the host reports); a span whose target never prints ends at the bottom of the body.
+**As built (WP8):** a span starts when its section is placed and ends at the next instance of the target section on the same row set. **When that instance does not print (blank or suppressed), the span ends directly below the last printed section, without the end offset; with a page break waiting, it ends at the bottom of the body (WP32, cases `sp_*`).** A span that starts in a hidden blank section is drawn from that section's place, without the start offset (`bl_details2`). A box is **closed on every page** it covers (**w11**, Crystal's "close at page break"); a line is one segment per page. Spans from the page header end at the page footer of the same page. The segments are drawn under the body's content. A spanning line or box inside a subreport is SR1901 (not in the host reports); a span whose target never prints ends at the bottom of the body.
 
 ---
 

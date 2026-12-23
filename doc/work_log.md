@@ -148,6 +148,12 @@ History of [implementation_plan.md](implementation_plan.md), which holds the cur
 
 **WP31.8 done 2026-12-23** ([check](checks/WP31.8_hardening.md)): all 19 scenarios keep the limits for time (at most 0.42), file size and peak memory; the comparison is part of `build.ps1 -Full`. Fuzz targets for images and fonts found one crash (a BMP with a huge size), now SR5013. Damaged fonts give SR5012 before anything is written. Parallel renders give the same bytes.
 
+### WP32 Ends of spanning lines and boxes
+
+**Done 2026-12-23** ([report](checks/WP32_span_ends.md)); the owner approved the five affected host reports. The review of WP31.9 showed lines drawn too long in a host report, before and after the switch of the PDF writer alike. 23 Crystal cases (`sp_*`) settle where a spanning line ends when its end section does not print; T-LAY-23 pins 18 of them. "Print at bottom of page" sections that print nothing no longer end the page. `sr diff` compares lines and boxes as a verdict of its own; it found three smaller differences (`WP32-Q1`).
+
+**The three differences (`WP32-Q1`, decided: fix):** Crystal hides a blank section only when it has fields, texts, images or subreports that show nothing, and it prints every section of a report or subreport without records once. Both rules were measured (`bl_*`, `em_*`) and are pinned by T-LAY-24. All 138 runs of the 46 host reports were laid out and compared again: lines and boxes pass in all of them, text in all but the three runs accepted in WP15.2. The run parameters of the parity runs had not been recorded in WP15; they were found again and are now kept in `local/`. The owner also filed B9 (snap lines to a grid).
+
 ## Changes of the plan up to v0.2
 
 Pre-WP15 review (2026-12-01, §8): IMP-1…IMP-7 and PQ1…PQ6 decided and folded in: `CLAUDE.md` and `AGENTS.md` added (PQ5); new **WP26** for pre-migration layout, CLI, facade and CrystalBridge follow-ups (spec Q42, Q43, architecture AD45, AD46); **M1** and `sr render --coverage` decoupled from WP18; **WP25** report B's table now in the local test copy and in production (PQ6); `T-SEC-04` fuzzer added to WP17 (PQ4); §6 risk list reviewed (RK7, RK9, RK25, RK26); next steps (§7).

@@ -783,7 +783,7 @@ namespace SimpleReports.Engine
             }
             catch (FormulaRuntimeException ex)
             {
-                _diagnostics.Add(RuntimeError(ex, context.RecordNumber));
+                _diagnostics.Add(RuntimeError(ex, context.RowIndex < 0 ? 0 : context.RecordNumber));
                 value = Value.Null;
                 return false;
             }

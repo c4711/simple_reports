@@ -117,7 +117,7 @@ namespace SimpleReports.Engine
             context.Row = inside ? Rows[row] : NullRow;
             context.RowIndex = inside ? row : -1;
             context.Rows = Rows;
-            context.RecordNumber = row + 1;
+            context.RecordNumber = inside ? row + 1 : Rows.Count == 0 ? 1 : 0;   // without records Crystal counts 1 (em_main_*)
             context.PageNumber = pageNumber;
             context.TotalPageCount = totalPages;
             context.State = this;
@@ -126,7 +126,11 @@ namespace SimpleReports.Engine
         }
 
         /// <summary>The row for sections printed without a record: nulls (or defaults with "convert null to default").</summary>
-        private Value[] NullRow => Data.NullRow.Length == Report.ColumnCount ? Data.NullRow : new Value[Report.ColumnCount];
+        /// <summary>
+        /// Without any record all fields are null, also with "convert null to default" (em_main_default*): Crystal converts
+        /// what it reads, and it read nothing.
+        /// </summary>
+        private Value[] NullRow => Rows.Count > 0 && Data.NullRow.Length == Report.ColumnCount ? Data.NullRow : new Value[Report.ColumnCount];
 
         public Value Summary(int id, int row) => id < 0 ? Value.Null : Data.Summaries[id][row];
 
@@ -342,6 +346,13 @@ namespace SimpleReports.Engine
             }
             if (count > 0)
                 for (int g = groups.Count - 1; g >= 0; g--) Close(g, count - 1);
+            else
+            {
+                // Without records, Crystal prints the details and group sections once, as for a record of nulls (em_* cases).
+                for (int g = 0; g < groups.Count; g++) Add(SectionKind.GroupHeader, g, -1);
+                Add(SectionKind.Details, -1, -1);
+                for (int g = groups.Count - 1; g >= 0; g--) Close(g, -1);
+            }
             Add(SectionKind.ReportFooter, -1, count > 0 ? count - 1 : -1);
             if (subreport) Add(SectionKind.PageFooter, -1, count > 0 ? count - 1 : -1);
             return result;

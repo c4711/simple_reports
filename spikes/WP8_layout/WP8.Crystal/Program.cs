@@ -270,6 +270,158 @@ static class Program
             x.Rdc.ReportObjectController.Add(box, gh, -1);
         }));
 
+        // sp*: where a spanning line and box end when their end section prints, is blank or is suppressed (WP32). Group footers
+        // a (start), m (always printed), b (the end section, 18 pt; line ends 10 pt, box 8 pt into it), c (always printed).
+        foreach (string place in new[] { "flow", "bottom", "area" })
+            foreach (string state in new[] { "printed", "blank", "formula", "design", "mixed" })
+            {
+                string name = "sp_" + place + "_" + state;
+                yield return C(name, () => Build(name, Grouped(3, 4, 2), x => SpanFooters(x, place, state)));
+            }
+        // The same end states with the start in the group header and a page break in between.
+        foreach (string state in new[] { "blank", "formula", "design" })
+            yield return C("sp_break_" + state, () => Build("sp_break_" + state, Grouped(5, 70), x =>
+            {
+                Group(x);
+                GroupLayout(x);
+                var b = AddFooter(x);
+                EndSection(x, b, state);
+                var c = AddFooter(x);
+                Text(x, c, "GFC", 0, 0, 3000, 240, new[] { "FOOTER-C" });
+                Height(x, c, 300);
+                Span(x, x.GroupHeader(), x.GroupFooter(0, 1), 60);
+            }));
+
+        // The only group footer is blank and its area prints at the bottom: where does the span end, where does the next group start?
+        yield return C("sp_area_empty", () => Build("sp_area_empty", Grouped(3, 4, 2), x =>
+        {
+            Group(x);
+            GroupLayout(x);
+            var b = AddFooter(x);
+            EndSection(x, b, "blank");
+            SectionFlags(x, x.GroupFooter(), f => f.EnableSuppress = true);
+            AreaBottom(x);
+            Span(x, x.GroupHeader(), x.GroupFooter(0, 1), 60);
+        }));
+        // A page break between the start and an end section that does not print.
+        foreach (string state in new[] { "blank", "formula", "design" })
+            yield return C("sp_newpage_" + state, () => Build("sp_newpage_" + state, Grouped(3, 4, 2), x =>
+            {
+                SpanFooters(x, "flow", state);
+                SectionFlags(x, x.GroupFooter(0, 1), f => f.EnableNewPageAfter = true);
+            }));
+        // From the page header to a page footer that is suppressed on page 1.
+        yield return C("sp_pagefooter", () => Build("sp_pagefooter", Table(70), x =>
+        {
+            Field(x, x.Detail(0), "D", "{T.txt}", 0, 0, 3000, 240);
+            Height(x, x.Detail(0), 300);
+            var pf = x.Def.PageFooterArea.Sections[0];
+            SectionFlags(x, pf, null, (F.crSectionAreaConditionFormulaTypeEnableSuppress, "PageNumber = 1"));
+            Span(x, x.Def.PageHeaderArea.Sections[0], x.Def.PageFooterArea.Sections[0], 60);
+        }));
+
+        // bl_*: which sections count as blank for "suppress blank section" (WP32-Q1): 30 pt sections with the flag, each followed by a marker.
+        foreach (var set in new[] { (Name: "bl_details", Kinds: BlankKinds), (Name: "bl_details2", Kinds: BlankKinds2) })
+        yield return C(set.Name, () => BuildWithSub(set.Name, Table(1), Table(0, "S"), (x, sub) =>
+        {
+            Section first = x.Detail(0);
+            Text(x, first, "M0", 0, 0, 3000, 240, new[] { "START" });
+            Height(x, first, 300);
+            SectionFlags(x, first, f => f.EnableKeepTogether = false);
+            foreach (var kind in set.Kinds)
+            {
+                var s = AddDetail(x);
+                Blank(x, s, kind, sub);
+                Height(x, s, 600);
+                SectionFlags(x, s, f => f.EnableSuppressIfBlank = true);
+                var m = AddDetail(x);
+                Text(x, m, "M" + kind, 0, 0, 4000, 240, new[] { "AFTER-" + kind.ToUpperInvariant() });
+                Height(x, m, 300);
+            }
+        }, set.Name == "bl_details" ? null : (Action<Ctx>)(y =>
+        {
+            foreach (var s in new[] { y.Detail(0), y.Def.ReportHeaderArea.Sections[0], y.Def.ReportFooterArea.Sections[0], y.Def.PageHeaderArea.Sections[0], y.Def.PageFooterArea.Sections[0] })
+                SectionFlags(y, s, f => f.EnableSuppress = true);
+        })));
+        // The same in group footers whose area prints at the bottom of the page.
+        yield return C("bl_area", () => Build("bl_area", Grouped(3, 4), x =>
+        {
+            Group(x);
+            GroupLayout(x);
+            foreach (var kind in new[] { "empty", "nullfield", "line" })
+            {
+                var s = AddFooter(x);
+                Blank(x, s, kind, null);
+                Height(x, s, 600);
+                SectionFlags(x, s, f => f.EnableSuppressIfBlank = true);
+                var m = AddFooter(x);
+                Text(x, m, "M" + kind, 0, 0, 4000, 240, new[] { "AFTER-" + kind.ToUpperInvariant() });
+                Height(x, m, 300);
+            }
+            AreaBottom(x);
+        }));
+        // em_*: which sections a report or subreport without records prints (WP32-Q1).
+        foreach (int groups in new[] { 0, 1, 2 })
+            yield return C("em_main_" + groups, () => Build("em_main_" + groups, Table(0), x => EmptyLayout(x, groups)));
+        yield return C("em_main_blank", () => Build("em_main_blank", Table(0), x =>
+        {
+            EmptyLayout(x, 1);
+            foreach (var s in new[] { x.GroupHeader(), x.Detail(0), x.GroupFooter() }) SectionFlags(x, s, f => f.EnableSuppressIfBlank = true);
+            var d = AddDetail(x);
+            Field(x, d, "ONLYNULL", "{T.txt}", 0, 0, 3000, 240);
+            Height(x, d, 600);
+            SectionFlags(x, d, f => f.EnableSuppressIfBlank = true);
+        }));
+        yield return C("em_main_special", () => Build("em_main_special", Table(0), x =>
+        {
+            EmptyLayout(x, 1);
+            string[] tests = { "OnFirstRecord", "OnLastRecord", "IsNull({T.id})", "PreviousIsNull({T.id})", "NextIsNull({T.id})", "Count({T.id}) = 0", "Count({T.id}) > 0", "Count({T.id}, {T.g}) = 0" };
+            foreach (string t in tests)
+            {
+                var s = AddDetail(x);
+                Field(x, s, "Q" + Array.IndexOf(tests, t), "if " + t + " then \"T: " + t + "\" else \"F: " + t + "\"", 0, 0, 5000, 240);
+                Height(x, s, 300);
+            }
+        }));
+        // "Convert null to default" without records: which nulls become 0 or ""?
+        foreach (int level in new[] { 0, 1, 2 })
+            yield return C("em_main_default" + level, () => Build("em_main_default" + level, Table(0), x =>
+            {
+                var ro = (CrystalDecisions.ReportAppServer.ReportDefModel.ReportOptions)x.Rcd.ReportOptions.Clone(true);
+                ro.ConvertNullFieldToDefault = level > 0;
+                ro.ConvertOtherNullsToDefault = level > 1;
+                x.Rcd.ModifyReportOptions(ro);
+                EmptyLayout(x, 1);
+                foreach (var (s, n) in new[] { (x.Def.ReportHeaderArea.Sections[0], "RH"), (x.GroupHeader(), "GH"), (x.Detail(0), "D"), (x.GroupFooter(), "GF"), (x.Def.ReportFooterArea.Sections[0], "RF") })
+                {
+                    Field(x, s, n + "1", "\"" + n + "1 \" & ToText({T.id}, \"0\")", 5000, 0, 1000, 240);
+                    Field(x, s, n + "2", "if {T.id} = 0 then \"" + n + "2 ZERO\" else \"" + n + "2 NOT\"", 6000, 0, 1500, 240);
+                    Field(x, s, n + "3", "\"" + n + "3\" & {T.txt}", 7500, 0, 1000, 240);
+                    Field(x, s, n + "4", "\"" + n + "4 \" & ToText(Sum({T.id}), \"0\")", 8500, 0, 1000, 240);
+                    Field(x, s, n + "5", "if IsNull({T.id}) then \"" + n + "5\"", 9500, 0, 1000, 240);
+                }
+            }));
+        yield return C("em_main_breaks", () => Build("em_main_breaks", Table(0), x =>
+        {
+            EmptyLayout(x, 1);
+            SectionFlags(x, x.GroupFooter(), f => f.EnableNewPageAfter = true);
+        }));
+        // A subreport with records of its own in the details and group footer of a main report without records.
+        yield return C("em_main_sub", () => BuildWithSub("em_main_sub", Table(0), Table(2, "S"), (x, sub) =>
+        {
+            EmptyLayout(x, 1);
+            Subreport(x, x.Detail(0), "Sub1", sub, 5040, 0, 4320, 300, okt: false);
+            Subreport(x, x.GroupFooter(), "Sub2", sub, 5040, 0, 4320, 300, okt: false);
+            foreach (var s in new[] { x.Detail(0), x.GroupFooter() }) Height(x, s, 800);   // the import enlarges the section
+        }));
+        foreach (int groups in new[] { 0, 1 })
+            yield return C("em_sub_" + groups, () => BuildWithSub("em_sub_" + groups, Table(2), Table(0, "S"), (x, sub) =>
+            {
+                Field(x, x.Detail(0), "D", "\"MAIN \" & ToText({T.id}, \"0\")", 0, 0, 3000, 240);
+                Subreport(x, x.Detail(0), "Sub1", sub, 5040, 0, 4320, 300, okt: false);
+                Height(x, x.Detail(0), 400);
+            }, y => EmptyLayout(y, groups)));
+
         // w12: growing paragraphs (RK20, RK22): 120 records with a growing text field, Arial 10 at 200 pt and Times 12 at 150 pt.
         yield return C("w12_paragraphs", () => Build("w12_paragraphs", Paragraphs(120), x =>
         {
@@ -433,6 +585,187 @@ static class Program
         var added = area.Sections[area.Sections.Count - 1];
         SectionFlags(x, added, f => f.EnableKeepTogether = false);
         return area.Sections[area.Sections.Count - 1];
+    }
+
+    static Section AddFooter(Ctx x)
+    {
+        var area = x.Def.GroupFooterArea[0];
+        x.Rdc.ReportSectionController.Add(new Section { Kind = CrAreaSectionKindEnum.crAreaSectionKindGroupFooter, Name = "GF" + area.Sections.Count, Height = 300 }, area, -1);
+        SectionFlags(x, area.Sections[area.Sections.Count - 1], f => f.EnableKeepTogether = false);
+        return area.Sections[area.Sections.Count - 1];
+    }
+
+    static void EndSection(Ctx x, Section b, string state)
+    {
+        Field(x, b, "GFB", state == "blank" ? "\"\"" : state == "mixed" ? "if {T.g} = \"GB\" then \"FOOTER-B\" else \"\"" : "\"FOOTER-B\"", 0, 0, 3000, 240);
+        Height(x, b, 360);
+        if (state == "blank" || state == "mixed") SectionFlags(x, b, f => f.EnableSuppressIfBlank = true);
+        if (state == "formula") SectionFlags(x, b, null, (F.crSectionAreaConditionFormulaTypeEnableSuppress, "{T.id} > 0"));
+        if (state == "design") SectionFlags(x, b, f => f.EnableSuppress = true);
+    }
+
+    static void Span(Ctx x, Section from, Section to, int top)
+    {
+        x.Rdc.ReportObjectController.Add(new LineObject { Name = "VL", Left = 6000, Right = 6000, Top = top, Bottom = 200, LineThickness = 20,
+            LineStyle = CrLineStyleEnum.crLineStyleSingle, SectionName = from.Name, EndSectionName = to.Name }, from, -1);
+        x.Rdc.ReportObjectController.Add(new BoxObject { Name = "BX", Left = 7000, Right = 9000, Top = top, Bottom = 160, LineThickness = 20,
+            LineStyle = CrLineStyleEnum.crLineStyleSingle, SectionName = from.Name, EndSectionName = to.Name }, from, -1);
+    }
+
+    static Section _spanFrom;
+    static readonly string[] BlankKinds = { "empty", "nullfield", "emptyformula", "spaces", "line", "box", "lineandnull", "suppressedline", "suppressedtext",
+        "formulasuppressedtext", "textspaces", "emptysub" };
+
+    static readonly string[] BlankKinds2 = { "textempty", "textfield", "subnothing", "boxandnull", "lineandhidden", "lineandspaces", "spanandnull", "end", "suppressednull", "lineandsub" };
+
+    /// <summary>The content of a section that may count as blank.</summary>
+    static void Blank(Ctx x, Section s, string kind, string sub)
+    {
+        LineObject Line(string name) => new LineObject { Name = name, Left = 5000, Right = 8000, Top = 300, Bottom = 300, LineThickness = 20,
+            LineStyle = CrLineStyleEnum.crLineStyleSingle, SectionName = s.Name, EndSectionName = s.Name };
+        void Suppressed(string formula)
+        {
+            Text(x, s, "T" + kind, 0, 0, 3000, 240, new[] { "HIDDEN" });
+            ISCRReportObject o = s.ReportObjects[0];
+            var copy = (ISCRReportObject)o.Clone(true);
+            if (formula == null) copy.Format.EnableSuppress = true;
+            else copy.Format.ConditionFormulas[CrObjectFormatConditionFormulaTypeEnum.crObjectFormatConditionFormulaTypeEnableSuppress] =
+                new ConditionFormula { Text = formula, Syntax = CrFormulaSyntaxEnum.crFormulaSyntaxCrystal };
+            x.Rdc.ReportObjectController.Modify(o, copy);
+        }
+        switch (kind)
+        {
+            case "nullfield": Field(x, s, "F" + kind, "if {T.id} < 0 then {T.txt}", 0, 0, 3000, 240); break;
+            case "emptyformula": Field(x, s, "F" + kind, "\"\"", 0, 0, 3000, 240); break;
+            case "spaces": Field(x, s, "F" + kind, "\"   \"", 0, 0, 3000, 240); break;
+            case "line": x.Rdc.ReportObjectController.Add(Line("L1"), s, -1); break;
+            case "box":
+                x.Rdc.ReportObjectController.Add(new BoxObject { Name = "B1", Left = 5000, Right = 8000, Top = 100, Bottom = 400, LineThickness = 20,
+                    LineStyle = CrLineStyleEnum.crLineStyleSingle, SectionName = s.Name, EndSectionName = s.Name }, s, -1);
+                break;
+            case "lineandnull":
+                x.Rdc.ReportObjectController.Add(Line("L2"), s, -1);
+                Field(x, s, "F" + kind, "\"\"", 0, 0, 3000, 240);
+                break;
+            case "suppressedline":
+                var l = Line("L3");
+                l.Format.EnableSuppress = true;
+                x.Rdc.ReportObjectController.Add(l, s, -1);
+                break;
+            case "textempty": Text(x, s, "T" + kind, 0, 0, 3000, 240, new[] { "" }); break;
+            case "textfield":
+            {
+                Formula(x, "blankpart", "\"\"");
+                var t = new TextObject { Name = "T" + kind, Left = 0, Top = 0, Width = 3000, Height = 240, FontColor = new FontColor { Font = new RasFont { Name = "Arial", Size = 10 } } };
+                var p = new Paragraph { Alignment = CrAlignmentEnum.crAlignmentLeft };
+                p.ParagraphElements.Add(new ParagraphFieldElement { DataSource = "{@blankpart}", Kind = CrParagraphElementKindEnum.crParagraphElementKindField, FontColor = t.FontColor.Clone(true) });
+                t.Paragraphs.Add(p);
+                x.Rdc.ReportObjectController.Add(t, s, -1);
+                break;
+            }
+            case "subnothing": Subreport(x, s, "Sub1", sub, 0, 0, 4320, 300, okt: false); break;
+            case "lineandsub":
+                x.Rdc.ReportObjectController.Add(Line("L6"), s, -1);
+                Subreport(x, s, "Sub2", sub, 0, 0, 4320, 200, okt: false);
+                break;
+            case "boxandnull":
+                x.Rdc.ReportObjectController.Add(new BoxObject { Name = "B2", Left = 5000, Right = 8000, Top = 100, Bottom = 400, LineThickness = 20,
+                    LineStyle = CrLineStyleEnum.crLineStyleSingle, SectionName = s.Name, EndSectionName = s.Name }, s, -1);
+                Field(x, s, "F" + kind, "\"\"", 0, 0, 3000, 240);
+                break;
+            case "lineandhidden":
+                Suppressed(null);
+                x.Rdc.ReportObjectController.Add(Line("L4"), s, -1);
+                break;
+            case "lineandspaces":
+                Text(x, s, "T" + kind, 0, 0, 3000, 240, new[] { "   " });
+                x.Rdc.ReportObjectController.Add(Line("L5"), s, -1);
+                break;
+            case "spanandnull": Field(x, s, "F" + kind, "\"\"", 0, 0, 3000, 240); _spanFrom = s; break;
+            case "end":
+                Text(x, s, "T" + kind, 0, 0, 3000, 240, new[] { "END" });
+                x.Rdc.ReportObjectController.Add(new LineObject { Name = "VS", Left = 6000, Right = 6000, Top = 100, Bottom = 100, LineThickness = 20,
+                    LineStyle = CrLineStyleEnum.crLineStyleSingle, SectionName = _spanFrom.Name, EndSectionName = s.Name }, _spanFrom, -1);
+                break;
+            case "suppressednull":
+                Suppressed(null);
+                Field(x, s, "F" + kind, "\"\"", 0, 0, 3000, 240);
+                break;
+            case "suppressedtext": Suppressed(null); break;
+            case "formulasuppressedtext": Suppressed("{T.id} > 0"); break;
+            case "textspaces": Text(x, s, "T" + kind, 0, 0, 3000, 240, new[] { "   " }); break;
+            case "emptysub": Subreport(x, s, "Sub1", sub, 0, 0, 4320, 300, okt: false); break;
+        }
+    }
+
+    /// <summary>Texts, null fields, record numbers and lines in every section, to see which print without records.</summary>
+    static void EmptyLayout(Ctx x, int groups)
+    {
+        void Fill(Section s, string name)
+        {
+            Text(x, s, "T" + name, 0, 0, 1500, 240, new[] { name + "-TEXT" });
+            Field(x, s, "N" + name, "if IsNull({T.id}) then \"NULL\" else \"VALUE \" & ToText({T.id}, \"0\")", 1500, 0, 1000, 240);
+            Field(x, s, "R" + name, "\"REC \" & ToText(RecordNumber, \"0\")", 2500, 0, 1500, 240);
+            x.Rdc.ReportObjectController.Add(new LineObject { Name = "L" + name, Left = 0, Right = 4000, Top = 280, Bottom = 280, LineThickness = 20,
+                LineStyle = CrLineStyleEnum.crLineStyleSingle, SectionName = s.Name, EndSectionName = s.Name }, s, -1);
+            Height(x, s, 300);
+            SectionFlags(x, s, f => f.EnableKeepTogether = false);
+        }
+        for (int g = 0; g < groups; g++)
+        {
+            var table = (ISCRTable)x.Rcd.Database.Tables[0];
+            var field = table.DataFields.Cast<ISCRField>().First(f => f.Name == (g == 0 ? "g" : "txt"));
+            x.Rcd.DataDefController.GroupController.Add(-1, new Group { ConditionField = (Field)field });
+        }
+        for (int g = 0; g < groups; g++)
+        {
+            Fill(x.GroupHeader(g), "GH" + (g + 1));
+            Fill(x.GroupFooter(g), "GF" + (g + 1));
+        }
+        Fill(x.Detail(0), "D");
+        Fill(x.Def.ReportHeaderArea.Sections[0], "RH");
+        Field(x, x.Def.PageHeaderArea.Sections[0], "RPH", "\"PH-REC \" & ToText(RecordNumber, \"0\")", 5000, 0, 1500, 240);
+        Fill(x.Def.ReportFooterArea.Sections[0], "RF");
+    }
+
+    /// <summary>Builds a subreport file first and gives its path to <paramref name="fill"/>.</summary>
+    static void BuildWithSub(string name, DataSet data, DataSet subData, Action<Ctx, string> fill, Action<Ctx> subFill = null)
+    {
+        string sub = Path.Combine(_out, name + "_sub.rpt");
+        BuildSub(sub, subData, subFill ?? (y => { Field(y, y.Detail(0), "S", "{T.txt}", 0, 0, 3000, 240); Height(y, y.Detail(0), 240);
+            foreach (var s in new[] { y.Def.ReportHeaderArea.Sections[0], y.Def.ReportFooterArea.Sections[0], y.Def.PageHeaderArea.Sections[0], y.Def.PageFooterArea.Sections[0] })
+                SectionFlags(y, s, f => f.EnableSuppress = true); }));
+        Build(name, data, x =>
+        {
+            fill(x, sub);
+            foreach (string n in x.Rcd.SubreportController.GetSubreportNames()) x.SubData[n] = subData;
+        });
+    }
+
+    static void AreaBottom(Ctx x)
+    {
+        var area = x.Def.GroupFooterArea[0];
+        var af = (GroupAreaFormat)area.Format.Clone(true);
+        af.EnablePrintAtBottomOfPage = true;
+        x.Rdc.ReportAreaController.SetProperty(area, CrReportAreaPropertyEnum.crReportAreaPropertyFormat, af);
+    }
+
+    /// <summary>"Print at bottom of page": not set (flow), set on each section (bottom) or on the group footer area (area).</summary>
+    static void SpanFooters(Ctx x, string place, string state)
+    {
+        Group(x);
+        GroupLayout(x);
+        var m = AddFooter(x);
+        Text(x, m, "GFM", 0, 0, 3000, 240, new[] { "FOOTER-M" });
+        Height(x, m, 300);
+        EndSection(x, AddFooter(x), state);
+        var c = AddFooter(x);
+        Text(x, c, "GFC", 0, 0, 3000, 240, new[] { "FOOTER-C" });
+        Height(x, c, 300);
+        if (place == "area") AreaBottom(x);
+        if (place == "bottom")
+            for (int i = 0; i < 4; i++) SectionFlags(x, x.GroupFooter(0, i), f => f.EnablePrintAtBottomOfPage = true);
+        Span(x, x.GroupFooter(), x.GroupFooter(0, 2), 100);
     }
 
     static void Spacer(Ctx x, Section s, int height)

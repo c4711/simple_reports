@@ -316,7 +316,7 @@
       <xs:annotation><xs:documentation>Null formula results become the type's default value (Crystal: "Convert Other NULL Values to Default"). Default false.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="suppressIfNoRecords" type="Bool">
-      <xs:annotation><xs:documentation>When the main report has no records after the record selection, the report has no pages at all: printing prints nothing, the preview shows a notice, TryRenderPdf succeeds with 0 pages and writes no file, RenderPdf raises SR5003; an older file at the PDF's path is deleted in both cases. Also when a subreport would have records. The main report's own option; a subreport ignores it (Crystal: "Suppress Printing If No Records"). Default false: the report prints its headers and footers.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>When the main report has no records after the record selection, the report has no pages at all: printing prints nothing, the preview shows a notice, TryRenderPdf succeeds with 0 pages and writes no file, RenderPdf raises SR5003; an older file at the PDF's path is deleted in both cases. Also when a subreport would have records. The main report's own option; a subreport ignores it (Crystal: "Suppress Printing If No Records"). Default false: the report prints each of its sections once, with null fields.</xs:documentation></xs:annotation>
     </xs:attribute>
   </xs:complexType>
 
@@ -638,7 +638,7 @@
       <xs:annotation><xs:documentation>Never printed (Crystal: Suppress; hidden drill-down sections are converted to suppress). Default false.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="suppressBlank" type="Bool">
-      <xs:annotation><xs:documentation>Not printed when all its elements are empty or suppressed. Default false.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>Not printed when the section has fields, texts, images or subreports and none of them prints (Crystal: "Suppress Blank Section"). Lines and boxes do not count: a section with only these, or without elements, is printed. A text or subreport that is not suppressed counts as printed, also when it shows nothing. Default false.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="keepTogether" type="Bool">
       <xs:annotation><xs:documentation>A section whose design height does not fit on the rest of the page starts on the next page. Default false.</xs:documentation></xs:annotation>
@@ -986,7 +986,7 @@
     <xs:attributeGroup ref="Box"/>
     <xs:attributeGroup ref="Placement"/>
     <xs:attribute name="suppressBlank" type="Bool">
-      <xs:annotation><xs:documentation>An instance without rows is not printed and takes no space (Crystal: "Suppress Blank Subreport"). Default false: an instance without rows prints its report header and footer.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>An instance without rows is not printed and takes no space (Crystal: "Suppress Blank Subreport"). Default false: an instance without rows prints each of its sections once, with null fields.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="border" type="Border">
       <xs:annotation><xs:documentation>Border lines around each printed fragment of the subreport: one value for all four sides, or four values in the order top right bottom left. Default none. A top or bottom border reserves 2pt (4pt for double) on that side.</xs:documentation></xs:annotation>

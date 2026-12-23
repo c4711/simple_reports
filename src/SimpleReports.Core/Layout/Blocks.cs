@@ -489,10 +489,11 @@ namespace SimpleReports.Layout
 
         public bool HasContent { get; set; }
 
-        /// <summary>Lines and boxes count as content for "suppress blank section" too (S3).</summary>
-        public bool HasStrokes { get; set; }
-
-        public bool IsBlank => !HasContent && !HasStrokes;
+        /// <summary>
+        /// Blank for "suppress blank section" (bl_* cases): the section has fields, texts, images or subreports, and none of
+        /// them prints. Lines and boxes do not count, so a section with nothing else is never blank, nor is an empty one.
+        /// </summary>
+        public bool IsBlank => !HasContent && Section != null && Section.Elements.Any(e => !(e is LineElement || e is BoxElement));
 
         /// <summary>Values of "suppress if duplicated" fields, remembered once the block is placed.</summary>
         public Dictionary<ReportElement, string> Duplicates { get; } = new Dictionary<ReportElement, string>();
@@ -504,7 +505,6 @@ namespace SimpleReports.Layout
         {
             var b = new Block(Section, DesignHeight) { Height = height, KeepTogether = KeepTogether, BackColor = BackColor, BackSeq = BackSeq, Source = Source };
             b.HasContent = HasContent;
-            b.HasStrokes = HasStrokes;
             return b;
         }
 

@@ -58,6 +58,37 @@ namespace SimpleReports.Compare.Tests
             Assert.True(Compare(model, Changed(model, null, null, dx: 1.5)).Pass);
         }
 
+        /// <summary>The model with every line and box changed by <paramref name="change"/>; null leaves the item out.</summary>
+        private static PageModelDocument WithStrokes(PageModelDocument m, Func<PageItem, PageItem?> change) =>
+            new PageModelDocument(m.Version, m.Report, m.Fonts, m.Images, m.Pages.Select(p => new Page(p.Number, p.LogicalNumber, p.Width, p.Height, p.Landscape,
+                p.Items.Select(i => i is LineItem || i is RectItem ? change(i) : i).Where(i => i != null).Select(i => i!).ToList())).ToList());
+
+        private static LineItem Line(LineItem l, double dx = 0, double longer = 0) =>
+            new LineItem(l.X1 + dx, l.Y1, l.X2 + dx, l.Y2 + longer, l.Width, l.Color, l.Style, l.Source);
+
+        [Fact]
+        public void ALineThatIsTooLongMissingOrMovedFailsTheLinesOnly()
+        {
+            // T-CB-04 (WP32): text levels do not see a line drawn too far.
+            PageModelDocument model = Golden("lay08_spans_and_subreport");
+            bool Vertical(PageItem i) => i is LineItem l && l.X1 == l.X2;
+            Assert.Contains(model.Pages.SelectMany(p => p.Items), Vertical);
+
+            DiffReport longer = Compare(model, WithStrokes(model, i => Vertical(i) ? Line((LineItem)i, longer: 20) : i));
+            Assert.True(longer.Level1Pass && longer.Level2Pass && longer.ContentPass, longer.Summary());
+            Assert.False(longer.LinesPass || longer.Pass);
+            Assert.All(longer.Lines, d => Assert.True(d.Ours && d.Part.Vertical && Math.Abs(d.Part.To - d.Part.From - 20) < 0.5, d.ToString()));
+
+            DiffReport missing = Compare(model, WithStrokes(model, i => Vertical(i) ? null : i));
+            Assert.False(missing.LinesPass);
+            Assert.All(missing.Lines, d => Assert.False(d.Ours));
+
+            DiffReport moved = Compare(model, WithStrokes(model, i => Vertical(i) ? Line((LineItem)i, dx: 5) : i));
+            Assert.Contains(moved.Lines, d => d.Ours);
+            Assert.Contains(moved.Lines, d => !d.Ours);
+            Assert.True(Compare(model, WithStrokes(model, i => Vertical(i) ? Line((LineItem)i, dx: 1.5) : i)).Pass);
+        }
+
         [Fact]
         public void TheJsonReportHasTheFigures()
         {
