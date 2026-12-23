@@ -1,6 +1,8 @@
 # SimpleReports – Implementation Plan
 
-Status: **Draft v0.22** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.25 (the "spec"), [architecture.md](architecture.md) v1.36, [test_plan.md](test_plan.md) v0.41 · History: [work_log.md](work_log.md)
+Status: **Draft v0.23** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.25 (the "spec"), [architecture.md](architecture.md) v1.36, [test_plan.md](test_plan.md) v0.41 · History: [work_log.md](work_log.md)
+
+Changes in v0.23 (2026-12-23): release **0.5.0** (WP31, WP32) published; §7 updated.
 
 Changes in v0.22 (2026-12-23): **WP31** (own PDF writer) done; release `v1.0.0` is no longer on hold; risks RK6, RK19 and RK28 closed.
 
@@ -247,14 +249,14 @@ The risk list is reviewed at M0, M1, M2 and M3, and whenever a check fails. **La
 
 ## 7. Next steps
 
-Phase 0 (**M0**, 2026-11-21), Phase 1 (**M1**, **M2**, **M3**, 2026-12-14), **WP25** (2026-12-15, engine `0.3.5`), **WP28** (2026-12-16, B1 PDF/A-3b & embedded XML), **WP29** (2026-12-16, B2 `SimpleReports.ZugFerd` & Bakery ZUGFeRD export), **WP30** (2026-12-17, public documentation & NuGet branding), **WP22** (2026-12-17, hardening), and **WP23** repository preparation (2026-12-17, full-history corpus audit, CI push/PR triggers, release workflow & NuGet metadata) are done ([work_log.md](work_log.md)): all **46 / 46** live host reports passed automated parity and owner `M-04` sign-off (`local/wp15/signoff.md`). **WP32** corrected lines drawn too long in 5 of them ([report](checks/WP32_span_ends.md)); the owner approved these again on 2026-12-23. Switch them in the hosts only with an engine version that contains WP32. **WP31** (2026-12-23, own PDF writer) is done; PDFs from the next version on are written without PDFsharp. No engine work package is open. Remaining owner cutover actions:
+Phase 0 (**M0**, 2026-11-21), Phase 1 (**M1**, **M2**, **M3**, 2026-12-14), **WP25** (2026-12-15, engine `0.3.5`), **WP28** (2026-12-16, B1 PDF/A-3b & embedded XML), **WP29** (2026-12-16, B2 `SimpleReports.ZugFerd` & Bakery ZUGFeRD export), **WP30** (2026-12-17, public documentation & NuGet branding), **WP22** (2026-12-17, hardening), and **WP23** repository preparation (2026-12-17, full-history corpus audit, CI push/PR triggers, release workflow & NuGet metadata) are done ([work_log.md](work_log.md)): all **46 / 46** live host reports passed automated parity and owner `M-04` sign-off (`local/wp15/signoff.md`). **WP32** corrected lines drawn too long in 5 of them ([report](checks/WP32_span_ends.md)); the owner approved these again on 2026-12-23. Switch them in the hosts only with engine `0.5.0` or later, which contains WP32. **WP31** (2026-12-23, own PDF writer) is done; PDFs from `0.5.0` on are written without PDFsharp. No engine work package is open. Remaining owner cutover actions:
 
 1. **WP23 public cutover** ([checklist](checks/WP23_corpus_audit.md#3-owner-cutover-checklist-external-actions)):
    - ~~push `main` and set it as the default branch on GitHub (`git push -u origin main`)~~ ✅ done (2026-12-17);
    - ~~switch `c4711/simple_reports` visibility to public~~ ✅ done (2026-12-17);
    - ~~hold `v1.0.0` until B8 (own PDF writer) is done~~ ✅ B8 is done, the hold is lifted (2026-12-23, [pdf_writer_spec.md](pdf_writer_spec.md) `PW-Q10`); `v0.4.0` was pushed on 2026-12-17;
-   - push `main`, which contains WP31 and WP32;
-   - push the first release tag (e.g. `v1.0.0`) to publish all 8 packages to `nuget.org` via Trusted Publishing (`NuGet/login@v1`) and create the GitHub Release.
+   - ~~push `main`, which contains WP31 and WP32~~ ✅ done, released as `v0.5.0` (2026-12-23);
+   - when ready for 1.0: push the tag `v1.0.0` to publish all 8 packages to `nuget.org` via Trusted Publishing (`NuGet/login@v1`) and create the GitHub Release.
 2. **Local backup & manual Bakery check:**
    - keep a backup of `local/`;
    - **M-BK-01** on the sample application (use cases 1–7 in both themes, invoice on the office printer, plus ZUGFeRD-PDF export).
