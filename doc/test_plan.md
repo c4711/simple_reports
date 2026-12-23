@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.37** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.22 (the "spec") and [architecture.md](architecture.md) v1.33
+Status: **Draft v0.38** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.23 (the "spec") and [architecture.md](architecture.md) v1.34
+
+Changes from v0.37 (2026-12-23, WP32, [checks/WP32_span_ends.md](checks/WP32_span_ends.md)): new T-LAY-23 (ends of spanning lines and boxes); T-CB-04 and the parity comparison (§5) cover lines and boxes.
 
 Changes from v0.36 (2026-12-23, WP31.8): T-PERF-06 and T-PERF-08 are part of `build.ps1 -Full` (§4.9); T-SEC-04 has eight targets (§4.10).
 
@@ -174,6 +176,7 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 | T-LAY-20 | "Arial (W1)" (Q35): the converter maps it to the font Crystal draws (Microsoft Sans Serif), and the host report that uses it passes its parity run. |
 | T-LAY-21 | Multi-page `keepTogether` subreport pagination (WP27, finding WP18-1): 12 Crystal cases (`tests/layout/crystal/wp27_crystal.tsv`, `Wp27CaseTests`) covering mid-page, below-text, top-of-page (with/without `ReportHeader`), fitting-on-Page-2, and 3+-page continuation, line by line within 0.5 pt. |
 | T-LAY-22 | Subreport border spacing and stroke rendering (WP27.1, follow-up `WP27-1`): 57 Crystal cases (`tests/layout/crystal/wp27_1_crystal.tsv`, `Wp271CaseTests`) across borderless (`none`), single-side (`top`, `bottom`, `left`), `solid`, `dash`, `dot`, and `double` subreport borders, checking both text baselines within 0.5 pt and drawn border strokes within 0.6 pt. |
+| T-LAY-23 | Ends of spanning lines and boxes (WP32): 18 Crystal cases (`tests/layout/crystal/wp32_crystal.tsv`, `SpanEndCaseTests`) whose end section prints, is blank or is suppressed, in normal flow, at the bottom of the page, across page breaks and in the page footer; text, lines and boxes within 0.5 pt (box edges 1 pt). |
 | ~~T-LAY-14~~ | Dropped: `justify` is not supported (spec Q33, one corpus report). |
 
 **As built (WP8)** in `SimpleReports.Core.Tests/Layout`:
@@ -366,7 +369,7 @@ Results are tracked over time; a regression > 20 % against the last release fail
 | T-CB-01 | `inventory` on the corpus reproduces the spec §12 figures (± changes in the corpus). Local only. |
 | T-CB-02 | `extract` on every corpus report finishes without exceptions; every output validates or reports only SR2201 untranslated formulas and listed approximations in `conversion.json`. Local only. |
 | T-CB-03 | Extractor unit tests on synthetic `.rpt`-free inputs: twips → pt, condition-formula slots read by index, link and join type mapping. |
-| T-CB-04 | `sr diff` self-test (K14): runs built from a reference PDF score 100 % against it; injected errors (1.5 pt shift passes, 3 pt shift and a move by 1.5 lines fail, a changed letter is missing) are detected exactly; page-count mismatch fails level 1; runs are lines of text objects, compared by the start of the first glyph and by content without whitespace (spec §8.3, AD35). |
+| T-CB-04 | `sr diff` self-test (K14): runs built from a reference PDF score 100 % against it; injected errors (1.5 pt shift passes, 3 pt shift and a move by 1.5 lines fail, a changed letter is missing) are detected exactly; page-count mismatch fails level 1; a line drawn too long, left out or moved by 5 pt fails the lines only, moved by 1.5 pt it passes (WP32); runs are lines of text objects, compared by the start of the first glyph and by content without whitespace (spec §8.3, AD35). |
 | T-CB-05 | WP26.1: Crystal's SQL for linked subreports and from the redirected database (dev PC); the 6 host subreport reports list no subreport without SQL. |
 | T-CB-06 | WP26.3: `crystal.empty.json` against a 0-page Page Model passes; 0 pages on one side only fails level 1, in both directions; a folder with both `crystal.pdf` and `crystal.empty.json` is an error. |
 
@@ -411,6 +414,7 @@ Runs **locally only** on the dev PC with the Crystal runtime. Nothing from it is
    - Level 2 text with positions: **≥ 90 % of text runs within 2 pt horizontally and 1 line vertically**, and 100 % of text runs present with equal content. A text run is one line of a text object; the start of its first glyph is compared, for every alignment (spec §8.3, K14).
    - Content (a verdict of its own): no text of ours missing in the reference, and no text of the reference missing in ours.
    - Line breaks of growing text that differ from Crystal (architecture AD26) are listed separately in the report, so they can be told apart from real errors.
+   - Lines and boxes (a verdict of its own, WP32): both draw the same horizontal and vertical lines, box edges and borders, within 3 pt.
    - Level 3 pixel: informational.
 5. **Report.** HTML summary per report with a pass/fail list, stored in `local/parity/<date>/`.
 

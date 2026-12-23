@@ -97,6 +97,24 @@ namespace SimpleReports.Compare
                 json.WriteEndArray();
                 json.WriteEndObject();
 
+                json.WriteStartObject("lines");
+                json.WriteBoolean("pass", r.LinesPass);
+                json.WriteStartArray("differences");
+                foreach (LineDifference d in r.Lines)
+                {
+                    json.WriteStartObject();
+                    json.WriteString("onlyIn", d.Ours ? "ours" : "reference");
+                    json.WriteNumber("page", d.Page);
+                    json.WriteString("direction", d.Part.Vertical ? "vertical" : "horizontal");
+                    json.WriteNumber("at", Math.Round(d.Part.At, 2));
+                    json.WriteNumber("from", Math.Round(d.Part.From, 2));
+                    json.WriteNumber("to", Math.Round(d.Part.To, 2));
+                    if (d.Part.Source != null) json.WriteString("source", d.Part.Source);
+                    json.WriteEndObject();
+                }
+                json.WriteEndArray();
+                json.WriteEndObject();
+
                 if (r.Pixels == null) json.WriteNull("level3");
                 else
                 {
@@ -144,6 +162,7 @@ namespace SimpleReports.Compare
             Row(html, "2 Text positions", Badge(r.Level2Pass), DiffReport.Percent(r.Level2Score) + " of " + N(r.Runs) + " runs within 2 pt and one line (90 % required); moved "
                 + N(r.Count(RunResult.Moved)) + ", other page " + N(r.Count(RunResult.OtherPage)) + ", line breaks " + N(r.Count(RunResult.LineBreak)));
             Row(html, "Content", Badge(r.ContentPass), "missing runs " + N(r.Count(RunResult.Missing)) + "; extra glyphs " + N(r.Text.ExtraGlyphs) + " of " + N(r.Text.Glyphs));
+            Row(html, "Lines and boxes", Badge(r.LinesPass), "only ours " + N(r.Lines.Count(l => l.Ours)) + "; only the reference " + N(r.Lines.Count(l => !l.Ours)));
             Row(html, "3 Pixels", "<span class=\"muted\">info</span>",
                 r.PixelScore == null ? "not compared" : DiffReport.Percent(r.PixelScore.Value) + " of the printed pixels agree (" + N(r.Dpi) + " dpi)");
             html.Append("</table>\n");
@@ -151,7 +170,7 @@ namespace SimpleReports.Compare
             List<RunOutcome> errors = r.Text.Outcomes.Where(o => o.Result != RunResult.Pass && o.Result != RunResult.LineBreak).ToList();
             List<RunOutcome> breaks = r.Text.Outcomes.Where(o => o.Result == RunResult.LineBreak).ToList();
             List<int> pages = r.PagesWithDifferences().Union(r.Pixels?.Where(p => p.Png != null).Select(p => p.Page) ?? Enumerable.Empty<int>()).OrderBy(p => p).ToList();
-            if (!r.PagesWithDifferences().Any()) html.Append("<p>No differences in sections and text.</p>\n");
+            if (!r.PagesWithDifferences().Any()) html.Append("<p>No differences in sections, text and lines.</p>\n");
             if (pages.Count > 1) html.Append("<p>Pages: ").Append(string.Join(" ", pages.Select(p => "<a href=\"#p" + N(p) + "\">" + N(p) + "</a>"))).Append("</p>\n");
 
             foreach (int page in pages)
@@ -180,6 +199,20 @@ namespace SimpleReports.Compare
                     html.Append("</table>\n");
                 }
 
+                List<LineDifference> lines = r.Lines.Where(l => l.Page == page).ToList();
+                if (lines.Count > 0)
+                {
+                    html.Append("<table><tr><th>Line or box edge only in</th><th>Direction</th><th>At</th><th>From</th><th>To</th><th>Element</th></tr>\n");
+                    foreach (LineDifference d in lines)
+                    {
+                        (string section, string element) = SectionSequence.Split(d.Part.Source);
+                        html.Append("<tr class=\"missing\"><td>").Append(d.Ours ? "ours" : "the reference").Append("</td><td>").Append(d.Part.Vertical ? "vertical" : "horizontal")
+                            .Append("</td><td class=\"n\">").Append(F(d.Part.At)).Append("</td><td class=\"n\">").Append(F(d.Part.From)).Append("</td><td class=\"n\">").Append(F(d.Part.To))
+                            .Append("</td><td>").Append(E(element.Length == 0 ? section : section + "/" + element)).Append("</td></tr>\n");
+                    }
+                    html.Append("</table>\n");
+                }
+
                 List<RunOutcome> broken = breaks.Where(o => o.Run.Page == page).ToList();
                 if (broken.Count > 0)
                 {
@@ -204,18 +237,18 @@ namespace SimpleReports.Compare
 
         private static readonly string[] Columns =
         {
-            "report", "result", "our pages", "ref pages", "level 1", "runs", "pass", "level 2", "moved", "other page", "line breaks", "content", "missing", "extra glyphs", "pixels", "error",
+            "report", "result", "our pages", "ref pages", "level 1", "runs", "pass", "level 2", "moved", "other page", "line breaks", "content", "missing", "extra glyphs", "lines", "pixels", "error",
         };
 
         private static string[] Cells(BatchEntry e)
         {
             DiffReport? r = e.Report;
-            if (r == null) return new[] { e.Name, "ERROR", "", "", "", "", "", "", "", "", "", "", "", "", "", e.Error ?? "" };
+            if (r == null) return new[] { e.Name, "ERROR", "", "", "", "", "", "", "", "", "", "", "", "", "", "", e.Error ?? "" };
             return new[]
             {
                 e.Name, DiffReport.Word(r.Pass), N(r.OurPages), N(r.ReferencePages), DiffReport.Word(r.Level1Pass), N(r.Runs), N(r.Count(RunResult.Pass)), DiffReport.Percent(r.Level2Score),
                 N(r.Count(RunResult.Moved)), N(r.Count(RunResult.OtherPage)), N(r.Count(RunResult.LineBreak)), DiffReport.Word(r.ContentPass), N(r.Count(RunResult.Missing)),
-                N(r.Text.ExtraGlyphs), r.PixelScore == null ? "" : DiffReport.Percent(r.PixelScore.Value), "",
+                N(r.Text.ExtraGlyphs), r.LinesPass ? DiffReport.Word(true) : N(r.Lines.Count), r.PixelScore == null ? "" : DiffReport.Percent(r.PixelScore.Value), "",
             };
         }
 

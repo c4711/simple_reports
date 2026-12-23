@@ -106,7 +106,8 @@ namespace SimpleReports.Layout
                 bool staticSuppress = section.Suppress && !_main.HasFormula(section.Options.Conditionals.Get("suppress"));
                 if (staticSuppress)
                 {
-                    EndSpans(section, instance.Records, _cursor);
+                    // With a page break waiting, the span runs to the bottom of the body (sp_newpage_*).
+                    EndSpans(section, instance.Records, _breakPending ? FooterTop : _cursor, printed: false);
                     continue;
                 }
                 // WP15.2-3: Advance a pending page break before evaluating conditional suppress formulas (e.g. pagenumber = 1),
@@ -115,13 +116,13 @@ namespace SimpleReports.Layout
 
                 if (_builder.Flag(instance, SectionFlag.Suppress))
                 {
-                    EndSpans(section, instance.Records, _cursor);
+                    EndSpans(section, instance.Records, _cursor, printed: false);
                     continue;
                 }
                 Block block = _builder.Build(instance);
                 if (_builder.Flag(instance, SectionFlag.SuppressBlank) && block.IsBlank)
                 {
-                    EndSpans(section, instance.Records, _cursor);
+                    EndSpans(section, instance.Records, _cursor, printed: false);
                     continue;
                 }
 
@@ -243,24 +244,38 @@ namespace SimpleReports.Layout
         /// </summary>
         private int PlaceAtBottom(int first)
         {
-            var run = new List<(SectionInstance Instance, Block Block)>();
+            var run = new List<(SectionInstance Instance, Block? Block)>();   // no block: not printed, but spans can end there
             int index = first;
             for (; index < _instances.Count; index++)
             {
                 SectionInstance instance = _instances[index];
                 if (!_builder.Flag(instance, SectionFlag.PrintAtBottomOfPage)) break;
                 if (index > first) TrackGroups(instance, index);
-                if (_builder.Flag(instance, SectionFlag.Suppress)) continue;
-                Block block = _builder.Build(instance);
-                if (_builder.Flag(instance, SectionFlag.SuppressBlank) && block.IsBlank) continue;
+                Block? block = _builder.Flag(instance, SectionFlag.Suppress) ? null : _builder.Build(instance);
+                if (block != null && block.IsBlank && _builder.Flag(instance, SectionFlag.SuppressBlank)) block = null;
                 run.Add((instance, block));
             }
 
-            double height = run.Sum(r => r.Block.Height);
-            if (_cursor + height > FooterTop + Epsilon && PageHasBody) NewPage(run.Count > 0 ? run[0].Instance.Row : _lastRow, first);
-            double y = Math.Max(_cursor, FooterTop - height);
-            foreach (var r in run)
+            int printed = run.FindIndex(r => r.Block != null);
+            if (printed < 0)
             {
+                // Nothing prints: the next content follows directly, without a page break (sp_area_empty).
+                foreach (var r in run) EndSpans(r.Instance.Section, r.Instance.Records, _cursor, printed: false);
+                return index - 1;
+            }
+
+            double height = run.Sum(r => r.Block?.Height ?? 0);
+            if (_cursor + height > FooterTop + Epsilon && PageHasBody) NewPage(run[printed].Instance.Row, first);
+            double y = Math.Max(_cursor, FooterTop - height);
+            for (int i = 0; i < run.Count; i++)
+            {
+                var r = run[i];
+                if (r.Block == null)
+                {
+                    // Before the first printed section, the place is still the end of the content above.
+                    EndSpans(r.Instance.Section, r.Instance.Records, i < printed ? _cursor : y, printed: false);
+                    continue;
+                }
                 Place(r.Block, y);
                 EndSpans(r.Instance.Section, r.Instance.Records, y);
                 y += r.Block.Height;
@@ -268,7 +283,7 @@ namespace SimpleReports.Layout
                 AfterPlaced(r.Instance);
             }
             _cursor = Math.Max(_cursor, y);
-            if (run.Count > 0) _breakPending = true;
+            _breakPending = true;
             return index - 1;
         }
 
@@ -418,13 +433,18 @@ namespace SimpleReports.Layout
             if (_page == null) return;
             if (_page.HeaderPrinted)
             {
-                double y = FooterTop;
+                double y = FooterTop, end = _cursor;   // the end of what is printed so far (sp_pagefooter)
                 foreach (SectionDefinition s in Sections(SectionKind.PageFooter))
                 {
-                    if (_main.Flag(s, SectionFlag.Suppress, _ctx.Context(_main, _lastRow))) continue;
+                    if (_main.Flag(s, SectionFlag.Suppress, _ctx.Context(_main, _lastRow)))
+                    {
+                        EndSpans(s, _main, end, printed: false);
+                        continue;
+                    }
                     EndSpans(s, _main, y);
                     Place(_builder.Build(s, _main, _lastRow), y);
                     y += s.Height;
+                    end = y;
                 }
             }
             InterruptSpans();
@@ -543,14 +563,18 @@ namespace SimpleReports.Layout
 
         // ------------------------------------------------------------------ spanning lines and boxes (Q11)
 
-        /// <summary>Ends the open spans whose target is this section, at the top it prints at (or would).</summary>
-        private void EndSpans(SectionDefinition section, Records records, double top)
+        /// <summary>
+        /// Ends the open spans whose target is this section, which is at <paramref name="top"/>. In a section that does not
+        /// print (suppressed or blank), they end at its place, directly below the last printed section, without the end
+        /// offset (sp_* cases).
+        /// </summary>
+        private void EndSpans(SectionDefinition section, Records records, double top, bool printed = true)
         {
             for (int i = 0; i < _spans.Count; i++)
             {
                 OpenSpan span = _spans[i];
                 if (span.Start.Target != section.Name || span.Start.Records != records) continue;
-                EmitSpan(span, top + span.Start.EndOffset);
+                EmitSpan(span, printed ? top + span.Start.EndOffset : top);
                 _spans.RemoveAt(i--);
             }
         }
@@ -585,6 +609,7 @@ namespace SimpleReports.Layout
         {
             PageBuilder page = span.Page;
             double top = double.IsNaN(span.Y) ? page.BodyTop : span.Y;
+            if (double.IsNaN(span.Y) && end <= top + Epsilon) return;   // it ended with the page before (sp_newpage_*)
             double left = Setup.MarginLeft;
             SpanStart s = span.Start;
             var items = new List<PageItem>();

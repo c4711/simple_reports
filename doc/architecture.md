@@ -1,6 +1,8 @@
 # SimpleReports – Software Architecture
 
-Status: **Draft v1.33** (2026-12-22) · Based on: [feature_description.md](feature_description.md) v1.22
+Status: **Draft v1.34** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.22
+
+Changes from v1.33 (2026-12-23, WP32, [checks/WP32_span_ends.md](checks/WP32_span_ends.md)): a spanning line or box whose end section does not print ends directly below the last printed section (§8.5); "print at bottom of page" sections that print nothing do not end the page; `sr diff` compares lines and boxes (AD35).
 
 Changes from v1.32 (2026-12-22, own PDF writer B8, spec Q45, [pdf_writer_spec.md](pdf_writer_spec.md)):
 - **AD49 (WP31, planned):** own PDF writer inside `SimpleReports.Pdf`; it will replace AD15 (font resolver) and AD23 (pinned PDFsharp and post-save layer). Both stay in force until the switch in WP31.9.
@@ -666,7 +668,7 @@ If any **layout-affecting** formula (section/element suppression, page breaks, `
 
 Elements with `toSection` are recorded with their start position during pagination. When the target section is placed, the element is emitted with the final coordinates; if a page break lies in between, it is drawn to the bottom of the body on the first page and from the top of the body on the following pages, as in Crystal.
 
-**As built (WP8):** a span starts when its section is placed and ends at the next instance of the target section on the same row set, printed or suppressed (at the place it would have printed). A box is **closed on every page** it covers (**w11**, Crystal's "close at page break"); a line is one segment per page. Spans from the page header end at the page footer of the same page. The segments are drawn under the body's content. A spanning line or box inside a subreport is SR1901 (not in the host reports); a span whose target never prints ends at the bottom of the body.
+**As built (WP8):** a span starts when its section is placed and ends at the next instance of the target section on the same row set. **When that instance does not print (blank or suppressed), the span ends directly below the last printed section, without the end offset; with a page break waiting, it ends at the bottom of the body (WP32, cases `sp_*`).** A box is **closed on every page** it covers (**w11**, Crystal's "close at page break"); a line is one segment per page. Spans from the page header end at the page footer of the same page. The segments are drawn under the body's content. A spanning line or box inside a subreport is SR1901 (not in the host reports); a span whose target never prints ends at the bottom of the body.
 
 ---
 

@@ -270,6 +270,56 @@ static class Program
             x.Rdc.ReportObjectController.Add(box, gh, -1);
         }));
 
+        // sp*: where a spanning line and box end when their end section prints, is blank or is suppressed (WP32). Group footers
+        // a (start), m (always printed), b (the end section, 18 pt; line ends 10 pt, box 8 pt into it), c (always printed).
+        foreach (string place in new[] { "flow", "bottom", "area" })
+            foreach (string state in new[] { "printed", "blank", "formula", "design", "mixed" })
+            {
+                string name = "sp_" + place + "_" + state;
+                yield return C(name, () => Build(name, Grouped(3, 4, 2), x => SpanFooters(x, place, state)));
+            }
+        // The same end states with the start in the group header and a page break in between.
+        foreach (string state in new[] { "blank", "formula", "design" })
+            yield return C("sp_break_" + state, () => Build("sp_break_" + state, Grouped(5, 70), x =>
+            {
+                Group(x);
+                GroupLayout(x);
+                var b = AddFooter(x);
+                EndSection(x, b, state);
+                var c = AddFooter(x);
+                Text(x, c, "GFC", 0, 0, 3000, 240, new[] { "FOOTER-C" });
+                Height(x, c, 300);
+                Span(x, x.GroupHeader(), x.GroupFooter(0, 1), 60);
+            }));
+
+        // The only group footer is blank and its area prints at the bottom: where does the span end, where does the next group start?
+        yield return C("sp_area_empty", () => Build("sp_area_empty", Grouped(3, 4, 2), x =>
+        {
+            Group(x);
+            GroupLayout(x);
+            var b = AddFooter(x);
+            EndSection(x, b, "blank");
+            SectionFlags(x, x.GroupFooter(), f => f.EnableSuppress = true);
+            AreaBottom(x);
+            Span(x, x.GroupHeader(), x.GroupFooter(0, 1), 60);
+        }));
+        // A page break between the start and an end section that does not print.
+        foreach (string state in new[] { "blank", "formula", "design" })
+            yield return C("sp_newpage_" + state, () => Build("sp_newpage_" + state, Grouped(3, 4, 2), x =>
+            {
+                SpanFooters(x, "flow", state);
+                SectionFlags(x, x.GroupFooter(0, 1), f => f.EnableNewPageAfter = true);
+            }));
+        // From the page header to a page footer that is suppressed on page 1.
+        yield return C("sp_pagefooter", () => Build("sp_pagefooter", Table(70), x =>
+        {
+            Field(x, x.Detail(0), "D", "{T.txt}", 0, 0, 3000, 240);
+            Height(x, x.Detail(0), 300);
+            var pf = x.Def.PageFooterArea.Sections[0];
+            SectionFlags(x, pf, null, (F.crSectionAreaConditionFormulaTypeEnableSuppress, "PageNumber = 1"));
+            Span(x, x.Def.PageHeaderArea.Sections[0], x.Def.PageFooterArea.Sections[0], 60);
+        }));
+
         // w12: growing paragraphs (RK20, RK22): 120 records with a growing text field, Arial 10 at 200 pt and Times 12 at 150 pt.
         yield return C("w12_paragraphs", () => Build("w12_paragraphs", Paragraphs(120), x =>
         {
@@ -433,6 +483,57 @@ static class Program
         var added = area.Sections[area.Sections.Count - 1];
         SectionFlags(x, added, f => f.EnableKeepTogether = false);
         return area.Sections[area.Sections.Count - 1];
+    }
+
+    static Section AddFooter(Ctx x)
+    {
+        var area = x.Def.GroupFooterArea[0];
+        x.Rdc.ReportSectionController.Add(new Section { Kind = CrAreaSectionKindEnum.crAreaSectionKindGroupFooter, Name = "GF" + area.Sections.Count, Height = 300 }, area, -1);
+        SectionFlags(x, area.Sections[area.Sections.Count - 1], f => f.EnableKeepTogether = false);
+        return area.Sections[area.Sections.Count - 1];
+    }
+
+    static void EndSection(Ctx x, Section b, string state)
+    {
+        Field(x, b, "GFB", state == "blank" ? "\"\"" : state == "mixed" ? "if {T.g} = \"GB\" then \"FOOTER-B\" else \"\"" : "\"FOOTER-B\"", 0, 0, 3000, 240);
+        Height(x, b, 360);
+        if (state == "blank" || state == "mixed") SectionFlags(x, b, f => f.EnableSuppressIfBlank = true);
+        if (state == "formula") SectionFlags(x, b, null, (F.crSectionAreaConditionFormulaTypeEnableSuppress, "{T.id} > 0"));
+        if (state == "design") SectionFlags(x, b, f => f.EnableSuppress = true);
+    }
+
+    static void Span(Ctx x, Section from, Section to, int top)
+    {
+        x.Rdc.ReportObjectController.Add(new LineObject { Name = "VL", Left = 6000, Right = 6000, Top = top, Bottom = 200, LineThickness = 20,
+            LineStyle = CrLineStyleEnum.crLineStyleSingle, SectionName = from.Name, EndSectionName = to.Name }, from, -1);
+        x.Rdc.ReportObjectController.Add(new BoxObject { Name = "BX", Left = 7000, Right = 9000, Top = top, Bottom = 160, LineThickness = 20,
+            LineStyle = CrLineStyleEnum.crLineStyleSingle, SectionName = from.Name, EndSectionName = to.Name }, from, -1);
+    }
+
+    static void AreaBottom(Ctx x)
+    {
+        var area = x.Def.GroupFooterArea[0];
+        var af = (GroupAreaFormat)area.Format.Clone(true);
+        af.EnablePrintAtBottomOfPage = true;
+        x.Rdc.ReportAreaController.SetProperty(area, CrReportAreaPropertyEnum.crReportAreaPropertyFormat, af);
+    }
+
+    /// <summary>"Print at bottom of page": not set (flow), set on each section (bottom) or on the group footer area (area).</summary>
+    static void SpanFooters(Ctx x, string place, string state)
+    {
+        Group(x);
+        GroupLayout(x);
+        var m = AddFooter(x);
+        Text(x, m, "GFM", 0, 0, 3000, 240, new[] { "FOOTER-M" });
+        Height(x, m, 300);
+        EndSection(x, AddFooter(x), state);
+        var c = AddFooter(x);
+        Text(x, c, "GFC", 0, 0, 3000, 240, new[] { "FOOTER-C" });
+        Height(x, c, 300);
+        if (place == "area") AreaBottom(x);
+        if (place == "bottom")
+            for (int i = 0; i < 4; i++) SectionFlags(x, x.GroupFooter(0, i), f => f.EnablePrintAtBottomOfPage = true);
+        Span(x, x.GroupFooter(), x.GroupFooter(0, 2), 100);
     }
 
     static void Spacer(Ctx x, Section s, int height)

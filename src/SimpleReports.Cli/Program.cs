@@ -131,8 +131,9 @@ Usage:
       Level 1: page counts and the sections of each page must be equal. Level 2:
       90 % of the text lines must start within 2 pt and one line of the
       reference. Content: every text must be there, and no other text. Lines of
-      a paragraph broken differently are listed separately. Level 3: pixels, for
-      information only.
+      a paragraph broken differently are listed separately. Lines and boxes: both
+      must draw the same lines, box edges and borders, within 3 pt. Level 3:
+      pixels, for information only.
       --out        folder of the two files; default: next to <ours>
       --batch      compares every subfolder with crystal.pdf (or
                    crystal.empty.json) and ours.pagemodel.json (or ours.json),

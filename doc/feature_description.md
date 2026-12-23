@@ -1,6 +1,8 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.22** (2026-12-22) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.23** (2026-12-23) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.22 (2026-12-23, WP32, [checks/WP32_span_ends.md](checks/WP32_span_ends.md)): `sr diff` also compares lines and boxes (§8.3).
 
 Changes from v1.21 (2026-12-22, backlog B8 accepted, [pdf_writer_spec.md](pdf_writer_spec.md), [WP31_plan.md](WP31_plan.md)):
 - **Q45 decided:** an own PDF writer replaces PDFsharp 6.2.4 before release 1.0 (**WP31**). PDFsharp stays the shipped backend until the new writer needs at most half its time in every scenario. Q19 stays in force until then.
@@ -631,10 +633,11 @@ These requirements are the reason the project exists and have the same priority 
     - a **synthetic parity database** on the dev PC for everything else: reports with subreports (the test copy has only 4–13 rows for them) and reports that read staging tables (the host fills them just before printing, so the copy holds whatever the last run left). It has the same table definitions as the test copy, and a generator fills it per report from a data profile, so that every subreport case and every conditional branch is exercised (test plan §5.1). Crystal reads it live through its normal database path, with the tables redirected the way the hosts redirect them on their test systems; SimpleReports reads it through `ReportConnection.WithDatabase`.
   - Reading the same database live on both sides tests the SQL path too, and avoids `SetDataSource`, which ignores "Convert Date-Time to Date" (K8, K10). `SetDataSource` with JSON snapshots stays available for synthetic golden tests.
   - **Empty-result runs (Q43):** when Crystal prints zero pages ("Suppress Printing If No Records"), `CrystalBridge render` writes `crystal.empty.json` instead of a PDF, and `sr diff --batch` compares 0 pages vs 0 pages as PASS (or reports a mismatch when only one side suppressed output).
-- `sr diff` compares on three levels:
+- `sr diff` compares on three levels, and lines and boxes:
   1. **Structural**: page count, and the sequence of pages and sections. Must match exactly.
   2. **Text with positions**: our text runs come from the Page Model; the reference PDF's glyphs are extracted with PdfPig (MIT) and matched to them (K14). A **text run is one line of a text object**: its **start position (first glyph)**, which our layout computes for each alignment, and its content **with whitespace removed**. Glyph and word positions inside a line are not compared, because Crystal's printed glyph positions vary with the printer (K2). Must pass within 2 pt horizontally and 1 line vertically, for ≥ 90 % of text runs (Q14). **This is the primary metric.**
   3. **Pixel**: both PDFs are rasterized (e.g. PDFtoImage/PDFium, MIT, dev-only) and a diff image and score are produced. Informational only.
+- **Lines and boxes** (WP32, a verdict of its own): both sides must draw the same horizontal and vertical lines, box edges and borders, within 3 pt. Backgrounds, round corners and slanted lines are not compared.
 - Output: an HTML or JSON diff report per report and page, with a pass or fail summary. It can be batch-run over the whole corpus.
 
 ---

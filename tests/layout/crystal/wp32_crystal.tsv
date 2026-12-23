@@ -1,0 +1,965 @@
+# Crystal reference for the end of spanning lines and boxes (spikes/WP8_layout, cases sp_*): text lines and vector drawings of
+# Crystal's printout through "Microsoft Print to PDF" (AD27), extracted with PyMuPDF. Synthetic content only.
+case	page	kind	y	x	x2	y2	text
+sp_area_blank	1	text	54.36	17.88			PAGEHEADER
+sp_area_blank	1	text	86.16	17.88			GH GA
+sp_area_blank	1	text	101.16	17.88			R001
+sp_area_blank	1	text	116.16	17.88			R002
+sp_area_blank	1	text	131.16	17.88			R003
+sp_area_blank	1	rect	704.04	318.0	319.08	729.0	f
+sp_area_blank	1	line	704.28	368.76	368.76	728.76	
+sp_area_blank	1	line	704.28	467.28	467.28	728.76	
+sp_area_blank	1	line	704.52	368.52	467.52	704.52	
+sp_area_blank	1	text	707.88	17.88			GF GA
+sp_area_blank	1	text	722.76	17.88			FOOTER-M
+sp_area_blank	1	line	728.28	467.52	368.52	728.28	
+sp_area_blank	1	text	737.76	17.88			FOOTER-C
+sp_area_blank	1	text	751.08	17.88			PAGEFOOTER
+sp_area_blank	2	text	25.08	17.88			PAGEHEADER
+sp_area_blank	2	text	56.88	17.88			GH GB
+sp_area_blank	2	text	71.88	17.88			R004
+sp_area_blank	2	text	86.88	17.88			R005
+sp_area_blank	2	text	101.88	17.88			R006
+sp_area_blank	2	text	116.88	17.88			R007
+sp_area_blank	2	rect	704.04	318.0	319.08	729.0	f
+sp_area_blank	2	line	704.28	368.76	368.76	728.76	
+sp_area_blank	2	line	704.28	467.28	467.28	728.76	
+sp_area_blank	2	line	704.52	368.52	467.52	704.52	
+sp_area_blank	2	text	707.88	17.88			GF GB
+sp_area_blank	2	text	722.76	17.88			FOOTER-M
+sp_area_blank	2	line	728.28	467.52	368.52	728.28	
+sp_area_blank	2	text	737.76	17.88			FOOTER-C
+sp_area_blank	2	text	751.08	17.88			PAGEFOOTER
+sp_area_blank	3	text	25.08	17.88			PAGEHEADER
+sp_area_blank	3	text	56.88	17.88			GH GC
+sp_area_blank	3	text	71.88	17.88			R008
+sp_area_blank	3	text	86.88	17.88			R009
+sp_area_blank	3	rect	704.04	318.0	319.08	729.0	f
+sp_area_blank	3	line	704.28	368.76	368.76	728.76	
+sp_area_blank	3	line	704.28	467.28	467.28	728.76	
+sp_area_blank	3	line	704.52	368.52	467.52	704.52	
+sp_area_blank	3	text	707.88	17.88			GF GC
+sp_area_blank	3	text	722.76	17.88			FOOTER-M
+sp_area_blank	3	line	728.28	467.52	368.52	728.28	
+sp_area_blank	3	text	737.76	17.88			FOOTER-C
+sp_area_blank	3	text	751.08	17.88			PAGEFOOTER
+sp_area_blank	4	text	25.08	17.88			PAGEHEADER
+sp_area_blank	4	text	751.08	17.88			PAGEFOOTER
+sp_area_design	1	text	54.36	17.88			PAGEHEADER
+sp_area_design	1	text	86.16	17.88			GH GA
+sp_area_design	1	text	101.16	17.88			R001
+sp_area_design	1	text	116.16	17.88			R002
+sp_area_design	1	text	131.16	17.88			R003
+sp_area_design	1	rect	704.04	318.0	319.08	729.0	f
+sp_area_design	1	line	704.28	368.76	368.76	728.76	
+sp_area_design	1	line	704.28	467.28	467.28	728.76	
+sp_area_design	1	line	704.52	368.52	467.52	704.52	
+sp_area_design	1	text	707.88	17.88			GF GA
+sp_area_design	1	text	722.76	17.88			FOOTER-M
+sp_area_design	1	line	728.28	467.52	368.52	728.28	
+sp_area_design	1	text	737.76	17.88			FOOTER-C
+sp_area_design	1	text	751.08	17.88			PAGEFOOTER
+sp_area_design	2	text	25.08	17.88			PAGEHEADER
+sp_area_design	2	text	56.88	17.88			GH GB
+sp_area_design	2	text	71.88	17.88			R004
+sp_area_design	2	text	86.88	17.88			R005
+sp_area_design	2	text	101.88	17.88			R006
+sp_area_design	2	text	116.88	17.88			R007
+sp_area_design	2	rect	704.04	318.0	319.08	729.0	f
+sp_area_design	2	line	704.28	368.76	368.76	728.76	
+sp_area_design	2	line	704.28	467.28	467.28	728.76	
+sp_area_design	2	line	704.52	368.52	467.52	704.52	
+sp_area_design	2	text	707.88	17.88			GF GB
+sp_area_design	2	text	722.76	17.88			FOOTER-M
+sp_area_design	2	line	728.28	467.52	368.52	728.28	
+sp_area_design	2	text	737.76	17.88			FOOTER-C
+sp_area_design	2	text	751.08	17.88			PAGEFOOTER
+sp_area_design	3	text	25.08	17.88			PAGEHEADER
+sp_area_design	3	text	56.88	17.88			GH GC
+sp_area_design	3	text	71.88	17.88			R008
+sp_area_design	3	text	86.88	17.88			R009
+sp_area_design	3	rect	704.04	318.0	319.08	729.0	f
+sp_area_design	3	line	704.28	368.76	368.76	728.76	
+sp_area_design	3	line	704.28	467.28	467.28	728.76	
+sp_area_design	3	line	704.52	368.52	467.52	704.52	
+sp_area_design	3	text	707.88	17.88			GF GC
+sp_area_design	3	text	722.76	17.88			FOOTER-M
+sp_area_design	3	line	728.28	467.52	368.52	728.28	
+sp_area_design	3	text	737.76	17.88			FOOTER-C
+sp_area_design	3	text	751.08	17.88			PAGEFOOTER
+sp_area_design	4	text	25.08	17.88			PAGEHEADER
+sp_area_design	4	text	751.08	17.88			PAGEFOOTER
+sp_area_empty	1	text	54.36	17.88			PAGEHEADER
+sp_area_empty	1	rect	80.28	318.0	319.08	137.28	f
+sp_area_empty	1	line	80.52	368.76	368.76	137.04	
+sp_area_empty	1	line	80.52	467.28	467.28	137.04	
+sp_area_empty	1	line	80.76	368.52	467.52	80.76	
+sp_area_empty	1	text	86.16	17.88			GH GA
+sp_area_empty	1	text	101.16	17.88			R001
+sp_area_empty	1	text	116.16	17.88			R002
+sp_area_empty	1	text	131.16	17.88			R003
+sp_area_empty	1	line	136.56	467.52	368.52	136.56	
+sp_area_empty	1	rect	140.28	318.0	319.08	212.28	f
+sp_area_empty	1	line	140.52	368.76	368.76	212.04	
+sp_area_empty	1	line	140.52	467.28	467.28	212.04	
+sp_area_empty	1	line	140.76	368.52	467.52	140.76	
+sp_area_empty	1	text	146.16	17.88			GH GB
+sp_area_empty	1	text	161.16	17.88			R004
+sp_area_empty	1	text	176.16	17.88			R005
+sp_area_empty	1	text	191.16	17.88			R006
+sp_area_empty	1	text	206.16	17.88			R007
+sp_area_empty	1	line	211.56	467.52	368.52	211.56	
+sp_area_empty	1	rect	215.28	318.0	319.08	257.28	f
+sp_area_empty	1	line	215.52	368.76	368.76	257.04	
+sp_area_empty	1	line	215.52	467.28	467.28	257.04	
+sp_area_empty	1	line	215.76	368.52	467.52	215.76	
+sp_area_empty	1	text	221.16	17.88			GH GC
+sp_area_empty	1	text	236.16	17.88			R008
+sp_area_empty	1	text	251.16	17.88			R009
+sp_area_empty	1	line	256.56	467.52	368.52	256.56	
+sp_area_empty	1	text	751.08	17.88			PAGEFOOTER
+sp_area_formula	1	text	54.36	17.88			PAGEHEADER
+sp_area_formula	1	text	86.16	17.88			GH GA
+sp_area_formula	1	text	101.16	17.88			R001
+sp_area_formula	1	text	116.16	17.88			R002
+sp_area_formula	1	text	131.16	17.88			R003
+sp_area_formula	1	rect	704.04	318.0	319.08	729.0	f
+sp_area_formula	1	line	704.28	368.76	368.76	728.76	
+sp_area_formula	1	line	704.28	467.28	467.28	728.76	
+sp_area_formula	1	line	704.52	368.52	467.52	704.52	
+sp_area_formula	1	text	707.88	17.88			GF GA
+sp_area_formula	1	text	722.76	17.88			FOOTER-M
+sp_area_formula	1	line	728.28	467.52	368.52	728.28	
+sp_area_formula	1	text	737.76	17.88			FOOTER-C
+sp_area_formula	1	text	751.08	17.88			PAGEFOOTER
+sp_area_formula	2	text	25.08	17.88			PAGEHEADER
+sp_area_formula	2	text	56.88	17.88			GH GB
+sp_area_formula	2	text	71.88	17.88			R004
+sp_area_formula	2	text	86.88	17.88			R005
+sp_area_formula	2	text	101.88	17.88			R006
+sp_area_formula	2	text	116.88	17.88			R007
+sp_area_formula	2	rect	704.04	318.0	319.08	729.0	f
+sp_area_formula	2	line	704.28	368.76	368.76	728.76	
+sp_area_formula	2	line	704.28	467.28	467.28	728.76	
+sp_area_formula	2	line	704.52	368.52	467.52	704.52	
+sp_area_formula	2	text	707.88	17.88			GF GB
+sp_area_formula	2	text	722.76	17.88			FOOTER-M
+sp_area_formula	2	line	728.28	467.52	368.52	728.28	
+sp_area_formula	2	text	737.76	17.88			FOOTER-C
+sp_area_formula	2	text	751.08	17.88			PAGEFOOTER
+sp_area_formula	3	text	25.08	17.88			PAGEHEADER
+sp_area_formula	3	text	56.88	17.88			GH GC
+sp_area_formula	3	text	71.88	17.88			R008
+sp_area_formula	3	text	86.88	17.88			R009
+sp_area_formula	3	rect	704.04	318.0	319.08	729.0	f
+sp_area_formula	3	line	704.28	368.76	368.76	728.76	
+sp_area_formula	3	line	704.28	467.28	467.28	728.76	
+sp_area_formula	3	line	704.52	368.52	467.52	704.52	
+sp_area_formula	3	text	707.88	17.88			GF GC
+sp_area_formula	3	text	722.76	17.88			FOOTER-M
+sp_area_formula	3	line	728.28	467.52	368.52	728.28	
+sp_area_formula	3	text	737.76	17.88			FOOTER-C
+sp_area_formula	3	text	751.08	17.88			PAGEFOOTER
+sp_area_formula	4	text	25.08	17.88			PAGEHEADER
+sp_area_formula	4	text	751.08	17.88			PAGEFOOTER
+sp_area_mixed	1	text	54.36	17.88			PAGEHEADER
+sp_area_mixed	1	text	86.16	17.88			GH GA
+sp_area_mixed	1	text	101.16	17.88			R001
+sp_area_mixed	1	text	116.16	17.88			R002
+sp_area_mixed	1	text	131.16	17.88			R003
+sp_area_mixed	1	rect	704.04	318.0	319.08	729.0	f
+sp_area_mixed	1	line	704.28	368.76	368.76	728.76	
+sp_area_mixed	1	line	704.28	467.28	467.28	728.76	
+sp_area_mixed	1	line	704.52	368.52	467.52	704.52	
+sp_area_mixed	1	text	707.88	17.88			GF GA
+sp_area_mixed	1	text	722.76	17.88			FOOTER-M
+sp_area_mixed	1	line	728.28	467.52	368.52	728.28	
+sp_area_mixed	1	text	737.76	17.88			FOOTER-C
+sp_area_mixed	1	text	751.08	17.88			PAGEFOOTER
+sp_area_mixed	2	text	25.08	17.88			PAGEHEADER
+sp_area_mixed	2	text	56.88	17.88			GH GB
+sp_area_mixed	2	text	71.88	17.88			R004
+sp_area_mixed	2	text	86.88	17.88			R005
+sp_area_mixed	2	text	101.88	17.88			R006
+sp_area_mixed	2	text	116.88	17.88			R007
+sp_area_mixed	2	rect	686.04	318.0	319.08	721.08	f
+sp_area_mixed	2	line	686.28	368.76	368.76	718.8	
+sp_area_mixed	2	line	686.28	467.28	467.28	718.8	
+sp_area_mixed	2	line	686.52	368.52	467.52	686.52	
+sp_area_mixed	2	text	689.88	17.88			GF GB
+sp_area_mixed	2	text	704.76	17.88			FOOTER-M
+sp_area_mixed	2	line	718.32	467.52	368.52	718.32	
+sp_area_mixed	2	text	719.88	17.88			FOOTER-B
+sp_area_mixed	2	text	737.76	17.88			FOOTER-C
+sp_area_mixed	2	text	751.08	17.88			PAGEFOOTER
+sp_area_mixed	3	text	25.08	17.88			PAGEHEADER
+sp_area_mixed	3	text	56.88	17.88			GH GC
+sp_area_mixed	3	text	71.88	17.88			R008
+sp_area_mixed	3	text	86.88	17.88			R009
+sp_area_mixed	3	rect	704.04	318.0	319.08	729.0	f
+sp_area_mixed	3	line	704.28	368.76	368.76	728.76	
+sp_area_mixed	3	line	704.28	467.28	467.28	728.76	
+sp_area_mixed	3	line	704.52	368.52	467.52	704.52	
+sp_area_mixed	3	text	707.88	17.88			GF GC
+sp_area_mixed	3	text	722.76	17.88			FOOTER-M
+sp_area_mixed	3	line	728.28	467.52	368.52	728.28	
+sp_area_mixed	3	text	737.76	17.88			FOOTER-C
+sp_area_mixed	3	text	751.08	17.88			PAGEFOOTER
+sp_area_mixed	4	text	25.08	17.88			PAGEHEADER
+sp_area_mixed	4	text	751.08	17.88			PAGEFOOTER
+sp_area_printed	1	text	54.36	17.88			PAGEHEADER
+sp_area_printed	1	text	86.16	17.88			GH GA
+sp_area_printed	1	text	101.16	17.88			R001
+sp_area_printed	1	text	116.16	17.88			R002
+sp_area_printed	1	text	131.16	17.88			R003
+sp_area_printed	1	rect	686.04	318.0	319.08	721.08	f
+sp_area_printed	1	line	686.28	368.76	368.76	718.8	
+sp_area_printed	1	line	686.28	467.28	467.28	718.8	
+sp_area_printed	1	line	686.52	368.52	467.52	686.52	
+sp_area_printed	1	text	689.88	17.88			GF GA
+sp_area_printed	1	text	704.76	17.88			FOOTER-M
+sp_area_printed	1	line	718.32	467.52	368.52	718.32	
+sp_area_printed	1	text	719.88	17.88			FOOTER-B
+sp_area_printed	1	text	737.76	17.88			FOOTER-C
+sp_area_printed	1	text	751.08	17.88			PAGEFOOTER
+sp_area_printed	2	text	25.08	17.88			PAGEHEADER
+sp_area_printed	2	text	56.88	17.88			GH GB
+sp_area_printed	2	text	71.88	17.88			R004
+sp_area_printed	2	text	86.88	17.88			R005
+sp_area_printed	2	text	101.88	17.88			R006
+sp_area_printed	2	text	116.88	17.88			R007
+sp_area_printed	2	rect	686.04	318.0	319.08	721.08	f
+sp_area_printed	2	line	686.28	368.76	368.76	718.8	
+sp_area_printed	2	line	686.28	467.28	467.28	718.8	
+sp_area_printed	2	line	686.52	368.52	467.52	686.52	
+sp_area_printed	2	text	689.88	17.88			GF GB
+sp_area_printed	2	text	704.76	17.88			FOOTER-M
+sp_area_printed	2	line	718.32	467.52	368.52	718.32	
+sp_area_printed	2	text	719.88	17.88			FOOTER-B
+sp_area_printed	2	text	737.76	17.88			FOOTER-C
+sp_area_printed	2	text	751.08	17.88			PAGEFOOTER
+sp_area_printed	3	text	25.08	17.88			PAGEHEADER
+sp_area_printed	3	text	56.88	17.88			GH GC
+sp_area_printed	3	text	71.88	17.88			R008
+sp_area_printed	3	text	86.88	17.88			R009
+sp_area_printed	3	rect	686.04	318.0	319.08	721.08	f
+sp_area_printed	3	line	686.28	368.76	368.76	718.8	
+sp_area_printed	3	line	686.28	467.28	467.28	718.8	
+sp_area_printed	3	line	686.52	368.52	467.52	686.52	
+sp_area_printed	3	text	689.88	17.88			GF GC
+sp_area_printed	3	text	704.76	17.88			FOOTER-M
+sp_area_printed	3	line	718.32	467.52	368.52	718.32	
+sp_area_printed	3	text	719.88	17.88			FOOTER-B
+sp_area_printed	3	text	737.76	17.88			FOOTER-C
+sp_area_printed	3	text	751.08	17.88			PAGEFOOTER
+sp_area_printed	4	text	25.08	17.88			PAGEHEADER
+sp_area_printed	4	text	751.08	17.88			PAGEFOOTER
+sp_break_blank	1	text	54.36	17.88			PAGEHEADER
+sp_break_blank	1	rect	80.28	318.0	319.08	182.28	f
+sp_break_blank	1	line	80.52	368.76	368.76	182.04	
+sp_break_blank	1	line	80.52	467.28	467.28	182.04	
+sp_break_blank	1	line	80.76	368.52	467.52	80.76	
+sp_break_blank	1	text	86.16	17.88			GH GA
+sp_break_blank	1	text	101.16	17.88			R001
+sp_break_blank	1	text	116.16	17.88			R002
+sp_break_blank	1	text	131.16	17.88			R003
+sp_break_blank	1	text	146.16	17.88			R004
+sp_break_blank	1	text	161.16	17.88			R005
+sp_break_blank	1	text	176.16	17.88			GF GA
+sp_break_blank	1	line	181.56	467.52	368.52	181.56	
+sp_break_blank	1	text	191.04	17.88			FOOTER-C
+sp_break_blank	1	rect	200.28	318.0	319.08	744.0	f
+sp_break_blank	1	line	200.52	368.76	368.76	743.76	
+sp_break_blank	1	line	200.52	467.28	467.28	743.76	
+sp_break_blank	1	line	200.76	368.52	467.52	200.76	
+sp_break_blank	1	text	206.16	17.88			GH GB
+sp_break_blank	1	text	221.16	17.88			R006
+sp_break_blank	1	text	236.16	17.88			R007
+sp_break_blank	1	text	251.16	17.88			R008
+sp_break_blank	1	text	266.16	17.88			R009
+sp_break_blank	1	text	281.16	17.88			R010
+sp_break_blank	1	text	296.16	17.88			R011
+sp_break_blank	1	text	311.16	17.88			R012
+sp_break_blank	1	text	326.16	17.88			R013
+sp_break_blank	1	text	341.16	17.88			R014
+sp_break_blank	1	text	356.16	17.88			R015
+sp_break_blank	1	text	371.16	17.88			R016
+sp_break_blank	1	text	386.16	17.88			R017
+sp_break_blank	1	text	401.16	17.88			R018
+sp_break_blank	1	text	416.16	17.88			R019
+sp_break_blank	1	text	431.16	17.88			R020
+sp_break_blank	1	text	446.16	17.88			R021
+sp_break_blank	1	text	461.16	17.88			R022
+sp_break_blank	1	text	476.16	17.88			R023
+sp_break_blank	1	text	491.16	17.88			R024
+sp_break_blank	1	text	506.16	17.88			R025
+sp_break_blank	1	text	521.16	17.88			R026
+sp_break_blank	1	text	536.16	17.88			R027
+sp_break_blank	1	text	551.16	17.88			R028
+sp_break_blank	1	text	566.16	17.88			R029
+sp_break_blank	1	text	581.16	17.88			R030
+sp_break_blank	1	text	596.16	17.88			R031
+sp_break_blank	1	text	611.16	17.88			R032
+sp_break_blank	1	text	626.16	17.88			R033
+sp_break_blank	1	text	641.16	17.88			R034
+sp_break_blank	1	text	656.16	17.88			R035
+sp_break_blank	1	text	671.16	17.88			R036
+sp_break_blank	1	text	686.16	17.88			R037
+sp_break_blank	1	text	701.16	17.88			R038
+sp_break_blank	1	text	716.16	17.88			R039
+sp_break_blank	1	text	731.16	17.88			R040
+sp_break_blank	1	line	743.28	467.52	368.52	743.28	
+sp_break_blank	1	text	751.08	17.88			PAGEFOOTER
+sp_break_blank	2	text	25.08	17.88			PAGEHEADER
+sp_break_blank	2	rect	48.0	318.0	319.08	588.0	f
+sp_break_blank	2	line	48.36	368.76	368.76	587.76	
+sp_break_blank	2	line	48.36	467.28	467.28	587.76	
+sp_break_blank	2	line	48.6	368.52	467.52	48.6	
+sp_break_blank	2	text	56.88	17.88			R041
+sp_break_blank	2	text	71.88	17.88			R042
+sp_break_blank	2	text	86.88	17.88			R043
+sp_break_blank	2	text	101.88	17.88			R044
+sp_break_blank	2	text	116.88	17.88			R045
+sp_break_blank	2	text	131.88	17.88			R046
+sp_break_blank	2	text	146.88	17.88			R047
+sp_break_blank	2	text	161.88	17.88			R048
+sp_break_blank	2	text	176.88	17.88			R049
+sp_break_blank	2	text	191.88	17.88			R050
+sp_break_blank	2	text	206.88	17.88			R051
+sp_break_blank	2	text	221.88	17.88			R052
+sp_break_blank	2	text	236.88	17.88			R053
+sp_break_blank	2	text	251.88	17.88			R054
+sp_break_blank	2	text	266.88	17.88			R055
+sp_break_blank	2	text	281.88	17.88			R056
+sp_break_blank	2	text	296.88	17.88			R057
+sp_break_blank	2	text	311.88	17.88			R058
+sp_break_blank	2	text	326.88	17.88			R059
+sp_break_blank	2	text	341.88	17.88			R060
+sp_break_blank	2	text	356.88	17.88			R061
+sp_break_blank	2	text	371.88	17.88			R062
+sp_break_blank	2	text	386.88	17.88			R063
+sp_break_blank	2	text	401.88	17.88			R064
+sp_break_blank	2	text	416.88	17.88			R065
+sp_break_blank	2	text	431.88	17.88			R066
+sp_break_blank	2	text	446.88	17.88			R067
+sp_break_blank	2	text	461.88	17.88			R068
+sp_break_blank	2	text	476.88	17.88			R069
+sp_break_blank	2	text	491.88	17.88			R070
+sp_break_blank	2	text	506.88	17.88			R071
+sp_break_blank	2	text	521.88	17.88			R072
+sp_break_blank	2	text	536.88	17.88			R073
+sp_break_blank	2	text	551.88	17.88			R074
+sp_break_blank	2	text	566.88	17.88			R075
+sp_break_blank	2	text	581.88	17.88			GF GB
+sp_break_blank	2	line	587.28	467.52	368.52	587.28	
+sp_break_blank	2	text	596.76	17.88			FOOTER-C
+sp_break_blank	2	text	751.08	17.88			PAGEFOOTER
+sp_break_design	1	text	54.36	17.88			PAGEHEADER
+sp_break_design	1	rect	80.28	318.0	319.08	182.28	f
+sp_break_design	1	line	80.52	368.76	368.76	182.04	
+sp_break_design	1	line	80.52	467.28	467.28	182.04	
+sp_break_design	1	line	80.76	368.52	467.52	80.76	
+sp_break_design	1	text	86.16	17.88			GH GA
+sp_break_design	1	text	101.16	17.88			R001
+sp_break_design	1	text	116.16	17.88			R002
+sp_break_design	1	text	131.16	17.88			R003
+sp_break_design	1	text	146.16	17.88			R004
+sp_break_design	1	text	161.16	17.88			R005
+sp_break_design	1	text	176.16	17.88			GF GA
+sp_break_design	1	line	181.56	467.52	368.52	181.56	
+sp_break_design	1	text	191.04	17.88			FOOTER-C
+sp_break_design	1	rect	200.28	318.0	319.08	744.0	f
+sp_break_design	1	line	200.52	368.76	368.76	743.76	
+sp_break_design	1	line	200.52	467.28	467.28	743.76	
+sp_break_design	1	line	200.76	368.52	467.52	200.76	
+sp_break_design	1	text	206.16	17.88			GH GB
+sp_break_design	1	text	221.16	17.88			R006
+sp_break_design	1	text	236.16	17.88			R007
+sp_break_design	1	text	251.16	17.88			R008
+sp_break_design	1	text	266.16	17.88			R009
+sp_break_design	1	text	281.16	17.88			R010
+sp_break_design	1	text	296.16	17.88			R011
+sp_break_design	1	text	311.16	17.88			R012
+sp_break_design	1	text	326.16	17.88			R013
+sp_break_design	1	text	341.16	17.88			R014
+sp_break_design	1	text	356.16	17.88			R015
+sp_break_design	1	text	371.16	17.88			R016
+sp_break_design	1	text	386.16	17.88			R017
+sp_break_design	1	text	401.16	17.88			R018
+sp_break_design	1	text	416.16	17.88			R019
+sp_break_design	1	text	431.16	17.88			R020
+sp_break_design	1	text	446.16	17.88			R021
+sp_break_design	1	text	461.16	17.88			R022
+sp_break_design	1	text	476.16	17.88			R023
+sp_break_design	1	text	491.16	17.88			R024
+sp_break_design	1	text	506.16	17.88			R025
+sp_break_design	1	text	521.16	17.88			R026
+sp_break_design	1	text	536.16	17.88			R027
+sp_break_design	1	text	551.16	17.88			R028
+sp_break_design	1	text	566.16	17.88			R029
+sp_break_design	1	text	581.16	17.88			R030
+sp_break_design	1	text	596.16	17.88			R031
+sp_break_design	1	text	611.16	17.88			R032
+sp_break_design	1	text	626.16	17.88			R033
+sp_break_design	1	text	641.16	17.88			R034
+sp_break_design	1	text	656.16	17.88			R035
+sp_break_design	1	text	671.16	17.88			R036
+sp_break_design	1	text	686.16	17.88			R037
+sp_break_design	1	text	701.16	17.88			R038
+sp_break_design	1	text	716.16	17.88			R039
+sp_break_design	1	text	731.16	17.88			R040
+sp_break_design	1	line	743.28	467.52	368.52	743.28	
+sp_break_design	1	text	751.08	17.88			PAGEFOOTER
+sp_break_design	2	text	25.08	17.88			PAGEHEADER
+sp_break_design	2	rect	48.0	318.0	319.08	588.0	f
+sp_break_design	2	line	48.36	368.76	368.76	587.76	
+sp_break_design	2	line	48.36	467.28	467.28	587.76	
+sp_break_design	2	line	48.6	368.52	467.52	48.6	
+sp_break_design	2	text	56.88	17.88			R041
+sp_break_design	2	text	71.88	17.88			R042
+sp_break_design	2	text	86.88	17.88			R043
+sp_break_design	2	text	101.88	17.88			R044
+sp_break_design	2	text	116.88	17.88			R045
+sp_break_design	2	text	131.88	17.88			R046
+sp_break_design	2	text	146.88	17.88			R047
+sp_break_design	2	text	161.88	17.88			R048
+sp_break_design	2	text	176.88	17.88			R049
+sp_break_design	2	text	191.88	17.88			R050
+sp_break_design	2	text	206.88	17.88			R051
+sp_break_design	2	text	221.88	17.88			R052
+sp_break_design	2	text	236.88	17.88			R053
+sp_break_design	2	text	251.88	17.88			R054
+sp_break_design	2	text	266.88	17.88			R055
+sp_break_design	2	text	281.88	17.88			R056
+sp_break_design	2	text	296.88	17.88			R057
+sp_break_design	2	text	311.88	17.88			R058
+sp_break_design	2	text	326.88	17.88			R059
+sp_break_design	2	text	341.88	17.88			R060
+sp_break_design	2	text	356.88	17.88			R061
+sp_break_design	2	text	371.88	17.88			R062
+sp_break_design	2	text	386.88	17.88			R063
+sp_break_design	2	text	401.88	17.88			R064
+sp_break_design	2	text	416.88	17.88			R065
+sp_break_design	2	text	431.88	17.88			R066
+sp_break_design	2	text	446.88	17.88			R067
+sp_break_design	2	text	461.88	17.88			R068
+sp_break_design	2	text	476.88	17.88			R069
+sp_break_design	2	text	491.88	17.88			R070
+sp_break_design	2	text	506.88	17.88			R071
+sp_break_design	2	text	521.88	17.88			R072
+sp_break_design	2	text	536.88	17.88			R073
+sp_break_design	2	text	551.88	17.88			R074
+sp_break_design	2	text	566.88	17.88			R075
+sp_break_design	2	text	581.88	17.88			GF GB
+sp_break_design	2	line	587.28	467.52	368.52	587.28	
+sp_break_design	2	text	596.76	17.88			FOOTER-C
+sp_break_design	2	text	751.08	17.88			PAGEFOOTER
+sp_break_formula	1	text	54.36	17.88			PAGEHEADER
+sp_break_formula	1	rect	80.28	318.0	319.08	182.28	f
+sp_break_formula	1	line	80.52	368.76	368.76	182.04	
+sp_break_formula	1	line	80.52	467.28	467.28	182.04	
+sp_break_formula	1	line	80.76	368.52	467.52	80.76	
+sp_break_formula	1	text	86.16	17.88			GH GA
+sp_break_formula	1	text	101.16	17.88			R001
+sp_break_formula	1	text	116.16	17.88			R002
+sp_break_formula	1	text	131.16	17.88			R003
+sp_break_formula	1	text	146.16	17.88			R004
+sp_break_formula	1	text	161.16	17.88			R005
+sp_break_formula	1	text	176.16	17.88			GF GA
+sp_break_formula	1	line	181.56	467.52	368.52	181.56	
+sp_break_formula	1	text	191.04	17.88			FOOTER-C
+sp_break_formula	1	rect	200.28	318.0	319.08	744.0	f
+sp_break_formula	1	line	200.52	368.76	368.76	743.76	
+sp_break_formula	1	line	200.52	467.28	467.28	743.76	
+sp_break_formula	1	line	200.76	368.52	467.52	200.76	
+sp_break_formula	1	text	206.16	17.88			GH GB
+sp_break_formula	1	text	221.16	17.88			R006
+sp_break_formula	1	text	236.16	17.88			R007
+sp_break_formula	1	text	251.16	17.88			R008
+sp_break_formula	1	text	266.16	17.88			R009
+sp_break_formula	1	text	281.16	17.88			R010
+sp_break_formula	1	text	296.16	17.88			R011
+sp_break_formula	1	text	311.16	17.88			R012
+sp_break_formula	1	text	326.16	17.88			R013
+sp_break_formula	1	text	341.16	17.88			R014
+sp_break_formula	1	text	356.16	17.88			R015
+sp_break_formula	1	text	371.16	17.88			R016
+sp_break_formula	1	text	386.16	17.88			R017
+sp_break_formula	1	text	401.16	17.88			R018
+sp_break_formula	1	text	416.16	17.88			R019
+sp_break_formula	1	text	431.16	17.88			R020
+sp_break_formula	1	text	446.16	17.88			R021
+sp_break_formula	1	text	461.16	17.88			R022
+sp_break_formula	1	text	476.16	17.88			R023
+sp_break_formula	1	text	491.16	17.88			R024
+sp_break_formula	1	text	506.16	17.88			R025
+sp_break_formula	1	text	521.16	17.88			R026
+sp_break_formula	1	text	536.16	17.88			R027
+sp_break_formula	1	text	551.16	17.88			R028
+sp_break_formula	1	text	566.16	17.88			R029
+sp_break_formula	1	text	581.16	17.88			R030
+sp_break_formula	1	text	596.16	17.88			R031
+sp_break_formula	1	text	611.16	17.88			R032
+sp_break_formula	1	text	626.16	17.88			R033
+sp_break_formula	1	text	641.16	17.88			R034
+sp_break_formula	1	text	656.16	17.88			R035
+sp_break_formula	1	text	671.16	17.88			R036
+sp_break_formula	1	text	686.16	17.88			R037
+sp_break_formula	1	text	701.16	17.88			R038
+sp_break_formula	1	text	716.16	17.88			R039
+sp_break_formula	1	text	731.16	17.88			R040
+sp_break_formula	1	line	743.28	467.52	368.52	743.28	
+sp_break_formula	1	text	751.08	17.88			PAGEFOOTER
+sp_break_formula	2	text	25.08	17.88			PAGEHEADER
+sp_break_formula	2	rect	48.0	318.0	319.08	588.0	f
+sp_break_formula	2	line	48.36	368.76	368.76	587.76	
+sp_break_formula	2	line	48.36	467.28	467.28	587.76	
+sp_break_formula	2	line	48.6	368.52	467.52	48.6	
+sp_break_formula	2	text	56.88	17.88			R041
+sp_break_formula	2	text	71.88	17.88			R042
+sp_break_formula	2	text	86.88	17.88			R043
+sp_break_formula	2	text	101.88	17.88			R044
+sp_break_formula	2	text	116.88	17.88			R045
+sp_break_formula	2	text	131.88	17.88			R046
+sp_break_formula	2	text	146.88	17.88			R047
+sp_break_formula	2	text	161.88	17.88			R048
+sp_break_formula	2	text	176.88	17.88			R049
+sp_break_formula	2	text	191.88	17.88			R050
+sp_break_formula	2	text	206.88	17.88			R051
+sp_break_formula	2	text	221.88	17.88			R052
+sp_break_formula	2	text	236.88	17.88			R053
+sp_break_formula	2	text	251.88	17.88			R054
+sp_break_formula	2	text	266.88	17.88			R055
+sp_break_formula	2	text	281.88	17.88			R056
+sp_break_formula	2	text	296.88	17.88			R057
+sp_break_formula	2	text	311.88	17.88			R058
+sp_break_formula	2	text	326.88	17.88			R059
+sp_break_formula	2	text	341.88	17.88			R060
+sp_break_formula	2	text	356.88	17.88			R061
+sp_break_formula	2	text	371.88	17.88			R062
+sp_break_formula	2	text	386.88	17.88			R063
+sp_break_formula	2	text	401.88	17.88			R064
+sp_break_formula	2	text	416.88	17.88			R065
+sp_break_formula	2	text	431.88	17.88			R066
+sp_break_formula	2	text	446.88	17.88			R067
+sp_break_formula	2	text	461.88	17.88			R068
+sp_break_formula	2	text	476.88	17.88			R069
+sp_break_formula	2	text	491.88	17.88			R070
+sp_break_formula	2	text	506.88	17.88			R071
+sp_break_formula	2	text	521.88	17.88			R072
+sp_break_formula	2	text	536.88	17.88			R073
+sp_break_formula	2	text	551.88	17.88			R074
+sp_break_formula	2	text	566.88	17.88			R075
+sp_break_formula	2	text	581.88	17.88			GF GB
+sp_break_formula	2	line	587.28	467.52	368.52	587.28	
+sp_break_formula	2	text	596.76	17.88			FOOTER-C
+sp_break_formula	2	text	751.08	17.88			PAGEFOOTER
+sp_flow_blank	1	text	54.36	17.88			PAGEHEADER
+sp_flow_blank	1	text	86.16	17.88			GH GA
+sp_flow_blank	1	text	101.16	17.88			R001
+sp_flow_blank	1	text	116.16	17.88			R002
+sp_flow_blank	1	text	131.16	17.88			R003
+sp_flow_blank	1	rect	142.32	318.0	319.08	167.28	f
+sp_flow_blank	1	line	142.56	368.76	368.76	167.04	
+sp_flow_blank	1	line	142.56	467.28	467.28	167.04	
+sp_flow_blank	1	line	142.8	368.52	467.52	142.8	
+sp_flow_blank	1	text	146.16	17.88			GF GA
+sp_flow_blank	1	text	161.04	17.88			FOOTER-M
+sp_flow_blank	1	line	166.56	467.52	368.52	166.56	
+sp_flow_blank	1	text	176.04	17.88			FOOTER-C
+sp_flow_blank	1	text	191.16	17.88			GH GB
+sp_flow_blank	1	text	206.16	17.88			R004
+sp_flow_blank	1	text	221.16	17.88			R005
+sp_flow_blank	1	text	236.16	17.88			R006
+sp_flow_blank	1	text	251.16	17.88			R007
+sp_flow_blank	1	rect	262.32	318.0	319.08	287.28	f
+sp_flow_blank	1	line	262.56	368.76	368.76	287.04	
+sp_flow_blank	1	line	262.56	467.28	467.28	287.04	
+sp_flow_blank	1	line	262.8	368.52	467.52	262.8	
+sp_flow_blank	1	text	266.16	17.88			GF GB
+sp_flow_blank	1	text	281.04	17.88			FOOTER-M
+sp_flow_blank	1	line	286.56	467.52	368.52	286.56	
+sp_flow_blank	1	text	296.04	17.88			FOOTER-C
+sp_flow_blank	1	text	311.16	17.88			GH GC
+sp_flow_blank	1	text	326.16	17.88			R008
+sp_flow_blank	1	text	341.16	17.88			R009
+sp_flow_blank	1	rect	352.32	318.0	319.08	377.28	f
+sp_flow_blank	1	line	352.56	368.76	368.76	377.04	
+sp_flow_blank	1	line	352.56	467.28	467.28	377.04	
+sp_flow_blank	1	line	352.8	368.52	467.52	352.8	
+sp_flow_blank	1	text	356.16	17.88			GF GC
+sp_flow_blank	1	text	371.04	17.88			FOOTER-M
+sp_flow_blank	1	line	376.56	467.52	368.52	376.56	
+sp_flow_blank	1	text	386.04	17.88			FOOTER-C
+sp_flow_blank	1	text	751.08	17.88			PAGEFOOTER
+sp_flow_design	1	text	54.36	17.88			PAGEHEADER
+sp_flow_design	1	text	86.16	17.88			GH GA
+sp_flow_design	1	text	101.16	17.88			R001
+sp_flow_design	1	text	116.16	17.88			R002
+sp_flow_design	1	text	131.16	17.88			R003
+sp_flow_design	1	rect	142.32	318.0	319.08	167.28	f
+sp_flow_design	1	line	142.56	368.76	368.76	167.04	
+sp_flow_design	1	line	142.56	467.28	467.28	167.04	
+sp_flow_design	1	line	142.8	368.52	467.52	142.8	
+sp_flow_design	1	text	146.16	17.88			GF GA
+sp_flow_design	1	text	161.04	17.88			FOOTER-M
+sp_flow_design	1	line	166.56	467.52	368.52	166.56	
+sp_flow_design	1	text	176.04	17.88			FOOTER-C
+sp_flow_design	1	text	191.16	17.88			GH GB
+sp_flow_design	1	text	206.16	17.88			R004
+sp_flow_design	1	text	221.16	17.88			R005
+sp_flow_design	1	text	236.16	17.88			R006
+sp_flow_design	1	text	251.16	17.88			R007
+sp_flow_design	1	rect	262.32	318.0	319.08	287.28	f
+sp_flow_design	1	line	262.56	368.76	368.76	287.04	
+sp_flow_design	1	line	262.56	467.28	467.28	287.04	
+sp_flow_design	1	line	262.8	368.52	467.52	262.8	
+sp_flow_design	1	text	266.16	17.88			GF GB
+sp_flow_design	1	text	281.04	17.88			FOOTER-M
+sp_flow_design	1	line	286.56	467.52	368.52	286.56	
+sp_flow_design	1	text	296.04	17.88			FOOTER-C
+sp_flow_design	1	text	311.16	17.88			GH GC
+sp_flow_design	1	text	326.16	17.88			R008
+sp_flow_design	1	text	341.16	17.88			R009
+sp_flow_design	1	rect	352.32	318.0	319.08	377.28	f
+sp_flow_design	1	line	352.56	368.76	368.76	377.04	
+sp_flow_design	1	line	352.56	467.28	467.28	377.04	
+sp_flow_design	1	line	352.8	368.52	467.52	352.8	
+sp_flow_design	1	text	356.16	17.88			GF GC
+sp_flow_design	1	text	371.04	17.88			FOOTER-M
+sp_flow_design	1	line	376.56	467.52	368.52	376.56	
+sp_flow_design	1	text	386.04	17.88			FOOTER-C
+sp_flow_design	1	text	751.08	17.88			PAGEFOOTER
+sp_flow_formula	1	text	54.36	17.88			PAGEHEADER
+sp_flow_formula	1	text	86.16	17.88			GH GA
+sp_flow_formula	1	text	101.16	17.88			R001
+sp_flow_formula	1	text	116.16	17.88			R002
+sp_flow_formula	1	text	131.16	17.88			R003
+sp_flow_formula	1	rect	142.32	318.0	319.08	167.28	f
+sp_flow_formula	1	line	142.56	368.76	368.76	167.04	
+sp_flow_formula	1	line	142.56	467.28	467.28	167.04	
+sp_flow_formula	1	line	142.8	368.52	467.52	142.8	
+sp_flow_formula	1	text	146.16	17.88			GF GA
+sp_flow_formula	1	text	161.04	17.88			FOOTER-M
+sp_flow_formula	1	line	166.56	467.52	368.52	166.56	
+sp_flow_formula	1	text	176.04	17.88			FOOTER-C
+sp_flow_formula	1	text	191.16	17.88			GH GB
+sp_flow_formula	1	text	206.16	17.88			R004
+sp_flow_formula	1	text	221.16	17.88			R005
+sp_flow_formula	1	text	236.16	17.88			R006
+sp_flow_formula	1	text	251.16	17.88			R007
+sp_flow_formula	1	rect	262.32	318.0	319.08	287.28	f
+sp_flow_formula	1	line	262.56	368.76	368.76	287.04	
+sp_flow_formula	1	line	262.56	467.28	467.28	287.04	
+sp_flow_formula	1	line	262.8	368.52	467.52	262.8	
+sp_flow_formula	1	text	266.16	17.88			GF GB
+sp_flow_formula	1	text	281.04	17.88			FOOTER-M
+sp_flow_formula	1	line	286.56	467.52	368.52	286.56	
+sp_flow_formula	1	text	296.04	17.88			FOOTER-C
+sp_flow_formula	1	text	311.16	17.88			GH GC
+sp_flow_formula	1	text	326.16	17.88			R008
+sp_flow_formula	1	text	341.16	17.88			R009
+sp_flow_formula	1	rect	352.32	318.0	319.08	377.28	f
+sp_flow_formula	1	line	352.56	368.76	368.76	377.04	
+sp_flow_formula	1	line	352.56	467.28	467.28	377.04	
+sp_flow_formula	1	line	352.8	368.52	467.52	352.8	
+sp_flow_formula	1	text	356.16	17.88			GF GC
+sp_flow_formula	1	text	371.04	17.88			FOOTER-M
+sp_flow_formula	1	line	376.56	467.52	368.52	376.56	
+sp_flow_formula	1	text	386.04	17.88			FOOTER-C
+sp_flow_formula	1	text	751.08	17.88			PAGEFOOTER
+sp_flow_mixed	1	text	54.36	17.88			PAGEHEADER
+sp_flow_mixed	1	text	86.16	17.88			GH GA
+sp_flow_mixed	1	text	101.16	17.88			R001
+sp_flow_mixed	1	text	116.16	17.88			R002
+sp_flow_mixed	1	text	131.16	17.88			R003
+sp_flow_mixed	1	rect	142.32	318.0	319.08	167.28	f
+sp_flow_mixed	1	line	142.56	368.76	368.76	167.04	
+sp_flow_mixed	1	line	142.56	467.28	467.28	167.04	
+sp_flow_mixed	1	line	142.8	368.52	467.52	142.8	
+sp_flow_mixed	1	text	146.16	17.88			GF GA
+sp_flow_mixed	1	text	161.04	17.88			FOOTER-M
+sp_flow_mixed	1	line	166.56	467.52	368.52	166.56	
+sp_flow_mixed	1	text	176.04	17.88			FOOTER-C
+sp_flow_mixed	1	text	191.16	17.88			GH GB
+sp_flow_mixed	1	text	206.16	17.88			R004
+sp_flow_mixed	1	text	221.16	17.88			R005
+sp_flow_mixed	1	text	236.16	17.88			R006
+sp_flow_mixed	1	text	251.16	17.88			R007
+sp_flow_mixed	1	rect	262.32	318.0	319.08	297.36	f
+sp_flow_mixed	1	line	262.56	368.76	368.76	295.08	
+sp_flow_mixed	1	line	262.56	467.28	467.28	295.08	
+sp_flow_mixed	1	line	262.8	368.52	467.52	262.8	
+sp_flow_mixed	1	text	266.16	17.88			GF GB
+sp_flow_mixed	1	text	281.04	17.88			FOOTER-M
+sp_flow_mixed	1	line	294.6	467.52	368.52	294.6	
+sp_flow_mixed	1	text	296.16	17.88			FOOTER-B
+sp_flow_mixed	1	text	314.04	17.88			FOOTER-C
+sp_flow_mixed	1	text	329.16	17.88			GH GC
+sp_flow_mixed	1	text	344.16	17.88			R008
+sp_flow_mixed	1	text	359.16	17.88			R009
+sp_flow_mixed	1	rect	370.32	318.0	319.08	395.28	f
+sp_flow_mixed	1	line	370.56	368.76	368.76	395.04	
+sp_flow_mixed	1	line	370.56	467.28	467.28	395.04	
+sp_flow_mixed	1	line	370.8	368.52	467.52	370.8	
+sp_flow_mixed	1	text	374.16	17.88			GF GC
+sp_flow_mixed	1	text	389.04	17.88			FOOTER-M
+sp_flow_mixed	1	line	394.56	467.52	368.52	394.56	
+sp_flow_mixed	1	text	404.04	17.88			FOOTER-C
+sp_flow_mixed	1	text	751.08	17.88			PAGEFOOTER
+sp_flow_printed	1	text	54.36	17.88			PAGEHEADER
+sp_flow_printed	1	text	86.16	17.88			GH GA
+sp_flow_printed	1	text	101.16	17.88			R001
+sp_flow_printed	1	text	116.16	17.88			R002
+sp_flow_printed	1	text	131.16	17.88			R003
+sp_flow_printed	1	rect	142.32	318.0	319.08	177.36	f
+sp_flow_printed	1	line	142.56	368.76	368.76	175.08	
+sp_flow_printed	1	line	142.56	467.28	467.28	175.08	
+sp_flow_printed	1	line	142.8	368.52	467.52	142.8	
+sp_flow_printed	1	text	146.16	17.88			GF GA
+sp_flow_printed	1	text	161.04	17.88			FOOTER-M
+sp_flow_printed	1	line	174.6	467.52	368.52	174.6	
+sp_flow_printed	1	text	176.16	17.88			FOOTER-B
+sp_flow_printed	1	text	194.04	17.88			FOOTER-C
+sp_flow_printed	1	text	209.16	17.88			GH GB
+sp_flow_printed	1	text	224.16	17.88			R004
+sp_flow_printed	1	text	239.16	17.88			R005
+sp_flow_printed	1	text	254.16	17.88			R006
+sp_flow_printed	1	text	269.16	17.88			R007
+sp_flow_printed	1	rect	280.32	318.0	319.08	315.36	f
+sp_flow_printed	1	line	280.56	368.76	368.76	313.08	
+sp_flow_printed	1	line	280.56	467.28	467.28	313.08	
+sp_flow_printed	1	line	280.8	368.52	467.52	280.8	
+sp_flow_printed	1	text	284.16	17.88			GF GB
+sp_flow_printed	1	text	299.04	17.88			FOOTER-M
+sp_flow_printed	1	line	312.6	467.52	368.52	312.6	
+sp_flow_printed	1	text	314.16	17.88			FOOTER-B
+sp_flow_printed	1	text	332.04	17.88			FOOTER-C
+sp_flow_printed	1	text	347.16	17.88			GH GC
+sp_flow_printed	1	text	362.16	17.88			R008
+sp_flow_printed	1	text	377.16	17.88			R009
+sp_flow_printed	1	rect	388.32	318.0	319.08	423.36	f
+sp_flow_printed	1	line	388.56	368.76	368.76	421.08	
+sp_flow_printed	1	line	388.56	467.28	467.28	421.08	
+sp_flow_printed	1	line	388.8	368.52	467.52	388.8	
+sp_flow_printed	1	text	392.16	17.88			GF GC
+sp_flow_printed	1	text	407.04	17.88			FOOTER-M
+sp_flow_printed	1	line	420.6	467.52	368.52	420.6	
+sp_flow_printed	1	text	422.16	17.88			FOOTER-B
+sp_flow_printed	1	text	440.04	17.88			FOOTER-C
+sp_flow_printed	1	text	751.08	17.88			PAGEFOOTER
+sp_newpage_blank	1	text	54.36	17.88			PAGEHEADER
+sp_newpage_blank	1	text	86.16	17.88			GH GA
+sp_newpage_blank	1	text	101.16	17.88			R001
+sp_newpage_blank	1	text	116.16	17.88			R002
+sp_newpage_blank	1	text	131.16	17.88			R003
+sp_newpage_blank	1	rect	142.32	318.0	319.08	744.0	f
+sp_newpage_blank	1	line	142.56	368.76	368.76	743.76	
+sp_newpage_blank	1	line	142.56	467.28	467.28	743.76	
+sp_newpage_blank	1	line	142.8	368.52	467.52	142.8	
+sp_newpage_blank	1	text	146.16	17.88			GF GA
+sp_newpage_blank	1	text	161.04	17.88			FOOTER-M
+sp_newpage_blank	1	line	743.28	467.52	368.52	743.28	
+sp_newpage_blank	1	text	751.08	17.88			PAGEFOOTER
+sp_newpage_blank	2	text	25.08	17.88			PAGEHEADER
+sp_newpage_blank	2	text	56.76	17.88			FOOTER-C
+sp_newpage_blank	2	text	71.88	17.88			GH GB
+sp_newpage_blank	2	text	86.88	17.88			R004
+sp_newpage_blank	2	text	101.88	17.88			R005
+sp_newpage_blank	2	text	116.88	17.88			R006
+sp_newpage_blank	2	text	131.88	17.88			R007
+sp_newpage_blank	2	rect	143.04	318.0	319.08	744.0	f
+sp_newpage_blank	2	line	143.28	368.76	368.76	743.76	
+sp_newpage_blank	2	line	143.28	467.28	467.28	743.76	
+sp_newpage_blank	2	line	143.52	368.52	467.52	143.52	
+sp_newpage_blank	2	text	146.88	17.88			GF GB
+sp_newpage_blank	2	text	161.76	17.88			FOOTER-M
+sp_newpage_blank	2	line	743.28	467.52	368.52	743.28	
+sp_newpage_blank	2	text	751.08	17.88			PAGEFOOTER
+sp_newpage_blank	3	text	25.08	17.88			PAGEHEADER
+sp_newpage_blank	3	text	56.76	17.88			FOOTER-C
+sp_newpage_blank	3	text	71.88	17.88			GH GC
+sp_newpage_blank	3	text	86.88	17.88			R008
+sp_newpage_blank	3	text	101.88	17.88			R009
+sp_newpage_blank	3	rect	113.04	318.0	319.08	744.0	f
+sp_newpage_blank	3	line	113.28	368.76	368.76	743.76	
+sp_newpage_blank	3	line	113.28	467.28	467.28	743.76	
+sp_newpage_blank	3	line	113.52	368.52	467.52	113.52	
+sp_newpage_blank	3	text	116.88	17.88			GF GC
+sp_newpage_blank	3	text	131.76	17.88			FOOTER-M
+sp_newpage_blank	3	line	743.28	467.52	368.52	743.28	
+sp_newpage_blank	3	text	751.08	17.88			PAGEFOOTER
+sp_newpage_blank	4	text	25.08	17.88			PAGEHEADER
+sp_newpage_blank	4	text	56.76	17.88			FOOTER-C
+sp_newpage_blank	4	text	751.08	17.88			PAGEFOOTER
+sp_newpage_design	1	text	54.36	17.88			PAGEHEADER
+sp_newpage_design	1	text	86.16	17.88			GH GA
+sp_newpage_design	1	text	101.16	17.88			R001
+sp_newpage_design	1	text	116.16	17.88			R002
+sp_newpage_design	1	text	131.16	17.88			R003
+sp_newpage_design	1	rect	142.32	318.0	319.08	744.0	f
+sp_newpage_design	1	line	142.56	368.76	368.76	743.76	
+sp_newpage_design	1	line	142.56	467.28	467.28	743.76	
+sp_newpage_design	1	line	142.8	368.52	467.52	142.8	
+sp_newpage_design	1	text	146.16	17.88			GF GA
+sp_newpage_design	1	text	161.04	17.88			FOOTER-M
+sp_newpage_design	1	line	743.28	467.52	368.52	743.28	
+sp_newpage_design	1	text	751.08	17.88			PAGEFOOTER
+sp_newpage_design	2	text	25.08	17.88			PAGEHEADER
+sp_newpage_design	2	text	56.76	17.88			FOOTER-C
+sp_newpage_design	2	text	71.88	17.88			GH GB
+sp_newpage_design	2	text	86.88	17.88			R004
+sp_newpage_design	2	text	101.88	17.88			R005
+sp_newpage_design	2	text	116.88	17.88			R006
+sp_newpage_design	2	text	131.88	17.88			R007
+sp_newpage_design	2	rect	143.04	318.0	319.08	744.0	f
+sp_newpage_design	2	line	143.28	368.76	368.76	743.76	
+sp_newpage_design	2	line	143.28	467.28	467.28	743.76	
+sp_newpage_design	2	line	143.52	368.52	467.52	143.52	
+sp_newpage_design	2	text	146.88	17.88			GF GB
+sp_newpage_design	2	text	161.76	17.88			FOOTER-M
+sp_newpage_design	2	line	743.28	467.52	368.52	743.28	
+sp_newpage_design	2	text	751.08	17.88			PAGEFOOTER
+sp_newpage_design	3	text	25.08	17.88			PAGEHEADER
+sp_newpage_design	3	text	56.76	17.88			FOOTER-C
+sp_newpage_design	3	text	71.88	17.88			GH GC
+sp_newpage_design	3	text	86.88	17.88			R008
+sp_newpage_design	3	text	101.88	17.88			R009
+sp_newpage_design	3	rect	113.04	318.0	319.08	744.0	f
+sp_newpage_design	3	line	113.28	368.76	368.76	743.76	
+sp_newpage_design	3	line	113.28	467.28	467.28	743.76	
+sp_newpage_design	3	line	113.52	368.52	467.52	113.52	
+sp_newpage_design	3	text	116.88	17.88			GF GC
+sp_newpage_design	3	text	131.76	17.88			FOOTER-M
+sp_newpage_design	3	line	743.28	467.52	368.52	743.28	
+sp_newpage_design	3	text	751.08	17.88			PAGEFOOTER
+sp_newpage_design	4	text	25.08	17.88			PAGEHEADER
+sp_newpage_design	4	text	56.76	17.88			FOOTER-C
+sp_newpage_design	4	text	751.08	17.88			PAGEFOOTER
+sp_newpage_formula	1	text	54.36	17.88			PAGEHEADER
+sp_newpage_formula	1	text	86.16	17.88			GH GA
+sp_newpage_formula	1	text	101.16	17.88			R001
+sp_newpage_formula	1	text	116.16	17.88			R002
+sp_newpage_formula	1	text	131.16	17.88			R003
+sp_newpage_formula	1	rect	142.32	318.0	319.08	744.0	f
+sp_newpage_formula	1	line	142.56	368.76	368.76	743.76	
+sp_newpage_formula	1	line	142.56	467.28	467.28	743.76	
+sp_newpage_formula	1	line	142.8	368.52	467.52	142.8	
+sp_newpage_formula	1	text	146.16	17.88			GF GA
+sp_newpage_formula	1	text	161.04	17.88			FOOTER-M
+sp_newpage_formula	1	line	743.28	467.52	368.52	743.28	
+sp_newpage_formula	1	text	751.08	17.88			PAGEFOOTER
+sp_newpage_formula	2	text	25.08	17.88			PAGEHEADER
+sp_newpage_formula	2	text	56.76	17.88			FOOTER-C
+sp_newpage_formula	2	text	71.88	17.88			GH GB
+sp_newpage_formula	2	text	86.88	17.88			R004
+sp_newpage_formula	2	text	101.88	17.88			R005
+sp_newpage_formula	2	text	116.88	17.88			R006
+sp_newpage_formula	2	text	131.88	17.88			R007
+sp_newpage_formula	2	rect	143.04	318.0	319.08	744.0	f
+sp_newpage_formula	2	line	143.28	368.76	368.76	743.76	
+sp_newpage_formula	2	line	143.28	467.28	467.28	743.76	
+sp_newpage_formula	2	line	143.52	368.52	467.52	143.52	
+sp_newpage_formula	2	text	146.88	17.88			GF GB
+sp_newpage_formula	2	text	161.76	17.88			FOOTER-M
+sp_newpage_formula	2	line	743.28	467.52	368.52	743.28	
+sp_newpage_formula	2	text	751.08	17.88			PAGEFOOTER
+sp_newpage_formula	3	text	25.08	17.88			PAGEHEADER
+sp_newpage_formula	3	text	56.76	17.88			FOOTER-C
+sp_newpage_formula	3	text	71.88	17.88			GH GC
+sp_newpage_formula	3	text	86.88	17.88			R008
+sp_newpage_formula	3	text	101.88	17.88			R009
+sp_newpage_formula	3	rect	113.04	318.0	319.08	744.0	f
+sp_newpage_formula	3	line	113.28	368.76	368.76	743.76	
+sp_newpage_formula	3	line	113.28	467.28	467.28	743.76	
+sp_newpage_formula	3	line	113.52	368.52	467.52	113.52	
+sp_newpage_formula	3	text	116.88	17.88			GF GC
+sp_newpage_formula	3	text	131.76	17.88			FOOTER-M
+sp_newpage_formula	3	line	743.28	467.52	368.52	743.28	
+sp_newpage_formula	3	text	751.08	17.88			PAGEFOOTER
+sp_newpage_formula	4	text	25.08	17.88			PAGEHEADER
+sp_newpage_formula	4	text	56.76	17.88			FOOTER-C
+sp_newpage_formula	4	text	751.08	17.88			PAGEFOOTER
+sp_pagefooter	1	rect	50.28	318.0	319.08	737.28	f
+sp_pagefooter	1	line	50.52	368.76	368.76	737.04	
+sp_pagefooter	1	line	50.52	467.28	467.28	737.04	
+sp_pagefooter	1	line	50.76	368.52	467.52	50.76	
+sp_pagefooter	1	text	54.36	17.88			PAGEHEADER
+sp_pagefooter	1	text	86.16	17.88			R01 Zeile 1 von 70
+sp_pagefooter	1	text	101.16	17.88			R02 Zeile 2 von 70
+sp_pagefooter	1	text	116.16	17.88			R03 Zeile 3 von 70
+sp_pagefooter	1	text	131.16	17.88			R04 Zeile 4 von 70
+sp_pagefooter	1	text	146.16	17.88			R05 Zeile 5 von 70
+sp_pagefooter	1	text	161.16	17.88			R06 Zeile 6 von 70
+sp_pagefooter	1	text	176.16	17.88			R07 Zeile 7 von 70
+sp_pagefooter	1	text	191.16	17.88			R08 Zeile 8 von 70
+sp_pagefooter	1	text	206.16	17.88			R09 Zeile 9 von 70
+sp_pagefooter	1	text	221.16	17.88			R10 Zeile 10 von 70
+sp_pagefooter	1	text	236.16	17.88			R11 Zeile 11 von 70
+sp_pagefooter	1	text	251.16	17.88			R12 Zeile 12 von 70
+sp_pagefooter	1	text	266.16	17.88			R13 Zeile 13 von 70
+sp_pagefooter	1	text	281.16	17.88			R14 Zeile 14 von 70
+sp_pagefooter	1	text	296.16	17.88			R15 Zeile 15 von 70
+sp_pagefooter	1	text	311.16	17.88			R16 Zeile 16 von 70
+sp_pagefooter	1	text	326.16	17.88			R17 Zeile 17 von 70
+sp_pagefooter	1	text	341.16	17.88			R18 Zeile 18 von 70
+sp_pagefooter	1	text	356.16	17.88			R19 Zeile 19 von 70
+sp_pagefooter	1	text	371.16	17.88			R20 Zeile 20 von 70
+sp_pagefooter	1	text	386.16	17.88			R21 Zeile 21 von 70
+sp_pagefooter	1	text	401.16	17.88			R22 Zeile 22 von 70
+sp_pagefooter	1	text	416.16	17.88			R23 Zeile 23 von 70
+sp_pagefooter	1	text	431.16	17.88			R24 Zeile 24 von 70
+sp_pagefooter	1	text	446.16	17.88			R25 Zeile 25 von 70
+sp_pagefooter	1	text	461.16	17.88			R26 Zeile 26 von 70
+sp_pagefooter	1	text	476.16	17.88			R27 Zeile 27 von 70
+sp_pagefooter	1	text	491.16	17.88			R28 Zeile 28 von 70
+sp_pagefooter	1	text	506.16	17.88			R29 Zeile 29 von 70
+sp_pagefooter	1	text	521.16	17.88			R30 Zeile 30 von 70
+sp_pagefooter	1	text	536.16	17.88			R31 Zeile 31 von 70
+sp_pagefooter	1	text	551.16	17.88			R32 Zeile 32 von 70
+sp_pagefooter	1	text	566.16	17.88			R33 Zeile 33 von 70
+sp_pagefooter	1	text	581.16	17.88			R34 Zeile 34 von 70
+sp_pagefooter	1	text	596.16	17.88			R35 Zeile 35 von 70
+sp_pagefooter	1	text	611.16	17.88			R36 Zeile 36 von 70
+sp_pagefooter	1	text	626.16	17.88			R37 Zeile 37 von 70
+sp_pagefooter	1	text	641.16	17.88			R38 Zeile 38 von 70
+sp_pagefooter	1	text	656.16	17.88			R39 Zeile 39 von 70
+sp_pagefooter	1	text	671.16	17.88			R40 Zeile 40 von 70
+sp_pagefooter	1	text	686.16	17.88			R41 Zeile 41 von 70
+sp_pagefooter	1	text	701.16	17.88			R42 Zeile 42 von 70
+sp_pagefooter	1	text	716.16	17.88			R43 Zeile 43 von 70
+sp_pagefooter	1	text	731.16	17.88			R44 Zeile 44 von 70
+sp_pagefooter	1	line	736.56	467.52	368.52	736.56	
+sp_pagefooter	2	rect	21.0	318.0	319.08	754.08	f
+sp_pagefooter	2	line	21.36	368.76	368.76	751.8	
+sp_pagefooter	2	line	21.36	467.28	467.28	751.8	
+sp_pagefooter	2	line	21.6	368.52	467.52	21.6	
+sp_pagefooter	2	text	25.08	17.88			PAGEHEADER
+sp_pagefooter	2	text	56.88	17.88			R45 Zeile 45 von 70
+sp_pagefooter	2	text	71.88	17.88			R46 Zeile 46 von 70
+sp_pagefooter	2	text	86.88	17.88			R47 Zeile 47 von 70
+sp_pagefooter	2	text	101.88	17.88			R48 Zeile 48 von 70
+sp_pagefooter	2	text	116.88	17.88			R49 Zeile 49 von 70
+sp_pagefooter	2	text	131.88	17.88			R50 Zeile 50 von 70
+sp_pagefooter	2	text	146.88	17.88			R51 Zeile 51 von 70
+sp_pagefooter	2	text	161.88	17.88			R52 Zeile 52 von 70
+sp_pagefooter	2	text	176.88	17.88			R53 Zeile 53 von 70
+sp_pagefooter	2	text	191.88	17.88			R54 Zeile 54 von 70
+sp_pagefooter	2	text	206.88	17.88			R55 Zeile 55 von 70
+sp_pagefooter	2	text	221.88	17.88			R56 Zeile 56 von 70
+sp_pagefooter	2	text	236.88	17.88			R57 Zeile 57 von 70
+sp_pagefooter	2	text	251.88	17.88			R58 Zeile 58 von 70
+sp_pagefooter	2	text	266.88	17.88			R59 Zeile 59 von 70
+sp_pagefooter	2	text	281.88	17.88			R60 Zeile 60 von 70
+sp_pagefooter	2	text	296.88	17.88			R61 Zeile 61 von 70
+sp_pagefooter	2	text	311.88	17.88			R62 Zeile 62 von 70
+sp_pagefooter	2	text	326.88	17.88			R63 Zeile 63 von 70
+sp_pagefooter	2	text	341.88	17.88			R64 Zeile 64 von 70
+sp_pagefooter	2	text	356.88	17.88			R65 Zeile 65 von 70
+sp_pagefooter	2	text	371.88	17.88			R66 Zeile 66 von 70
+sp_pagefooter	2	text	386.88	17.88			R67 Zeile 67 von 70
+sp_pagefooter	2	text	401.88	17.88			R68 Zeile 68 von 70
+sp_pagefooter	2	text	416.88	17.88			R69 Zeile 69 von 70
+sp_pagefooter	2	text	431.88	17.88			R70 Zeile 70 von 70
+sp_pagefooter	2	text	751.08	17.88			PAGEFOOTER
+sp_pagefooter	2	line	751.32	467.52	368.52	751.32	

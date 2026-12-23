@@ -50,18 +50,22 @@ namespace SimpleReports.Compare
         public string Text { get; }
     }
 
-    /// <summary>The text of a reference PDF: its glyphs per page, grouped into baselines.</summary>
+    /// <summary>The content of a reference PDF: its glyphs per page, grouped into baselines, and its lines.</summary>
     internal sealed class ReferencePdf
     {
         private const double BaselineTolerance = 0.6;
 
-        public ReferencePdf(IEnumerable<IEnumerable<Glyph>> pages)
+        public ReferencePdf(IEnumerable<IEnumerable<Glyph>> pages, IReadOnlyList<IReadOnlyList<Stroke>>? strokes = null)
         {
+            Strokes = strokes ?? Array.Empty<IReadOnlyList<Stroke>>();
             Pages = pages.Select(p => (IReadOnlyList<Glyph>)p.ToList()).ToList();
             Lines = Pages.Select(Baselines).ToList();
         }
 
         public IReadOnlyList<IReadOnlyList<Glyph>> Pages { get; }
+
+        /// <summary>The horizontal and vertical lines of each page.</summary>
+        public IReadOnlyList<IReadOnlyList<Stroke>> Strokes { get; }
 
         /// <summary>
         /// Per page its baselines by y, each sorted by x and, where that differs, also in content-stream order: text objects
@@ -69,7 +73,7 @@ namespace SimpleReports.Compare
         /// </summary>
         public IReadOnlyList<IReadOnlyList<GlyphLine>> Lines { get; }
 
-        /// <summary>Reads the text of a PDF; throws <see cref="InvalidReferenceException"/> when it is no readable PDF.</summary>
+        /// <summary>Reads the text and the lines of a PDF; throws <see cref="InvalidReferenceException"/> when it is no readable PDF.</summary>
         public static ReferencePdf Read(byte[] pdf)
         {
             try
@@ -77,6 +81,7 @@ namespace SimpleReports.Compare
                 using (PdfDocument document = PdfDocument.Open(pdf))
                 {
                     var pages = new List<List<Glyph>>();
+                    var strokes = new List<List<Stroke>>();
                     foreach (Page page in document.GetPages())
                     {
                         var glyphs = new List<Glyph>();
@@ -85,8 +90,9 @@ namespace SimpleReports.Compare
                                 if (!char.IsWhiteSpace(c))
                                     glyphs.Add(new Glyph(c, letter.StartBaseLine.X, letter.EndBaseLine.X, page.Height - letter.StartBaseLine.Y, glyphs.Count));
                         pages.Add(glyphs);
+                        strokes.Add(LineMatcher.FromPdf(page));
                     }
-                    return new ReferencePdf(pages);
+                    return new ReferencePdf(pages, strokes);
                 }
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
