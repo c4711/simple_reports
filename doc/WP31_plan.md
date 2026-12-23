@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.11 (WP31.0 to WP31.8 done; WP31.9 waits for the owner's sign-off)** (2026-12-23) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.8 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.11 (WP31.0 to WP31.9 done; next: WP31.10)** (2026-12-23) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.8 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -132,7 +132,7 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 
 ### WP31.9 – Switch and gate (branch only)
 
-**State 2026-12-23** ([report](checks/WP31.9_gate.md)): automatic checks passed; the owner's sign-off is open.
+**Done 2026-12-23** ([report](checks/WP31.9_gate.md)): all checks passed and the owner approved the switch. The review found a layout defect, fixed as WP32 before the approval.
 
 - **Work:** `PdfRenderer` uses the new writer; new golden hashes are proposed; the complete gate of spec §6 runs, with two full comparison runs; the 46 signed-off host reports are compared privately.
 - **Owner:** reviews the visual comparison and any host report that differs, opens three files in Adobe Reader, prints one, and approves the golden hashes.
