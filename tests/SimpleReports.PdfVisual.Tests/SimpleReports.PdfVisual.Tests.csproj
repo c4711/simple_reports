@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- T-PDF-06 and T-PDF-07 (WP31): the own PDF writer against the frozen PDFsharp renderer. A project of its own, because
-       the frozen copy and the product cannot use PDFsharp in one process (each sets its global font resolver, AD15). -->
+  <!-- T-PDF-06 and T-PDF-07 (WP31): the own PDF writer against the frozen PDFsharp renderer. -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <IsPackable>false</IsPackable>

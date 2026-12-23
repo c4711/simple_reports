@@ -40,25 +40,20 @@ namespace SimpleReports.Pdf.Tests
         }
 
         [Fact]
-        public void TheMetadataIsTheOnePdfSharpFilesHave()
+        public void TheMetadataHoldsTitleProducerAndDates()
         {
             PdfOptions options = Invoice();
             options.Title = "\u00DCbersicht <1> & mehr";
             options.Author = "\u0141ukasz";
             options.UtcOffset = TimeSpan.FromMinutes(-210);
-            string Metadata(string renderer)
-            {
-                string raw = PdfChecks.Latin1.GetString(PdfChecks.Render(PdfA3Tests.MinimalModel(), options, renderer));
-                int start = raw.LastIndexOf("<?xpacket begin", StringComparison.Ordinal), end = raw.IndexOf("<?xpacket end=\"w\"?>", start, StringComparison.Ordinal);
-                string text = Encoding.UTF8.GetString(PdfChecks.Latin1.GetBytes(raw.Substring(start, end - start)));
-                return Regex.Replace(Regex.Replace(text, "uuid:[0-9a-f-]{36}", "uuid"), "<pdf:Producer>[^<]*<", "<pdf:Producer><");
-            }
-            string ours = Metadata(PdfChecks.Writer);
-            Assert.Equal(Metadata(PdfChecks.Product), ours);
+            string raw = Raw(options);
+            int start = raw.IndexOf("<?xpacket begin", StringComparison.Ordinal), end = raw.IndexOf("<?xpacket end=\"w\"?>", start, StringComparison.Ordinal);
+            string ours = Encoding.UTF8.GetString(PdfChecks.Latin1.GetBytes(raw.Substring(start, end - start)));
             Assert.Contains("\u00DCbersicht &lt;1&gt; &amp; mehr", ours);
-            string file = Raw(options);
-            Assert.Contains("<pdf:Producer>SimpleReports</pdf:Producer>", file);
-            Assert.Contains("/CreationDate(D:20261222100000-03'30')", file);
+            Assert.Contains("\u0141ukasz", ours);
+            Assert.Contains("<pdf:Producer>SimpleReports</pdf:Producer>", ours);
+            Assert.Contains("<xmp:CreateDate>2026-12-22T10:00:00-03:30<", ours);
+            Assert.Contains("/CreationDate(D:20261222100000-03'30')", raw);
         }
 
         [Fact]

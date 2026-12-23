@@ -1,24 +1,18 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
-using System.Security.Cryptography;
 using System.Text;
-using System.Text.RegularExpressions;
-using PdfSharp.Pdf;
-using SimpleReports.PageModel;
 
 namespace SimpleReports.Pdf
 {
     /// <summary>
-    /// Internal helpers for PDF/A-3b conformance (ISO 19005-3), embedded associated files (<c>/AF</c>),
-    /// CC0 sRGB OutputIntent, deterministic XMP generation, and post-save incremental XMP updates (AD47).
+    /// What PDF/A-3b (ISO 19005-3) needs besides the pages: dates, the CC0 sRGB profile, names of attachment relationships
+    /// and the XMP metadata (AD47).
     /// </summary>
     internal static class PdfA3Writer
     {
         private const string IccResourceName = "SimpleReports.Pdf.Resources.sRGB-v2-micro.icc";
-        private static readonly Encoding Latin1 = Encoding.GetEncoding(28591);
         private static readonly byte[] SrgbIccBytes = LoadEmbeddedIccProfile();
 
         /// <summary>The bundled sRGB profile (CC0); not to be changed.</summary>
@@ -61,147 +55,6 @@ namespace SimpleReports.Pdf
             return core + sign + abs.Hours.ToString("00", CultureInfo.InvariantCulture) + ":" + abs.Minutes.ToString("00", CultureInfo.InvariantCulture);
         }
 
-        /// <summary>
-        /// Computes a deterministic SHA-256 hash over the Page Model JSON plus all PDF/A-3b options and attachment payloads
-        /// so <c>/ID</c>, <c>xmpMM:DocumentID</c>, and <c>xmpMM:InstanceID</c> reflect both layout and embedded files (G5).
-        /// </summary>
-        public static byte[] ComputeContentHash(PageModelDocument model, PdfOptions options, string? resolvedFacturXLevel)
-        {
-            using (var ms = new MemoryStream())
-            {
-                WriteLengthPrefixedUtf8(ms, PageModelJsonWriter.Write(model));
-                WriteLengthPrefixedUtf8(ms, ((int)options.Conformance).ToString(CultureInfo.InvariantCulture));
-                WriteLengthPrefixedUtf8(ms, options.Title ?? string.Empty);
-                WriteLengthPrefixedUtf8(ms, options.Author ?? string.Empty);
-                WriteLengthPrefixedUtf8(ms, options.UtcOffset.HasValue ? options.UtcOffset.Value.Ticks.ToString(CultureInfo.InvariantCulture) : "Z");
-
-                PdfAttachment[] attachments = options.Attachments ?? Array.Empty<PdfAttachment>();
-                WriteLengthPrefixedUtf8(ms, attachments.Length.ToString(CultureInfo.InvariantCulture));
-                for (int i = 0; i < attachments.Length; i++)
-                {
-                    PdfAttachment att = attachments[i];
-                    WriteLengthPrefixedUtf8(ms, att.FileName);
-                    WriteLengthPrefixedUtf8(ms, att.MimeType);
-                    WriteLengthPrefixedUtf8(ms, ((int)att.Relationship).ToString(CultureInfo.InvariantCulture));
-                    WriteLengthPrefixedUtf8(ms, att.Description);
-                    WriteLengthPrefixedBytes(ms, att.Content);
-                }
-
-                if (options.FacturX != null)
-                {
-                    WriteLengthPrefixedUtf8(ms, options.FacturX.FileName);
-                    WriteLengthPrefixedUtf8(ms, resolvedFacturXLevel ?? options.FacturX.ConformanceLevel);
-                    WriteLengthPrefixedUtf8(ms, options.FacturX.Version);
-                }
-
-                ms.Position = 0;
-                using (SHA256 sha = SHA256.Create())
-                    return sha.ComputeHash(ms);
-            }
-        }
-
-        private static void WriteLengthPrefixedUtf8(MemoryStream ms, string value) =>
-            WriteLengthPrefixedBytes(ms, Encoding.UTF8.GetBytes(value));
-
-        private static void WriteLengthPrefixedBytes(MemoryStream ms, byte[] data)
-        {
-            byte[] len = BitConverter.GetBytes(data.Length);
-            ms.Write(len, 0, len.Length);
-            ms.Write(data, 0, data.Length);
-        }
-
-        /// <summary>Adds the CC0 sRGB v2 ICC profile and <c>/GTS_PDFA1</c> <c>/OutputIntents</c> to the document catalog.</summary>
-        public static void AddOutputIntent(PdfDocument document)
-        {
-            var iccStream = new PdfDictionary(document);
-            iccStream.Elements.SetInteger("/N", 3);
-            iccStream.CreateStream(SrgbIccBytes);
-            document.Internals.AddObject(iccStream);
-
-            var oi = new PdfDictionary(document);
-            oi.Elements.SetName("/Type", "/OutputIntent");
-            oi.Elements.SetName("/S", "/GTS_PDFA1");
-            oi.Elements.SetString("/OutputConditionIdentifier", "sRGB");
-            oi.Elements.SetString("/Info", "sRGB");
-            oi.Elements.SetReference("/DestOutputProfile", iccStream);
-
-            var ois = new PdfArray(document);
-            ois.Elements.Add(oi);
-            document.Internals.Catalog.Elements["/OutputIntents"] = ois;
-        }
-
-        /// <summary>Adds <c>/Group &lt;&lt; /Type /Group /S /Transparency /CS /DeviceRGB &gt;&gt;</c> to a PDF/A-3b page.</summary>
-        public static void AddPageTransparencyGroup(PdfDocument document, PdfPage page)
-        {
-            var grp = new PdfDictionary(document);
-            grp.Elements.SetName("/Type", "/Group");
-            grp.Elements.SetName("/S", "/Transparency");
-            grp.Elements.SetName("/CS", "/DeviceRGB");
-            page.Elements["/Group"] = grp;
-        }
-
-        /// <summary>
-        /// Embeds <paramref name="attachments"/> into <c>/Names /EmbeddedFiles</c> (sorted by file name per PDF §7.9.6)
-        /// and catalog <c>/AF</c> (preserving caller order).
-        /// </summary>
-        public static void AddAttachments(PdfDocument document, PdfAttachment[] attachments, string pdfDate)
-        {
-            if (attachments.Length == 0) return;
-
-            var catalog = document.Internals.Catalog;
-            var afArray = new PdfArray(document);
-            var specsByName = new List<KeyValuePair<string, PdfDictionary>>(attachments.Length);
-
-            for (int i = 0; i < attachments.Length; i++)
-            {
-                PdfAttachment att = attachments[i];
-
-                var efStream = new PdfDictionary(document);
-                efStream.Elements.SetName("/Type", "/EmbeddedFile");
-                efStream.Elements.SetName("/Subtype", "/" + att.MimeType);
-                var prms = new PdfDictionary(document);
-                prms.Elements.SetInteger("/Size", att.Content.Length);
-                prms.Elements.SetString("/ModDate", pdfDate);
-                efStream.Elements["/Params"] = prms;
-                efStream.CreateStream(att.Content);
-                document.Internals.AddObject(efStream);
-
-                var efDict = new PdfDictionary(document);
-                efDict.Elements.SetReference("/F", efStream);
-                efDict.Elements.SetReference("/UF", efStream);
-
-                var fileSpec = new PdfDictionary(document);
-                fileSpec.Elements.SetName("/Type", "/Filespec");
-                fileSpec.Elements.SetString("/F", att.FileName);
-                fileSpec.Elements.SetString("/UF", att.FileName);
-                if (!string.IsNullOrEmpty(att.Description))
-                    fileSpec.Elements.SetString("/Desc", att.Description);
-                fileSpec.Elements["/EF"] = efDict;
-                fileSpec.Elements.SetName("/AFRelationship", "/" + RelationshipName(att.Relationship));
-                document.Internals.AddObject(fileSpec);
-
-                afArray.Elements.Add(fileSpec.Reference!);
-                specsByName.Add(new KeyValuePair<string, PdfDictionary>(att.FileName, fileSpec));
-            }
-
-            catalog.Elements["/AF"] = afArray;
-
-            specsByName.Sort((a, b) => string.CompareOrdinal(a.Key, b.Key));
-            var namesArray = new PdfArray(document);
-            for (int i = 0; i < specsByName.Count; i++)
-            {
-                namesArray.Elements.Add(new PdfString(specsByName[i].Key));
-                namesArray.Elements.Add(specsByName[i].Value.Reference!);
-            }
-
-            var embeddedFilesDict = new PdfDictionary(document);
-            embeddedFilesDict.Elements["/Names"] = namesArray;
-
-            var namesDict = new PdfDictionary(document);
-            namesDict.Elements["/EmbeddedFiles"] = embeddedFilesDict;
-            catalog.Elements["/Names"] = namesDict;
-        }
-
         internal static string RelationshipName(PdfAttachmentRelationship relationship)
         {
             switch (relationship)
@@ -218,8 +71,8 @@ namespace SimpleReports.Pdf
         public static byte[] BuildXmp(PdfOptions options, string title, string producer, byte[] contentHash, string? resolvedFacturXLevel)
         {
             string xmpDate = FormatXmpDate(options.CreationDate, options.UtcOffset);
-            string docId = PdfPostProcessor.XmpUuid(contentHash, 0);
-            string instId = PdfPostProcessor.XmpUuid(contentHash, 1);
+            string docId = XmpUuid(contentHash, 0);
+            string instId = XmpUuid(contentHash, 1);
 
             var sb = new StringBuilder(2048);
             sb.Append("<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n");
@@ -328,76 +181,11 @@ namespace SimpleReports.Pdf
             }
         }
 
-        /// <summary>
-        /// Appends a standard PDF incremental update containing our uncompressed PDF/A-3b XMP object and a new catalog
-        /// revision pointing <c>/Metadata</c> to it (AD23, AD47, K1b).
-        /// </summary>
-        public static byte[] AppendXmpUpdate(byte[] pdf, byte[] xmpBytes)
+        /// <summary>The n-th XMP UUID (0 = DocumentID, 1 = InstanceID): the two halves of the content hash.</summary>
+        private static string XmpUuid(byte[] contentHash, int n)
         {
-            string s = Latin1.GetString(pdf);
-
-            Match startXrefMatch = Regex.Match(s, @"startxref\s+(\d+)", RegexOptions.RightToLeft | RegexOptions.CultureInvariant);
-            if (!startXrefMatch.Success)
-                throw new InvalidOperationException("Could not locate startxref in PDFsharp output.");
-            int prevStartXref = int.Parse(startXrefMatch.Groups[1].Value, CultureInfo.InvariantCulture);
-
-            Match trailerMatch = Regex.Match(s, @"trailer\s*(<<.*?>>)\s*(?:%[^\n]*)?\s*startxref", RegexOptions.Singleline | RegexOptions.RightToLeft | RegexOptions.CultureInvariant);
-            if (!trailerMatch.Success)
-                throw new InvalidOperationException("Could not locate trailer dictionary in PDFsharp output.");
-            string trailer = trailerMatch.Groups[1].Value;
-
-            int size = int.Parse(Regex.Match(trailer, @"/Size\s+(\d+)", RegexOptions.CultureInvariant).Groups[1].Value, CultureInfo.InvariantCulture);
-            int root = int.Parse(Regex.Match(trailer, @"/Root\s+(\d+)\s+0\s+R", RegexOptions.CultureInvariant).Groups[1].Value, CultureInfo.InvariantCulture);
-            string info = Regex.Match(trailer, @"/Info\s+(\d+)\s+0\s+R", RegexOptions.CultureInvariant).Groups[1].Value;
-            string ids = Regex.Match(trailer, @"/ID\s*(\[.*?\])", RegexOptions.Singleline | RegexOptions.CultureInvariant).Groups[1].Value;
-
-            Match catMatch = Regex.Match(
-                s,
-                @"(?:^|\r?\n)" + root.ToString(CultureInfo.InvariantCulture) + @" 0 obj\r?\n(.*?)\r?\nendobj",
-                RegexOptions.Singleline | RegexOptions.CultureInvariant);
-            if (!catMatch.Success)
-                throw new InvalidOperationException("Could not locate root catalog object " + root.ToString(CultureInfo.InvariantCulture) + " in PDFsharp output.");
-
-            string cat = catMatch.Groups[1].Value;
-            string metaRef = "/Metadata " + size.ToString(CultureInfo.InvariantCulture) + " 0 R";
-            string newCat = Regex.IsMatch(cat, @"/Metadata\s+\d+\s+0\s+R", RegexOptions.CultureInvariant)
-                ? Regex.Replace(cat, @"/Metadata\s+\d+\s+0\s+R", metaRef, RegexOptions.CultureInvariant)
-                : cat.Substring(0, cat.LastIndexOf(">>", StringComparison.Ordinal)) + metaRef + ">>";
-
-            using (var ms = new MemoryStream(pdf.Length + xmpBytes.Length + 512))
-            {
-                ms.Write(pdf, 0, pdf.Length);
-                if (pdf.Length == 0 || pdf[pdf.Length - 1] != (byte)'\n')
-                    ms.WriteByte((byte)'\n');
-
-                long offMeta = ms.Position;
-                WriteLatin1(ms, size.ToString(CultureInfo.InvariantCulture) + " 0 obj\n<</Type/Metadata/Subtype/XML/Length " + xmpBytes.Length.ToString(CultureInfo.InvariantCulture) + ">>\nstream\n");
-                ms.Write(xmpBytes, 0, xmpBytes.Length);
-                WriteLatin1(ms, "\nendstream\nendobj\n");
-
-                long offCat = ms.Position;
-                WriteLatin1(ms, root.ToString(CultureInfo.InvariantCulture) + " 0 obj\n" + newCat + "\nendobj\n");
-
-                long offXref = ms.Position;
-                WriteLatin1(ms,
-                    "xref\n0 1\n0000000000 65535 f\r\n" +
-                    root.ToString(CultureInfo.InvariantCulture) + " 1\n" + offCat.ToString("D10", CultureInfo.InvariantCulture) + " 00000 n\r\n" +
-                    size.ToString(CultureInfo.InvariantCulture) + " 1\n" + offMeta.ToString("D10", CultureInfo.InvariantCulture) + " 00000 n\r\n" +
-                    "trailer\n<</Size " + (size + 1).ToString(CultureInfo.InvariantCulture) +
-                    "/Root " + root.ToString(CultureInfo.InvariantCulture) + " 0 R" +
-                    "/Info " + info + " 0 R" +
-                    "/ID" + ids +
-                    "/Prev " + prevStartXref.ToString(CultureInfo.InvariantCulture) + ">>\n" +
-                    "startxref\n" + offXref.ToString(CultureInfo.InvariantCulture) + "\n%%EOF\n");
-
-                return ms.ToArray();
-            }
-        }
-
-        private static void WriteLatin1(MemoryStream ms, string text)
-        {
-            byte[] bytes = Latin1.GetBytes(text);
-            ms.Write(bytes, 0, bytes.Length);
+            string hex = BitConverter.ToString(contentHash, n * 16, 16).Replace("-", "").ToLowerInvariant();
+            return "uuid:" + hex.Substring(0, 8) + "-" + hex.Substring(8, 4) + "-" + hex.Substring(12, 4) + "-" + hex.Substring(16, 4) + "-" + hex.Substring(20, 12);
         }
     }
 }

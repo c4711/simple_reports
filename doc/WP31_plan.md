@@ -1,6 +1,6 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.10 (WP31.0 to WP31.8 done; next: WP31.9)** (2026-12-23) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.8 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.11 (WP31.0 to WP31.9 done; next: WP31.10)** (2026-12-23) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.8 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
 This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
 
@@ -132,6 +132,8 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 
 ### WP31.9 – Switch and gate (branch only)
 
+**Done 2026-12-23** ([report](checks/WP31.9_gate.md)): all checks passed and the owner approved the switch. The review found a layout defect, fixed as WP32 before the approval.
+
 - **Work:** `PdfRenderer` uses the new writer; new golden hashes are proposed; the complete gate of spec §6 runs, with two full comparison runs; the 46 signed-off host reports are compared privately.
 - **Owner:** reviews the visual comparison and any host report that differs, opens three files in Adobe Reader, prints one, and approves the golden hashes.
 - **If something fails:** the branch is not merged. The affected step is repeated on its own, then the gate runs again.
@@ -167,25 +169,25 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 
 | Scenario | First measured in | 31.2 | 31.3 | 31.4 | 31.5 | 31.6 | 31.7 | 31.8 | 31.9 |
 |---|---|---|---|---|---|---|---|---|---|
-| PW-S01 Invoice | 31.6 | | | | | 0.17 / 0.18 | 0.17 / 0.18 | 0.17 / 0.19 | |
-| PW-S02 List, 40 pages | 31.3 | | 0.13 / 0.15 | 0.12 / 0.15 | 0.12 / 0.15 | | | 0.11 / 0.15 | |
-| PW-S03 Ledger, 1,031 pages | 31.3 | | 0.11 / 0.14 | | | | | 0.11 / 0.14 | |
-| PW-S04 Many fonts | 31.2 | 0.14 / 0.14 | 0.15 / 0.10 | 0.12 / 0.11 | 0.11 / 0.11 | | | 0.07 / 0.11 | |
-| PW-S05 Many characters | 31.2 | 0.28 / **0.43** | 0.22 / **0.45** | 0.29 / **0.41** | 0.28 / **0.41** | | | 0.27 / **0.42** | |
-| PW-S06 Lines and boxes | 31.5 | | | | **0.41** / 0.29 | **0.42** / 0.32 | | 0.39 / 0.30 | |
-| PW-S07 Kerned, clipped text | 31.5 | | | | 0.08 / 0.06 | | | 0.07 / 0.07 | |
-| PW-S08 200 invoices, one file | 31.6 | | | | | 0.12 / 0.17 | | 0.10 / 0.17 | |
-| PW-S09 PNG photo | 31.6 | | | | | 0.01 / 0.01 | | 0.01 / 0.01 | |
-| PW-S10 Transparent PNG | 31.2 | 0.35 / 0.27 | | | | 0.33 / 0.21 | | 0.32 / 0.21 | |
-| PW-S11 JPEG photo | 31.6 | | | | | 0.06 / 0.12 | | 0.06 / 0.13 | |
-| PW-S12 BMP | 31.2 | 0.39 / 0.30 | | | | 0.38 / 0.31 | | 0.38 / 0.31 | |
-| PW-S13 E-invoice | 31.7 | | | | | | 0.16 / 0.18 | 0.16 / 0.19 | |
-| PW-S14 10 MB attachment | 31.7 | | | | | | 0.04 / 0.11 | 0.03 / 0.11 | |
-| PW-S15 400 invoices, 1 and 8 threads | 31.8 | | | | | | | 0.16 / 0.17 and 0.10 / 0.15 | |
-| PW-S16 First invoice in a process | 31.8 | | | | | | | 0.19 / 0.20 | |
-| PW-S17 Font collection | 31.6 | | | | | 0.15 / 0.15 | | 0.14 / 0.15 | |
-| PW-S18 Rare PNG types | 31.6 | | | | | 0.31 / 0.30 | | 0.31 / 0.30 | |
-| PW-S19 Ledger as PDF/A-3b | 31.7 | | | | | | 0.11 / 0.13 | 0.10 / 0.14 | |
+| PW-S01 Invoice | 31.6 | | | | | 0.17 / 0.18 | 0.17 / 0.18 | 0.17 / 0.19 | 0.18 / 0.19 |
+| PW-S02 List, 40 pages | 31.3 | | 0.13 / 0.15 | 0.12 / 0.15 | 0.12 / 0.15 | | | 0.11 / 0.15 | 0.12 / 0.15 |
+| PW-S03 Ledger, 1,031 pages | 31.3 | | 0.11 / 0.14 | | | | | 0.11 / 0.14 | 0.11 / 0.14 |
+| PW-S04 Many fonts | 31.2 | 0.14 / 0.14 | 0.15 / 0.10 | 0.12 / 0.11 | 0.11 / 0.11 | | | 0.07 / 0.11 | 0.08 / 0.10 |
+| PW-S05 Many characters | 31.2 | 0.28 / **0.43** | 0.22 / **0.45** | 0.29 / **0.41** | 0.28 / **0.41** | | | 0.27 / **0.42** | 0.27 / 0.39 |
+| PW-S06 Lines and boxes | 31.5 | | | | **0.41** / 0.29 | **0.42** / 0.32 | | 0.39 / 0.30 | 0.40 / 0.30 |
+| PW-S07 Kerned, clipped text | 31.5 | | | | 0.08 / 0.06 | | | 0.07 / 0.07 | 0.07 / 0.07 |
+| PW-S08 200 invoices, one file | 31.6 | | | | | 0.12 / 0.17 | | 0.10 / 0.17 | 0.13 / 0.17 |
+| PW-S09 PNG photo | 31.6 | | | | | 0.01 / 0.01 | | 0.01 / 0.01 | 0.01 / 0.01 |
+| PW-S10 Transparent PNG | 31.2 | 0.35 / 0.27 | | | | 0.33 / 0.21 | | 0.32 / 0.21 | 0.33 / 0.21 |
+| PW-S11 JPEG photo | 31.6 | | | | | 0.06 / 0.12 | | 0.06 / 0.13 | 0.06 / 0.12 |
+| PW-S12 BMP | 31.2 | 0.39 / 0.30 | | | | 0.38 / 0.31 | | 0.38 / 0.31 | 0.39 / 0.31 |
+| PW-S13 E-invoice | 31.7 | | | | | | 0.16 / 0.18 | 0.16 / 0.19 | 0.16 / 0.19 |
+| PW-S14 10 MB attachment | 31.7 | | | | | | 0.04 / 0.11 | 0.03 / 0.11 | 0.03 / 0.11 |
+| PW-S15 400 invoices, 1 and 8 threads | 31.8 | | | | | | | 0.16 / 0.17 and 0.10 / 0.15 | 0.17 / 0.18 and 0.11 / 0.15 |
+| PW-S16 First invoice in a process | 31.8 | | | | | | | 0.19 / 0.20 | 0.19 / 0.20 |
+| PW-S17 Font collection | 31.6 | | | | | 0.15 / 0.15 | | 0.14 / 0.15 | 0.14 / 0.15 |
+| PW-S18 Rare PNG types | 31.6 | | | | | 0.31 / 0.30 | | 0.31 / 0.30 | 0.32 / 0.31 |
+| PW-S19 Ledger as PDF/A-3b | 31.7 | | | | | | 0.11 / 0.13 | 0.10 / 0.14 | 0.10 / 0.14 |
 
 ---
 

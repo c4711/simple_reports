@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using SimpleReports.Benchmarks;
 using SimpleReports.Compare;
 using SimpleReports.PageModel;
@@ -59,6 +60,26 @@ namespace SimpleReports.PdfVisual.Tests
             (byte[] Reference, byte[] Ours) pdfs = VisualDocuments.Render(model);
             List<string> problems = PageComparison.Contents(pdfs.Reference, pdfs.Ours, 0.4);
             Assert.True(problems.Count == 0, problems.Count + " differences\n" + string.Join("\n", problems.Take(20)));
+        }
+
+        /// <summary>Apart from the producer and the document's ID, a PDF/A-3b file has the XMP metadata PDFsharp's had.</summary>
+        [Fact]
+        public void TheMetadataSaysTheSame()
+        {
+            var model = new PageModelDocument("metadata", new FontEntry[0], new[] { new Page(1, 1, 300, 300, false, Drawn) });
+            string Metadata(PdfRender render)
+            {
+                var stream = new MemoryStream();
+                render(model, stream, new Pdf.PdfOptions(new DateTime(2026, 12, 23, 10, 0, 0))
+                {
+                    Conformance = Pdf.PdfConformance.PdfA3b, Title = "\u00DCbersicht <1> & mehr", Author = "\u0141ukasz", UtcOffset = TimeSpan.FromMinutes(-210),
+                });
+                string raw = System.Text.Encoding.Latin1.GetString(stream.ToArray());
+                int start = raw.LastIndexOf("<?xpacket begin", StringComparison.Ordinal);
+                string text = raw.Substring(start, raw.IndexOf("<?xpacket end", start, StringComparison.Ordinal) - start);
+                return Regex.Replace(Regex.Replace(text, "uuid:[0-9a-f-]{36}", "uuid"), "<pdf:Producer>[^<]*<", "<");
+            }
+            Assert.Equal(Metadata(PdfSharpBaseline.PdfRenderer.Render), Metadata(Pdf.PdfRenderer.Render));
         }
 
         /// <summary>T-PDF-10: at one point per pixel, PDFium shows the pixels each file holds, also where PDFsharp was wrong.</summary>

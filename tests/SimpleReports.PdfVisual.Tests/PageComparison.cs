@@ -19,9 +19,10 @@ namespace SimpleReports.PdfVisual.Tests
         /// T-PDF-06: every colour value of a pixel lies in the range of the 3 x 3 pixels around it in the other image, give or
         /// take <see cref="Tolerance"/>, in both directions. A character that falls on another fraction of a pixel passes;
         /// something missing, added, or moved by more than a pixel (0.24 pt) does not.
+        /// <paramref name="reach"/> widens the range for pages whose text is known to be shifted.
         /// Returns the number of pixels outside, the largest excess over the range and the first place in pt.
         /// </summary>
-        public static (int Outside, int Worst, string Where) Pixels(SKBitmap a, SKBitmap b)
+        public static (int Outside, int Worst, string Where) Pixels(SKBitmap a, SKBitmap b, int reach = 1)
         {
             if (a.Width != b.Width || a.Height != b.Height) return (int.MaxValue, 255, "size " + a.Width + "x" + a.Height + " and " + b.Width + "x" + b.Height);
             byte[] x = a.Bytes, y = b.Bytes;
@@ -32,7 +33,7 @@ namespace SimpleReports.PdfVisual.Tests
                 {
                     int i = row * a.RowBytes + column * 4;
                     if (x[i] == y[i] && x[i + 1] == y[i + 1] && x[i + 2] == y[i + 2]) continue;
-                    int excess = Math.Max(Excess(x, y, a, row, column), Excess(y, x, a, row, column));
+                    int excess = Math.Max(Excess(x, y, a, row, column, reach), Excess(y, x, a, row, column, reach));
                     worst = Math.Max(worst, excess);
                     if (excess <= Tolerance) continue;
                     if (outside++ == 0) where = (column * 72.0 / Dpi).ToString("F1") + "/" + (row * 72.0 / Dpi).ToString("F1");
@@ -40,14 +41,14 @@ namespace SimpleReports.PdfVisual.Tests
             return (outside, worst, where);
         }
 
-        private static int Excess(byte[] image, byte[] other, SKBitmap size, int row, int column)
+        private static int Excess(byte[] image, byte[] other, SKBitmap size, int row, int column, int reach)
         {
             int excess = 0;
             for (int channel = 0; channel < 3; channel++)
             {
                 int low = 255, high = 0;
-                for (int r = Math.Max(0, row - 1); r <= Math.Min(size.Height - 1, row + 1); r++)
-                    for (int c = Math.Max(0, column - 1); c <= Math.Min(size.Width - 1, column + 1); c++)
+                for (int r = Math.Max(0, row - reach); r <= Math.Min(size.Height - 1, row + reach); r++)
+                    for (int c = Math.Max(0, column - reach); c <= Math.Min(size.Width - 1, column + reach); c++)
                     {
                         int v = other[r * size.RowBytes + c * 4 + channel];
                         low = Math.Min(low, v);
@@ -81,6 +82,18 @@ namespace SimpleReports.PdfVisual.Tests
                 }
             }
             return problems;
+        }
+
+        /// <summary>The largest horizontal distance in pt between two letters that belong together.</summary>
+        public static double LargestShift(byte[] reference, byte[] ours)
+        {
+            double largest = 0;
+            using (PdfDocument a = PdfDocument.Open(reference))
+            using (PdfDocument b = PdfDocument.Open(ours))
+                for (int n = 1; n <= Math.Min(a.NumberOfPages, b.NumberOfPages); n++)
+                    foreach ((Letter s, Letter t) in a.GetPage(n).Letters.Zip(b.GetPage(n).Letters))
+                        largest = Math.Max(largest, Math.Abs(s.StartBaseLine.X - t.StartBaseLine.X));
+            return largest;
         }
 
         private static void Letters(IReadOnlyList<Letter> a, IReadOnlyList<Letter> b, double tolerance, string place, List<string> problems)
