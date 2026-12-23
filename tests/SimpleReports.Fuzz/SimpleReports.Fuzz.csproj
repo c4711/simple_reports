@@ -15,6 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\Image*.cs;..\Shared\FontCollections.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\SimpleReports.Core\SimpleReports.Core.csproj" />
     <ProjectReference Include="..\..\src\SimpleReports.Pdf\SimpleReports.Pdf.csproj" />
     <ProjectReference Include="..\..\src\SimpleReports.ZugFerd\SimpleReports.ZugFerd.csproj" />

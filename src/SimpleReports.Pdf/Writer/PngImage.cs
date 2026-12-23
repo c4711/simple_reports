@@ -121,9 +121,10 @@ namespace SimpleReports.Pdf.Writer
             if (Packed != null && !transparent) return;
 
             // A wrong size in a damaged file must not reserve memory: deflate packs 1,032 bytes into one at most.
-            long packed = 0;
+            long packed = 0, stride = ((long)Width * Channels * Bits + 7) / 8;
             foreach (ArraySegment<byte> part in _data) packed += part.Count;
-            if (((long)Width * Channels * Bits + 7) / 8 * Height > packed * 1032) throw ImageFormatException.Damaged("its pixels end too early");
+            if (stride > packed * 1032 / Height) throw ImageFormatException.Damaged("its pixels end too early");
+            if (stride >= PixelRows.MaxBytes) throw new ImageFormatException("it is too large.");
 
             if (Packed == null) colors = new PixelRows(Width, Height, Colors, Bits);
             if (transparent) alpha = new PixelRows(Width, Height, 1, 8);

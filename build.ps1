@@ -207,6 +207,11 @@ if ($SkipTests) {
         $benchNet10 = Join-Path $root "tests\SimpleReports.Benchmarks\bin\$Configuration\net10.0\SimpleReports.Benchmarks.exe"
         Invoke-Native $benchNet48 @('--check', 'all', '--baseline', $baseline)
         Invoke-Native $benchNet10 @('--check', 'all', '--baseline', $baseline)
+
+        # T-PERF-06, -08 (WP31): the own PDF writer takes at most half of PDFsharp's time in every scenario, within the limits of file size and memory.
+        Write-Step 'PDF writer against PDFsharp (T-PERF-06, T-PERF-08)'
+        Invoke-Native $benchNet48 @('--pdf', 'all', '--candidate', 'writer', '--limit', '0.5')
+        Invoke-Native $benchNet10 @('--pdf', 'all', '--candidate', 'writer', '--limit', '0.5')
     }
 }
 

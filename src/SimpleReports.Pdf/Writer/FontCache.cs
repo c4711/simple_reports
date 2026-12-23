@@ -20,7 +20,7 @@ namespace SimpleReports.Pdf.Writer
 
         public static string Key(FontEntry font) => font.Hash + "|" + font.Index.ToString(CultureInfo.InvariantCulture);
 
-        /// <summary>Throws <see cref="ReportException"/> with SR5012 when the file is missing or not the one the layout used.</summary>
+        /// <summary>Throws <see cref="ReportException"/> with SR5012 when the file is missing, damaged or not the one the layout used.</summary>
         public static FontProgram Get(FontEntry font)
         {
             string key = Key(font);
@@ -39,7 +39,15 @@ namespace SimpleReports.Pdf.Writer
             using (SHA256 sha = SHA256.Create())
                 hash = "sha256:" + BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
             if (hash != font.Hash) throw Error("The font file " + font.Path + " is not the one the pages were laid out with (" + font.Hash + ").");
-            return Fonts.GetOrAdd(key, FontProgram.Load(data, font.Index));
+            try
+            {
+                program = FontProgram.Load(data, font.Index);
+            }
+            catch (InvalidDataException e)
+            {
+                throw Error("The font file " + font.Path + " cannot be used: " + e.Message);
+            }
+            return Fonts.GetOrAdd(key, program);
         }
 
         private static ReportException Error(string message) =>

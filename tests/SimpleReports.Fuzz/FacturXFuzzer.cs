@@ -146,7 +146,7 @@ namespace SimpleReports.Fuzz
             return new PageModelDocument(
                 PageModelDocument.CurrentVersion,
                 "Fuzz",
-                new[] { new FontEntry("f1", "Liberation Sans", false, false, fontPath, 0, "sha256:00") },
+                new[] { new FontEntry("f1", "Liberation Sans", false, false, fontPath, 0, BinaryFuzz.HashOf(File.ReadAllBytes(fontPath))) },
                 Array.Empty<ImageEntry>(),
                 new[]
                 {

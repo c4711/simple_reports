@@ -76,12 +76,14 @@ namespace SimpleReports.Fonts
             var tables = ReadTableDirectory(data, FaceOffset(data, faceIndex));
             int head = Table(tables, "head").Offset;
             int unitsPerEm = U16(data, head + 18);
+            if (unitsPerEm == 0) throw new InvalidDataException("The font has no unit size.");
 
             int hhea = Table(tables, "hhea").Offset;
             short ascender = S16(data, hhea + 4);
             short descender = S16(data, hhea + 6);
             short lineGap = S16(data, hhea + 8);
             int numberOfHMetrics = U16(data, hhea + 34);
+            if (numberOfHMetrics == 0) throw new InvalidDataException("The font has no glyph widths.");
 
             int hmtx = Table(tables, "hmtx").Offset;
             var advances = new ushort[numberOfHMetrics];
@@ -413,11 +415,19 @@ namespace SimpleReports.Fonts
             if (format12 >= 0)
             {
                 uint groups = U32(data, format12 + 12);
+                long last = -1;
                 for (uint g = 0; g < groups; g++)
                 {
                     int p = format12 + 16 + (int)g * 12;
                     uint start = U32(data, p), end = U32(data, p + 4), glyph = U32(data, p + 8);
-                    for (uint c = start; c <= end && c <= 0x10FFFF; c++) map[(int)c] = (int)(glyph + c - start);
+                    // The groups are in ascending order; a damaged font must not make this loop endless.
+                    if (start <= last) throw new InvalidDataException("The character table of the font is damaged.");
+                    last = end;
+                    for (uint c = start; c <= end && c <= 0x10FFFF; c++)
+                    {
+                        uint number = glyph + (c - start);
+                        map[(int)c] = number <= 0xFFFF ? (int)number : 0;
+                    }
                 }
                 return map;
             }

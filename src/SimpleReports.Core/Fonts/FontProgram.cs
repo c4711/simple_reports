@@ -14,6 +14,9 @@ namespace SimpleReports.Fonts
         /// <summary>The tables of a subset, in the order of their tags.</summary>
         private static readonly string[] SubsetTables = { "cvt ", "fpgm", "glyf", "head", "hhea", "hmtx", "loca", "maxp", "prep" };
 
+        /// <summary>The flag of a composite glyph's part that another one follows.</summary>
+        private const int MoreParts = 0x20;
+
         private readonly byte[] _data;
         private readonly Dictionary<string, (int Offset, int Length)> _tables;
         private readonly TrueTypeFont _font;
@@ -46,16 +49,69 @@ namespace SimpleReports.Fonts
             }
             string name = TrueTypeFont.ReadName(data, face, 6);
             PostScriptName = name.Length > 0 ? name : TrueTypeFont.ReadName(data, face, 4);
+            CheckSubsetTables();
         }
+
+        /// <summary>A damaged font is refused here, so that <see cref="Subset"/> cannot fail in the middle of a file.</summary>
+        private void CheckSubsetTables()
+        {
+            foreach (string tag in SubsetTables)
+            {
+                if (!_tables.TryGetValue(tag, out var table))
+                {
+                    if (tag == "cvt " || tag == "fpgm" || tag == "prep") continue;
+                    throw new InvalidDataException("The font has no '" + tag + "' table.");
+                }
+                int atLeast = tag == "head" ? 54 : tag == "hhea" ? 36 : tag == "maxp" ? 6 : 0;
+                if (table.Offset < 0 || table.Length < atLeast || (long)table.Offset + table.Length > _data.Length) throw Damaged(tag);
+            }
+            if (GlyphCount == 0) throw Damaged("maxp");
+            if (_tables["loca"].Offset + (GlyphCount + 1L) * (_longOffsets ? 4 : 2) > _data.Length) throw Damaged("loca");
+            if (_tables["hmtx"].Offset + 2L * _widths + 2L * Math.Max(_widths, GlyphCount) > _data.Length) throw Damaged("hmtx");
+            long outlines = _data.Length - _tables["glyf"].Offset;
+            for (int g = 0, from = GlyphOffset(0); g < GlyphCount; g++)
+            {
+                int to = GlyphOffset(g + 1);
+                if (from < 0 || to < from || to > outlines) throw Damaged("loca");
+                if (to > from) CheckParts(from, to);
+                from = to;
+            }
+        }
+
+        private void CheckParts(int from, int to)
+        {
+            if (to - from < 2) throw Damaged("glyf");
+            int glyf = _tables["glyf"].Offset;
+            if (TrueTypeFont.S16(_data, glyf + from) >= 0) return;
+            int p = from + 10, flags;
+            do
+            {
+                if (p + 4 > to) throw Damaged("glyf");
+                flags = TrueTypeFont.U16(_data, glyf + p);
+                if (TrueTypeFont.U16(_data, glyf + p + 2) >= GlyphCount) throw new InvalidDataException("The font has a composite glyph with an unknown part.");
+                p += PartLength(flags);
+            }
+            while ((flags & MoreParts) != 0);
+        }
+
+        private static InvalidDataException Damaged(string tag) => new InvalidDataException("The font's '" + tag + "' table is damaged.");
 
         /// <summary>
         /// Reads face <paramref name="index"/> of a font file's bytes (0 for a TTF; the face of a TTC). The bytes are kept,
-        /// not copied, and must not change afterwards.
+        /// not copied, and must not change afterwards. Throws <see cref="InvalidDataException"/> when the font is damaged or has
+        /// no such face.
         /// </summary>
         public static FontProgram Load(byte[] data, int index)
         {
             if (data == null) throw new ArgumentNullException(nameof(data));
-            return new FontProgram(data, index);
+            try
+            {
+                return new FontProgram(data, index);
+            }
+            catch (Exception e) when (e is IndexOutOfRangeException || e is ArgumentException)
+            {
+                throw new InvalidDataException("The font is damaged, or it has no face " + index + ".", e);
+            }
         }
 
         /// <summary>The PostScript name (name ID 6), e.g. "LiberationSans-Bold".</summary>
@@ -86,7 +142,7 @@ namespace SimpleReports.Fonts
         public int Glyph(int codePoint)
         {
             int glyph = _font.Glyph(codePoint);
-            return glyph < GlyphCount ? glyph : 0;
+            return glyph < GlyphCount ? glyph : 0;   // a character table may name a glyph that is not there
         }
 
         /// <summary>Advance width of a glyph in font units.</summary>
@@ -204,7 +260,6 @@ namespace SimpleReports.Fonts
         /// <summary>Marks the glyphs that composite glyphs (e.g. umlauts) are built from.</summary>
         private void AddParts(bool[] used)
         {
-            const int WordArguments = 1, OneScale = 8, MoreParts = 0x20, TwoScales = 0x40, Matrix = 0x80;
             int outlines = Offset("glyf");
             var open = new Stack<int>();
             for (int g = 0; g < used.Length; g++)
@@ -218,13 +273,17 @@ namespace SimpleReports.Fonts
                 {
                     flags = TrueTypeFont.U16(_data, p);
                     int part = TrueTypeFont.U16(_data, p + 2);
-                    if (part >= used.Length) throw new InvalidDataException("The font has a composite glyph with an unknown part.");
                     if (!used[part]) { used[part] = true; open.Push(part); }
-                    p += 4 + ((flags & WordArguments) != 0 ? 4 : 2);
-                    p += (flags & OneScale) != 0 ? 2 : (flags & TwoScales) != 0 ? 4 : (flags & Matrix) != 0 ? 8 : 0;
+                    p += PartLength(flags);
                 }
                 while ((flags & MoreParts) != 0);
             }
+        }
+
+        private static int PartLength(int flags)
+        {
+            const int WordArguments = 1, OneScale = 8, TwoScales = 0x40, Matrix = 0x80;
+            return 4 + ((flags & WordArguments) != 0 ? 4 : 2) + ((flags & OneScale) != 0 ? 2 : (flags & TwoScales) != 0 ? 4 : (flags & Matrix) != 0 ? 8 : 0);
         }
 
         private int Offset(string tag) => TrueTypeFont.Table(_tables, tag).Offset;
