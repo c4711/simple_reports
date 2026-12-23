@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.39** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.24 (the "spec") and [architecture.md](architecture.md) v1.35
+Status: **Draft v0.40** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.24 (the "spec") and [architecture.md](architecture.md) v1.35
+
+Changes from v0.39 (2026-12-23): new T-DEF-08 (the hand-written authoring guide against the XSD).
 
 Changes from v0.38 (2026-12-23, WP32, [checks/WP32_span_ends.md](checks/WP32_span_ends.md)): new T-LAY-24 (blank sections, reports without records).
 
@@ -120,6 +122,7 @@ Frameworks: **xUnit** for all automated suites; golden files with a small in-hou
 | T-DEF-05 | Diagnostics carry correct file, line and column; formula errors point to the column inside the XML. |
 | T-DEF-06 | Braces in `Text` render literally (no embedded fields, spec Q33); `{alias.field}` in formulas and `Field` elements resolves to the column (Q22). |
 | T-DEF-07 | Subreports embedded in the parent file load with their own `<Data>` and link mapping (Q24). |
+| T-DEF-08 | `doc/report_authoring.md`: every XML sample validates against the XSD; every element, attribute, enumeration value and formula function its prose names exists; the element table and the conditional lists name only properties of the element (`AuthoringGuideTests`). |
 
 ### 4.2 Formulas (T-FX)
 
