@@ -27,7 +27,7 @@ namespace SimpleReports.Pdf.Tests
         private static TextItem Text(string text, double x = 40, double baseline = 100, string font = "f1", double size = 12, string color = "#000000") =>
             new TextItem(x, baseline, font, size, color, text, 0, false, null, null);
 
-        private static byte[] Render(PageModelDocument model, PdfOptions? options = null) => PdfChecks.Render(model, options ?? new PdfOptions(Now), PdfChecks.Writer);
+        private static byte[] Render(PageModelDocument model, PdfOptions? options = null) => PdfChecks.Render(model, options ?? new PdfOptions(Now));
 
         private static string Id(byte[] pdf) => Regex.Match(PdfChecks.Latin1.GetString(pdf), @"/ID\[<([0-9A-F]{32})><\1>\]").Groups[1].Value;
 

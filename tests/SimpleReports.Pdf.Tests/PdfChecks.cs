@@ -16,31 +16,22 @@ namespace SimpleReports.Pdf.Tests
     {
         public static readonly Encoding Latin1 = Encoding.GetEncoding(28591);
 
-        /// <summary>The renderers the T-PDF tests run with: the product's (PDFsharp) and the new writer (WP31).</summary>
-        public const string Product = "product", Writer = "writer";
-
-        /// <summary>The hash of a file as the Page Model lists it; the new writer checks it for fonts.</summary>
+        /// <summary>The hash of a file as the Page Model lists it.</summary>
         public static string HashOf(string path)
         {
             using (var sha = System.Security.Cryptography.SHA256.Create())
                 return "sha256:" + BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(path))).Replace("-", "").ToLowerInvariant();
         }
 
-        public static byte[] Render(PageModelDocument model, DateTime now, string renderer = Product) => Render(model, new PdfOptions(now), renderer);
+        public static byte[] Render(PageModelDocument model, DateTime now) => Render(model, new PdfOptions(now));
 
-        public static byte[] Render(PageModelDocument model, PdfOptions options, string renderer)
+        public static byte[] Render(PageModelDocument model, PdfOptions options)
         {
             using (var stream = new MemoryStream())
             {
-                Render(model, options, renderer, stream);
+                PdfRenderer.Render(model, stream, options);
                 return stream.ToArray();
             }
-        }
-
-        public static void Render(PageModelDocument model, PdfOptions options, string renderer, Stream output)
-        {
-            if (renderer == Writer) SimpleReports.Pdf.Writer.PageModelPdfWriter.Render(model, output, options);
-            else PdfRenderer.Render(model, output, options);
         }
 
         /// <summary>

@@ -3,15 +3,10 @@
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <RootNamespace>SimpleReports.Pdf</RootNamespace>
     <IsPackable>true</IsPackable>
-    <Description>PDF and PDF/A-3b output for SimpleReports (PDFsharp 6.2.4, deterministic, embedded /AF files).</Description>
+    <Description>PDF and PDF/A-3b output for SimpleReports (own writer without third-party dependencies, deterministic, embedded /AF files).</Description>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Resources\sRGB-v2-micro.icc" />
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="PDFsharp" />
-    <!-- Security fix over PDFsharp's transitive 8.0.1 (Directory.Packages.props). -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SimpleReports.Core\SimpleReports.Core.csproj" />

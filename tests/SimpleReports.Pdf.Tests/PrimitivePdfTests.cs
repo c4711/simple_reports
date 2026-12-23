@@ -32,14 +32,12 @@ namespace SimpleReports.Pdf.Tests
                 new[] { new Page(1, 1, 595.28, 841.89, false, items) });
         }
 
-        private static byte[] Pdf(string renderer) => PdfChecks.Render(Model(), Now, renderer);
+        private static byte[] Pdf() => PdfChecks.Render(Model(), Now);
 
-        [Theory]
-        [InlineData(PdfChecks.Product)]
-        [InlineData(PdfChecks.Writer)]
-        public void RectanglesImagesAndTextDecorationsRender(string renderer)
+        [Fact]
+        public void RectanglesImagesAndTextDecorationsRender()
         {
-            byte[] pdf = Pdf(renderer);
+            byte[] pdf = Pdf();
             using (PdfPigDocument document = PdfPigDocument.Open(pdf))
             {
                 UglyToad.PdfPig.Content.Page page = document.GetPage(1);
@@ -50,12 +48,10 @@ namespace SimpleReports.Pdf.Tests
             }
         }
 
-        [Theory]
-        [InlineData(PdfChecks.Product)]
-        [InlineData(PdfChecks.Writer)]
-        public void TheOutputIsByteIdenticalAcrossRuns(string renderer)
+        [Fact]
+        public void TheOutputIsByteIdenticalAcrossRuns()
         {
-            Assert.Equal(Pdf(renderer), Pdf(renderer));
+            Assert.Equal(Pdf(), Pdf());
         }
     }
 }

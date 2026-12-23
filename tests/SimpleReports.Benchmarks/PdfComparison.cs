@@ -17,10 +17,10 @@ namespace SimpleReports.Benchmarks
     /// </summary>
     internal static class PdfComparison
     {
-        private const string ColdId = "PW-S16";
-        private const int ColdStarts = 10;
+        internal const string ColdId = "PW-S16";
+        internal const int ColdStarts = 10;
         private const double BlockMs = 400;
-        private static readonly string[] PeakIds = { "PW-S03", "PW-S14" };
+        internal static readonly string[] PeakIds = { "PW-S03", "PW-S14" };
 
         /// <summary>PW-P07: how much larger than PDFsharp's a file may be; the owner allowed more where speed costs size (PW-Q7).</summary>
         private static double SizeLimit(string id) => id == "PW-S10" || id == "PW-S12" ? 1.75 : 1.10;
@@ -43,9 +43,7 @@ namespace SimpleReports.Benchmarks
         }
 
         /// <summary>
-        /// The renderers by name. "product" cannot share a process with "pdfsharp" while the product itself uses PDFsharp:
-        /// each brings its own process-wide font resolver (AD15).
-        /// "writer" is the own writer of WP31.
+        /// The renderers by name: "product" is the own writer (AD49), "pdfsharp" the frozen renderer of 0.4.0.
         /// </summary>
         private static PdfRender Renderer(string name)
         {
@@ -53,8 +51,7 @@ namespace SimpleReports.Benchmarks
             {
                 case "pdfsharp": return PdfSharpBaseline.PdfRenderer.Render;
                 case "product": return PdfRenderer.Render;
-                case "writer": return Pdf.Writer.PageModelPdfWriter.Render;
-                default: throw new ArgumentException("Unknown renderer '" + name + "' (pdfsharp, product, writer).");
+                default: throw new ArgumentException("Unknown renderer '" + name + "' (pdfsharp, product).");
             }
         }
 
@@ -67,7 +64,7 @@ namespace SimpleReports.Benchmarks
 #if NET48
             AppDomain.MonitoringIsEnabled = true;   // the only allocation counter of net48
 #endif
-            string ids = "all", candidate = "pdfsharp";
+            string ids = "all", candidate = "product";
             string? json = null;
             double? limit = null;
             int rounds = 5;
@@ -151,7 +148,7 @@ namespace SimpleReports.Benchmarks
             row.CandidateAllocatedMb = Allocated(() => scenario.Run(documents, options, second));
 
             // The same number of renders for both, so that both see the same garbage collection pattern.
-            int renders = ms > 250 ? 1 : Math.Max(3, (int)Math.Ceiling(BlockMs / ms));
+            int renders = RendersPerBlock(ms);
             var baseMs = new List<double>();
             var candidateMs = new List<double>();
             var ratios = new List<double>();
@@ -178,7 +175,7 @@ namespace SimpleReports.Benchmarks
             return row;
         }
 
-        private static void Block(PdfScenario scenario, PageModelDocument[] documents, PdfOptions options, PdfRender render, int renders, List<double> times)
+        internal static void Block(PdfScenario scenario, PageModelDocument[] documents, PdfOptions options, PdfRender render, int renders, List<double> times)
         {
             GC.Collect();
             GC.WaitForPendingFinalizers();
@@ -191,12 +188,14 @@ namespace SimpleReports.Benchmarks
             }
         }
 
+        internal static int RendersPerBlock(double ms) => ms > 250 ? 1 : Math.Max(3, (int)Math.Ceiling(BlockMs / ms));
+
         /// <summary>
         /// Renders until the time has settled; returns the last median in ms. .NET 10 first runs instrumented code, in which a
         /// one-page document takes twice its final time, and replaces it only after many calls and in a quiet moment. So:
         /// at least 800 renders or 5 s, with short pauses, and then until three medians in a row agree within 4 % (at most 15 s).
         /// </summary>
-        private static double Warm(Action render)
+        internal static double Warm(Action render)
         {
             var total = Stopwatch.StartNew();
             var medians = new List<double>();
@@ -254,7 +253,7 @@ namespace SimpleReports.Benchmarks
             return new Row { Id = ColdId, Title = "First invoice in a process", BaseMs = ma, CandidateMs = mb, Ratio = mb / ma, Ratios = new[] { mb / ma } };
         }
 
-        private static double Child(string mode, string renderer, string scenario)
+        internal static double Child(string mode, string renderer, string scenario)
         {
             var info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "SimpleReports.Benchmarks.exe"), "--pdf-child " + mode + " " + renderer + " " + scenario)
             {
@@ -303,7 +302,7 @@ namespace SimpleReports.Benchmarks
             }
         }
 
-        private static double Median(List<double> values)
+        internal static double Median(List<double> values)
         {
             double[] sorted = values.OrderBy(v => v).ToArray();
             int n = sorted.Length;

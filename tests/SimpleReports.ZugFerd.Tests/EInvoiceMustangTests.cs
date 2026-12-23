@@ -55,11 +55,8 @@ namespace SimpleReports.ZugFerd.Tests
             AssertPassesMustang(path);
         }
 
-        /// <param name="ownWriter">The own PDF writer (WP31) instead of the product's renderer.</param>
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void HybridPdfPassesBothVeraPdf3bAndMustangValidation(bool ownWriter)
+        [Fact]
+        public void HybridPdfPassesBothVeraPdf3bAndMustangValidation()
         {
             ZugFerdInvoice invoice = ZugFerdTestFixtures.MultiVatRates();
             PdfOptions options = ZugFerdWriter.ToPdfOptions(invoice, FixedNow, 304.70m);
@@ -84,8 +81,7 @@ namespace SimpleReports.ZugFerd.Tests
             string pdfPath = Path.Combine(_tempDir, "hybrid_invoice.pdf");
             using (var fs = File.Create(pdfPath))
             {
-                if (ownWriter) Pdf.Writer.PageModelPdfWriter.Render(model, fs, options);
-                else PdfRenderer.Render(model, fs, options);
+                PdfRenderer.Render(model, fs, options);
             }
 
             AssertPassesVeraPdf3b(pdfPath);

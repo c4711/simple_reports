@@ -42,8 +42,8 @@ Optional machine-specific notes belong in `CLAUDE.local.md` (git-ignored), never
 5. **Architecture & target-framework boundaries (`doc/architecture.md` §2–§3):**
    - Keep `SimpleReports.Core` lean and free of third-party NuGet dependencies, database drivers, joins (Q3), and UI/renderer references.
    - Shipped packages must remain pure managed `AnyCPU` (no native binaries, `T-HOST-02`). Public facade APIs in `SimpleReports` must stay VB.NET-friendly on `.NET Framework 4.8` (architecture §10: no generics in public types, so arrays instead of `IReadOnlyList<T>`; no `ref struct`, extension methods, optional-parameter-only overloads or async-only members).
-   - `PDFsharp` is pinned at **6.2.4** (the last MIT release; 6.5+ is AGPL-3.0, AD23)—never upgrade it.
-   - `tests/SimpleReports.Architecture.Tests` enforces the assembly and Core module dependency graphs and the absence of static mutable state (except the two documented content-addressed font registries, AD15 and AD16 G2).
+   - PDFs come from the own writer in `SimpleReports.Pdf/Writer` (AD49). `PDFsharp` is used only by the test-only project `tests/SimpleReports.PdfSharpBaseline` until the release after 1.0: pinned at **6.2.4** (the last MIT release; 6.5+ is AGPL-3.0)—never upgrade it, never reference it from a shipped package (`tools/check-packages.ps1`).
+   - `tests/SimpleReports.Architecture.Tests` enforces the assembly and Core module dependency graphs and the absence of static mutable state (except the two documented content-addressed font registries, AD49 and AD16 G2).
 
 6. **Databases:**
    - Never write to the local test copy or to any host database; only read them. Tests and tools write only to databases they create themselves and drop or mark as theirs.

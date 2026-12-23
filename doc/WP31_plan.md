@@ -1,8 +1,8 @@
 # SimpleReports – WP31 Plan: Own PDF Writer (Incremental Steps)
 
-Status: **v1.11 (WP31.0 to WP31.9 done; next: WP31.10)** (2026-12-23) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.8 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
+Status: **v1.12 (done)** (2026-12-23) · Spec: [pdf_writer_spec.md](pdf_writer_spec.md) v1.9 · Backlog: [B8](backlog.md) · Parent plan: [implementation_plan.md](implementation_plan.md)
 
-This plan replaces PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product keeps using PDFsharp until step WP31.9.
+This plan replaced PDFsharp in ten small steps. Each step gives a working, measured result and ends with a checkpoint where the next steps can still be changed. The product used PDFsharp until step WP31.9.
 
 ---
 
@@ -130,7 +130,7 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Done when:** all scenarios are at 0.50 or below, 0.40 being the target; memory and size limits pass; fuzzing finds no crash.
 - **Can be adjusted here:** order and depth of tuning. This step may run in several rounds.
 
-### WP31.9 – Switch and gate (branch only)
+### WP31.9 – Switch and gate (branch only) ✅
 
 **Done 2026-12-23** ([report](checks/WP31.9_gate.md)): all checks passed and the owner approved the switch. The review found a layout defect, fixed as WP32 before the approval.
 
@@ -138,11 +138,14 @@ WP31.5 and WP31.6 do not depend on each other, so their order can be swapped.
 - **Owner:** reviews the visual comparison and any host report that differs, opens three files in Adobe Reader, prints one, and approves the golden hashes.
 - **If something fails:** the branch is not merged. The affected step is repeated on its own, then the gate runs again.
 
-### WP31.10 – Remove and close
+### WP31.10 – Remove and close ✅
+
+**Done 2026-12-23** ([report](checks/WP31.10_removal.md)).
 
 - **Work:** package references, notices, package description, SR5020 and rules in `CLAUDE.md`; performance baseline of the new writer; documents and work log; merge.
 - **Done when:** `build.ps1 -Full -Pack -RequireSql -RequireEInvoice` is green without PDFsharp in any shipped package.
 - **Then:** the hold on `v1.0.0` is lifted.
+- **Left for later:** delete `tests/SimpleReports.PdfSharpBaseline`, T-PDF-06, T-PDF-07 and T-PERF-06 after the release that follows 1.0 (`PW-Q9`).
 
 ---
 
@@ -204,6 +207,7 @@ Updated at every checkpoint. Values are the time ratio new : PDFsharp for net48 
 | 2026-12-22 | WP31.5 | PW-S06 on net48 (0.41) added to the tuning list of WP31.8. New test project `SimpleReports.PdfVisual.Tests` for T-PDF-06 and T-PDF-07 |
 | 2026-12-22 | WP31.6 | Interlaced PNG images are compressed with `Optimal`, because PW-S18 missed the size limit on net48 by 1 % |
 | 2026-12-23 | WP31.8 | One tuning round. PW-S05 on net10.0 (0.40–0.42) and PW-S06 on net48 (0.39–0.42) stay near the target: almost all of their time is compression, and faster levels cost file size |
+| 2026-12-23 | WP31.10 | Added: the tests that ran with both renderers run once, because the public renderer now is the own writer; the package check also looks at dependencies |
 
 ---
 

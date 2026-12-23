@@ -1,11 +1,12 @@
 <#
 .SYNOPSIS
-    T-HOST-02 (test plan 4.7): no native binaries in any shipped package.
+    T-HOST-02 (test plan 4.7): no native binaries and no unexpected dependencies in any shipped package.
 
 .DESCRIPTION
     Opens every .nupkg in the given folder and checks each file: no runtimes/ or native/ folders, no
     executables or native libraries, and every .dll a pure managed AnyCPU assembly (MSIL), so the
-    packages load in the hosts' x86 and x64 processes (spec H9). Exit code 0 passed, 1 failed.
+    packages load in the hosts' x86 and x64 processes (spec H9). A package may depend only on our own
+    packages and the listed third-party ones (architecture section 2). Exit code 0 passed, 1 failed.
     Runs in Windows PowerShell 5.1 and PowerShell 7; called by build.ps1 after packing.
 #>
 [CmdletBinding()]
@@ -51,6 +52,7 @@ function Get-PeKind([string]$Path) {
 }
 
 $allowed = @('.dll', '.xml', '.nuspec', '.psmdcp', '.rels', '.md', '.png', '.txt')
+$allowedDependencies = @('Microsoft.Data.SqlClient', 'Microsoft.Bcl.Cryptography')
 $failures = @()
 $packages = @(Get-ChildItem $PackageFolder -Filter *.nupkg)
 if ($packages.Count -eq 0) { throw "No packages in $PackageFolder." }
@@ -72,6 +74,11 @@ try {
             $kind = Get-PeKind $file.FullName
             if ($kind -ne 'AnyCPU') { $failures += "$($package.Name): $relative is $kind, not a pure managed AnyCPU assembly" }
         }
+        $nuspec = [xml](Get-Content (Get-ChildItem $target -Filter *.nuspec).FullName -Raw)
+        foreach ($dependency in $nuspec.SelectNodes("//*[local-name()='dependency']")) {
+            $id = $dependency.GetAttribute('id')
+            if ($id -notlike 'SimpleReports.*' -and $allowedDependencies -notcontains $id) { $failures += "$($package.Name): depends on $id" }
+        }
         if ($dlls -eq 0) { $failures += "$($package.Name): no assembly" }
         Write-Host "  $($package.Name): $dlls assemblies checked"
     }
@@ -83,5 +90,5 @@ if ($failures.Count -gt 0) {
     $failures | ForEach-Object { Write-Host "  FAIL $_" -ForegroundColor Red }
     exit 1
 }
-Write-Host 'Package scan passed: no native binaries (T-HOST-02).'
+Write-Host 'Package scan passed: no native binaries, no unexpected dependencies (T-HOST-02).'
 exit 0

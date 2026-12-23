@@ -22,28 +22,28 @@ namespace SimpleReports.Pdf.Tests
 
         public static IEnumerable<object[]> GoldenFiles() =>
             Directory.GetFiles(Golden, "*.pagemodel.json").OrderBy(f => f, StringComparer.Ordinal)
-                .SelectMany(f => new[] { new object[] { Path.GetFileName(f), PdfChecks.Product }, new object[] { Path.GetFileName(f), PdfChecks.Writer } });
+                .Select(f => new object[] { Path.GetFileName(f) });
 
         private static PageModelDocument Read(string name) => PageModelJsonReader.ReadFile(Path.Combine(Golden, name), new[] { TestPaths.Fonts });
 
         [Theory]
         [MemberData(nameof(GoldenFiles))]
-        public void TextLinesSitAtTheirPageModelPositions(string name, string renderer)
+        public void TextLinesSitAtTheirPageModelPositions(string name)
         {
             // T-PDF-01.
             PageModelDocument model = Read(name);
-            (int checkedLines, List<string> failures) = PdfChecks.TextPositions(model, PdfChecks.Render(model, Now, renderer));
+            (int checkedLines, List<string> failures) = PdfChecks.TextPositions(model, PdfChecks.Render(model, Now));
             Assert.True(checkedLines == model.Pages.Sum(p => p.Items.OfType<TextItem>().Count(t => t.Text.Trim().Length > 0)) && checkedLines > 0);
             Assert.True(failures.Count == 0, string.Join("\n", failures.Take(20)));
         }
 
         [Theory]
         [MemberData(nameof(GoldenFiles))]
-        public void FontsAreEmbeddedAsSubsetsOfTheLiberationFiles(string name, string renderer)
+        public void FontsAreEmbeddedAsSubsetsOfTheLiberationFiles(string name)
         {
             // T-PDF-02: every font is a subset (tag SRxxxx+) of a file from /fonts, and only those (no Microsoft fonts).
             PageModelDocument model = Read(name);
-            byte[] pdf = PdfChecks.Render(model, Now, renderer);
+            byte[] pdf = PdfChecks.Render(model, Now);
             string raw = PdfChecks.Latin1.GetString(pdf);
 
             List<string> baseFonts = PdfChecks.BaseFonts(pdf);
@@ -65,24 +65,24 @@ namespace SimpleReports.Pdf.Tests
 
         [Theory]
         [MemberData(nameof(GoldenFiles))]
-        public void TheCrossReferenceTableIsValid(string name, string renderer)
+        public void TheCrossReferenceTableIsValid(string name)
         {
-            // T-PDF-05: the post-save layer's replacements keep every offset.
+            // T-PDF-08.
             PageModelDocument model = Read(name);
-            byte[] pdf = PdfChecks.Render(model, Now, renderer);
+            byte[] pdf = PdfChecks.Render(model, Now);
             List<string> problems = PdfChecks.XrefProblems(pdf);
             Assert.True(problems.Count == 0, string.Join("\n", problems));
             string raw = PdfChecks.Latin1.GetString(pdf);
             Assert.DoesNotMatch(@"/[A-Z]{6}\+", Regex.Replace(raw, @"/SR[A-Z]{4}\+", ""));
-            Assert.DoesNotContain("Created with PDFsharp", raw);   // the trailer comment names the runtime (AD23)
+            Assert.DoesNotContain("PDFsharp", raw);
         }
 
         [Theory]
         [MemberData(nameof(GoldenFiles))]
-        public void ReadAndRenderedTwiceGivesTheSameBytes(string name, string renderer)
+        public void ReadAndRenderedTwiceGivesTheSameBytes(string name)
         {
             // T-DET-01 for the reader path: a Page Model read from JSON gives the same PDF each time.
-            Assert.Equal(PdfChecks.Render(Read(name), Now, renderer), PdfChecks.Render(Read(name), Now, renderer));
+            Assert.Equal(PdfChecks.Render(Read(name), Now), PdfChecks.Render(Read(name), Now));
         }
     }
 }

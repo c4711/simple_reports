@@ -334,7 +334,7 @@ namespace SimpleReports.PdfSharpBaseline
                 if (current != null)
                     throw new ReportException(new[]
                     {
-                        new Diagnostic(DiagnosticCodes.ForeignFontResolver, DiagnosticSeverity.Error,
+                        new Diagnostic("SR5020", DiagnosticSeverity.Error,
                             "Another component has set PDFsharp's global font resolver (" + current.GetType().FullName + "); SimpleReports needs its own.",
                             SourceLocation.None, "Remove the other PDFsharp font resolver from the host process; SimpleReports cannot share PDFsharp with it."),
                     });

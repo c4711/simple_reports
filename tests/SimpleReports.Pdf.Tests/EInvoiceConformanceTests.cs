@@ -31,22 +31,18 @@ namespace SimpleReports.Pdf.Tests
             try { Directory.Delete(_tempDir, true); } catch (IOException) { }
         }
 
-        [Theory]
-        [InlineData(PdfChecks.Product)]
-        [InlineData(PdfChecks.Writer)]
-        public void MinimalPdfA3bPassesVeraPdf3b(string renderer)
+        [Fact]
+        public void MinimalPdfA3bPassesVeraPdf3b()
         {
             byte[] pdf = PdfA3Tests.Render(PdfA3Tests.MinimalModel(), new PdfOptions(FixedNow)
             {
                 Conformance = PdfConformance.PdfA3b,
-            }, renderer);
+            });
             AssertPassesVeraPdf3b("minimal.pdf", pdf);
         }
 
-        [Theory]
-        [InlineData(PdfChecks.Product)]
-        [InlineData(PdfChecks.Writer)]
-        public void MultiPageWithAuthorAndUtcOffsetPassesVeraPdf3b(string renderer)
+        [Fact]
+        public void MultiPageWithAuthorAndUtcOffsetPassesVeraPdf3b()
         {
             byte[] pdf = PdfA3Tests.Render(PdfA3Tests.MinimalModel(pageCount: 3), new PdfOptions(FixedNow)
             {
@@ -54,7 +50,7 @@ namespace SimpleReports.Pdf.Tests
                 Title = "Multi-Page Archive & Invoice",
                 Author = "SimpleReports Billing",
                 UtcOffset = TimeSpan.FromHours(1),
-            }, renderer);
+            });
             AssertPassesVeraPdf3b("multipage.pdf", pdf);
         }
 
@@ -63,10 +59,8 @@ namespace SimpleReports.Pdf.Tests
         private const string JpegBase64 = "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAAEAAQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8rrm5mvbmW4uJXnuJXMkksrFndicliTySTzk0UUU223diStoj/9k=";
         private const string BmpBase64 = "Qk1mAAAAAAAAADYAAAAoAAAABAAAAAQAAAABABgAAAAAAAAAAADEDgAAxA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3HgoAAAAAAAAAAAA";
 
-        [Theory]
-        [InlineData(PdfChecks.Product)]
-        [InlineData(PdfChecks.Writer)]
-        public void ImagesRgbaPngRgbPngJpegAndBmpPassVeraPdf3b(string renderer)
+        [Fact]
+        public void ImagesRgbaPngRgbPngJpegAndBmpPassVeraPdf3b()
         {
             string rgbaPath = Path.Combine(_tempDir, "rgba.png");
             string rgbPath = Path.Combine(_tempDir, "rgb.png");
@@ -102,14 +96,12 @@ namespace SimpleReports.Pdf.Tests
                     }),
                 });
 
-            byte[] pdf = PdfA3Tests.Render(model, PdfOptions.ForFacturX(FixedNow, PdfA3Tests.SampleFacturXXml()), renderer);
+            byte[] pdf = PdfA3Tests.Render(model, PdfOptions.ForFacturX(FixedNow, PdfA3Tests.SampleFacturXXml()));
             AssertPassesVeraPdf3b("images.pdf", pdf);
         }
 
-        [Theory]
-        [InlineData(PdfChecks.Product)]
-        [InlineData(PdfChecks.Writer)]
-        public void FacturXAndMultipleAttachmentsPassVeraPdf3b(string renderer)
+        [Fact]
+        public void FacturXAndMultipleAttachmentsPassVeraPdf3b()
         {
             PdfOptions options = PdfOptions.ForFacturX(FixedNow, PdfA3Tests.SampleFacturXXml());
             options.Attachments = new[]
@@ -119,7 +111,7 @@ namespace SimpleReports.Pdf.Tests
                 new PdfAttachment("data.csv", Encoding.UTF8.GetBytes("Pos;Amount\n1;100.00\n"), "text/csv", PdfAttachmentRelationship.Data, "Line items CSV"),
             };
 
-            byte[] pdf = PdfA3Tests.Render(PdfA3Tests.MinimalModel(), options, renderer);
+            byte[] pdf = PdfA3Tests.Render(PdfA3Tests.MinimalModel(), options);
             AssertPassesVeraPdf3b("multi_attach.pdf", pdf);
         }
 
@@ -154,7 +146,7 @@ namespace SimpleReports.Pdf.Tests
                 new PdfAttachment("zz.bin", new byte[100000], "application/octet-stream", PdfAttachmentRelationship.Source, ""),
             }).ToArray();
             var model = new PageModelDocument("everything", fonts, images, new[] { new Page(1, 1, 595.28, 841.89, false, items) });
-            AssertPassesVeraPdf3b("everything.pdf", PdfA3Tests.Render(model, options, PdfChecks.Writer));
+            AssertPassesVeraPdf3b("everything.pdf", PdfA3Tests.Render(model, options));
         }
 
         private void AssertPassesVeraPdf3b(string fileName, byte[] pdf)

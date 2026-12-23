@@ -14,8 +14,8 @@
          warning when that printer is not installed;
       6. run the x86 host smoke test (T-HOST-01) and the SQL integration suite (T-SQL) against
          SQL Server Express; both are skipped with a warning when it is not reachable, unless -RequireSql;
-      7. pack the product libraries into artifacts\packages and scan them for native binaries
-         (T-HOST-02, tools\check-packages.ps1) (-Pack or -Publish);
+      7. pack the product libraries into artifacts\packages and scan them for native binaries and
+         unexpected dependencies (T-HOST-02, tools\check-packages.ps1) (-Pack or -Publish);
       8. copy the packages to the local feed in SR_LOCAL_FEED (-Publish).
 
     Runs in Windows PowerShell 5.1 and PowerShell 7.
@@ -208,10 +208,11 @@ if ($SkipTests) {
         Invoke-Native $benchNet48 @('--check', 'all', '--baseline', $baseline)
         Invoke-Native $benchNet10 @('--check', 'all', '--baseline', $baseline)
 
-        # T-PERF-06, -08 (WP31): the own PDF writer takes at most half of PDFsharp's time in every scenario, within the limits of file size and memory.
-        Write-Step 'PDF writer against PDFsharp (T-PERF-06, T-PERF-08)'
-        Invoke-Native $benchNet48 @('--pdf', 'all', '--candidate', 'writer', '--limit', '0.5')
-        Invoke-Native $benchNet10 @('--pdf', 'all', '--candidate', 'writer', '--limit', '0.5')
+        # T-PERF-07: the PDF renderer against its own stored times. The comparison with PDFsharp (T-PERF-06, -08) runs on demand:
+        # SimpleReports.Benchmarks.exe --pdf all --candidate product --limit 0.5
+        Write-Step 'PDF renderer against its baseline (T-PERF-07)'
+        Invoke-Native $benchNet48 @('--pdf-check', 'all', '--baseline', $baseline)
+        Invoke-Native $benchNet10 @('--pdf-check', 'all', '--baseline', $baseline)
     }
 }
 
@@ -221,10 +222,10 @@ if ($Pack -or $Publish) {
     Invoke-Native dotnet (@('pack', $solution, '--no-build', '--nologo', '-c', $Configuration, '-o', $packages) + $versionArgs)
     Get-ChildItem $packages -Filter *.nupkg | ForEach-Object { Write-Host "  $($_.Name)" }
 
-    # T-HOST-02: no native binaries in any shipped package.
+    # T-HOST-02: no native binaries and no unexpected dependencies in any shipped package.
     Write-Step 'Package scan (T-HOST-02)'
     & (Join-Path $root 'tools\check-packages.ps1') -PackageFolder $packages
-    if ($LASTEXITCODE -ne 0) { throw 'Package scan failed: a package contains native or non-AnyCPU binaries.' }
+    if ($LASTEXITCODE -ne 0) { throw 'Package scan failed: a package contains native or non-AnyCPU binaries or has an unexpected dependency.' }
 }
 
 if ($Publish) {

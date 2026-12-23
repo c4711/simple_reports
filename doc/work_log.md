@@ -148,6 +148,10 @@ History of [implementation_plan.md](implementation_plan.md), which holds the cur
 
 **WP31.8 done 2026-12-23** ([check](checks/WP31.8_hardening.md)): all 19 scenarios keep the limits for time (at most 0.42), file size and peak memory; the comparison is part of `build.ps1 -Full`. Fuzz targets for images and fonts found one crash (a BMP with a huge size), now SR5013. Damaged fonts give SR5012 before anything is written. Parallel renders give the same bytes.
 
+**WP31.9 done 2026-12-23** ([check](checks/WP31.9_gate.md)): `PdfRenderer` uses the own writer. The gate passed twice on both runtimes: at most 40 % of PDFsharp's time in every scenario, limits of file size and memory kept, veraPDF and Mustang pass. 138 runs of the 46 host reports were compared before and after: 39 reports the same, 7 with small text shifts that come from PDFsharp's rounding. The owner reviewed these and the files in Adobe Reader and approved. The review also led to WP32.
+
+**WP31.10 done 2026-12-23** ([check](checks/WP31.10_removal.md)): PDFsharp and `System.Security.Cryptography.Pkcs` removed from `SimpleReports.Pdf`, which now depends on Core only; SR5020 retired; `tools/check-packages.ps1` rejects unexpected package dependencies; T-PERF-07 (`--pdf-check`) with the writer's own times in `tests/perf/baseline.json` replaces the comparison with PDFsharp in `build.ps1 -Full`. The frozen PDFsharp copy stays test-only until the release after 1.0. The hold on `v1.0.0` is lifted.
+
 ### WP32 Ends of spanning lines and boxes
 
 **Done 2026-12-23** ([report](checks/WP32_span_ends.md)); the owner approved the five affected host reports. The review of WP31.9 showed lines drawn too long in a host report, before and after the switch of the PDF writer alike. 23 Crystal cases (`sp_*`) settle where a spanning line ends when its end section does not print; T-LAY-23 pins 18 of them. "Print at bottom of page" sections that print nothing no longer end the page. `sr diff` compares lines and boxes as a verdict of its own; it found three smaller differences (`WP32-Q1`).

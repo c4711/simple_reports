@@ -1,6 +1,8 @@
 # SimpleReports – Own PDF Writer Specification (B8)
 
-Status: **v1.8 (Decided)** (2026-12-23) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+Status: **v1.9 (Built, WP31 done)** (2026-12-23) · Backlog item: [B8](backlog.md#b8--replace-pdfsharp-624-with-an-own-minimal-pdfa-3b-writer) · Based on: [architecture.md](architecture.md) §9.1 (AD15, AD23, AD24, AD47), [K1 check](checks/K1_pdfsharp.md), [WP28 check](checks/WP28_pdfa3.md)
+
+Changes in v1.9 (2026-12-23, WP31.10): the writer is the product's renderer and PDFsharp is removed; T-PERF-07 as built (PW-P08) ([check report](checks/WP31.10_removal.md)).
 
 Changes in v1.8 (2026-12-23, WP31.8): a damaged font file gives SR5012 before the first byte (PW-F25) ([check report](checks/WP31.8_hardening.md)).
 
@@ -22,7 +24,7 @@ Changes in v1.0 (2026-12-22): all ten questions decided (§9) and folded into th
 
 This document specifies the replacement of PDFsharp 6.2.4 in `SimpleReports.Pdf` with an own PDF writer. The writer must be at least twice as fast as PDFsharp in every scenario of §5. PDFsharp is removed only after a side-by-side test has proven that (§6).
 
-**Schedule (`PW-Q10`):** B8 is done before release 1.0, so the `v1.0.0` tag waits for the gate in §6. Version 0.4.0 was published on 2026-12-17 and still uses PDFsharp.
+**Schedule (`PW-Q10`):** B8 was done before release 1.0; the gate in §6 passed on 2026-12-23 ([check report](checks/WP31.9_gate.md)). Version 0.4.0 was published on 2026-12-17 and still uses PDFsharp.
 
 ---
 
@@ -218,7 +220,7 @@ Costs the new writer shares with PDFsharp, measured separately in ms:
 | PW-P05 | **Fast must also be correct:** the output of every scenario passes the checks in §8 before its time counts. |
 | PW-P06 | **Memory:** peak working set in PW-S03 and PW-S14 is not higher than with PDFsharp, and T-PERF-04 stays below 400 MB. |
 | PW-P07 | **File size (`PW-Q7`):** at most 10 % larger than PDFsharp per scenario and runtime; at most 75 % for PW-S10 and PW-S12. |
-| PW-P08 | **After the switch,** the new writer's own times become the baseline in `tests/perf/baseline.json`. The existing rule applies: more than 20 % slower fails `build.ps1 -Full`. |
+| PW-P08 | **After the switch,** the new writer's own times become the baseline in `tests/perf/baseline.json`. The existing rule applies: more than 20 % slower fails `build.ps1 -Full`. As built: differences below 0.1 ms (10 ms for PW-S16) do not count, and a slow scenario is measured up to three times. |
 | PW-P09 | **For information only:** the whole report run (data, layout, PDF) of PW-S02 and PW-S03 is reported with both renderers. |
 
 ### 5.1 Test scenarios
