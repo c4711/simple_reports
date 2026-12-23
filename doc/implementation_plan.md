@@ -1,6 +1,6 @@
 # SimpleReports – Implementation Plan
 
-Status: **Draft v0.21** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.24 (the "spec"), [architecture.md](architecture.md) v1.35, [test_plan.md](test_plan.md) v0.39 · History: [work_log.md](work_log.md)
+Status: **Draft v0.21** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.24 (the "spec"), [architecture.md](architecture.md) v1.35, [test_plan.md](test_plan.md) v0.40 · History: [work_log.md](work_log.md)
 
 Changes in v0.21 (2026-12-23): **WP32** done, the five host reports are approved; backlog item **B9** (snap lines to a grid) filed.
 

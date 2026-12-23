@@ -14,22 +14,22 @@ Every report is a single UTF-8 XML file named `<name>.report.xml` in the namespa
 <?xml version="1.0" encoding="utf-8"?>
 <Report xmlns="urn:simplereports:v1" name="Invoice" version="1" culture="de-DE">
   <Page size="A4" orientation="portrait" margins="15mm 15mm 15mm 20mm"/>
-  <Options .../>
-  <Parameters>...</Parameters>
-  <Data>...</Data>
-  <SampleData format="json">...</SampleData>
-  <RecordSelection>...</RecordSelection>
-  <Formulas>...</Formulas>
-  <Styles>...</Styles>
-  <Groups>...</Groups>
-  <Sort>...</Sort>
-  <Summaries>...</Summaries>
-  <RunningTotals>...</RunningTotals>
-  <Sections>...</Sections>
+  <Options suppressIfNoRecords="true"/>
+  <Parameters><!-- ... --></Parameters>
+  <Data><!-- ... --></Data>
+  <SampleData format="json"><!-- ... --></SampleData>
+  <RecordSelection><!-- ... --></RecordSelection>
+  <Formulas><!-- ... --></Formulas>
+  <Styles><!-- ... --></Styles>
+  <Groups><!-- ... --></Groups>
+  <Sort><!-- ... --></Sort>
+  <Summaries><!-- ... --></Summaries>
+  <RunningTotals><!-- ... --></RunningTotals>
+  <Sections><!-- ... --></Sections>
 </Report>
 ```
 
-Only `<Sections>` is required; all other top-level elements are optional and appear in the order shown above.
+Only `<Sections>` is required; all other top-level elements are optional. The order shown above is the usual one; inside a `<Subreport>` it is mandatory.
 
 ### Units, Coordinates, and Colors
 
@@ -52,18 +52,19 @@ Only `<Sections>` is required; all other top-level elements are optional and app
 <Page size="A4" orientation="portrait" margins="15mm 15mm 15mm 20mm"/>
 ```
 
-- `size`: Standard paper sizes (`A3`, `A4`, `A5`, `Letter`, `Legal`, etc.) or `"custom"` with explicit `width` and `height` (for example, shipping labels: `size="custom" width="100mm" height="60mm"`).
-- `orientation`: `portrait` (default) or `landscape`.
-- `margins`: CSS shorthand — 1 value (`all`), 2 values (`top/bottom left/right`), or 4 values (`top right bottom left`).
+- `size`: `A3`, `A4` (default), `A5`, `Letter`, `Legal`, `FanfoldGerman`, or `FanfoldGermanLegal`.
+- `width` and `height`: Custom paper size, given together and instead of `size`, in portrait orientation (for example, shipping labels 100 mm wide and 60 mm high: `width="60mm" height="100mm" orientation="landscape"`).
+- `orientation`: `portrait` (default) or `landscape` (swaps width and height).
+- `margins`: One length for all four sides, or four lengths in the order top, right, bottom, left (default 0).
 
 ### `<Options>`
 
 Controls report-level semantics (all optional):
 
 - `suppressIfNoRecords="true"` — Suppresses all output (0 pages) when no rows match the record selection. Without it, a report without rows prints each section once, details included, with null fields (as Crystal does); use `suppressBlank="true"` or a `suppress` condition with `IsNull(…)` to hide them.
-- `convertNullFieldToDefault="true"` — Treats database `NULL` values as type defaults (`0`, `""`, `false`) in formulas.
-- `convertOtherNullToDefault="true"` — Treats null values from formulas/parameters as defaults.
-- `caseInsensitiveSql="true"` — Controls string comparison case sensitivity in formulas.
+- `convertNullToDefault="true"` — Database `NULL` values become the default of their type (`0`, `""`, `false`).
+- `convertOtherNullsToDefault="true"` — Null formula results become the default of their type.
+- `caseInsensitiveStrings="true"` — String comparison in formulas and the record selection ignores case.
 
 ---
 
@@ -93,16 +94,18 @@ Declares the tables, typed fields, and join links used by the report:
     <Field name="CustomerNo" type="number"/>
     <Field name="Date" type="date"/>
     <Field name="Amount" type="currency"/>
+    <Field name="Paid" type="boolean"/>
   </Table>
   <Table name="customers" alias="cust">
     <Field name="CustomerNo" type="number"/>
     <Field name="Name" type="string"/>
+    <Field name="Country" type="string"/>
   </Table>
   <Link from="inv.CustomerNo" to="cust.CustomerNo" type="inner"/>
 </Data>
 ```
 
-- With SQL Server (`ReportConnection`), SimpleReports builds a parameterized `SELECT` with `INNER JOIN` / `LEFT OUTER JOIN` (`type="inner"` or `type="left"`).
+- With SQL Server (`ReportConnection`), SimpleReports builds a parameterized `SELECT` with `INNER JOIN` / `LEFT OUTER JOIN` (`type="inner"`, the default, or `type="leftOuter"`).
 - With `TableDataProvider` / `CsvDataProvider`, SimpleReports executes the same joins in memory via hash join.
 - With single-table `Report.SetData(...)` or CLI `--data`, rows are already flat with column names `alias.field` (or plain `field` when a `DataTable` is named like the alias).
 
@@ -113,7 +116,7 @@ Embeds inline JSON or CSV test rows directly in the `.report.xml` file for desig
 ```xml
 <SampleData format="json"><![CDATA[
   [
-    { "inv.InvoiceNo": "INV-1", "inv.CustomerNo": 10, "inv.Date": "2026-11-01", "inv.Amount": 120.00, "cust.CustomerNo": 10, "cust.Name": "Acme Corp" }
+    { "inv.InvoiceNo": "INV-1", "inv.CustomerNo": 10, "inv.Date": "2026-11-01", "inv.Amount": 120.00, "inv.Paid": true, "cust.CustomerNo": 10, "cust.Name": "Acme Corp", "cust.Country": "DE" }
   ]
 ]]></SampleData>
 ```
@@ -145,7 +148,7 @@ Reusable expressions referenced anywhere as `{@Name}`:
 </Formulas>
 ```
 
-Formulas support `if ... then ... else`, `Select ... Case ... Default`, `IIf`, arithmetic/comparison/logical operators (`and`, `or`, `not`, `in`, `like`, `startswith`), string concatenation (`&` or `+`), and a rich standard function library (`ToText`, `Round`, `DateAdd`, `DateDiff`, `Left`, `Mid`, `Trim`, `UpperCase`, `IsNull`, `Previous`, `Next`, `GroupName`, `PageNumber`, `TotalPageCount`, `PageNofM`, `RecordNumber`, `OnFirstRecord`, `OnLastRecord`, etc.). Run `sr functions` for the complete list.
+Formulas support `if ... then ... else`, `Select ... Case ... Default`, `IIf`, arithmetic/comparison/logical operators (`and`, `or`, `not`, `in`, `like`, `startswith`), string concatenation (`&` or `+`), and a rich standard function library (`ToText`, `Round`, `Date`, `Year`, `Left`, `Mid`, `Trim`, `UpperCase`, `IsNull`, `Previous`, `Next`, `GroupName`, `PageNumber`, `TotalPageCount`, `PageNofM`, `RecordNumber`, `OnFirstRecord`, `OnLastRecord`, etc.). Run `sr functions` for the complete list.
 
 ### `<Groups>` and `<Sort>`
 
@@ -166,8 +169,8 @@ Records are ordered first by `<Groups>` (outermost to innermost), then by `<Sort
 
 ### `<Summaries>` vs. `<RunningTotals>`
 
-- **`<Summaries>`** (`fn="sum|count|average|minimum|maximum|distinctCount"`, `scope="report|<GroupName>"`) are precomputed over the entire group or report before layout begins. Because they are known upfront, you can display them in **headers** (e.g., showing a customer's total in `<GroupHeader>`).
-- **`<RunningTotals>`** accumulate record-by-record during evaluation and support conditional evaluation (`evaluate="always|onFormula|onGroupChange"`) and flexible resets (`reset="never|onGroupChange|onFormula"`). Ideal for running balances, conditional VAT buckets per tax rate, or sequential counters.
+- **`<Summaries>`** (`fn="sum|count|average|minimum|maximum"`, `scope="report|<GroupName>"`) are precomputed over the entire group or report before layout begins. Because they are known upfront, you can display them in **headers** (e.g., showing a customer's total in `<GroupHeader>`).
+- **`<RunningTotals>`** accumulate record-by-record during evaluation and support conditional evaluation (`evaluate="none|change|group|formula"`) and resets (`reset="none|change|group|formula"`). The default `none` means every record counts and the total never resets. The other values need their condition: `evaluateOn` / `resetOn` (the field whose change counts), `evaluateGroup` / `resetGroup` (a group name), or `evaluateFormula` / `resetFormula` (a boolean formula). Ideal for running balances, conditional VAT buckets per tax rate, or sequential counters.
 
 ---
 
@@ -191,20 +194,22 @@ Elements inherit style attributes and can override any attribute locally.
 
 | Element | Purpose | Key Attributes |
 |---|---|---|
-| `<Text>` | Static text | `x`, `y`, `w`, `h`, `style`, `font`, `size`, `bold`, `italic`, `underline`, `align`, `canGrow`, `maxLines`, `keepTogether`, `border`, `borderColor`, `fill`, `padding` |
+| `<Text>` | Static text | `x`, `y`, `w`, `h`, `style`, `font`, `size`, `bold`, `italic`, `underline`, `strike`, `color`, `backColor`, `align`, `vAlign`, `canGrow`, `maxLines`, `keepTogether`, `border`, `borderColor`, `padding` |
 | `<Field>` | Dynamic value (field, parameter, formula, summary, or inline expression) | Same as `<Text>`, plus `value="..."`, `format="..."`, `nullText="..."`, `suppressIfDuplicated="true"` |
-| `<Line>` | Straight horizontal, vertical, or diagonal rule | `x1`, `y1`, `x2`, `y2`, `width`, `color`, `lineStyle` (`solid`/`dash`/`dot`), `endSection` (to span across sections) |
-| `<Box>` | Rectangle or rounded box (border and/or fill) | `x`, `y`, `w`, `h`, `borderWidth`, `borderColor`, `borderStyle`, `fill`, `cornerRadius`, `endSection` |
-| `<Image>` | Raster image (PNG, JPEG, BMP) | `x`, `y`, `w`, `h`, `src="relative/path.png"`, `scaling` (`contain`/`fill`/`none`) |
-| `<Subreport>` | Embedded child report | `name`, `x`, `y`, `w`, `h`, `suppressBlank`, `<SubreportLink>`, plus its own `<Parameters>`, `<Data>`, `<RecordSelection>`, `<Sections>`, etc. |
+| `<Line>` | Horizontal or vertical rule | `x1`, `y1`, `x2`, `y2`, `width`, `color`, `style` (`solid`/`dash`/`dot`), `toSection` (name of the section where a vertical line ends) |
+| `<Box>` | Rectangle or rounded box (border and/or fill) | `x`, `y`, `w`, `h`, `width`, `color`, `style` (of the border), `backColor` (fill), `cornerRadius`, `toSection` (name of the section where the bottom edge lies) |
+| `<Image>` | Raster image (PNG, JPEG, BMP) | `x`, `y`, `w`, `h`, `src="relative/path.png"`, `fit` (`fill`/`contain`/`none`; default `fill`) |
+| `<Subreport>` | Embedded child report | `name`, `x`, `y`, `w`, `h`, `suppressBlank`, `border`, `borderColor`, `<SubreportLink>`, plus its own `<Parameters>`, `<Data>`, `<RecordSelection>`, `<Sections>`, etc. |
 
 ### Conditional Formatting (`<Conditional>`)
 
 Both sections and elements accept child `<Conditional property="...">formula</Conditional>` rules:
 
-- On **sections**: `suppress` (boolean), `newPageBefore`, `newPageAfter`, `resetPageNumberAfter`, `backgroundColor` (`#RRGGBB`).
-- On **`<Text>` / `<Field>`**: `suppress`, `color`, `fill`, `bold`, `italic`, `underline`, `strike`.
-- On **`<Line>` / `<Box>` / `<Image>` / `<Subreport>`**: `suppress` (and color/fill where applicable).
+- On **sections**: `suppress`, `suppressBlank`, `keepTogether`, `newPageBefore`, `newPageAfter`, `resetPageNumberAfter`, `printAtBottomOfPage`, `underlay` (all boolean), `backColor` (`#RRGGBB`).
+- On **`<Text>` / `<Field>`**: `suppress`, `color`, `backColor`, `bold`, `italic`, `underline`, `strike`.
+- On **`<Line>`**: `suppress`, `color`.
+- On **`<Box>`**: `suppress`, `color`, `backColor`.
+- On **`<Image>` / `<Subreport>`**: `suppress`.
 
 Example:
 
@@ -223,7 +228,7 @@ Inside `<Sections>`, place bands in logical print order. You can declare **multi
 
 1. `<ReportHeader>` — Once at the start of the report.
 2. `<PageHeader>` — Top of every page (often conditionally suppressed on page 1 if `<ReportHeader>` carries the main title).
-3. `<GroupHeader group="Name">` — At the start of each group (outermost first). Supports `repeatOnEachPage="true"`.
+3. `<GroupHeader group="Name">` — At the start of each group (outermost first). Supports `repeatOnNewPage="true"`.
 4. `<Details>` — Once per matching data record; once with null fields when there are no records.
 5. `<GroupFooter group="Name">` — At the end of each group (innermost first). Supports `printAtBottomOfPage="true"`.
 6. `<PageFooter>` — Anchored to the bottom of every page.
@@ -236,7 +241,7 @@ Inside `<Sections>`, place bands in logical print order. You can declare **multi
 - `newPageBefore="true"` / `newPageAfter="true"`: Explicit page breaks (e.g., one invoice per page).
 - `resetPageNumberAfter="true"`: Resets `PageNumber` to 1 after the section (useful for batch-printed multi-invoice runs).
 - `suppressBlank="true"`: Collapses the section completely when none of its fields, texts, images and subreports prints. Lines and boxes do not count, so a section with only these stays. A `<Text>` or `<Subreport>` that is not suppressed always counts as content, also when it shows nothing.
-- `underlayFollowing="true"`: Prints a section behind subsequent sections (useful for watermarks or full-page letterheads).
+- `underlay="true"`: Prints a section behind subsequent sections (useful for watermarks or full-page letterheads).
 
 ---
 
