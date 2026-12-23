@@ -133,7 +133,30 @@ namespace SimpleReports.Pdf.Tests
             Render(new ImageCase("no-jfif", "jpg", jpeg.Take(2).Concat(jpeg.Skip(20)).ToArray(), null));
         }
 
-        /// <summary>A damaged file is drawn or gives SR5013, never another exception (the fuzz targets come with WP31.8).</summary>
+        /// <summary>Sizes near the limits of the formats: found by the fuzzer (width times height did not fit into 64 bits).</summary>
+        [Theory]
+        [InlineData("bmp-32", 18, 22, false)]
+        [InlineData("png-rgba", 16, 20, true)]
+        [InlineData("png-rgb-interlaced", 16, 20, true)]
+        public void AHugeSizeInASmallFileIsSR5013(string name, int width, int height, bool bigEndian)
+        {
+            foreach ((int w, int h) in new[] { (int.MaxValue, int.MaxValue), (0x4A000017, 0x6F00375A), (int.MaxValue, 1), (1, int.MaxValue) })
+            {
+                ImageCase source = ImageCases.Supported().Single(c => c.Name == name);
+                var file = (byte[])source.File.Clone();
+                for (int i = 0; i < 4; i++)
+                {
+                    int shift = bigEndian ? 24 - 8 * i : 8 * i;
+                    file[width + i] = (byte)(w >> shift);
+                    file[height + i] = (byte)(h >> shift);
+                }
+                if (bigEndian) ImageFiles.RepairChecksums(file);
+                var e = Assert.Throws<ReportException>(() => Render(new ImageCase("huge", source.Extension, file, null)));
+                Assert.Equal("SR5013", Assert.Single(e.Diagnostics).Code);
+            }
+        }
+
+        /// <summary>A damaged file is drawn or gives SR5013, never another exception (more in SimpleReports.Fuzz).</summary>
         [Fact]
         public void DamagedFilesNeverCrash()
         {

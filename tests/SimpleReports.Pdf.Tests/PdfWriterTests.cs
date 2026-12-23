@@ -138,7 +138,7 @@ namespace SimpleReports.Pdf.Tests
             // PW-F05, PW-F06. The pinned value also proves that net48 and net10.0 agree.
             PageModelDocument model = Model(595.28, Text("Total 12,50 \u20AC"));
             string id = Id(Render(model));
-            Assert.Equal("CB15A3160395700BBB7C2834181292A1", id);
+            Assert.Equal("378683CA5218E2A4080D534BEB473875", id);
             Assert.Equal(id, Id(Render(model, new PdfOptions(Now.AddDays(1)))));
 
             var others = new[]

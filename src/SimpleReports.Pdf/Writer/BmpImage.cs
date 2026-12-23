@@ -18,7 +18,7 @@ namespace SimpleReports.Pdf.Writer
             if (compression != 0) throw new ImageFormatException("a BMP that is compressed or has colour masks is not supported.");
 
             long start = (uint)Little(f, 10), stride = ((long)Width * bits + 31) / 32 * 4;
-            if (start < 14 + header || start + stride * Height > f.Length) throw ImageFormatException.Damaged("it ends too early");
+            if (start < 14 + header || stride > (f.Length - start) / Height) throw ImageFormatException.Damaged("it ends too early");
 
             if (bits <= 8)
             {

@@ -66,7 +66,7 @@ namespace SimpleReports.Pdf.Tests
         {
             string raw = Raw(Invoice());
             string id = Regex.Match(raw, @"/ID\[<([0-9A-F]{32})>").Groups[1].Value;
-            Assert.Equal("B1415B8ADC78BA124012A308CB5D23C9", id);   // the same on both runtimes (PW-F06)
+            Assert.Equal("2ADD8CF42C4D5B7FA1674F8A0977B0CF", id);   // the same on both runtimes (PW-F06)
             string uuid = Regex.Match(raw, "<xmpMM:DocumentID>uuid:([0-9a-f-]+)<").Groups[1].Value;
             Assert.Equal(id, uuid.Replace("-", "").ToUpperInvariant());
         }

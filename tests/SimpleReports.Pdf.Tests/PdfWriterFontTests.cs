@@ -105,6 +105,72 @@ namespace SimpleReports.Pdf.Tests
         }
 
         [Fact]
+        public void ADamagedFontFileIsSR5012AndNothingIsWritten()
+        {
+            byte[] good = Liberation("LiberationSans-Regular");
+            int Table(string tag)
+            {
+                int entry = 12;
+                while (Encoding.ASCII.GetString(good, entry, 4) != tag) entry += 16;
+                return good[entry + 8] << 24 | good[entry + 9] << 16 | good[entry + 10] << 8 | good[entry + 11];
+            }
+            var damages = new Action<byte[]>[]
+            {
+                f => f[0] = 9,                                                         // not a font
+                f => f[Table("maxp") + 4] = 0xFF,                              // more glyphs than there are
+                f => f[Table("loca") + 200] = 0xFF,                            // an outline outside the file
+                f => f[Table("head") + 18] = f[Table("head") + 19] = 0, // no unit size
+            };
+            for (int i = 0; i < damages.Length; i++)
+            {
+                var file = (byte[])good.Clone();
+                damages[i](file);
+                AssertSR5012(Entry("f1", Save("damaged" + i + ".ttf", file)));
+            }
+            AssertSR5012(Entry("f1", Save("short.ttf", good.Take(good.Length / 2).ToArray())));
+            AssertSR5012(Entry("f1", Save("one-face.ttf", good), 1));
+        }
+
+        [Fact]
+        public void EveryCharacterOfAFontCanBeCopied()
+        {
+            // The ToUnicode map names ranges, which must end where one of their numbers gets a new high byte.
+            FontProgram program = FontProgram.Load(Liberation("LiberationSans-Regular"), 0);
+            var seen = new HashSet<int>();
+            string text = string.Concat(Enumerable.Range(0x21, 0x2000).Where(c => c != 0xA0 && c != 0xAD && program.Glyph(c) != 0 && seen.Add(program.Glyph(c))).Select(c => (char)c));
+            Assert.True(seen.Max() > 0x300 && text.Length > 700, text.Length + " characters");
+            string path = Save("all.ttf", Liberation("LiberationSans-Regular"));
+            using (PdfPigDocument pdf = PdfPigDocument.Open(PdfChecks.Render(Model(text, Entry("f1", path)), Now, PdfChecks.Writer)))
+                Assert.Equal(text, string.Concat(pdf.GetPage(1).Letters.Select(l => l.Value)));
+        }
+
+        [Fact]
+        public void ParallelRendersGiveTheSameBytes()
+        {
+            // PW-S15b measures the time; this is the content, with a font no thread has loaded yet.
+            string sans = Save("parallel-a.ttf", Liberation("LiberationSans-Regular").Concat(new byte[] { 9, 9, 9, 9 }).ToArray());
+            string serif = Save("parallel-b.ttf", Liberation("LiberationSerif-Bold").Concat(new byte[] { 9, 9, 9, 9 }).ToArray());
+            PageModelDocument[] models = Enumerable.Range(0, 4).Select(i => Model("AVAWA \u00C4\u1EA4 Total " + i, Entry("f1", sans), Entry("f2", serif))).ToArray();
+            var results = new byte[64][];
+            using (var start = new System.Threading.Barrier(8))
+            {
+                System.Threading.Thread[] threads = Enumerable.Range(0, 8).Select(t => new System.Threading.Thread(() =>
+                {
+                    start.SignalAndWait();
+                    for (int i = t; i < results.Length; i += 8) results[i] = PdfChecks.Render(models[(i / 8 + t) % 4], Now, PdfChecks.Writer);
+                })).ToArray();
+                foreach (System.Threading.Thread thread in threads) thread.Start();
+                foreach (System.Threading.Thread thread in threads) thread.Join();
+            }
+            for (int m = 0; m < 4; m++)
+            {
+                byte[] alone = PdfChecks.Render(models[m], Now, PdfChecks.Writer);
+                for (int i = 0; i < results.Length; i++)
+                    if ((i / 8 + i % 8) % 4 == m) Assert.True(alone.SequenceEqual(results[i]), "render " + i);
+            }
+        }
+
+        [Fact]
         public void ACachedFontNeedsNoFile()
         {
             string path = Save("cached.ttf", Liberation("LiberationSans-Regular").Concat(new byte[] { 5, 6, 7, 8 }).ToArray());

@@ -8,15 +8,18 @@ namespace SimpleReports.Pdf.Writer
     /// </summary>
     internal sealed class PixelRows
     {
+        /// <summary>The longest array of .NET.</summary>
+        public const int MaxBytes = 0x7FFFFFC7;
+
         public PixelRows(int width, int height, int channels, int bits)
         {
             Channels = channels;
             Bits = bits;
             Height = height;
-            Stride = checked((int)(((long)width * channels * bits + 7) / 8 + 1));
-            long size = (long)Stride * height;
-            if (size > 0x7FFFFFC7) throw new ImageFormatException("it is too large.");   // the longest array of .NET
-            Data = new byte[size];
+            long stride = ((long)width * channels * bits + 7) / 8 + 1;
+            if (stride > MaxBytes / height) throw new ImageFormatException("it is too large.");
+            Stride = (int)stride;
+            Data = new byte[Stride * height];
         }
 
         public byte[] Data { get; }

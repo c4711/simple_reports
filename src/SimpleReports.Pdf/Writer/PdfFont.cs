@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SimpleReports.Fonts;
 
 namespace SimpleReports.Pdf.Writer
@@ -119,27 +120,28 @@ namespace SimpleReports.Pdf.Writer
             var map = new PdfBuffer(4096);
             map.Text("/CIDInit/ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo<</Registry(Adobe)/Ordering(UCS)/Supplement 0>>def\n"
                 + "/CMapName/Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000><FFFF>\nendcodespacerange\n");
-            int left = 0, block = 0;
-            foreach (bool used in _used)
-                if (used) left++;
+            // Neighbouring glyphs mostly have neighbouring code points, so ranges keep the map short.
+            var starts = new List<int>();
             for (int g = 0; g < _used.Length; g++)
+                if (_used[g] && !Follows(g)) starts.Add(g);
+            for (int i = 0; i < starts.Count; i++)
             {
-                if (!_used[g]) continue;
-                if (block == 0)
-                {
-                    block = Math.Min(100, left);   // the most a block may hold
-                    left -= block;
-                    map.Integer(block).Text(" beginbfchar\n");
-                }
-                map.Text("<").Hex4(g).Text("><");
-                int c = _codePoints[g];
+                if (i % 100 == 0) map.Integer(Math.Min(100, starts.Count - i)).Text(" beginbfrange\n");   // the most a block may hold
+                int first = starts[i], last = first;
+                while (last + 1 < _used.Length && _used[last + 1] && Follows(last + 1)) last++;
+                map.Text("<").Hex4(first).Text("><").Hex4(last).Text("><");
+                int c = _codePoints[first];
                 if (c < 0x10000) map.Hex4(c);
                 else map.Hex4(0xD800 + ((c - 0x10000) >> 10)).Hex4(0xDC00 + ((c - 0x10000) & 0x3FF));
                 map.Text(">\n");
-                if (--block == 0) map.Text("endbfchar\n");
+                if (i % 100 == 99 || i == starts.Count - 1) map.Text("endbfrange\n");
             }
             return map.Text("endcmap\nCMapName currentdict/CMap defineresource pop\nend\nend");
         }
+
+        /// <summary>Whether a used glyph continues the range of the one before it; only the last byte of either number may change in a range.</summary>
+        private bool Follows(int g) =>
+            (g & 0xFF) != 0 && _used[g - 1] && _codePoints[g] == _codePoints[g - 1] + 1 && (_codePoints[g] & 0xFF) != 0;
 
         private double Rounded(int units) => Math.Round(units * _perMille);
 

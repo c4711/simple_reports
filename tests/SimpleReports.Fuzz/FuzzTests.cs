@@ -6,8 +6,8 @@ using Xunit.Abstractions;
 namespace SimpleReports.Fuzz
 {
     /// <summary>
-    /// T-SEC-04 (PQ4, WP22): ~6-second fuzz smoke run executed in every normal build.ps1
-    /// (1 s per target across formulas, XML definitions, Page Model JSON, parameter text, Factur-X, and ZUGFeRD).
+    /// T-SEC-04 (PQ4, WP22): ~8-second fuzz smoke run executed in every normal build.ps1
+    /// (1 s per target across formulas, XML definitions, Page Model JSON, parameter text, Factur-X, ZUGFeRD, and the PDF writer's images and fonts).
     /// </summary>
     public sealed class FuzzSmokeTests
     {
@@ -74,17 +74,37 @@ namespace SimpleReports.Fuzz
             Assert.True(failure == null, failure);
             Assert.True(iters > 50, "Expected at least 50 ZugFerd fuzz iterations.");
         }
+
+        [Fact]
+        public void PdfImageFuzzerSmoke()
+        {
+            const ulong seed = 0x5245_504F_5254_0007UL;
+            long iters = PdfImageFuzzer.Run(TimeSpan.FromSeconds(1.0), seed, out string? failure, out long accepted);
+            _output.WriteLine($"PdfImageFuzzer smoke: {iters:N0} iterations, {accepted:N0} written, in 1.0 s (seed=0x{seed:X16}).");
+            Assert.True(failure == null, failure);
+            Assert.True(iters > 50, "Expected at least 50 image fuzz iterations.");
+        }
+
+        [Fact]
+        public void PdfFontFuzzerSmoke()
+        {
+            const ulong seed = 0x5245_504F_5254_0008UL;
+            long iters = PdfFontFuzzer.Run(TimeSpan.FromSeconds(1.0), seed, out string? failure, out long accepted);
+            _output.WriteLine($"PdfFontFuzzer smoke: {iters:N0} iterations, {accepted:N0} written, in 1.0 s (seed=0x{seed:X16}).");
+            Assert.True(failure == null, failure);
+            Assert.True(iters > 20, "Expected at least 20 font fuzz iterations.");
+        }
     }
 
     /// <summary>
-    /// T-SEC-04 (PQ4, WP22): 10-minute fuzz run executed in build.ps1 -Full (100 s per target across all 6 targets),
+    /// T-SEC-04 (PQ4, WP22): 10-minute fuzz run executed in build.ps1 -Full (75 s per target across all 8 targets),
     /// overridable via <c>SR_FUZZ_SECONDS</c> (total budget split evenly across targets) and <c>SR_FUZZ_SEED</c>
     /// (optional hex or decimal base seed for iterative WP22 soak passes).
     /// </summary>
     [Trait("Category", "Full")]
     public sealed class FuzzExtendedTests
     {
-        private const int TargetCount = 6;
+        private const int TargetCount = 8;
         private readonly ITestOutputHelper _output;
 
         public FuzzExtendedTests(ITestOutputHelper output) => _output = output;
@@ -173,6 +193,28 @@ namespace SimpleReports.Fuzz
             long iters = ZugFerdFuzzer.Run(budget, seed, out string? failure);
             FuzzSupport.WriteRunSummary("zugferd", seed, budget, iters);
             _output.WriteLine($"ZugFerdFuzzer extended: {iters:N0} iterations in {budget.TotalSeconds:F1} s (seed=0x{seed:X16}).");
+            Assert.True(failure == null, failure);
+        }
+
+        [Fact]
+        public void PdfImageFuzzerExtended()
+        {
+            ulong seed = SeedFor(0x5245_504F_5254_0107UL);
+            TimeSpan budget = TargetBudget();
+            long iters = PdfImageFuzzer.Run(budget, seed, out string? failure, out long accepted);
+            FuzzSupport.WriteRunSummary("pdf_image", seed, budget, iters);
+            _output.WriteLine($"PdfImageFuzzer extended: {iters:N0} iterations, {accepted:N0} written, in {budget.TotalSeconds:F1} s (seed=0x{seed:X16}).");
+            Assert.True(failure == null, failure);
+        }
+
+        [Fact]
+        public void PdfFontFuzzerExtended()
+        {
+            ulong seed = SeedFor(0x5245_504F_5254_0108UL);
+            TimeSpan budget = TargetBudget();
+            long iters = PdfFontFuzzer.Run(budget, seed, out string? failure, out long accepted);
+            FuzzSupport.WriteRunSummary("pdf_font", seed, budget, iters);
+            _output.WriteLine($"PdfFontFuzzer extended: {iters:N0} iterations, {accepted:N0} written, in {budget.TotalSeconds:F1} s (seed=0x{seed:X16}).");
             Assert.True(failure == null, failure);
         }
     }

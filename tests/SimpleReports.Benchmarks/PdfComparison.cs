@@ -22,6 +22,9 @@ namespace SimpleReports.Benchmarks
         private const double BlockMs = 400;
         private static readonly string[] PeakIds = { "PW-S03", "PW-S14" };
 
+        /// <summary>PW-P07: how much larger than PDFsharp's a file may be; the owner allowed more where speed costs size (PW-Q7).</summary>
+        private static double SizeLimit(string id) => id == "PW-S10" || id == "PW-S12" ? 1.75 : 1.10;
+
         internal sealed class Row
         {
             public string Id { get; set; } = "";
@@ -55,7 +58,10 @@ namespace SimpleReports.Benchmarks
             }
         }
 
-        /// <summary><c>--pdf [ids|all] [--candidate name] [--limit ratio] [--rounds n] [--json path]</c></summary>
+        /// <summary>
+        /// <c>--pdf [ids|all] [--candidate name] [--limit ratio] [--rounds n] [--json path]</c>. With a limit for the time, the
+        /// limits for file size (PW-P07) and peak memory (PW-P06) are checked too, and the exit code is 1 when one is missed.
+        /// </summary>
         public static int Run(string[] args)
         {
 #if NET48
@@ -109,11 +115,19 @@ namespace SimpleReports.Benchmarks
                 File.WriteAllText(json, JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true }));
             }
 
-            Row[] over = limit == null ? new Row[0] : rows.Where(r => r.Ratio > limit).ToArray();
+            if (limit == null) return 0;
+            var missed = new List<string>();
+            foreach (Row row in rows)
+            {
+                if (row.Ratio > limit) missed.Add(row.Id + " time " + F(row.Ratio, 3));
+                if (row.CandidateKb > row.BaseKb * SizeLimit(row.Id)) missed.Add(row.Id + " size " + F(row.CandidateKb / row.BaseKb, 3));
+                if (row.CandidatePeakMb > row.BasePeakMb) missed.Add(row.Id + " peak memory " + F(row.CandidatePeakMb, 0) + " MB");
+            }
             Console.WriteLine();
-            if (over.Length > 0) Console.WriteLine("OVER THE LIMIT of " + F(limit!.Value, 2) + ": " + string.Join(", ", over.Select(r => r.Id + " " + F(r.Ratio, 3))));
-            else if (limit != null) Console.WriteLine("All ratios are at most " + F(limit.Value, 2) + ".");
-            return over.Length > 0 ? 1 : 0;
+            Console.WriteLine(missed.Count > 0
+                ? "LIMITS MISSED: " + string.Join(", ", missed)
+                : "All limits kept: time ratio " + F(limit.Value, 2) + ", file size, peak memory.");
+            return missed.Count > 0 ? 1 : 0;
         }
 
         private static void Add(List<Row> rows, Row row)

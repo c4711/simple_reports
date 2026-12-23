@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.36** (2026-12-22) · Based on: [feature_description.md](feature_description.md) v1.22 (the "spec") and [architecture.md](architecture.md) v1.33
+Status: **Draft v0.37** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.22 (the "spec") and [architecture.md](architecture.md) v1.33
+
+Changes from v0.36 (2026-12-23, WP31.8): T-PERF-06 and T-PERF-08 are part of `build.ps1 -Full` (§4.9); T-SEC-04 has eight targets (§4.10).
 
 Changes from v0.35 (2026-12-22, own PDF writer, spec Q45, AD49, [pdf_writer_spec.md](pdf_writer_spec.md), [WP31_plan.md](WP31_plan.md)): planned tests T-PDF-06…10 (§4.6), T-PERF-06…08 (§4.9) and new fuzz targets for T-SEC-04.
 
@@ -322,7 +324,7 @@ Results are tracked over time; a regression > 20 % against the last release fail
 
 **As built (WP17):** `tests/SimpleReports.Benchmarks` (multi-targeted `net48` x86 with `<PlatformTarget>x86</PlatformTarget>` and `net10.0` x64; `IsPackable=false`) runs `--check all --baseline tests/perf/baseline.json` in `build.ps1 -Full` (invoking both compiled executables directly so `net48` always asserts `IntPtr.Size == 4`) and `--bench` via `BenchmarkDotNet` (`0.15.8`, MIT, test-only) for `[MemoryDiagnoser]` profiling. `T-PERF-04` and `T-PERF-05` execute in fresh isolated `net48` x86 child processes asserting OS `PeakWorkingSet64`; `T-PERF-05` uses a streaming fake `DbConnection`/`DbDataReader` into `SqlDataProvider` plus a `HashJoin` fan-out check; `T-PERF-01` spawns the compiled `sr.exe` directly. `tests/perf/baseline.json` enforces ≤ 1.20 × baseline (with a 50 ms / 10 MB noise floor), overridable via `SR_SKIP_PERF_BASELINE=1` or updated via `SR_UPDATE_PERF_BASELINE=1`. Results: [checks/WP17.1_perf.md](checks/WP17.1_perf.md), [checks/WP17.2_perf_fuzz.md](checks/WP17.2_perf_fuzz.md).
 
-**As built (WP31.1):** `SimpleReports.Benchmarks --pdf [ids|all] [--candidate name] [--limit 0.5]` compares two PDF renderers side by side (T-PERF-06, T-PERF-08) over PW-S01…19; `tests/SimpleReports.PdfSharpBaseline` holds the frozen PDFsharp renderer of 0.4.0. PDFsharp against itself gives 0.97–1.04. Not yet part of `build.ps1 -Full` (from WP31.8). Results: [checks/WP31.1_baseline.md](checks/WP31.1_baseline.md).
+**As built (WP31.1):** `SimpleReports.Benchmarks --pdf [ids|all] [--candidate name] [--limit 0.5]` compares two PDF renderers side by side (T-PERF-06, T-PERF-08) over PW-S01…19; `tests/SimpleReports.PdfSharpBaseline` holds the frozen PDFsharp renderer of 0.4.0. PDFsharp against itself gives 0.97–1.04. Results: [checks/WP31.1_baseline.md](checks/WP31.1_baseline.md). **Since WP31.8** `build.ps1 -Full` runs it on both runtimes with `--candidate writer --limit 0.5`, which also checks file size and peak memory ([checks/WP31.8_hardening.md](checks/WP31.8_hardening.md)).
 
 ### 4.10 Security and robustness (T-SEC)
 
@@ -335,6 +337,8 @@ Results are tracked over time; a regression > 20 % against the last release fail
 | T-SEC-05 | SQL: see T-SQL-05. |
 
 **As built (WP17, extended pre-WP22):** `tests/SimpleReports.Fuzz` (`net10.0`, `IsPackable=false`) implements `T-SEC-04` with deterministic `SplitMix64` structure-aware + mutational fuzzers across six targets: formula lexer/parser/compiler/evaluator (`FormulaFuzzer`), XML reader/validator (`XmlFuzzer`), Page Model JSON reader (`PageModelJsonFuzzer`), culture-aware parameter text binding (`ParameterTextFuzzer`, AD45), Factur-X / PDF/A-3b options & XML inspection (`FacturXFuzzer`, WP28), and ZUGFeRD validator/CII writer (`ZugFerdFuzzer`, WP29), writing any crash input and seed to `TestResults/fuzz/`. `FuzzSmokeTests` runs ~6 s (1 s per target) in every normal `build.ps1`; `FuzzExtendedTests` (`Category=Full`) runs 10 min (100 s per target) in `build.ps1 -Full`, overridable via `SR_FUZZ_SECONDS` and `SR_FUZZ_SEED` for WP22's iterative sharded soak ([WP22_plan.md](WP22_plan.md)). Five unhandled exceptions discovered by fuzzing (`ReportReader.DetectEncoding`, `Units.TryParseLength`, `Json.Parse` unpaired UTF-16 surrogates, `ZugFerdValidator` decimal overflow, and `ZugFerdWriter` illegal XML 1.0 control characters) were fixed and pinned in unit tests.
+
+**As built (WP31.8):** two more targets, `PdfImageFuzzer` (PNG, BMP, JPEG) and `PdfFontFuzzer`, for the own PDF writer. They also fail on excessive time or memory. The smoke run takes ~8 s, and the 10 minutes of `-Full` are 75 s per target. One crash was found and pinned in `ImagePdfTests` ([checks/WP31.8_hardening.md](checks/WP31.8_hardening.md)).
 
 ### 4.11 CLI and Claude loop (T-CLI)
 
