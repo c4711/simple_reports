@@ -160,6 +160,10 @@ History of [implementation_plan.md](implementation_plan.md), which holds the cur
 
 **The three differences (`WP32-Q1`, decided: fix):** Crystal hides a blank section only when it has fields, texts, images or subreports that show nothing, and it prints every section of a report or subreport without records once. Both rules were measured (`bl_*`, `em_*`) and are pinned by T-LAY-24. All 138 runs of the 46 host reports were laid out and compared again: lines and boxes pass in all of them, text in all but the three runs accepted in WP15.2. The run parameters of the parity runs had not been recorded in WP15; they were found again and are now kept in `local/`. The owner also filed B9 (snap lines to a grid).
 
+### WP33 Page breaks before sections that do not print
+
+**Done 2026-12-26** ([report](checks/WP33_waiting_break.md)). A host report ended with a page that held only the page header: since WP15.2 a waiting page break started its page before the condition of the next section was evaluated. 61 Crystal cases (`pb_*`, `pc_*`, `pd_*`) give the rule. The page starts only when a later section is not suppressed with the old page's number, and it begins with the first section after the break that prints with the new number. T-LAY-25 pins 58 of the cases; 17 of the tests fail with 0.5.0. The parity runs of `B2-14` (with two new runs whose report footer is suppressed), `B2-15` and `B2-06` pass, and all 138 runs of the 46 host reports are unchanged. Crystal cases must be printed one after another: two of 61 came out wrong when printed in parallel. Open: `WP33-Q1`.
+
 ## Changes of the plan up to v0.2
 
 Pre-WP15 review (2026-12-01, §8): IMP-1…IMP-7 and PQ1…PQ6 decided and folded in: `CLAUDE.md` and `AGENTS.md` added (PQ5); new **WP26** for pre-migration layout, CLI, facade and CrystalBridge follow-ups (spec Q42, Q43, architecture AD45, AD46); **M1** and `sr render --coverage` decoupled from WP18; **WP25** report B's table now in the local test copy and in production (PQ6); `T-SEC-04` fuzzer added to WP17 (PQ4); §6 risk list reviewed (RK7, RK9, RK25, RK26); next steps (§7).

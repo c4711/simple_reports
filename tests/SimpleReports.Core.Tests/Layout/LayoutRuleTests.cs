@@ -247,6 +247,235 @@ namespace SimpleReports.Core.Tests.Layout
             Assert.Contains(emptyModel.Pages[1].Items.OfType<TextItem>(), t => t.Text == "PH");
         }
 
+        // ---- a page break waits and the next section does not print (doc/checks/WP33_waiting_break.md): the texts of every
+        // page against Crystal's printout (tests/layout/crystal/wp33_crystal.tsv, cases pb_*, pc_*, pd_*).
+
+        private static readonly Lazy<ILookup<string, string[]>> WaitingBreaks = new Lazy<ILookup<string, string[]>>(() =>
+            System.IO.File.ReadAllLines(System.IO.Path.Combine(SimpleReports.Tests.TestPaths.Root, "tests", "layout", "crystal", "wp33_crystal.tsv"))
+                .Where(l => l.StartsWith("p", StringComparison.Ordinal)).Select(l => l.Split('\t')).ToLookup(c => c[0]));
+
+        private const string OldPageOnly = "PageNumber <> 1";   // true on the old page (2), false on the new one (1)
+
+        private static string Suppress(string? condition) =>
+            condition == null ? "" : "<Conditional property=\"suppress\">" + System.Security.SecurityElement.Escape(condition) + "</Conditional>";
+
+        /// <summary>The generator's NextSection: what decides whether the section after the break prints.</summary>
+        private static string Next(string kind, string name, string how, string attributes = "")
+        {
+            string value = "'" + name + " P' & ToText(PageNumber, '0')";
+            string? condition = null;
+            switch (how)
+            {
+                case "blank": value = "''"; break;
+                case "blankpn_new": value = "if PageNumber = 1 then '' else " + value; break;
+                case "blankpn_old": value = "if PageNumber = 2 then '' else " + value; break;
+                case "field": condition = "{T.id} > 0"; break;
+                case "pn_true": condition = "PageNumber = 1"; break;
+                case "pn_false": condition = OldPageOnly; break;
+                case "pn_always": condition = "PageNumber > 0"; break;
+                case "pn3_true": condition = "PageNumber = 4"; break;
+                case "pn3_false": condition = "PageNumber <> 4"; break;
+                case "tpc_true": condition = "TotalPageCount > 0"; break;
+                case "tpc_false": condition = "TotalPageCount < 0"; break;
+                case "pnf_true": condition = "{@pn} = '1'"; break;
+                case "pnf_false": condition = "{@pn} <> '1'"; break;
+            }
+            if (how == "design") attributes += " suppress=\"true\"";
+            if (how.StartsWith("blank", StringComparison.Ordinal)) attributes += " suppressBlank=\"true\"";
+            return Section(kind, name, 300, Suppress(condition) + Field(name + "1", value, 0, 0, 3000, 240), attributes);
+        }
+
+        private static string Marked(string kind, string name, string? condition, string attributes = "") =>
+            Section(kind, name, 300, Suppress(condition) + Field(name + "1", "'" + name + " P' & ToText(PageNumber, '0')", 3500, 0, 2000, 240), attributes);
+
+        private const string InGroup = " group=\"G\"";
+
+        /// <summary>Group header, details and the group footer that leaves the break waiting (the generator's BreakLayout).</summary>
+        private static string BreakLayout(string place, string footers = "", string? header = null, string detail = "", string footer = "") =>
+            (header ?? Section("GroupHeader", "GH", 300, Field("GH1", "'GH ' & {T.g}", 0, 0, 3000, 240), InGroup))
+            + Section("Details", "D", 300, detail + Field("D1", "{T.txt}", 0, 0, 3000, 240))
+            + Section("GroupFooter", "GF", 300, footer + Field("GF1", "'GF ' & {T.g}", 0, 0, 3000, 240), InGroup
+                + (place.StartsWith("bottom", StringComparison.Ordinal) ? " printAtBottomOfPage=\"true\"" : "")
+                + (place != "bottomonly" ? " newPageAfter=\"true\"" : "")
+                + (place != "bottomonly" && place != "noreset" ? " resetPageNumberAfter=\"true\"" : ""))
+            + footers;
+
+        private const string NoReportFooter = "<ReportFooter name=\"RF0\" height=\"15\" suppress=\"true\"/>";
+
+        /// <summary>Renders in the frame, with page number and page count in the page footer, and compares the texts of every page with Crystal.</summary>
+        private static PageModelDocument AssertWaitingBreak(string @case, string body, string reportFooters, RowSet rows, bool counts = true, bool records = false, string? reportHeader = null)
+        {
+            string xml = Frame("wb", body,
+                "<Groups><Group name=\"G\" on=\"{T.g}\"/></Groups><Formulas><Formula name=\"pn\" type=\"string\">ToText(PageNumber, '0')</Formula></Formulas>",
+                reportHeader, pageFooter: (counts ? Field("PG", "'PAGE ' & ToText(PageNumber, '0') & ' OF ' & ToText(TotalPageCount, '0')", 4500, 0, 3000, 240)
+                    + Field("NM", "PageNofM", 8000, 0, 3000, 240) : "") + (records ? Field("PFR", "'PFREC ' & ToText({T.id}, '0')", 2200, 0, 2000, 240) : ""),
+                reportHeaderAttributes: "height=\"29.25\" newPageAfter=\"true\"")
+                .Replace("<ReportFooter name=\"RF\" height=\"30\"></ReportFooter>", reportFooters);
+            if (reportHeader != null) xml = xml.Replace("<Groups><Group name=\"G\" on=\"{T.g}\"/></Groups>", "");
+            if (records) xml = xml.Replace("<PageHeader name=\"PH\" height=\"30\">", "<PageHeader name=\"PH\" height=\"30\">" + Field("PHR", "'PHREC ' & ToText({T.id}, '0')", 5000, 0, 3000, 240));
+            PageModelDocument model = Model(xml, rows);
+            string Pages(IEnumerable<string> texts) => string.Join(" ", texts.Select(t => t.Replace(" ", "")).OrderBy(t => t, StringComparer.Ordinal));
+            List<string[]> crystal = WaitingBreaks.Value[@case].Where(c => c[2] == "text").ToList();
+            Assert.NotEmpty(crystal);
+            Assert.Equal(crystal.GroupBy(c => c[1]).Select(g => g.Key + ": " + Pages(g.Select(c => c[7]))),
+                model.Pages.Select(p => p.Number.ToString(System.Globalization.CultureInfo.InvariantCulture) + ": " + Pages(p.Items.OfType<TextItem>().Select(t => t.Text))));
+            return model;
+        }
+
+        [Theory]
+        [InlineData("flow", "printed")]
+        [InlineData("flow", "field")]
+        [InlineData("flow", "design")]
+        [InlineData("flow", "blank")]
+        [InlineData("bottom", "printed")]
+        [InlineData("bottom", "field")]
+        [InlineData("bottom", "design")]
+        [InlineData("bottom", "blank")]
+        [InlineData("bottomonly", "printed")]
+        [InlineData("bottomonly", "field")]
+        [InlineData("bottomonly", "design")]
+        [InlineData("bottomonly", "blank")]
+        [InlineData("flow", "pn_true")]
+        [InlineData("flow", "pn_false")]
+        [InlineData("flow", "pnf_true")]
+        [InlineData("flow", "pnf_false")]
+        [InlineData("flow", "pn_always")]
+        [InlineData("flow", "tpc_true")]
+        [InlineData("flow", "tpc_false")]
+        [InlineData("flow", "blankpn_new")]
+        [InlineData("flow", "blankpn_old")]
+        [InlineData("noreset", "pn3_true")]
+        [InlineData("noreset", "pn3_false")]
+        public void WaitingBreakBeforeAReportFooter(string place, string how) =>
+            AssertWaitingBreak("pb_rf_" + place + "_" + how, BreakLayout(place), Next("ReportFooter", "RF", how), Grouped(3, 60));
+
+        [Theory]
+        [InlineData("printed")]
+        [InlineData("field")]
+        [InlineData("pn_false")]
+        [InlineData("pn_true")]
+        public void WaitingBreakBeforeSeveralSectionsThatDoNotPrint(string last) =>
+            AssertWaitingBreak("pb_several_" + last, BreakLayout("flow"), Next("ReportFooter", "RFA", "field") + Next("ReportFooter", "RFB", "design")
+                + Next("ReportFooter", "RFC", "blank") + Next("ReportFooter", "RFD", last), Grouped(3, 60));
+
+        [Theory]
+        [InlineData("printed")]
+        [InlineData("field")]
+        [InlineData("design")]
+        [InlineData("blank")]
+        [InlineData("pn_true")]
+        [InlineData("pn_false")]
+        public void WaitingBreakBeforeTheNextGroupsHeader(string how) =>
+            AssertWaitingBreak("pb_gh_" + how, BreakLayout("flow", header: "<GroupHeader name=\"GH\" height=\"15\" group=\"G\" suppress=\"true\"/>"
+                + Next("GroupHeader", "GHX", how, InGroup)), NoReportFooter, Grouped(60, 3, 2));
+
+        [Theory]
+        [InlineData("field")]
+        [InlineData("design")]
+        [InlineData("blank")]
+        [InlineData("pn_true")]
+        [InlineData("field_more")]
+        [InlineData("design_more")]
+        [InlineData("blank_more")]
+        [InlineData("pn_true_more")]
+        public void WaitingBreakEndsSpansAtTheBottomOfTheOldPage(string @case)
+        {
+            string span = "<Line name=\"VL\" x1=\"300\" y1=\"5\" x2=\"300\" y2=\"10\" width=\"1\" toSection=\"GFB\"/>"
+                + "<Box name=\"BX\" x=\"350\" y=\"5\" w=\"100\" h=\"8\" width=\"1\" toSection=\"GFB\"/>";
+            bool more = @case.EndsWith("_more", StringComparison.Ordinal);
+            string how = more ? @case.Substring(0, @case.Length - 5) : @case;
+            PageModelDocument model = AssertWaitingBreak("pb_span_" + @case, BreakLayout("flow", footer: span, footers: Next("GroupFooter", "GFB", how, InGroup)
+                + (more ? Next("GroupFooter", "GFC", "printed", InGroup) : "")), NoReportFooter, Grouped(3, 4));
+            for (int p = 1; p <= model.Pages.Count; p++)
+            {
+                double[] ends = WaitingBreaks.Value["pb_span_" + @case].Where(c => c[1] == p.ToString(System.Globalization.CultureInfo.InvariantCulture) && c[2] == "rect")
+                    .Select(c => double.Parse(c[6], System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                Assert.Equal(p <= 2 ? 1 : 0, ends.Length);
+                LineItem[] lines = model.Pages[p - 1].Items.OfType<LineItem>().ToArray();
+                RectItem[] boxes = model.Pages[p - 1].Items.OfType<RectItem>().ToArray();
+                Assert.Equal(ends.Length, lines.Length);
+                Assert.Equal(ends.Length, boxes.Length);
+                for (int i = 0; i < ends.Length; i++)
+                {
+                    Assert.InRange(lines[i].Y2, ends[i] - 0.5, ends[i] + 0.5);
+                    Assert.InRange(boxes[i].Y + boxes[i].H, ends[i] - 1, ends[i] + 1);
+                }
+            }
+        }
+
+        [Fact]
+        public void WaitingBreakBeforeAFooterOfTheSameGroup() =>
+            AssertWaitingBreak("pc_same_group", BreakLayout("flow", Marked("GroupFooter", "GFB", OldPageOnly, InGroup)), NoReportFooter, Grouped(60, 3, 60));
+
+        [Theory]
+        [InlineData("pc_header_first", "flow", OldPageOnly)]
+        [InlineData("pc_header_first_noreset", "noreset", "PageNumber = 2")]
+        public void WaitingBreakBeforeTheOnlyHeaderSection(string @case, string place, string condition) =>
+            AssertWaitingBreak(@case, BreakLayout(place, header: Section("GroupHeader", "GH", 300, Suppress(condition) + Field("GH1", "'GH ' & {T.g}", 0, 0, 3000, 240), InGroup)),
+                NoReportFooter, Grouped(60, 3, 2));
+
+        // Not here: pc_group_GB_header. There the footer of GB is suppressed, and its own "new page after" still counts in Crystal
+        // (pd_break_*); that is an open question of WP33.
+        [Theory]
+        [InlineData("GB", false)]
+        [InlineData("GC", false)]
+        [InlineData("GC", true)]
+        public void WaitingBreakBeforeAGroupThatPrintsNothing(string group, bool header)
+        {
+            string hide = Suppress("{T.g} = '" + group + "'");
+            AssertWaitingBreak("pc_group_" + group + (header ? "_header" : "_nothing"),
+                BreakLayout("flow", header: Section("GroupHeader", "GH", 300, hide + Field("GH1", "'GH ' & {T.g}", 0, 0, 3000, 240), InGroup)
+                    + (header ? Marked("GroupHeader", "GHX", OldPageOnly, InGroup) : ""), detail: hide, footer: hide), NoReportFooter, Grouped(60, 3, 2));
+        }
+
+        [Theory]
+        [InlineData("same", 62)]
+        [InlineData("next", 62)]
+        [InlineData("last", 60)]
+        public void WaitingBreakInTheDetails(string next, int count)
+        {
+            string details = Section("Details", "D", 300, "<Conditional property=\"newPageAfter\">{T.id} = 60</Conditional>"
+                + "<Conditional property=\"resetPageNumberAfter\">{T.id} = 60</Conditional>" + Field("D1", "{T.txt}", 0, 0, 3000, 240));
+            AssertWaitingBreak("pc_details_" + next, next == "next" ? Marked("Details", "FIRST", "PageNumber <> 1 and {T.id} > 60") + details
+                : details + Marked("Details", "SECOND", "PageNumber <> 1 or {T.id} < 60"), NoReportFooter, Table(count), counts: false);
+        }
+
+        [Theory]
+        [InlineData("pc_rf_then_printed", OldPageOnly, null)]
+        [InlineData("pc_rf_true_then_suppressed", "PageNumber = 1", OldPageOnly)]
+        public void TheNewPageStartsWithTheFirstSectionAfterTheBreak(string @case, string first, string? second) =>
+            AssertWaitingBreak(@case, BreakLayout("flow"), Marked("ReportFooter", "RFA", first) + Marked("ReportFooter", "RFB", second), Grouped(3, 60));
+
+        [Theory]
+        [InlineData("printed")]
+        [InlineData("field")]
+        [InlineData("design")]
+        [InlineData("pn_false")]
+        public void TheHeaderOfTheNewPageShowsTheFirstRecordThatPrintsThere(string how) =>
+            AssertWaitingBreak("pd_header_" + how, BreakLayout("flow", Next("GroupFooter", "GFB", how, InGroup)), NoReportFooter, Grouped(60, 3, 2), records: true);
+
+        [Theory]
+        [InlineData("field")]
+        [InlineData("design")]
+        public void ABreakAfterTheReportHeaderStartsNoPageWhenNothingPrintsAfterIt(string how) =>
+            AssertWaitingBreak("pd_rh_" + how, Next("Details", "D", how), Next("ReportFooter", "RF", how), Table(3), counts: false,
+                reportHeader: Text("T", 0, 0, 3000, 240, "TITLE"));
+
+        [Fact]
+        public void HeadersOfAnOuterGroupThatEndsAtTheBreakAreNotRepeated()
+        {
+            // The outer group's own footer is suppressed: its header belongs to the page before, not to the page of the next group.
+            string body = Section("GroupHeader", "GO", 300, Field("GO1", "'OUTER ' & {T.g}", 0, 0, 3000, 240), " group=\"O\" repeatOnNewPage=\"true\"")
+                + Section("GroupHeader", "GI", 300, "", " group=\"I\" suppress=\"true\"")
+                + Section("Details", "D", 300, Field("D1", "{T.txt}", 0, 0, 3000, 240))
+                + Section("GroupFooter", "FI", 300, Text("FI1", 0, 0, 3000, 240, "INNER"), " group=\"I\" newPageAfter=\"true\"")
+                + Section("GroupFooter", "FI2", 300, Suppress("{T.id} > 0"), " group=\"I\"")
+                + Section("GroupFooter", "FO", 300, Suppress("{T.id} > 0"), " group=\"O\"");
+            string xml = Frame("outer", body, "<Groups><Group name=\"O\" on=\"{T.g}\"/><Group name=\"I\" on=\"{T.g}\"/></Groups>")
+                .Replace("<ReportFooter name=\"RF\" height=\"30\"></ReportFooter>", NoReportFooter);
+            Assert.Equal(new[] { "1:OUTER GA", "1:R001", "1:INNER", "2:OUTER GB", "2:R002", "2:INNER" }, Where(Model(xml, Grouped(1, 1))).Where(t => !t.Contains("PAGE")));
+        }
+
         [Fact]
         public void MultiSubsectionRepeatOnNewPageDoesNotDuplicateUnplacedHeaderSubsections()
         {

@@ -1,6 +1,8 @@
 # SimpleReports – Test Plan
 
-Status: **Draft v0.41** (2026-12-23) · Based on: [feature_description.md](feature_description.md) v1.25 (the "spec") and [architecture.md](architecture.md) v1.36
+Status: **Draft v0.42** (2026-12-26) · Based on: [feature_description.md](feature_description.md) v1.26 (the "spec") and [architecture.md](architecture.md) v1.37
+
+Changes from v0.41 (2026-12-26, WP33, [checks/WP33_waiting_break.md](checks/WP33_waiting_break.md)): new T-LAY-25 (a page break waits and the next section does not print).
 
 Changes from v0.40 (2026-12-23, WP31.10, [checks/WP31.10_removal.md](checks/WP31.10_removal.md)): PDFsharp is gone from the product: T-PDF-05 retired (T-PDF-08 replaces it), T-PDF-04 without SR5020 (§4.6); T-HOST-02 also checks the packages' dependencies (§4.7); T-PERF-07 runs in `build.ps1 -Full`, T-PERF-06 and T-PERF-08 on demand (§4.9).
 
@@ -185,6 +187,7 @@ Golden tests on the Page Model JSON of synthetic sample reports, one or more per
 | T-LAY-22 | Subreport border spacing and stroke rendering (WP27.1, follow-up `WP27-1`): 57 Crystal cases (`tests/layout/crystal/wp27_1_crystal.tsv`, `Wp271CaseTests`) across borderless (`none`), single-side (`top`, `bottom`, `left`), `solid`, `dash`, `dot`, and `double` subreport borders, checking both text baselines within 0.5 pt and drawn border strokes within 0.6 pt. |
 | T-LAY-23 | Ends of spanning lines and boxes (WP32): 18 Crystal cases (`tests/layout/crystal/wp32_crystal.tsv`, `SpanEndCaseTests`) whose end section prints, is blank or is suppressed, in normal flow, at the bottom of the page, across page breaks and in the page footer; text, lines and boxes within 0.5 pt (box edges 1 pt). |
 | T-LAY-24 | Blank sections and reports without records (WP32): 15 Crystal cases (`bl_*`, `em_*` in `tests/layout/crystal/wp32_crystal.tsv`, `BlankAndEmptyCaseTests`): 21 kinds of section content with "suppress blank section", in normal flow and at the bottom of the page; main reports and subreports without records, with 0 to 2 groups, page breaks, null options and record functions; texts within 0.5 pt, lines and boxes within 1 pt. |
+| T-LAY-25 | A page break waits and the next section does not print (WP33): 60 Crystal cases (`pb_*`, `pc_*`, `pd_*` in `tests/layout/crystal/wp33_crystal.tsv`, `LayoutRuleTests.WaitingBreak*` and the four tests after them): suppressed by a field, in the design, by the page number or page count, or blank; report footers, group footers and headers, details, break after the report header; texts of every page, page numbers and counts, ends of lines and boxes. |
 | ~~T-LAY-14~~ | Dropped: `justify` is not supported (spec Q33, one corpus report). |
 
 **As built (WP8)** in `SimpleReports.Core.Tests/Layout`:
