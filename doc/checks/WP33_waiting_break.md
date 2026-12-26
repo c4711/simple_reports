@@ -1,6 +1,6 @@
 # WP33 – A page break waits and the next section does not print
 
-Status: **done; `WP33-Q1` open** · Date: 2026-12-26 · Plan: [implementation_plan.md](../implementation_plan.md) §4.1, WP33
+Status: **done; `WP33-Q1` decided** · Date: 2026-12-26 · Plan: [implementation_plan.md](../implementation_plan.md) §4.1, WP33
 
 ## Question
 
@@ -47,7 +47,7 @@ The proposal in the task was to evaluate the condition first unless it uses the 
 
 `Paginator.FindBreak`: when a break waits, it looks for the first section that is not suppressed with the old page's number. If there is one, it looks again with the new page's number and starts the page at the section it finds. The sections before it print nothing on either page.
 
-`LayoutRuleTests` (T-LAY-25) pins 58 of the 61 cases (the other three belong to the open question below): the texts of every page, and for `pb_span_*` the ends of lines and boxes. One more test covers nested groups. 17 of these tests fail with engine 0.5.0. `PendingPageBreakAdvancesBeforeConditionalSuppressAndOnEmptyReportHeader` passes unchanged.
+`LayoutRuleTests` (T-LAY-25) pins 58 of the 61 cases (the other three belong to `WP33-Q1` below): the texts of every page, and for `pb_span_*` the ends of lines and boxes. One more test covers nested groups. 17 of these tests fail with engine 0.5.0. `PendingPageBreakAdvancesBeforeConditionalSuppressAndOnEmptyReportHeader` passes unchanged.
 
 ## Host reports
 
@@ -75,7 +75,7 @@ The earlier runs of `B2-14` passed because the report footer printed for the las
 
 `.\build.ps1 -Full -RequireSql` passed on 2026-12-26: 3,750 test runs over both runtimes, none failed, none skipped; performance and memory within the baseline.
 
-## Open question
+## Question and decision
 
 #### WP33-Q1 – "New page after" on a section that does not print?
 
@@ -86,4 +86,4 @@ In Crystal, a group footer that is suppressed by a formula or blank still breaks
 
 **Recommendation: (a)**, as a work package of its own. The host reports passed their parity runs, but these runs do not cover every combination of conditions, as this error shows.
 
-**Decision:**
+**Decision:** (b) (owner, 2026-12-26). Recorded as a known difference in the [spec](../feature_description.md) §3.3 and the [architecture](../architecture.md) §8.3.
