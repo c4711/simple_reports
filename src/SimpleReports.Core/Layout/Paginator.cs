@@ -21,6 +21,7 @@ namespace SimpleReports.Layout
     internal sealed class Paginator
     {
         private const double Epsilon = 0.001;
+        private const int NoPage = int.MaxValue;
 
         private readonly ReportDefinition _definition;
         private readonly Records _main;
@@ -33,6 +34,10 @@ namespace SimpleReports.Layout
         private double _cursor;
         private bool _pageHeaderPending;
         private bool _breakPending;
+
+        /// <summary>The instance that starts the page of the waiting break; -1: not looked up yet, <see cref="NoPage"/>: none does.</summary>
+        private int _breakAt = -1;
+
         private bool _resetPending;
         private int _lastRow = -1;
 
@@ -85,6 +90,19 @@ namespace SimpleReports.Layout
                 TrackGroups(instance, index);
                 if (_page == null) StartPage();
 
+                bool reportHeader = section.Kind == SectionKind.ReportHeader;
+                if (_breakPending && !reportHeader)
+                {
+                    if (_breakAt < 0) _breakAt = FindBreak(index);
+                    if (index < _breakAt)
+                    {
+                        // Prints neither on the old page nor on the new one: its spans run to the bottom of the body (sp_newpage_*, pb_span_*).
+                        EndSpans(section, instance.Records, FooterTop, printed: false);
+                        continue;
+                    }
+                    NewPage(instance.Row, index);
+                }
+
                 // AD31: keep group together - the whole group instance starts on a new page when it does not fit the rest
                 // of the page, also when it is taller than a page (WP8 case w07). Checked at the group's first header
                 // instance, also when that header is suppressed (S3).
@@ -102,21 +120,9 @@ namespace SimpleReports.Layout
                     if (_cursor + areaHeight > FooterTop + Epsilon) NewPage(instance.Row, index);
                 }
 
-                bool reportHeader = section.Kind == SectionKind.ReportHeader;
-                bool staticSuppress = section.Suppress && !_main.HasFormula(section.Options.Conditionals.Get("suppress"));
-                if (staticSuppress)
-                {
-                    // With a page break waiting, the span runs to the bottom of the body (sp_newpage_*).
-                    EndSpans(section, instance.Records, _breakPending ? FooterTop : _cursor, printed: false);
-                    continue;
-                }
-                // WP15.2-3: Advance a pending page break before evaluating conditional suppress formulas (e.g. pagenumber = 1),
-                // so page-dependent suppress expressions see the new page's logical PageNumber.
-                if (_breakPending && !reportHeader) NewPage(instance.Row, index);
-
                 if (_builder.Flag(instance, SectionFlag.Suppress))
                 {
-                    EndSpans(section, instance.Records, _cursor, printed: false);
+                    EndSpans(section, instance.Records, _breakPending ? FooterTop : _cursor, printed: false);
                     continue;
                 }
                 Block block = _builder.Build(instance);
@@ -158,8 +164,7 @@ namespace SimpleReports.Layout
             }
 
             if (_page == null) StartPage();
-            // WP15.2-3: When a ReportHeader had newPageAfter on an empty report, honor the break before placing PageHeader.
-            if (_breakPending && _pageHeaderPending) NewPage(_lastRow, _instances.Count);
+            // A break that still waits starts no page: nothing prints after it (pb_*, pd_rh_*).
             if (_pageHeaderPending) PlacePageHeader(_lastRow);
             FinishPage();   // ends the spans to the page footer; the others (their end section never printed) end at the body bottom
             _spans.Clear();
@@ -171,6 +176,36 @@ namespace SimpleReports.Layout
                 p.Frames.ToArray())).ToArray();
             return new PageModelDocument(_definition.Name, _ctx.FontEntries.ToArray(), _ctx.ImageEntries.ToArray(), pages);
         }
+
+        /// <summary>
+        /// Where the page of the waiting break starts (WP33, cases pb_*, pc_*, pd_*). Crystal starts it only when a section
+        /// from <paramref name="index"/> on is not suppressed with the page number of the old page; a blank section counts.
+        /// The new page then takes up the first section after the break that is not suppressed with its own page number, also
+        /// one that was suppressed on the old page. When all are suppressed there, the page stays empty.
+        /// </summary>
+        private int FindBreak(int index)
+        {
+            int trigger = FirstPrinted(index);
+            if (trigger == NoPage) return NoPage;
+            int page = _ctx.PageNumber, total = _ctx.TotalPages;
+            _ctx.PageNumber = _resetPending ? 1 : page + 1;
+            _ctx.TotalPages = PreviousTotal(_pages.Count + 1);
+            int first = FirstPrinted(index);
+            _ctx.PageNumber = page;
+            _ctx.TotalPages = total;
+            return first == NoPage ? trigger : first;
+        }
+
+        private int FirstPrinted(int index)
+        {
+            for (int i = index; i < _instances.Count; i++)
+                if (!_builder.Flag(_instances[i], SectionFlag.Suppress)) return i;
+            return NoPage;
+        }
+
+        /// <summary>The TotalPageCount of a page (from 1) in the previous layout pass.</summary>
+        private int PreviousTotal(int page) =>
+            _previousTotals == null || _previousTotals.Count == 0 ? 0 : _previousTotals[Math.Min(page, _previousTotals.Count) - 1];
 
         /// <summary>
         /// Places a block from the cursor, splitting it across pages (AD19). A continuation is built again on its new page
@@ -408,12 +443,12 @@ namespace SimpleReports.Layout
             }
             _resetPending = false;
             _breakPending = false;
+            _breakAt = -1;
             _ctx.LastValue.Clear();   // S3: Crystal prints a duplicated value again at the top of a new page
             _page = new PageBuilder(_pages.Count + 1, logical, segment);
             _pages.Add(_page);
             _ctx.PageNumber = logical;
-            _ctx.TotalPages = _previousTotals == null || _previousTotals.Count == 0 ? 0
-                : _previousTotals[Math.Min(_pages.Count, _previousTotals.Count) - 1];
+            _ctx.TotalPages = PreviousTotal(_pages.Count);
             _cursor = Setup.MarginTop;
             _page.BodyTop = _cursor;
             _page.BodyStart = 0;

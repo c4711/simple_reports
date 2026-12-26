@@ -320,6 +320,170 @@ static class Program
             Span(x, x.Def.PageHeaderArea.Sections[0], x.Def.PageFooterArea.Sections[0], 60);
         }));
 
+        // pb_*: a page break is waiting and the next section does not print (WP33). Groups GA (3 records) and GB (60, two pages);
+        // the group footer has "new page after" and "reset page number after": the last page is 2, a page after it would be 1.
+        foreach (string place in new[] { "flow", "bottom", "bottomonly" })
+            foreach (string kind in new[] { "printed", "field", "design", "blank" })
+            {
+                string name = "pb_rf_" + place + "_" + kind;
+                yield return C(name, () => Build(name, Grouped(3, 60), x => { BreakLayout(x, place); NextSection(x, x.Def.ReportFooterArea.Sections[0], "RF", kind); }));
+            }
+        foreach (string kind in new[] { "pn_true", "pn_false", "pnf_true", "pnf_false", "pn_always", "tpc_true", "tpc_false", "blankpn_new", "blankpn_old" })
+        {
+            string name = "pb_rf_flow_" + kind;
+            yield return C(name, () => Build(name, Grouped(3, 60), x => { BreakLayout(x, "flow"); NextSection(x, x.Def.ReportFooterArea.Sections[0], "RF", kind); }));
+        }
+        foreach (string kind in new[] { "pn3_true", "pn3_false" })   // without the reset: the new page would be 4
+        {
+            string name = "pb_rf_noreset_" + kind;
+            yield return C(name, () => Build(name, Grouped(3, 60), x => { BreakLayout(x, "noreset"); NextSection(x, x.Def.ReportFooterArea.Sections[0], "RF", kind); }));
+        }
+        // Several sections that do not print, then one that does, or none.
+        foreach (string last in new[] { "printed", "field", "pn_false", "pn_true" })
+        {
+            string name = "pb_several_" + last;
+            yield return C(name, () => Build(name, Grouped(3, 60), x =>
+            {
+                BreakLayout(x, "flow");
+                NextSection(x, x.Def.ReportFooterArea.Sections[0], "RFA", "field");
+                NextSection(x, AddReportFooter(x), "RFB", "design");
+                NextSection(x, AddReportFooter(x), "RFC", "blank");
+                NextSection(x, AddReportFooter(x), "RFD", last);
+            }));
+        }
+        // The next group's header does not print, its details do. The report footer is suppressed in the design.
+        foreach (string kind in new[] { "printed", "field", "design", "blank", "pn_true", "pn_false" })
+        {
+            string name = "pb_gh_" + kind;
+            yield return C(name, () => Build(name, Grouped(60, 3, 2), x =>
+            {
+                BreakLayout(x, "flow");
+                SectionFlags(x, x.Def.ReportFooterArea.Sections[0], f => f.EnableSuppress = true);
+                NextSection(x, AddHeader(x), "GHX", kind);
+                SectionFlags(x, x.GroupHeader(), f => f.EnableSuppress = true);
+            }));
+        }
+        // A span from the group footer with the break to a section that does not print; nothing prints after it, or FOOTER-C does.
+        foreach (string kind in new[] { "field", "design", "blank", "pn_true" })
+            foreach (bool more in new[] { false, true })
+            {
+                string name = "pb_span_" + kind + (more ? "_more" : "");
+                yield return C(name, () => Build(name, Grouped(3, 4), x =>
+                {
+                    BreakLayout(x, "flow");
+                    SectionFlags(x, x.Def.ReportFooterArea.Sections[0], f => f.EnableSuppress = true);
+                    NextSection(x, AddFooter(x), "GFB", kind);
+                    if (more) NextSection(x, AddFooter(x), "GFC", "printed");
+                    Span(x, x.GroupFooter(), x.GroupFooter(0, 1), 100);
+                }));
+            }
+
+        // pc_*: with which page number the condition is evaluated, depending on what the section after the break belongs to (WP33).
+        // "PageNumber <> 1" is true on the old page (2) and false on the new one (1).
+        const string OldOnly = "PageNumber <> 1";
+        yield return C("pc_same_group", () => Build("pc_same_group", Grouped(60, 3, 60), x =>   // the next section of the same footer area
+        {
+            BreakLayout(x, "flow");
+            SectionFlags(x, x.Def.ReportFooterArea.Sections[0], f => f.EnableSuppress = true);
+            Marked(x, AddFooter(x), "GFB", OldOnly);
+        }));
+        foreach (bool reset in new[] { true, false })
+        {
+            string name = "pc_header_first" + (reset ? "" : "_noreset");   // the only header section of the next group
+            yield return C(name, () => Build(name, Grouped(60, 3, 2), x =>
+            {
+                BreakLayout(x, reset ? "flow" : "noreset");
+                SectionFlags(x, x.Def.ReportFooterArea.Sections[0], f => f.EnableSuppress = true);
+                SectionFlags(x, x.GroupHeader(), null, (F.crSectionAreaConditionFormulaTypeEnableSuppress, reset ? OldOnly : "PageNumber = 2"));
+            }));
+        }
+        foreach (string group in new[] { "GB", "GC" })   // a group in the middle or at the end of which nothing prints
+            foreach (bool header in new[] { false, true })
+            {
+                string name = "pc_group_" + group + (header ? "_header" : "_nothing");
+                yield return C(name, () => Build(name, Grouped(60, 3, 2), x =>
+                {
+                    BreakLayout(x, "flow");
+                    SectionFlags(x, x.Def.ReportFooterArea.Sections[0], f => f.EnableSuppress = true);
+                    string hide = "{T.g} = \"" + group + "\"";
+                    foreach (var s in new[] { x.GroupHeader(), x.Detail(0), x.GroupFooter() })
+                        SectionFlags(x, s, null, (F.crSectionAreaConditionFormulaTypeEnableSuppress, hide));
+                    if (header) Marked(x, AddHeader(x), "GHX", OldOnly);
+                }));
+            }
+        // Details: the break after record 60; then the next section of the same record, or the first section of the next record.
+        foreach (string next in new[] { "same", "next", "last" })
+        {
+            string name = "pc_details_" + next;
+            yield return C(name, () => Build(name, Table(next == "last" ? 60 : 62), x =>
+            {
+                SectionFlags(x, x.Def.ReportFooterArea.Sections[0], f => f.EnableSuppress = true);
+                var a = x.Detail(0);
+                if (next == "next") Marked(x, a, "FIRST", "PageNumber <> 1 and {T.id} > 60");
+                var d = next == "next" ? AddDetail(x) : a;
+                Field(x, d, "D", "{T.txt}", 0, 0, 3000, 240);
+                Height(x, d, 300);
+                SectionFlags(x, d, f => f.EnableKeepTogether = false, (F.crSectionAreaConditionFormulaTypeEnableNewPageAfter, "{T.id} = 60"),
+                    (F.crSectionAreaConditionFormulaTypeEnableResetPageNumberAfter, "{T.id} = 60"));
+                if (next != "next") Marked(x, AddDetail(x), "SECOND", "PageNumber <> 1 or {T.id} < 60");
+            }));
+        }
+        // Report footer: a section suppressed on the old page only, then one that prints; and the other way round.
+        yield return C("pc_rf_then_printed", () => Build("pc_rf_then_printed", Grouped(3, 60), x =>
+        {
+            BreakLayout(x, "flow");
+            Marked(x, x.Def.ReportFooterArea.Sections[0], "RFA", OldOnly);
+            Marked(x, AddReportFooter(x), "RFB", null);
+        }));
+        yield return C("pc_rf_true_then_suppressed", () => Build("pc_rf_true_then_suppressed", Grouped(3, 60), x =>
+        {
+            BreakLayout(x, "flow");
+            Marked(x, x.Def.ReportFooterArea.Sections[0], "RFA", "PageNumber = 1");
+            Marked(x, AddReportFooter(x), "RFB", OldOnly);
+        }));
+
+        // pd_*: which record the header of the new page shows; the break of a section that does not print; a break in the report header.
+        foreach (string kind in new[] { "printed", "field", "design", "pn_false" })
+        {
+            string name = "pd_header_" + kind;
+            yield return C(name, () => Build(name, Grouped(60, 3, 2), x =>
+            {
+                BreakLayout(x, "flow");
+                SectionFlags(x, x.Def.ReportFooterArea.Sections[0], f => f.EnableSuppress = true);
+                NextSection(x, AddFooter(x), "GFB", kind);
+                Field(x, x.Def.PageHeaderArea.Sections[0], "PHR", "\"PHREC \" & ToText({T.id}, \"0\")", 5000, 0, 3000, 240);
+                Field(x, x.Def.PageFooterArea.Sections[0], "PFR", "\"PFREC \" & ToText({T.id}, \"0\")", 2200, 0, 2000, 240);
+            }));
+        }
+        foreach (string kind in new[] { "field", "blank" })
+        {
+            string name = "pd_break_" + kind;   // the group footer of GB has the break and the reset, but does not print
+            yield return C(name, () => Build(name, Grouped(3, 3, 2), x =>
+            {
+                BreakLayout(x, "flow");
+                SectionFlags(x, x.Def.ReportFooterArea.Sections[0], f => f.EnableSuppress = true);
+                SectionFlags(x, x.GroupFooter(), f => { if (kind == "blank") f.EnableSuppressIfBlank = true; });
+                if (kind == "field") SectionFlags(x, x.GroupFooter(), null, (F.crSectionAreaConditionFormulaTypeEnableSuppress, "{T.g} = \"GB\""));
+                else
+                {
+                    x.Rdc.ReportObjectController.Remove(x.GroupFooter().ReportObjects[0]);
+                    Field(x, x.GroupFooter(), "GF2", "if {T.g} = \"GB\" then \"\" else \"GF \" & {T.g}", 0, 0, 3000, 240);
+                }
+            }));
+        }
+        foreach (string kind in new[] { "field", "design" })
+        {
+            string name = "pd_rh_" + kind;   // the report header has the break, nothing else prints
+            yield return C(name, () => Build(name, Table(3), x =>
+            {
+                var rh = x.Def.ReportHeaderArea.Sections[0];
+                Text(x, rh, "T", 0, 0, 3000, 240, new[] { "TITLE" });
+                SectionFlags(x, rh, f => f.EnableNewPageAfter = true);
+                NextSection(x, x.Detail(0), "D", kind);
+                NextSection(x, x.Def.ReportFooterArea.Sections[0], "RF", kind);
+            }));
+        }
+
         // bl_*: which sections count as blank for "suppress blank section" (WP32-Q1): 30 pt sections with the flag, each followed by a marker.
         foreach (var set in new[] { (Name: "bl_details", Kinds: BlankKinds), (Name: "bl_details2", Kinds: BlankKinds2) })
         yield return C(set.Name, () => BuildWithSub(set.Name, Table(1), Table(0, "S"), (x, sub) =>
@@ -593,6 +757,80 @@ static class Program
         x.Rdc.ReportSectionController.Add(new Section { Kind = CrAreaSectionKindEnum.crAreaSectionKindGroupFooter, Name = "GF" + area.Sections.Count, Height = 300 }, area, -1);
         SectionFlags(x, area.Sections[area.Sections.Count - 1], f => f.EnableKeepTogether = false);
         return area.Sections[area.Sections.Count - 1];
+    }
+
+    static Section AddReportFooter(Ctx x)
+    {
+        var area = x.Def.ReportFooterArea;
+        x.Rdc.ReportSectionController.Add(new Section { Kind = CrAreaSectionKindEnum.crAreaSectionKindReportFooter, Name = "RF" + area.Sections.Count, Height = 300 }, area, -1);
+        return area.Sections[area.Sections.Count - 1];
+    }
+
+    static Section AddHeader(Ctx x)
+    {
+        var area = x.Def.GroupHeaderArea[0];
+        x.Rdc.ReportSectionController.Add(new Section { Kind = CrAreaSectionKindEnum.crAreaSectionKindGroupHeader, Name = "GH" + area.Sections.Count, Height = 300 }, area, -1);
+        return area.Sections[area.Sections.Count - 1];
+    }
+
+    /// <summary>pb_*: group layout whose footer leaves a page break waiting; page number and page count in the page footer.</summary>
+    static void BreakLayout(Ctx x, string place)
+    {
+        Group(x);
+        GroupLayout(x);
+        SectionFlags(x, x.GroupFooter(), f =>
+        {
+            f.EnablePrintAtBottomOfPage = place.StartsWith("bottom");
+            f.EnableNewPageAfter = place != "bottomonly";
+            f.EnableResetPageNumberAfter = place != "noreset" && place != "bottomonly";
+        });
+        var pf = x.Def.PageFooterArea.Sections[0];
+        Field(x, pf, "PG", "\"PAGE \" & ToText(PageNumber, \"0\") & \" OF \" & ToText(TotalPageCount, \"0\")", 4500, 0, 3000, 240);
+        Field(x, pf, "NM", "PageNofM", 8000, 0, 3000, 240);
+    }
+
+    /// <summary>pb_*: a section with its name and the page number, and what decides whether it prints. true/false: the condition on the new page.</summary>
+    static void NextSection(Ctx x, Section s, string name, string kind)
+    {
+        string value = "\"" + name + " P\" & ToText(PageNumber, \"0\")";
+        switch (kind)
+        {
+            case "blank": value = "\"\""; break;
+            case "blankpn_new": value = "if PageNumber = 1 then \"\" else " + value; break;
+            case "blankpn_old": value = "if PageNumber = 2 then \"\" else " + value; break;
+        }
+        Field(x, s, name, value, 0, 0, 3000, 240);
+        Height(x, s, 300);
+        string condition = null;
+        switch (kind)
+        {
+            case "field": condition = "{T.id} > 0"; break;
+            case "pn_true": condition = "PageNumber = 1"; break;
+            case "pn_false": condition = "PageNumber <> 1"; break;
+            case "pn_always": condition = "PageNumber > 0"; break;
+            case "pn3_true": condition = "PageNumber = 4"; break;
+            case "pn3_false": condition = "PageNumber <> 4"; break;
+            case "tpc_true": condition = "TotalPageCount > 0"; break;
+            case "tpc_false": condition = "TotalPageCount < 0"; break;
+            case "pnf_true": Formula(x, "pn", "ToText(PageNumber, \"0\")"); condition = "{@pn} = \"1\""; break;
+            case "pnf_false": Formula(x, "pn", "ToText(PageNumber, \"0\")"); condition = "{@pn} <> \"1\""; break;
+        }
+        var formulas = condition == null ? new (F, string)[0] : new[] { (F.crSectionAreaConditionFormulaTypeEnableSuppress, condition) };
+        SectionFlags(x, s, f =>
+        {
+            f.EnableKeepTogether = false;
+            if (kind == "design") f.EnableSuppress = true;
+            if (kind.StartsWith("blank")) f.EnableSuppressIfBlank = true;
+        }, formulas);
+    }
+
+    /// <summary>pc_*: a 15 pt section with its name and page number and an optional suppress condition.</summary>
+    static void Marked(Ctx x, Section s, string name, string suppress, Action<SectionFormat> set = null)
+    {
+        Field(x, s, name, "\"" + name + " P\" & ToText(PageNumber, \"0\")", 3500, 0, 2000, 240);
+        Height(x, s, 300);
+        var formulas = suppress == null ? new (F, string)[0] : new[] { (F.crSectionAreaConditionFormulaTypeEnableSuppress, suppress) };
+        SectionFlags(x, s, f => { f.EnableKeepTogether = false; set?.Invoke(f); }, formulas);
     }
 
     static void EndSection(Ctx x, Section b, string state)

@@ -1,6 +1,8 @@
 # SimpleReports – Feature Description
 
-Status: **Draft v1.25** (2026-12-23) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+Status: **Draft v1.26** (2026-12-26) · Purpose: specification; the software architecture is in [architecture.md](architecture.md)
+
+Changes from v1.25 (2026-12-26, WP33, [checks/WP33_waiting_break.md](checks/WP33_waiting_break.md)): when a page break starts its page (§3.3).
 
 Changes from v1.24 (2026-12-23, WP31.10, [checks/WP31.10_removal.md](checks/WP31.10_removal.md)): the own PDF writer replaces PDFsharp (§2, §6, §6.1, **Q45** done, Q19 superseded).
 
@@ -363,6 +365,7 @@ Key design decisions:
   The exact Crystal behaviour of each is pinned with a Crystal-generated case in WP8, as for K4.
 - **Page splitting (as in Crystal, check K4):** when a section does not fit into the rest of the page, each growing element keeps as many whole lines on the page as fit and continues at the top of the next page; there is no common break line across elements. Fixed elements are cut at the bottom of the page body and keep their offset from the cut on the next page. Section `keepTogether` is checked against the section's **design height**: a section whose design height does not fit moves to the next page, and a section taller than a page starts on a new page and is then split.
 - **Report header pages (WP8, as in Crystal):** while the report header prints, pages have no page header and no page footer; the page header follows the report header on the page where it ends. An element with `keepTogether` that is taller than a page moves to a new page and splits there (warning SR4030).
+- **Page breaks before sections that do not print (WP33, as in Crystal):** a break (`newPageAfter`, `printAtBottomOfPage`) starts its page only when a later section is not suppressed, evaluated with the page number of the old page. A blank section counts as printed here. The new page then begins with the first section after the break that is not suppressed with the new page number. `resetPageNumberAfter` takes effect on that page.
 - Any of them can be a formula (§3.4 `Conditional`). The formula **replaces** the design value, also when the design value is set; a formula that is empty or only a comment counts as no formula (WP8, measured in Crystal). The corpus uses conditional `suppress` very heavily (1,598 section formulas), plus conditional `newPageAfter` (64) and `resetPageNumberAfter` (15).
 
 ### 3.4 Report elements
